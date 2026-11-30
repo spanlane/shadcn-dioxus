@@ -9,7 +9,7 @@ repository = "https://github.com/techton7/shadcn-dioxus"
 exclude = ["tests/gui/**"]
 
 [dependencies]
-dioxus = { version = "0.7.0", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset", "launch"] }
+dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset", "launch"] }
 
 
 [features]
@@ -21,18 +21,17 @@ native = [
     "dep:oxidase",
     "dep:blitz-traits",
     "oxidase/native",
-    "oxidase/blitz-host",
 ]
 
 
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-blitz-dom = { version = "0.3.0-beta.2", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.2.7", optional = true }
-blitz-test-harness = { version = "0.3.0-beta.2", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.2.7", optional = true }
-dioxus-native-dom = { version = "0.7.0", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.2.7", optional = true }
-oxidase = { version = "0.2.0", git = "https://github.com/techton7/oxidase.git", tag = "oxidase-v0.2.1", features = ["native"], optional = true }
-dioxus-native = { version = "0.7.0", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.2.7", optional = true }
-blitz-traits = { version = "0.3.0-beta.2", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.2.7", optional = true }
+blitz-dom = { version = "0.3.0-beta.6", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
+blitz-test-harness = { version = "0.3.0-beta.6", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
+dioxus-native-dom = { version = "0.7.0", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
+oxidase = { version = "0.4.10", git = "https://github.com/techton7/oxidase.git", tag = "oxidase-v0.4.10", features = ["native"], optional = true }
+dioxus-native = { version = "0.7.0", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
+blitz-traits = { version = "0.3.0-beta.6", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { version = "0.3", features = [
