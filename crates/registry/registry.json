@@ -535,6 +535,188 @@
           "target": "components/ui/toggle_group.rs"
         }
       ]
+    },
+    {
+      "name": "alert-dialog",
+      "type": "registry:ui",
+      "title": "Alert Dialog",
+      "description": "A modal dialog that interrupts the user with important content and expects a response.",
+      "files": [
+        {
+          "path": "src/ui/alert_dialog.rs",
+          "type": "registry:ui",
+          "target": "components/ui/alert_dialog.rs"
+        }
+      ]
+    },
+    {
+      "name": "context-menu",
+      "type": "registry:ui",
+      "title": "Context Menu",
+      "description": "Displays a menu to the user — such as a set of actions or functions — triggered by a button or right-click.",
+      "files": [
+        {
+          "path": "src/ui/context_menu.rs",
+          "type": "registry:ui",
+          "target": "components/ui/context_menu.rs"
+        }
+      ]
+    },
+    {
+      "name": "dialog",
+      "type": "registry:ui",
+      "title": "Dialog",
+      "description": "A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.",
+      "files": [
+        {
+          "path": "src/ui/dialog.rs",
+          "type": "registry:ui",
+          "target": "components/ui/dialog.rs"
+        }
+      ]
+    },
+    {
+      "name": "dropdown-menu",
+      "type": "registry:ui",
+      "title": "Dropdown Menu",
+      "description": "Displays a menu to the user — such as a set of actions or functions — triggered by a button.",
+      "files": [
+        {
+          "path": "src/ui/dropdown_menu.rs",
+          "type": "registry:ui",
+          "target": "components/ui/dropdown_menu.rs"
+        }
+      ]
+    },
+    {
+      "name": "hover-card",
+      "type": "registry:ui",
+      "title": "Hover Card",
+      "description": "For sighted users to preview content available behind a link.",
+      "files": [
+        {
+          "path": "src/ui/hover_card.rs",
+          "type": "registry:ui",
+          "target": "components/ui/hover_card.rs"
+        }
+      ]
+    },
+    {
+      "name": "menubar",
+      "type": "registry:ui",
+      "title": "Menubar",
+      "description": "A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.",
+      "files": [
+        {
+          "path": "src/ui/menubar.rs",
+          "type": "registry:ui",
+          "target": "components/ui/menubar.rs"
+        }
+      ]
+    },
+    {
+      "name": "navigation-menu",
+      "type": "registry:ui",
+      "title": "Navigation Menu",
+      "description": "A collection of links for navigating websites.",
+      "files": [
+        {
+          "path": "src/ui/navigation_menu.rs",
+          "type": "registry:ui",
+          "target": "components/ui/navigation_menu.rs"
+        }
+      ]
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "Popover",
+      "description": "Displays rich content in a portal, triggered by a button.",
+      "files": [
+        {
+          "path": "src/ui/popover.rs",
+          "type": "registry:ui",
+          "target": "components/ui/popover.rs"
+        }
+      ]
+    },
+    {
+      "name": "scroll-area",
+      "type": "registry:ui",
+      "title": "Scroll Area",
+      "description": "Augments native scroll functionality for custom, cross-browser styling.",
+      "files": [
+        {
+          "path": "src/ui/scroll_area.rs",
+          "type": "registry:ui",
+          "target": "components/ui/scroll_area.rs"
+        }
+      ]
+    },
+    {
+      "name": "select",
+      "type": "registry:ui",
+      "title": "Select",
+      "description": "Displays a list of options for the user to pick from — triggered by a button.",
+      "files": [
+        {
+          "path": "src/ui/select.rs",
+          "type": "registry:ui",
+          "target": "components/ui/select.rs"
+        }
+      ]
+    },
+    {
+      "name": "sheet",
+      "type": "registry:ui",
+      "title": "Sheet",
+      "description": "Extends the Dialog component to display content that complements the main content of the screen.",
+      "files": [
+        {
+          "path": "src/ui/sheet.rs",
+          "type": "registry:ui",
+          "target": "components/ui/sheet.rs"
+        }
+      ]
+    },
+    {
+      "name": "sonner",
+      "type": "registry:ui",
+      "title": "Sonner",
+      "description": "An opinionated toast component for Dioxus backed by monoxus::toast.",
+      "files": [
+        {
+          "path": "src/ui/sonner.rs",
+          "type": "registry:ui",
+          "target": "components/ui/sonner.rs"
+        }
+      ]
+    },
+    {
+      "name": "toast",
+      "type": "registry:ui",
+      "title": "Toast",
+      "description": "A composable Base UI-compatible toast notification primitive backed by monoxus::toast.",
+      "files": [
+        {
+          "path": "src/ui/toast.rs",
+          "type": "registry:ui",
+          "target": "components/ui/toast.rs"
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:ui",
+      "title": "Tooltip",
+      "description": "A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.",
+      "files": [
+        {
+          "path": "src/ui/tooltip.rs",
+          "type": "registry:ui",
+          "target": "components/ui/tooltip.rs"
+        }
+      ]
     }
   ]
 }

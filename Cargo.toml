@@ -83,6 +83,9 @@ oxidase = { workspace = true, features = ["native"], optional = true }
 dioxus-native = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13", optional = true }
 blitz-traits = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13", optional = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+blitz-test-harness = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13" }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { version = "0.3", features = [
     "Document",

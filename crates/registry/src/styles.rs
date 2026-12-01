@@ -100,5 +100,37 @@ mod tests {
         assert!(!SHADCN_BASE_CSS.contains("@starting-style"));
         assert!(!SHADCN_BASE_CSS.contains("animation-timeline: scroll()"));
         assert!(!SHADCN_BASE_CSS.contains("oklch(from currentColor"));
+        assert!(!SHADCN_BASE_CSS.contains(":has("));
+        assert!(!SHADCN_BASE_CSS.contains("color-mix("));
+    }
+
+    #[test]
+    fn base_css_contains_blitz_safe_sonner_toast_layer() {
+        for expected in [
+            "[data-sonner-toaster]",
+            "[data-sonner-toaster]:focus,\n[data-sonner-toaster]:focus-visible {\n  outline: none;\n}",
+            "[data-sonner-toast]",
+            "[data-sonner-toast][data-mounted=\"false\"]",
+            "[data-sonner-toast][data-mounted=\"true\"]",
+            "[data-sonner-toast][data-expanded=\"true\"]::after",
+            "height: calc(var(--gap, 14px) + 1px);",
+            "scale(var(--scale, 1))",
+            "[data-sonner-toast][data-state=\"closed\"][data-front=\"true\"][data-swipe-out=\"false\"]",
+            "@keyframes swipe-out-left",
+            "@keyframes swipe-out-right",
+            "@keyframes swipe-out-up",
+            "@keyframes swipe-out-down",
+            "[data-rich-colors=\"true\"][data-sonner-toast][data-type=\"success\"]",
+            "[data-sonner-toast][data-invert=\"true\"]",
+            "[data-sonner-theme=\"dark\"]",
+            "[data-sonner-theme=\"light\"]",
+            "@media (max-width: 600px)",
+            "[dir=\"rtl\"]",
+        ] {
+            assert!(
+                SHADCN_BASE_CSS.contains(expected),
+                "missing Sonner CSS rule: {expected}"
+            );
+        }
     }
 }
