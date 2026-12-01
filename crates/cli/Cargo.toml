@@ -1,0 +1,16 @@
+[package]
+name = "shadcn-dioxus-cli"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+description = "CLI for installing and managing shadcn-dioxus components."
+
+[[bin]]
+name = "shadcn-dioxus"
+path = "src/main.rs"
+
+[dependencies]
+shadcn-dioxus-schema = { workspace = true }

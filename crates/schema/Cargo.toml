@@ -1,0 +1,16 @@
+[package]
+name = "shadcn-dioxus-schema"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+description = "Schema types and validation for shadcn-dioxus registry and configuration."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }

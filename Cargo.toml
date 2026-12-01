@@ -1,13 +1,51 @@
-[package]
-name = "shadcn-dioxus"
-version = "0.0.1"
+[workspace]
+resolver = "2"
+members = [
+    ".",
+    "crates/schema",
+    "crates/registry",
+    "crates/cli",
+    "xtask",
+]
+default-members = [
+    ".",
+    "crates/schema",
+    "crates/registry",
+    "crates/cli",
+    "xtask",
+]
+exclude = ["site"]
+
+[workspace.package]
 edition = "2024"
-description = "Beautifully designed, accessible components for Dioxus built on Monoxus primitives."
-readme = "README.md"
 license = "MIT"
 repository = "https://github.com/techton7/shadcn-dioxus"
 homepage = "https://github.com/techton7/shadcn-dioxus"
 documentation = "https://docs.rs/shadcn-dioxus"
+
+[workspace.dependencies]
+dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset"] }
+monoxus = "0.2.3"
+oxidase = "0.4.11"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+schemars = "0.8"
+thiserror = "2.0"
+sha2 = "0.10"
+tw_merge = "0.1"
+shadcn-dioxus-schema = { path = "crates/schema", version = "0.0.1" }
+shadcn-dioxus-registry = { path = "crates/registry", version = "0.0.1" }
+
+[package]
+name = "shadcn-dioxus"
+version = "0.0.1"
+edition.workspace = true
+description = "Beautifully designed, accessible components for Dioxus built on Monoxus primitives."
+readme = "README.md"
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
 keywords = ["dioxus", "ui", "components", "shadcn", "tailwind"]
 categories = ["gui", "web-programming"]
 exclude = [
@@ -20,12 +58,15 @@ exclude = [
 ]
 
 [dependencies]
-dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset", "launch"] }
-
+dioxus = { workspace = true, features = ["launch"] }
+monoxus = { workspace = true }
+shadcn-dioxus-registry = { workspace = true }
 
 [features]
 default = []
 native = [
+    "monoxus/native",
+    "shadcn-dioxus-registry/native",
     "dep:blitz-dom",
     "dep:dioxus-native",
     "dep:dioxus-native-dom",
@@ -34,15 +75,13 @@ native = [
     "oxidase/native",
 ]
 
-
-
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-blitz-dom = { version = "0.3.0-beta.6", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
-blitz-test-harness = { version = "0.3.0-beta.6", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
-dioxus-native-dom = { version = "0.7.0", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
-oxidase = { version = "0.4.10", git = "https://github.com/techton7/oxidase.git", tag = "oxidase-v0.4.10", features = ["native"], optional = true }
-dioxus-native = { version = "0.7.0", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
-blitz-traits = { version = "0.3.0-beta.6", git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.12", optional = true }
+blitz-dom = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13", optional = true }
+blitz-test-harness = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13", optional = true }
+dioxus-native-dom = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13", optional = true }
+oxidase = { workspace = true, features = ["native"], optional = true }
+dioxus-native = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13", optional = true }
+blitz-traits = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { version = "0.3", features = [
@@ -57,3 +96,18 @@ wasm-bindgen = "0.2"
 [[example]]
 name = "playground"
 path = "examples/playground/main.rs"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[patch.crates-io]
+blitz-shell = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13" }
+blitz-dom = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13" }
+blitz-traits = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13" }
+blitz-paint = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13" }
+dioxus-native = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13" }
+dioxus-native-dom = { git = "https://github.com/techton7/blitz.git", tag = "techton-main-v0.3.13" }

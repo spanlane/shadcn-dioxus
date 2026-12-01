@@ -1,0 +1,104 @@
+//! Canonical Tailwind v4 + `monoxus v0.2.3` + Blitz v0.3.13 dual-host CSS base.
+//!
+//! # Blitz v0.3.13 Dual-Host CSS Guardrails
+//!
+//! [`SHADCN_BASE_CSS`] is designed to render consistently on both Web browsers
+//! and Blitz (`techton-main-v0.3.13`) native hosts. To preserve dual-host parity,
+//! the base stylesheet and downstream component styles follow these guardrails:
+//!
+//! - **No `@starting-style`**: omitted so enter transitions do not depend on
+//!   browser-only starting-style blocks.
+//! - **No `animation-timeline: scroll()` or `@property` scroll-fade rules**:
+//!   scroll-driven animation timelines are excluded.
+//! - **No relative color syntax (`oklch(from currentColor ...)`)**: semantic
+//!   tokens use concrete `oklch(...)` values directly.
+//! - **No load-bearing `:has()`, `@container`, or `field-sizing`**: layout and
+//!   state styling rely on explicit `data-*` attributes emitted by `monoxus`
+//!   primitives (guarded with `:not([data-*="false"])` where boolean string
+//!   attributes may appear).
+//! - **No `backdrop-filter`-only legibility**: overlays and surfaces must remain
+//!   legible via solid or alpha-blended background tokens without requiring blur.
+
+/// Canonical Tailwind v4 base stylesheet embedded for CLI `init`, docs, and
+/// starter templates.
+pub const SHADCN_BASE_CSS: &str = include_str!("../assets/shadcn.css");
+
+#[cfg(test)]
+mod tests {
+    use super::SHADCN_BASE_CSS;
+
+    #[test]
+    fn base_css_declares_required_monoxus_custom_variants() {
+        assert!(SHADCN_BASE_CSS.contains("@import \"tailwindcss\";"));
+        assert!(SHADCN_BASE_CSS.contains("@custom-variant dark (&:is(.dark *));"));
+
+        for variant in [
+            "@custom-variant data-open",
+            "@custom-variant data-closed",
+            "@custom-variant data-checked",
+            "@custom-variant data-unchecked",
+            "@custom-variant data-selected",
+            "@custom-variant data-highlighted",
+            "@custom-variant data-placeholder",
+            "@custom-variant data-disabled",
+            "@custom-variant data-invalid",
+            "@custom-variant data-active",
+            "@custom-variant data-horizontal",
+            "@custom-variant data-vertical",
+            "@custom-variant style-vega",
+            "@custom-variant style-nova",
+            "@custom-variant style-lyra",
+            "@custom-variant style-maia",
+            "@custom-variant style-mira",
+            "@custom-variant style-luma",
+            "@custom-variant style-sera",
+            "@custom-variant style-rhea",
+        ] {
+            assert!(
+                SHADCN_BASE_CSS.contains(variant),
+                "missing custom variant: {variant}"
+            );
+        }
+
+        for false_guard in [
+            ":not([data-open=\"false\"])",
+            ":not([data-closed=\"false\"])",
+            ":not([data-checked=\"false\"])",
+            ":not([data-unchecked=\"false\"])",
+            ":not([data-selected=\"false\"])",
+            ":not([data-highlighted=\"false\"])",
+            ":not([data-placeholder=\"false\"])",
+            ":not([data-disabled=\"false\"])",
+            ":not([data-invalid=\"false\"])",
+            ":not([data-active=\"false\"])",
+        ] {
+            assert!(
+                SHADCN_BASE_CSS.contains(false_guard),
+                "missing false-guard selector: {false_guard}"
+            );
+        }
+    }
+
+    #[test]
+    fn base_css_contains_canonical_oklch_tokens_and_keyframes() {
+        assert!(SHADCN_BASE_CSS.contains(":root {"));
+        assert!(SHADCN_BASE_CSS.contains(".dark {"));
+        assert!(SHADCN_BASE_CSS.contains("--radius: 0.625rem;"));
+        assert!(SHADCN_BASE_CSS.contains("--background: oklch(1 0 0);"));
+        assert!(SHADCN_BASE_CSS.contains("--background: oklch(0.145 0 0);"));
+        assert!(SHADCN_BASE_CSS.contains("--destructive-foreground:"));
+        assert!(SHADCN_BASE_CSS.contains("--color-destructive-foreground:"));
+        assert!(SHADCN_BASE_CSS.contains("--radix-accordion-content-height"));
+        assert!(SHADCN_BASE_CSS.contains("--monoxus-accordion-content-height"));
+        assert!(SHADCN_BASE_CSS.contains("@keyframes caret-blink"));
+        assert!(SHADCN_BASE_CSS.contains("@utility no-scrollbar"));
+        assert!(SHADCN_BASE_CSS.contains("@layer base"));
+    }
+
+    #[test]
+    fn base_css_enforces_blitz_dual_host_guardrails() {
+        assert!(!SHADCN_BASE_CSS.contains("@starting-style"));
+        assert!(!SHADCN_BASE_CSS.contains("animation-timeline: scroll()"));
+        assert!(!SHADCN_BASE_CSS.contains("oklch(from currentColor"));
+    }
+}
