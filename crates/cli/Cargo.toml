@@ -8,9 +8,27 @@ homepage.workspace = true
 documentation.workspace = true
 description = "CLI for installing and managing shadcn-dioxus components."
 
+[lib]
+path = "src/lib.rs"
+
 [[bin]]
 name = "shadcn-dioxus"
 path = "src/main.rs"
 
 [dependencies]
 shadcn-dioxus-schema = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+tw_merge = { workspace = true }
+thiserror = { workspace = true }
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive", "env"] }
+syn = { version = "2.0", features = ["full", "visit"] }
+proc-macro2 = { version = "1.0", features = ["span-locations"] }
+toml_edit = "0.22"
+ureq = { version = "2", features = ["json"] }
+similar = "2"
+
+[dev-dependencies]
+tempfile = "3"
