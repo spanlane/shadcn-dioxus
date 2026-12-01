@@ -3329,8 +3329,6 @@ dependencies = [
 [[package]]
 name = "monoxus"
 version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d859340d02c85f8861b3c673830055475583669d3bc3ecf06e21712da357d0ab"
 dependencies = [
  "dioxus",
  "futures-timer",
@@ -6568,8 +6566,6 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 [[package]]
 name = "ui-sdk"
 version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ad8fa689bdcabc7f7bb3a2059d674ac15bf73ae9abec854b1fc6f3a7b6cae00"
 dependencies = [
  "serde",
 ]

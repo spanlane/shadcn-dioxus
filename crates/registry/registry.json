@@ -899,6 +899,71 @@
           "target": "components/ui/toolbar.rs"
         }
       ]
+    },
+    {
+      "name": "carousel",
+      "type": "registry:ui",
+      "title": "Carousel",
+      "description": "A carousel with motion and swipe built with pure dual-host translate3d math backed by monoxus::carousel.",
+      "files": [
+        {
+          "path": "src/ui/carousel.rs",
+          "type": "registry:ui",
+          "target": "components/ui/carousel.rs"
+        }
+      ]
+    },
+    {
+      "name": "drawer",
+      "type": "registry:ui",
+      "title": "Drawer",
+      "description": "A drawer component with drag-to-dismiss and snap points backed by monoxus::drawer.",
+      "files": [
+        {
+          "path": "src/ui/drawer.rs",
+          "type": "registry:ui",
+          "target": "components/ui/drawer.rs"
+        }
+      ]
+    },
+    {
+      "name": "message-scroller",
+      "type": "registry:ui",
+      "title": "Message Scroller",
+      "description": "A stick-to-bottom conversation transcript scroller with anchor preservation backed by monoxus::message_scroller.",
+      "files": [
+        {
+          "path": "src/ui/message_scroller.rs",
+          "type": "registry:ui",
+          "target": "components/ui/message_scroller.rs"
+        }
+      ]
+    },
+    {
+      "name": "questionnaire",
+      "type": "registry:ui",
+      "title": "Questionnaire",
+      "description": "A multi-step interactive questionnaire with keyboard shortcuts and validation backed by monoxus::questionnaire.",
+      "files": [
+        {
+          "path": "src/ui/questionnaire.rs",
+          "type": "registry:ui",
+          "target": "components/ui/questionnaire.rs"
+        }
+      ]
+    },
+    {
+      "name": "resizable",
+      "type": "registry:ui",
+      "title": "Resizable",
+      "description": "Accessible resizable panel groups and keyboard/pointer splitters backed by monoxus::resizable.",
+      "files": [
+        {
+          "path": "src/ui/resizable.rs",
+          "type": "registry:ui",
+          "target": "components/ui/resizable.rs"
+        }
+      ]
     }
   ]
 }
