@@ -808,6 +808,97 @@
           "target": "components/ui/sidebar.rs"
         }
       ]
+    },
+    {
+      "name": "date-field",
+      "type": "registry:ui",
+      "title": "Date Field",
+      "description": "A segmented date input backed by monoxus::date_field.",
+      "files": [
+        {
+          "path": "src/ui/date_field.rs",
+          "type": "registry:ui",
+          "target": "components/ui/date_field.rs"
+        }
+      ]
+    },
+    {
+      "name": "date-range-field",
+      "type": "registry:ui",
+      "title": "Date Range Field",
+      "description": "A segmented start and end date range input backed by monoxus::date_range_field.",
+      "files": [
+        {
+          "path": "src/ui/date_range_field.rs",
+          "type": "registry:ui",
+          "target": "components/ui/date_range_field.rs"
+        }
+      ]
+    },
+    {
+      "name": "meter",
+      "type": "registry:ui",
+      "title": "Meter",
+      "description": "Displays a scalar measurement within a known range backed by monoxus::meter.",
+      "files": [
+        {
+          "path": "src/ui/meter.rs",
+          "type": "registry:ui",
+          "target": "components/ui/meter.rs"
+        }
+      ]
+    },
+    {
+      "name": "rating-group",
+      "type": "registry:ui",
+      "title": "Rating Group",
+      "description": "An accessible star rating control with full and half-star precision backed by monoxus::rating_group.",
+      "files": [
+        {
+          "path": "src/ui/rating_group.rs",
+          "type": "registry:ui",
+          "target": "components/ui/rating_group.rs"
+        }
+      ]
+    },
+    {
+      "name": "time-field",
+      "type": "registry:ui",
+      "title": "Time Field",
+      "description": "A segmented time input backed by monoxus::time_field.",
+      "files": [
+        {
+          "path": "src/ui/time_field.rs",
+          "type": "registry:ui",
+          "target": "components/ui/time_field.rs"
+        }
+      ]
+    },
+    {
+      "name": "time-range-field",
+      "type": "registry:ui",
+      "title": "Time Range Field",
+      "description": "A segmented start and end time range input backed by monoxus::time_range_field.",
+      "files": [
+        {
+          "path": "src/ui/time_range_field.rs",
+          "type": "registry:ui",
+          "target": "components/ui/time_range_field.rs"
+        }
+      ]
+    },
+    {
+      "name": "toolbar",
+      "type": "registry:ui",
+      "title": "Toolbar",
+      "description": "A container for grouping interactive controls with roving focus backed by monoxus::toolbar.",
+      "files": [
+        {
+          "path": "src/ui/toolbar.rs",
+          "type": "registry:ui",
+          "target": "components/ui/toolbar.rs"
+        }
+      ]
     }
   ]
 }

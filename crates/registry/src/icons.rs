@@ -450,6 +450,46 @@ pub fn Calendar(props: IconProps) -> Element {
     }
 }
 
+/// Lucide `star` icon.
+#[component]
+pub fn Star(props: IconProps) -> Element {
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            view_box: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            stroke_width: "2",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            "aria-hidden": "true",
+            class: cn2("size-4 shrink-0", props.class.as_deref()),
+            ..props.attributes,
+            path { d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" }
+        }
+    }
+}
+
+/// Lucide `star-half` icon.
+#[component]
+pub fn StarHalf(props: IconProps) -> Element {
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            view_box: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            stroke_width: "2",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            "aria-hidden": "true",
+            class: cn2("size-4 shrink-0", props.class.as_deref()),
+            ..props.attributes,
+            path { d: "M12 18.338a2.1 2.1 0 0 0-.987.244L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16l2.309-4.679A.53.53 0 0 1 12 2" }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -518,8 +558,8 @@ mod tests {
     }
 
     #[test]
-    fn all_20_icons_render_valid_svg_templates() {
-        let icons: [(&str, fn(IconProps) -> Element); 20] = [
+    fn all_22_icons_render_valid_svg_templates() {
+        let icons: [(&str, fn(IconProps) -> Element); 22] = [
             ("ArrowDown", ArrowDown),
             ("Calendar", Calendar),
             ("Check", Check),
@@ -535,6 +575,8 @@ mod tests {
             ("OctagonX", OctagonX),
             ("PanelLeft", PanelLeft),
             ("Search", Search),
+            ("Star", Star),
+            ("StarHalf", StarHalf),
             ("TriangleAlert", TriangleAlert),
             ("X", X),
             ("Circle", Circle),
@@ -566,6 +608,8 @@ mod tests {
                 OctagonX {}
                 PanelLeft {}
                 Search {}
+                Star {}
+                StarHalf {}
                 TriangleAlert {}
                 X {}
                 Circle {}
@@ -576,7 +620,7 @@ mod tests {
     }
 
     #[test]
-    fn all_20_icons_mount_in_virtual_dom() {
+    fn all_22_icons_mount_in_virtual_dom() {
         let mut dom = VirtualDom::new(AllIconsScenario);
         dom.rebuild_in_place();
     }
