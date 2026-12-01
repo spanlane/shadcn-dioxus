@@ -327,6 +327,214 @@
           "target": "components/ui/toggle.rs"
         }
       ]
+    },
+    {
+      "name": "accordion",
+      "type": "registry:ui",
+      "title": "Accordion",
+      "description": "A vertically stacked set of interactive headings that each reveal a section of content.",
+      "files": [
+        {
+          "path": "src/ui/accordion.rs",
+          "type": "registry:ui",
+          "target": "components/ui/accordion.rs"
+        }
+      ]
+    },
+    {
+      "name": "attachment",
+      "type": "registry:ui",
+      "title": "Attachment",
+      "description": "Displays file or media attachments with status, metadata, and actions.",
+      "files": [
+        {
+          "path": "src/ui/attachment.rs",
+          "type": "registry:ui",
+          "target": "components/ui/attachment.rs"
+        }
+      ]
+    },
+    {
+      "name": "avatar",
+      "type": "registry:ui",
+      "title": "Avatar",
+      "description": "An image element with a fallback for representing the user.",
+      "files": [
+        {
+          "path": "src/ui/avatar.rs",
+          "type": "registry:ui",
+          "target": "components/ui/avatar.rs"
+        }
+      ]
+    },
+    {
+      "name": "button-group",
+      "type": "registry:ui",
+      "title": "Button Group",
+      "description": "A container that groups related buttons together with consistent styling.",
+      "files": [
+        {
+          "path": "src/ui/button_group.rs",
+          "type": "registry:ui",
+          "target": "components/ui/button_group.rs"
+        }
+      ]
+    },
+    {
+      "name": "checkbox",
+      "type": "registry:ui",
+      "title": "Checkbox",
+      "description": "A control that allows the user to toggle between checked and not checked.",
+      "files": [
+        {
+          "path": "src/ui/checkbox.rs",
+          "type": "registry:ui",
+          "target": "components/ui/checkbox.rs"
+        }
+      ]
+    },
+    {
+      "name": "collapsible",
+      "type": "registry:ui",
+      "title": "Collapsible",
+      "description": "An interactive component which expands or collapses a panel.",
+      "files": [
+        {
+          "path": "src/ui/collapsible.rs",
+          "type": "registry:ui",
+          "target": "components/ui/collapsible.rs"
+        }
+      ]
+    },
+    {
+      "name": "field",
+      "type": "registry:ui",
+      "title": "Field",
+      "description": "Combines labels, controls, descriptions, and validation errors into accessible form fields.",
+      "files": [
+        {
+          "path": "src/ui/field.rs",
+          "type": "registry:ui",
+          "target": "components/ui/field.rs"
+        }
+      ]
+    },
+    {
+      "name": "input-group",
+      "type": "registry:ui",
+      "title": "Input Group",
+      "description": "Displays additional information or actions alongside an input or textarea.",
+      "files": [
+        {
+          "path": "src/ui/input_group.rs",
+          "type": "registry:ui",
+          "target": "components/ui/input_group.rs"
+        }
+      ]
+    },
+    {
+      "name": "input-otp",
+      "type": "registry:ui",
+      "title": "Input OTP",
+      "description": "Accessible one-time password component with copy paste functionality.",
+      "files": [
+        {
+          "path": "src/ui/input_otp.rs",
+          "type": "registry:ui",
+          "target": "components/ui/input_otp.rs"
+        }
+      ]
+    },
+    {
+      "name": "item",
+      "type": "registry:ui",
+      "title": "Item",
+      "description": "A versatile component for displaying lists of structured content with media and actions.",
+      "files": [
+        {
+          "path": "src/ui/item.rs",
+          "type": "registry:ui",
+          "target": "components/ui/item.rs"
+        }
+      ]
+    },
+    {
+      "name": "progress",
+      "type": "registry:ui",
+      "title": "Progress",
+      "description": "Displays an indicator showing the completion progress of a task.",
+      "files": [
+        {
+          "path": "src/ui/progress.rs",
+          "type": "registry:ui",
+          "target": "components/ui/progress.rs"
+        }
+      ]
+    },
+    {
+      "name": "radio-group",
+      "type": "registry:ui",
+      "title": "Radio Group",
+      "description": "A set of checkable buttons where no more than one can be checked at a time.",
+      "files": [
+        {
+          "path": "src/ui/radio_group.rs",
+          "type": "registry:ui",
+          "target": "components/ui/radio_group.rs"
+        }
+      ]
+    },
+    {
+      "name": "slider",
+      "type": "registry:ui",
+      "title": "Slider",
+      "description": "An input where the user selects a value from within a given range.",
+      "files": [
+        {
+          "path": "src/ui/slider.rs",
+          "type": "registry:ui",
+          "target": "components/ui/slider.rs"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Switch",
+      "description": "A control that allows the user to toggle between checked and not checked.",
+      "files": [
+        {
+          "path": "src/ui/switch.rs",
+          "type": "registry:ui",
+          "target": "components/ui/switch.rs"
+        }
+      ]
+    },
+    {
+      "name": "tabs",
+      "type": "registry:ui",
+      "title": "Tabs",
+      "description": "A set of layered sections of content displayed one panel at a time.",
+      "files": [
+        {
+          "path": "src/ui/tabs.rs",
+          "type": "registry:ui",
+          "target": "components/ui/tabs.rs"
+        }
+      ]
+    },
+    {
+      "name": "toggle-group",
+      "type": "registry:ui",
+      "title": "Toggle Group",
+      "description": "A set of two-state buttons that can be toggled on or off.",
+      "files": [
+        {
+          "path": "src/ui/toggle_group.rs",
+          "type": "registry:ui",
+          "target": "components/ui/toggle_group.rs"
+        }
+      ]
     }
   ]
 }
