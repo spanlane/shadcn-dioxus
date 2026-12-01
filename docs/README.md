@@ -1,6 +1,8 @@
 # `shadcn-dioxus` Component Capability & Handoff Ledger Index
 
-This directory maintains the Single Source of Truth (SSoT) styling, composition, and cross-layer handoff capability ledgers for `shadcn-dioxus`.
+This directory maintains the Single Source of Truth (SSoT) macroscopic roadmap, styling, composition, and cross-layer handoff capability ledgers for `shadcn-dioxus`.
+
+- **Macroscopic Master Roadmap & Feature Ledger**: [`shadcn_dioxus_master_roadmap.md`](./shadcn_dioxus_master_roadmap.md) (`ah work`: `01M83Z4FZSDZH7VPFG4NAQS3TP`, `[ledger-pending-approval]`)
 
 Per workspace governance (`AGENTS.md`), every styled component in `shadcn-dioxus` builds strictly atop zero-style headless primitives from `monoxus` and requires an explicit capability ledger before implementation and dual-host (`Web` + `Blitz Native`) visual parity sign-off.
 
