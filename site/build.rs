@@ -1,0 +1,1600 @@
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, HashMap};
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use pulldown_cmark::{CodeBlockKind, CowStr, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+
+struct TocEntryData {
+    id: String,
+    text: String,
+    level: u8,
+}
+
+enum ParsedBlock {
+    Html(String),
+    ComponentPreview {
+        name: String,
+        description: Option<String>,
+    },
+    ComponentSource {
+        name: String,
+        title: Option<String>,
+    },
+    Callout {
+        kind: String,
+        html: String,
+    },
+    Steps(Vec<ParsedBlock>),
+}
+
+struct CompiledDoc {
+    slug: String,
+    path: String,
+    title: String,
+    description: String,
+    section: String,
+    order: u32,
+    blocks: Vec<ParsedBlock>,
+    toc: Vec<TocEntryData>,
+    raw_md: String,
+    keywords: String,
+    is_component: bool,
+}
+
+struct SourceBundle {
+    raw: String,
+    highlighted: String,
+}
+
+fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=content");
+    println!("cargo:rerun-if-changed=src/demos");
+    println!("cargo:rerun-if-changed=../Cargo.toml");
+    println!("cargo:rerun-if-changed=../src");
+    println!("cargo:rerun-if-changed=../crates/registry/src");
+
+    let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    let content_dir = manifest_dir.join("content");
+    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
+    let public_dir = manifest_dir.join("public");
+    let tailwind_css = manifest_dir.join("assets").join("tailwind.css");
+
+    if !tailwind_css.exists() {
+        if let Some(parent) = tailwind_css.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        fs::write(&tailwind_css, "/* placeholder until dx builds tailwind */\n")
+            .expect("write placeholder assets/tailwind.css");
+    }
+
+    let demos = scan_demos(&manifest_dir);
+    let component_sources = scan_component_sources(&manifest_dir);
+
+    let mut md_files = Vec::new();
+    collect_markdown_files(&content_dir, &mut md_files);
+    md_files.sort();
+
+    let mut docs = Vec::new();
+    for path in md_files {
+        println!("cargo:rerun-if-changed={}", path.display());
+        let rel = path
+            .strip_prefix(&content_dir)
+            .expect("content file under content/");
+        let Some((slug, url_path, default_section, is_component)) = derive_doc_identity(rel) else {
+            continue;
+        };
+
+        let raw_file = fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+        let fm = parse_frontmatter(&raw_file);
+        let title = if fm.title.is_empty() {
+            title_from_slug(&slug)
+        } else {
+            fm.title
+        };
+        let description = fm.description;
+        let section = if is_component {
+            "Components".to_string()
+        } else if fm.section.is_empty() {
+            default_section
+        } else {
+            fm.section
+        };
+        let order = fm.order.unwrap_or(100);
+
+        let mut slug_counts: HashMap<String, usize> = HashMap::new();
+        let mut toc: Vec<TocEntryData> = Vec::new();
+        let mut heading_keywords: Vec<String> = Vec::new();
+
+        let blocks = parse_blocks(
+            fm.body,
+            &mut slug_counts,
+            &mut toc,
+            &mut heading_keywords,
+        );
+
+        let mut keywords = format!("{title} {description}");
+        if !heading_keywords.is_empty() {
+            keywords.push(' ');
+            keywords.push_str(&heading_keywords.join(" "));
+        }
+
+        let clean_body = expand_clean_markdown(fm.body, &demos, &component_sources);
+        let clean_md = if description.is_empty() {
+            format!("# {title}\n\n{}\n", clean_body.trim())
+        } else {
+            format!("# {title}\n\n> {description}\n\n{}\n", clean_body.trim())
+        };
+
+        docs.push(CompiledDoc {
+            slug,
+            path: url_path,
+            title,
+            description,
+            section,
+            order,
+            blocks,
+            toc,
+            raw_md: clean_md,
+            keywords,
+            is_component,
+        });
+    }
+
+    docs.sort_by(|a, b| {
+        section_rank(&a.section)
+            .cmp(&section_rank(&b.section))
+            .then_with(|| a.section.cmp(&b.section))
+            .then_with(|| a.order.cmp(&b.order))
+            .then_with(|| a.slug.cmp(&b.slug))
+    });
+
+    let version = read_parent_crate_version(&manifest_dir);
+    write_docs_gen(
+        &out_dir.join("docs_gen.rs"),
+        &version,
+        &docs,
+        &demos,
+        &component_sources,
+    );
+    write_public_outputs(&public_dir, &docs);
+}
+
+fn section_rank(section: &str) -> u8 {
+    match section {
+        "Get Started" => 0,
+        "Installation" => 1,
+        "Dark Mode" => 2,
+        "Components" => 3,
+        "Registry" => 4,
+        _ => 5,
+    }
+}
+
+fn derive_doc_identity(rel: &Path) -> Option<(String, String, String, bool)> {
+    let rel_str = rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join("/");
+
+    if let Some(rest) = rel_str.strip_prefix("docs/") {
+        let stem = rest.strip_suffix(".md")?;
+        let slug = if let Some(prefix) = stem.strip_suffix("/index") {
+            prefix.to_string()
+        } else {
+            stem.to_string()
+        };
+        if slug.is_empty() {
+            return None;
+        }
+        let default_section = if slug == "installation" || slug.starts_with("installation/") {
+            "Installation".to_string()
+        } else if slug == "dark-mode" || slug.starts_with("dark-mode/") {
+            "Dark Mode".to_string()
+        } else if slug == "registry" || slug.starts_with("registry/") {
+            "Registry".to_string()
+        } else {
+            "Get Started".to_string()
+        };
+        let path = format!("/docs/{slug}");
+        Some((slug, path, default_section, false))
+    } else if let Some(rest) = rel_str.strip_prefix("components/") {
+        let stem = rest.strip_suffix(".md")?;
+        if stem.is_empty() || stem == "index" {
+            return None;
+        }
+        let slug = format!("components/{stem}");
+        let path = format!("/docs/components/{stem}");
+        Some((slug, path, "Components".to_string(), true))
+    } else {
+        None
+    }
+}
+
+fn title_from_slug(slug: &str) -> String {
+    let last = slug.rsplit('/').next().unwrap_or(slug);
+    last.split('-')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn collect_markdown_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    println!("cargo:rerun-if-changed={}", dir.display());
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_markdown_files(&path, out);
+        } else if path.extension().and_then(|e| e.to_str()) == Some("md") {
+            out.push(path);
+        }
+    }
+}
+
+fn scan_demos(manifest_dir: &Path) -> BTreeMap<String, SourceBundle> {
+    let mut map = BTreeMap::new();
+    let demos_dir = manifest_dir.join("src").join("demos");
+    let Ok(entries) = fs::read_dir(&demos_dir) else {
+        return map;
+    };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    paths.sort();
+    for path in paths {
+        if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if stem == "mod" {
+            continue;
+        }
+        println!("cargo:rerun-if-changed={}", path.display());
+        if let Ok(raw) = fs::read_to_string(&path) {
+            let name = stem.replace('_', "-");
+            let highlighted = highlight_rust(&raw);
+            map.insert(name, SourceBundle { raw, highlighted });
+        }
+    }
+    map
+}
+
+fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle> {
+    let mut map = BTreeMap::new();
+
+    // 1. Registry core helpers (utils, icons)
+    let registry_src = manifest_dir.join("../crates/registry/src");
+    for helper in ["utils", "icons"] {
+        let path = registry_src.join(format!("{helper}.rs"));
+        if path.exists() {
+            println!("cargo:rerun-if-changed={}", path.display());
+            if let Ok(raw) = fs::read_to_string(&path) {
+                let highlighted = highlight_rust(&raw);
+                map.insert(helper.to_string(), SourceBundle { raw, highlighted });
+            }
+        }
+    }
+
+    // 2. Registry UI components (../crates/registry/src/ui/*.rs) when present
+    let registry_ui = registry_src.join("ui");
+    if registry_ui.is_dir() {
+        println!("cargo:rerun-if-changed={}", registry_ui.display());
+        if let Ok(entries) = fs::read_dir(&registry_ui) {
+            let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+            paths.sort();
+            for path in paths {
+                if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                    continue;
+                }
+                let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+                    continue;
+                };
+                if stem == "mod" {
+                    continue;
+                }
+                println!("cargo:rerun-if-changed={}", path.display());
+                if let Ok(raw) = fs::read_to_string(&path) {
+                    let name = stem.replace('_', "-");
+                    let highlighted = highlight_rust(&raw);
+                    map.insert(name, SourceBundle { raw, highlighted });
+                }
+            }
+        }
+    }
+
+    // 3. Root crate components (../src/*.rs) as fallback / current sources
+    let root_src = manifest_dir.join("../src");
+    if let Ok(entries) = fs::read_dir(&root_src) {
+        let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+        paths.sort();
+        for path in paths {
+            if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                continue;
+            }
+            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            if stem == "lib" || stem == "main" {
+                continue;
+            }
+            println!("cargo:rerun-if-changed={}", path.display());
+            let name = stem.replace('_', "-");
+            if !map.contains_key(&name) {
+                if let Ok(raw) = fs::read_to_string(&path) {
+                    let highlighted = highlight_rust(&raw);
+                    map.insert(name, SourceBundle { raw, highlighted });
+                }
+            }
+        }
+    }
+
+    map
+}
+
+struct Frontmatter<'a> {
+    title: String,
+    description: String,
+    section: String,
+    order: Option<u32>,
+    body: &'a str,
+}
+
+fn parse_frontmatter(input: &str) -> Frontmatter<'_> {
+    let trimmed = input.trim_start_matches('\u{feff}');
+    let rest = trimmed
+        .strip_prefix("---\n")
+        .or_else(|| trimmed.strip_prefix("---\r\n"));
+    if let Some(rest) = rest {
+        let end = rest
+            .find("\n---\n")
+            .map(|i| (i, 5))
+            .or_else(|| rest.find("\r\n---\r\n").map(|i| (i, 7)))
+            .or_else(|| {
+                rest.strip_suffix("\n---")
+                    .map(|prefix| (prefix.len(), 4))
+            });
+        if let Some((end_idx, delim_len)) = end {
+            let fm = &rest[..end_idx];
+            let body = if end_idx + delim_len <= rest.len() {
+                &rest[end_idx + delim_len..]
+            } else {
+                ""
+            };
+            let mut title = String::new();
+            let mut description = String::new();
+            let mut section = String::new();
+            let mut order = None;
+            for line in fm.lines() {
+                let line = line.trim();
+                if let Some(val) = line.strip_prefix("title:") {
+                    title = unquote_yaml(val);
+                } else if let Some(val) = line.strip_prefix("description:") {
+                    description = unquote_yaml(val);
+                } else if let Some(val) = line.strip_prefix("section:") {
+                    section = unquote_yaml(val);
+                } else if let Some(val) = line.strip_prefix("order:") {
+                    order = val.trim().parse::<u32>().ok();
+                }
+            }
+            return Frontmatter {
+                title,
+                description,
+                section,
+                order,
+                body,
+            };
+        }
+    }
+    Frontmatter {
+        title: String::new(),
+        description: String::new(),
+        section: String::new(),
+        order: None,
+        body: input,
+    }
+}
+
+fn unquote_yaml(val: &str) -> String {
+    let v = val.trim();
+    if (v.starts_with('"') && v.ends_with('"') && v.len() >= 2)
+        || (v.starts_with('\'') && v.ends_with('\'') && v.len() >= 2)
+    {
+        v[1..v.len() - 1].to_string()
+    } else {
+        v.to_string()
+    }
+}
+
+fn fence_delimiter(trimmed_start: &str) -> Option<(char, usize)> {
+    let first = trimmed_start.chars().next()?;
+    if first != '`' && first != '~' {
+        return None;
+    }
+    let count = trimmed_start.chars().take_while(|&c| c == first).count();
+    if count >= 3 {
+        Some((first, count))
+    } else {
+        None
+    }
+}
+
+fn update_fence_state(line: &str, in_fence: &mut Option<(char, usize)>) {
+    let trimmed = line.trim_start();
+    match *in_fence {
+        None => {
+            if let Some((ch, count)) = fence_delimiter(trimmed) {
+                // Backtick info strings cannot contain backticks in CommonMark
+                let rest = &trimmed[count..];
+                if ch == '~' || !rest.contains('`') {
+                    *in_fence = Some((ch, count));
+                }
+            }
+        }
+        Some((ch, count)) => {
+            if let Some((close_ch, close_count)) = fence_delimiter(trimmed) {
+                if close_ch == ch && close_count >= count && trimmed[close_count..].trim().is_empty()
+                {
+                    *in_fence = None;
+                }
+            }
+        }
+    }
+}
+
+fn parse_tag_attr(tag: &str, attr: &str) -> Option<String> {
+    let needle = format!("{attr}=\"");
+    let mut search_from = 0;
+    while let Some(pos) = tag[search_from..].find(&needle) {
+        let abs = search_from + pos;
+        let boundary_ok = abs == 0
+            || tag.as_bytes()[abs - 1].is_ascii_whitespace()
+            || tag.as_bytes()[abs - 1] == b'<';
+        if boundary_ok {
+            let start = abs + needle.len();
+            if let Some(end_rel) = tag[start..].find('"') {
+                return Some(tag[start..start + end_rel].to_string());
+            }
+            return None;
+        }
+        search_from = abs + 1;
+    }
+    None
+}
+
+fn flush_md_buffer(
+    md_buf: &mut String,
+    blocks: &mut Vec<ParsedBlock>,
+    slug_counts: &mut HashMap<String, usize>,
+    toc: &mut Vec<TocEntryData>,
+    heading_keywords: &mut Vec<String>,
+) {
+    if md_buf.trim().is_empty() {
+        md_buf.clear();
+        return;
+    }
+    let html = compile_markdown_segment(md_buf, slug_counts, toc, heading_keywords);
+    if !html.trim().is_empty() {
+        blocks.push(ParsedBlock::Html(html));
+    }
+    md_buf.clear();
+}
+
+fn parse_blocks(
+    body: &str,
+    slug_counts: &mut HashMap<String, usize>,
+    toc: &mut Vec<TocEntryData>,
+    heading_keywords: &mut Vec<String>,
+) -> Vec<ParsedBlock> {
+    let lines: Vec<&str> = body.lines().collect();
+    let mut blocks = Vec::new();
+    let mut md_buf = String::new();
+    let mut in_fence: Option<(char, usize)> = None;
+    let mut i = 0;
+
+    while i < lines.len() {
+        let line = lines[i];
+        let trimmed = line.trim();
+
+        if in_fence.is_some() {
+            md_buf.push_str(line);
+            md_buf.push('\n');
+            update_fence_state(line, &mut in_fence);
+            i += 1;
+            continue;
+        }
+
+        // Check if this line opens a code fence
+        if fence_delimiter(line.trim_start()).is_some() {
+            update_fence_state(line, &mut in_fence);
+            md_buf.push_str(line);
+            md_buf.push('\n');
+            i += 1;
+            continue;
+        }
+
+        // 1. Self-closing <ComponentPreview ... />
+        if trimmed.starts_with("<ComponentPreview") && trimmed.ends_with("/>") {
+            flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
+            let name = parse_tag_attr(trimmed, "name").unwrap_or_default();
+            let description = parse_tag_attr(trimmed, "description");
+            blocks.push(ParsedBlock::ComponentPreview { name, description });
+            i += 1;
+            continue;
+        }
+
+        // 2. Self-closing <ComponentSource ... />
+        if trimmed.starts_with("<ComponentSource") && trimmed.ends_with("/>") {
+            flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
+            let name = parse_tag_attr(trimmed, "name").unwrap_or_default();
+            let title = parse_tag_attr(trimmed, "title");
+            blocks.push(ParsedBlock::ComponentSource { name, title });
+            i += 1;
+            continue;
+        }
+
+        // 3. <Callout ...>...</Callout>
+        if trimmed.starts_with("<Callout")
+            && !trimmed.ends_with("/>")
+            && trimmed.contains('>')
+        {
+            flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
+            let open_end = trimmed.find('>').unwrap();
+            let open_tag = &trimmed[..=open_end];
+            let kind = parse_tag_attr(open_tag, "type")
+                .or_else(|| parse_tag_attr(open_tag, "kind"))
+                .unwrap_or_else(|| "note".to_string());
+            let after_open = &trimmed[open_end + 1..];
+
+            let mut inner = String::new();
+            if let Some(close_pos) = after_open.find("</Callout>") {
+                inner.push_str(&after_open[..close_pos]);
+                i += 1;
+            } else {
+                if !after_open.is_empty() {
+                    inner.push_str(after_open);
+                    inner.push('\n');
+                }
+                i += 1;
+                let mut inner_fence: Option<(char, usize)> = None;
+                while i < lines.len() {
+                    let cur = lines[i];
+                    if inner_fence.is_none() {
+                        if let Some(close_pos) = cur.find("</Callout>") {
+                            let before = &cur[..close_pos];
+                            if !before.trim().is_empty() {
+                                inner.push_str(before);
+                                inner.push('\n');
+                            }
+                            i += 1;
+                            break;
+                        }
+                    }
+                    update_fence_state(cur, &mut inner_fence);
+                    inner.push_str(cur);
+                    inner.push('\n');
+                    i += 1;
+                }
+            }
+
+            let mut dummy_counts = HashMap::new();
+            let mut dummy_toc = Vec::new();
+            let mut dummy_kw = Vec::new();
+            let html = compile_markdown_segment(
+                &inner,
+                &mut dummy_counts,
+                &mut dummy_toc,
+                &mut dummy_kw,
+            );
+            blocks.push(ParsedBlock::Callout { kind, html });
+            continue;
+        }
+
+        // 4. <Steps>...</Steps>
+        if trimmed == "<Steps>" || trimmed.starts_with("<Steps ") {
+            flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
+            i += 1;
+            let mut inner = String::new();
+            let mut inner_fence: Option<(char, usize)> = None;
+            let mut depth = 1usize;
+            while i < lines.len() {
+                let cur = lines[i];
+                let cur_trimmed = cur.trim();
+                if inner_fence.is_none() {
+                    if cur_trimmed == "<Steps>" || cur_trimmed.starts_with("<Steps ") {
+                        depth += 1;
+                    } else if cur_trimmed == "</Steps>" {
+                        depth -= 1;
+                        if depth == 0 {
+                            i += 1;
+                            break;
+                        }
+                    }
+                }
+                update_fence_state(cur, &mut inner_fence);
+                inner.push_str(cur);
+                inner.push('\n');
+                i += 1;
+            }
+            let inner_blocks = parse_blocks(&inner, slug_counts, toc, heading_keywords);
+            blocks.push(ParsedBlock::Steps(inner_blocks));
+            continue;
+        }
+
+        md_buf.push_str(line);
+        md_buf.push('\n');
+        i += 1;
+    }
+
+    flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
+    blocks
+}
+
+fn expand_clean_markdown(
+    body: &str,
+    demos: &BTreeMap<String, SourceBundle>,
+    component_sources: &BTreeMap<String, SourceBundle>,
+) -> String {
+    let lines: Vec<&str> = body.lines().collect();
+    let mut out = String::new();
+    let mut in_fence: Option<(char, usize)> = None;
+    let mut i = 0;
+
+    while i < lines.len() {
+        let line = lines[i];
+        let trimmed = line.trim();
+
+        if in_fence.is_some() {
+            out.push_str(line);
+            out.push('\n');
+            update_fence_state(line, &mut in_fence);
+            i += 1;
+            continue;
+        }
+
+        if fence_delimiter(line.trim_start()).is_some() {
+            update_fence_state(line, &mut in_fence);
+            out.push_str(line);
+            out.push('\n');
+            i += 1;
+            continue;
+        }
+
+        if trimmed.starts_with("<ComponentPreview") && trimmed.ends_with("/>") {
+            let name = parse_tag_attr(trimmed, "name").unwrap_or_default();
+            if let Some(bundle) = demos.get(&name) {
+                out.push_str("```rust\n");
+                out.push_str(bundle.raw.trim_end());
+                out.push_str("\n```\n");
+            } else {
+                out.push_str(&format!("<!-- ComponentPreview: {name} -->\n"));
+            }
+            i += 1;
+            continue;
+        }
+
+        if trimmed.starts_with("<ComponentSource") && trimmed.ends_with("/>") {
+            let name = parse_tag_attr(trimmed, "name").unwrap_or_default();
+            if let Some(bundle) = component_sources.get(&name) {
+                out.push_str("```rust\n");
+                out.push_str(bundle.raw.trim_end());
+                out.push_str("\n```\n");
+            } else {
+                out.push_str(&format!("<!-- ComponentSource: {name} -->\n"));
+            }
+            i += 1;
+            continue;
+        }
+
+        if trimmed.starts_with("<Callout")
+            && !trimmed.ends_with("/>")
+            && trimmed.contains('>')
+        {
+            let open_end = trimmed.find('>').unwrap();
+            let open_tag = &trimmed[..=open_end];
+            let kind = parse_tag_attr(open_tag, "type")
+                .or_else(|| parse_tag_attr(open_tag, "kind"))
+                .unwrap_or_else(|| "note".to_string());
+            let after_open = &trimmed[open_end + 1..];
+
+            let mut inner = String::new();
+            if let Some(close_pos) = after_open.find("</Callout>") {
+                inner.push_str(&after_open[..close_pos]);
+                i += 1;
+            } else {
+                if !after_open.is_empty() {
+                    inner.push_str(after_open);
+                    inner.push('\n');
+                }
+                i += 1;
+                let mut inner_fence: Option<(char, usize)> = None;
+                while i < lines.len() {
+                    let cur = lines[i];
+                    if inner_fence.is_none() {
+                        if let Some(close_pos) = cur.find("</Callout>") {
+                            let before = &cur[..close_pos];
+                            if !before.trim().is_empty() {
+                                inner.push_str(before);
+                                inner.push('\n');
+                            }
+                            i += 1;
+                            break;
+                        }
+                    }
+                    update_fence_state(cur, &mut inner_fence);
+                    inner.push_str(cur);
+                    inner.push('\n');
+                    i += 1;
+                }
+            }
+
+            let label = kind.to_ascii_uppercase();
+            out.push_str(&format!("> [!{label}]\n"));
+            for inner_line in inner.trim().lines() {
+                if inner_line.trim().is_empty() {
+                    out.push_str(">\n");
+                } else {
+                    out.push_str("> ");
+                    out.push_str(inner_line);
+                    out.push('\n');
+                }
+            }
+            out.push('\n');
+            continue;
+        }
+
+        if trimmed == "<Steps>" || trimmed.starts_with("<Steps ") || trimmed == "</Steps>" {
+            i += 1;
+            continue;
+        }
+
+        out.push_str(line);
+        out.push('\n');
+        i += 1;
+    }
+
+    out
+}
+
+fn slugify(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut prev_dash = false;
+    for ch in text.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+            prev_dash = false;
+        } else if !prev_dash && !out.is_empty() {
+            out.push('-');
+            prev_dash = true;
+        }
+    }
+    while out.ends_with('-') {
+        out.pop();
+    }
+    if out.is_empty() {
+        "section".to_string()
+    } else {
+        out
+    }
+}
+
+fn compile_markdown_segment(
+    body: &str,
+    slug_counts: &mut HashMap<String, usize>,
+    toc: &mut Vec<TocEntryData>,
+    heading_keywords: &mut Vec<String>,
+) -> String {
+    let options = Options::ENABLE_TABLES
+        | Options::ENABLE_STRIKETHROUGH
+        | Options::ENABLE_HEADING_ATTRIBUTES;
+    let parser = Parser::new_ext(body, options);
+
+    let mut events_out: Vec<Event<'_>> = Vec::new();
+    let mut in_heading: Option<(
+        HeadingLevel,
+        Option<CowStr<'_>>,
+        Vec<CowStr<'_>>,
+        Vec<(CowStr<'_>, Option<CowStr<'_>>)>,
+    )> = None;
+    let mut heading_events: Vec<Event<'_>> = Vec::new();
+    let mut heading_text = String::new();
+
+    let mut in_code_block: Option<String> = None;
+    let mut code_buffer = String::new();
+
+    for event in parser {
+        if let Some(ref lang) = in_code_block {
+            match event {
+                Event::Text(t) => code_buffer.push_str(&t),
+                Event::End(TagEnd::CodeBlock) => {
+                    let highlighted = highlight_code(lang, &code_buffer);
+                    let lang_attr = html_escape(lang);
+                    let html = format!(
+                        r#"<pre class="code-block" data-lang="{lang_attr}"><code>{highlighted}</code></pre>"#
+                    );
+                    events_out.push(Event::Html(html.into()));
+                    in_code_block = None;
+                    code_buffer.clear();
+                }
+                _ => {}
+            }
+            continue;
+        }
+
+        if let Some((level, orig_id, classes, attrs)) = in_heading.take() {
+            match event {
+                Event::End(TagEnd::Heading(_)) => {
+                    let level_num = match level {
+                        HeadingLevel::H1 => 1,
+                        HeadingLevel::H2 => 2,
+                        HeadingLevel::H3 => 3,
+                        HeadingLevel::H4 => 4,
+                        HeadingLevel::H5 => 5,
+                        HeadingLevel::H6 => 6,
+                    };
+                    let mut final_id = orig_id.map(|s| s.into_string());
+                    if matches!(level, HeadingLevel::H2 | HeadingLevel::H3) {
+                        let base_slug = final_id.take().unwrap_or_else(|| slugify(&heading_text));
+                        let count = slug_counts.entry(base_slug.clone()).or_insert(0);
+                        *count += 1;
+                        let unique_slug = if *count == 1 {
+                            base_slug
+                        } else {
+                            format!("{base_slug}-{count}")
+                        };
+                        heading_keywords.push(heading_text.trim().to_string());
+                        toc.push(TocEntryData {
+                            id: unique_slug.clone(),
+                            text: heading_text.trim().to_string(),
+                            level: level_num,
+                        });
+                        final_id = Some(unique_slug);
+                    }
+                    events_out.push(Event::Start(Tag::Heading {
+                        level,
+                        id: final_id.map(CowStr::from),
+                        classes,
+                        attrs,
+                    }));
+                    events_out.extend(heading_events.drain(..));
+                    events_out.push(Event::End(TagEnd::Heading(level)));
+                    heading_text.clear();
+                }
+                other => {
+                    match &other {
+                        Event::Text(t) | Event::Code(t) => heading_text.push_str(t),
+                        Event::SoftBreak | Event::HardBreak => heading_text.push(' '),
+                        _ => {}
+                    }
+                    heading_events.push(other);
+                    in_heading = Some((level, orig_id, classes, attrs));
+                }
+            }
+            continue;
+        }
+
+        match event {
+            Event::Start(Tag::Heading {
+                level,
+                id,
+                classes,
+                attrs,
+            }) => {
+                in_heading = Some((level, id, classes, attrs));
+                heading_events.clear();
+                heading_text.clear();
+            }
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(lang))) => {
+                in_code_block = Some(lang.trim().to_string());
+                code_buffer.clear();
+            }
+            other => events_out.push(other),
+        }
+    }
+
+    let mut html_out = String::new();
+    pulldown_cmark::html::push_html(&mut html_out, events_out.into_iter());
+    html_out
+}
+
+fn emit_blocks(out: &mut String, blocks: &[ParsedBlock], indent: usize) {
+    let pad = " ".repeat(indent);
+    out.push_str("&[\n");
+    for block in blocks {
+        match block {
+            ParsedBlock::Html(html) => {
+                out.push_str(&format!("{pad}    DocBlock::Html({html:?}),\n"));
+            }
+            ParsedBlock::ComponentPreview { name, description } => {
+                out.push_str(&format!(
+                    "{pad}    DocBlock::ComponentPreview {{ name: {name:?}, description: {description:?} }},\n"
+                ));
+            }
+            ParsedBlock::ComponentSource { name, title } => {
+                out.push_str(&format!(
+                    "{pad}    DocBlock::ComponentSource {{ name: {name:?}, title: {title:?} }},\n"
+                ));
+            }
+            ParsedBlock::Callout { kind, html } => {
+                out.push_str(&format!(
+                    "{pad}    DocBlock::Callout {{ kind: {kind:?}, html: {html:?} }},\n"
+                ));
+            }
+            ParsedBlock::Steps(inner) => {
+                out.push_str(&format!("{pad}    DocBlock::Steps("));
+                emit_blocks(out, inner, indent + 4);
+                out.push_str("),\n");
+            }
+        }
+    }
+    out.push_str(&format!("{pad}]"));
+}
+
+fn write_docs_gen(
+    out_path: &Path,
+    version: &str,
+    docs: &[CompiledDoc],
+    demos: &BTreeMap<String, SourceBundle>,
+    component_sources: &BTreeMap<String, SourceBundle>,
+) {
+    let mut out = String::new();
+
+    out.push_str(&format!(
+        "pub const SHADCN_DIOXUS_VERSION: &str = {version:?};\n\n"
+    ));
+
+    out.push_str("static ALL_DOCS: &[DocPage] = &[\n");
+    for doc in docs {
+        out.push_str("    DocPage {\n");
+        out.push_str(&format!("        slug: {:?},\n", doc.slug));
+        out.push_str(&format!("        path: {:?},\n", doc.path));
+        out.push_str(&format!("        title: {:?},\n", doc.title));
+        out.push_str(&format!("        description: {:?},\n", doc.description));
+        out.push_str(&format!("        section: {:?},\n", doc.section));
+        out.push_str("        blocks: ");
+        emit_blocks(&mut out, &doc.blocks, 8);
+        out.push_str(",\n");
+        out.push_str("        toc: &[\n");
+        for item in &doc.toc {
+            out.push_str(&format!(
+                "            TocEntry {{ id: {:?}, text: {:?}, level: {} }},\n",
+                item.id, item.text, item.level
+            ));
+        }
+        out.push_str("        ],\n");
+        out.push_str(&format!("        raw_md: {:?},\n", doc.raw_md));
+        out.push_str(&format!("        is_component: {},\n", doc.is_component));
+        out.push_str("    },\n");
+    }
+    out.push_str("];\n\n");
+
+    // Group sections preserving sorted doc order
+    let mut section_order: Vec<&str> = Vec::new();
+    for doc in docs {
+        if !section_order.contains(&doc.section.as_str()) {
+            section_order.push(doc.section.as_str());
+        }
+    }
+
+    out.push_str("static NAV_SECTIONS: &[NavSection] = &[\n");
+    for section in &section_order {
+        out.push_str("    NavSection {\n");
+        out.push_str(&format!("        title: {section:?},\n"));
+        out.push_str("        items: &[\n");
+        for doc in docs.iter().filter(|d| d.section == *section) {
+            out.push_str("            NavItem {\n");
+            out.push_str(&format!("                title: {:?},\n", doc.title));
+            out.push_str(&format!("                path: {:?},\n", doc.path));
+            out.push_str(&format!("                section: {:?},\n", doc.section));
+            out.push_str(&format!(
+                "                description: {:?},\n",
+                doc.description
+            ));
+            out.push_str("            },\n");
+        }
+        out.push_str("        ],\n");
+        out.push_str("    },\n");
+    }
+    out.push_str("];\n\n");
+
+    out.push_str("static SEARCH_INDEX: &[SearchEntry] = &[\n");
+    for doc in docs {
+        out.push_str("    SearchEntry {\n");
+        out.push_str(&format!("        title: {:?},\n", doc.title));
+        out.push_str(&format!("        path: {:?},\n", doc.path));
+        out.push_str(&format!("        slug: {:?},\n", doc.slug));
+        out.push_str(&format!("        section: {:?},\n", doc.section));
+        out.push_str(&format!("        description: {:?},\n", doc.description));
+        out.push_str("        keywords: &[");
+        for entry in &doc.toc {
+            out.push_str(&format!("{:?}, ", entry.text));
+        }
+        out.push_str("],\n");
+        out.push_str("    },\n");
+    }
+    out.push_str("];\n\n");
+
+    out.push_str("pub fn highlighted_demo(name: &str) -> Option<&'static str> {\n");
+    out.push_str("    match name {\n");
+    for (name, bundle) in demos {
+        out.push_str(&format!("        {name:?} => Some({:?}),\n", bundle.highlighted));
+    }
+    out.push_str("        _ => None,\n");
+    out.push_str("    }\n");
+    out.push_str("}\n\n");
+
+    out.push_str("pub fn component_source(name: &str) -> Option<&'static str> {\n");
+    out.push_str("    match name {\n");
+    for (name, bundle) in component_sources {
+        out.push_str(&format!("        {name:?} => Some({:?}),\n", bundle.raw));
+    }
+    out.push_str("        _ => None,\n");
+    out.push_str("    }\n");
+    out.push_str("}\n\n");
+
+    out.push_str("pub fn highlighted_component_source(name: &str) -> Option<&'static str> {\n");
+    out.push_str("    match name {\n");
+    for (name, bundle) in component_sources {
+        out.push_str(&format!("        {name:?} => Some({:?}),\n", bundle.highlighted));
+    }
+    out.push_str("        _ => None,\n");
+    out.push_str("    }\n");
+    out.push_str("}\n");
+
+    fs::write(out_path, out).expect("write docs_gen.rs");
+}
+
+fn read_parent_crate_version(manifest_dir: &Path) -> String {
+    let parent_manifest = manifest_dir.join("../Cargo.toml");
+    let raw = fs::read_to_string(&parent_manifest)
+        .unwrap_or_else(|e| panic!("read {}: {e}", parent_manifest.display()));
+    let mut in_package = false;
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            in_package = trimmed == "[package]";
+            continue;
+        }
+        if in_package {
+            if let Some(rest) = trimmed.strip_prefix("version") {
+                let rest = rest.trim_start();
+                if let Some(val) = rest.strip_prefix('=') {
+                    let version = val
+                        .split('#')
+                        .next()
+                        .unwrap_or("")
+                        .trim()
+                        .trim_matches('"')
+                        .to_string();
+                    if !version.is_empty() {
+                        return version;
+                    }
+                }
+            }
+        }
+    }
+    panic!(
+        "missing [package].version in {}",
+        parent_manifest.display()
+    );
+}
+
+fn write_public_outputs(public_dir: &Path, docs: &[CompiledDoc]) {
+    let _ = fs::create_dir_all(public_dir);
+
+    for doc in docs {
+        let target_file = public_dir.join("docs").join(format!("{}.md", doc.slug));
+        if let Some(parent) = target_file.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        fs::write(&target_file, &doc.raw_md)
+            .unwrap_or_else(|e| panic!("write {}: {e}", target_file.display()));
+    }
+
+    // public/llms.txt
+    let mut llms = String::new();
+    llms.push_str("# shadcn-dioxus\n\n");
+    llms.push_str(
+        "> Accessible, copy-pasteable UI components for Dioxus built on Monoxus primitives and Tailwind CSS v4.\n\n",
+    );
+
+    let mut sections: Vec<&str> = Vec::new();
+    for doc in docs {
+        if !sections.contains(&doc.section.as_str()) {
+            sections.push(doc.section.as_str());
+        }
+    }
+    for section in sections {
+        llms.push_str(&format!("## {section}\n\n"));
+        for doc in docs.iter().filter(|d| d.section == section) {
+            llms.push_str(&format!(
+                "- [{}](/docs/{}.md): {}\n",
+                doc.title, doc.slug, doc.description
+            ));
+        }
+        llms.push('\n');
+    }
+    fs::write(public_dir.join("llms.txt"), llms).expect("write public/llms.txt");
+
+    // public/search-index.json
+    let mut json = String::from("[\n");
+    for (idx, doc) in docs.iter().enumerate() {
+        if idx > 0 {
+            json.push_str(",\n");
+        }
+        json.push_str(&format!(
+            "  {{\"title\": {}, \"description\": {}, \"section\": {}, \"path\": {}, \"keywords\": {}}}",
+            json_escape(&doc.title),
+            json_escape(&doc.description),
+            json_escape(&doc.section),
+            json_escape(&doc.path),
+            json_escape(&doc.keywords),
+        ));
+    }
+    json.push_str("\n]\n");
+    fs::write(public_dir.join("search-index.json"), json)
+        .expect("write public/search-index.json");
+
+    // public/sitemap.xml
+    let mut sitemap = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
+    );
+    let mut push_url = |path: &str| {
+        let loc = format!("https://shadcn-dioxus.com{path}");
+        sitemap.push_str(&format!("  <url><loc>{}</loc></url>\n", html_escape(&loc)));
+    };
+    push_url("/");
+    push_url("/docs/components");
+    for doc in docs {
+        push_url(&doc.path);
+    }
+    sitemap.push_str("</urlset>\n");
+    fs::write(public_dir.join("sitemap.xml"), sitemap).expect("write public/sitemap.xml");
+
+    // public/robots.txt
+    let robots = "User-agent: *\nAllow: /\n\nSitemap: https://shadcn-dioxus.com/sitemap.xml\n";
+    fs::write(public_dir.join("robots.txt"), robots).expect("write public/robots.txt");
+}
+
+fn json_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for ch in s.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => {
+                out.push_str(&format!("\\u{:04x}", c as u32));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn html_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn push_span(out: &mut String, cls: &str, text: &str) {
+    out.push_str("<span class=\"");
+    out.push_str(cls);
+    out.push_str("\">");
+    out.push_str(&html_escape(text));
+    out.push_str("</span>");
+}
+
+fn highlight_code(lang: &str, code: &str) -> String {
+    match lang.to_ascii_lowercase().as_str() {
+        "rust" | "rs" => highlight_rust(code),
+        "toml" => highlight_toml(code),
+        "css" => highlight_css(code),
+        "bash" | "sh" | "zsh" | "shell" => highlight_bash(code),
+        "json" | "jsonc" => highlight_json(code),
+        _ => html_escape(code),
+    }
+}
+
+fn highlight_rust(code: &str) -> String {
+    const KEYWORDS: &[&str] = &[
+        "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum",
+        "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move",
+        "mut", "pub", "ref", "return", "self", "Self", "static", "struct", "super", "trait",
+        "true", "type", "unsafe", "use", "where", "while",
+    ];
+    let bytes = code.as_bytes();
+    let len = bytes.len();
+    let mut out = String::with_capacity(len * 2);
+    let mut i = 0;
+
+    while i < len {
+        if i + 1 < len && bytes[i] == b'/' && bytes[i + 1] == b'/' {
+            let start = i;
+            while i < len && bytes[i] != b'\n' {
+                i += 1;
+            }
+            push_span(&mut out, "hl-cm", &code[start..i]);
+            continue;
+        }
+        if i + 1 < len && bytes[i] == b'/' && bytes[i + 1] == b'*' {
+            let start = i;
+            i += 2;
+            while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                i += 1;
+            }
+            i = (i + 2).min(len);
+            push_span(&mut out, "hl-cm", &code[start..i]);
+            continue;
+        }
+        if bytes[i] == b'#'
+            && (i + 1 < len
+                && (bytes[i + 1] == b'['
+                    || (bytes[i + 1] == b'!' && i + 2 < len && bytes[i + 2] == b'[')))
+        {
+            let start = i;
+            let mut depth = 0usize;
+            while i < len {
+                if bytes[i] == b'[' {
+                    depth += 1;
+                } else if bytes[i] == b']' {
+                    depth = depth.saturating_sub(1);
+                    i += 1;
+                    if depth == 0 {
+                        break;
+                    }
+                    continue;
+                }
+                i += 1;
+            }
+            push_span(&mut out, "hl-attr", &code[start..i]);
+            continue;
+        }
+        if bytes[i] == b'"' {
+            let start = i;
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' && i + 1 < len {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            push_span(&mut out, "hl-str", &code[start..i]);
+            continue;
+        }
+        if bytes[i].is_ascii_digit() {
+            let start = i;
+            while i < len
+                && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_' || bytes[i] == b'.')
+            {
+                i += 1;
+            }
+            push_span(&mut out, "hl-num", &code[start..i]);
+            continue;
+        }
+        if bytes[i].is_ascii_alphabetic() || bytes[i] == b'_' {
+            let start = i;
+            while i < len && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_') {
+                i += 1;
+            }
+            let ident = &code[start..i];
+            if i < len && bytes[i] == b'!' {
+                i += 1;
+                push_span(&mut out, "hl-mac", &code[start..i]);
+            } else if KEYWORDS.contains(&ident) {
+                push_span(&mut out, "hl-kw", ident);
+            } else if ident.chars().next().is_some_and(|c| c.is_ascii_uppercase()) {
+                push_span(&mut out, "hl-ty", ident);
+            } else if i < len && bytes[i] == b'(' {
+                push_span(&mut out, "hl-fn", ident);
+            } else {
+                out.push_str(&html_escape(ident));
+            }
+            continue;
+        }
+
+        let ch = code[i..].chars().next().unwrap();
+        out.push_str(&html_escape(&code[i..i + ch.len_utf8()]));
+        i += ch.len_utf8();
+    }
+
+    out
+}
+
+fn highlight_toml(code: &str) -> String {
+    let mut out = String::with_capacity(code.len() * 2);
+    for (idx, line) in code.split('\n').enumerate() {
+        if idx > 0 {
+            out.push('\n');
+        }
+        let trimmed = line.trim_start();
+        if trimmed.starts_with('#') {
+            push_span(&mut out, "hl-cm", line);
+        } else if trimmed.starts_with('[') {
+            push_span(&mut out, "hl-ty", line);
+        } else if let Some(eq_pos) = line.find('=') {
+            let key = &line[..eq_pos];
+            let rest = &line[eq_pos..];
+            push_span(&mut out, "hl-attr", key);
+            out.push('=');
+            highlight_toml_value(&rest[1..], &mut out);
+        } else {
+            out.push_str(&html_escape(line));
+        }
+    }
+    out
+}
+
+fn highlight_toml_value(val: &str, out: &mut String) {
+    let bytes = val.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'"' {
+            let start = i;
+            i += 1;
+            while i < bytes.len() {
+                if bytes[i] == b'\\' && i + 1 < bytes.len() {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            push_span(out, "hl-str", &val[start..i]);
+        } else if bytes[i] == b'#' {
+            push_span(out, "hl-cm", &val[i..]);
+            break;
+        } else if val[i..].starts_with("true") || val[i..].starts_with("false") {
+            let kw = if val[i..].starts_with("true") {
+                "true"
+            } else {
+                "false"
+            };
+            push_span(out, "hl-kw", kw);
+            i += kw.len();
+        } else if bytes[i].is_ascii_digit() {
+            let start = i;
+            while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+                i += 1;
+            }
+            push_span(out, "hl-num", &val[start..i]);
+        } else {
+            let ch = val[i..].chars().next().unwrap();
+            out.push_str(&html_escape(&val[i..i + ch.len_utf8()]));
+            i += ch.len_utf8();
+        }
+    }
+}
+
+fn highlight_css(code: &str) -> String {
+    let bytes = code.as_bytes();
+    let len = bytes.len();
+    let mut out = String::with_capacity(len * 2);
+    let mut i = 0;
+    while i < len {
+        if i + 1 < len && bytes[i] == b'/' && bytes[i + 1] == b'*' {
+            let start = i;
+            i += 2;
+            while i + 1 < len && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
+                i += 1;
+            }
+            i = (i + 2).min(len);
+            push_span(&mut out, "hl-cm", &code[start..i]);
+            continue;
+        }
+        if bytes[i] == b'"' || bytes[i] == b'\'' {
+            let q = bytes[i];
+            let start = i;
+            i += 1;
+            while i < len {
+                if bytes[i] == q {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            push_span(&mut out, "hl-str", &code[start..i]);
+            continue;
+        }
+        if bytes[i] == b'[' {
+            let start = i;
+            while i < len && bytes[i] != b']' {
+                i += 1;
+            }
+            if i < len {
+                i += 1;
+            }
+            push_span(&mut out, "hl-attr", &code[start..i]);
+            continue;
+        }
+        if bytes[i] == b'-' && i + 1 < len && bytes[i + 1] == b'-' {
+            let start = i;
+            while i < len
+                && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'-' || bytes[i] == b'_')
+            {
+                i += 1;
+            }
+            push_span(&mut out, "hl-ty", &code[start..i]);
+            continue;
+        }
+        if bytes[i].is_ascii_digit() {
+            let start = i;
+            while i < len
+                && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'.' || bytes[i] == b'%')
+            {
+                i += 1;
+            }
+            push_span(&mut out, "hl-num", &code[start..i]);
+            continue;
+        }
+        let ch = code[i..].chars().next().unwrap();
+        out.push_str(&html_escape(&code[i..i + ch.len_utf8()]));
+        i += ch.len_utf8();
+    }
+    out
+}
+
+fn highlight_bash(code: &str) -> String {
+    let mut out = String::with_capacity(code.len() * 2);
+    for (idx, line) in code.split('\n').enumerate() {
+        if idx > 0 {
+            out.push('\n');
+        }
+        if line.trim_start().starts_with('#') {
+            push_span(&mut out, "hl-cm", line);
+        } else {
+            let bytes = line.as_bytes();
+            let mut i = 0;
+            let mut first_word = true;
+            while i < bytes.len() {
+                if bytes[i] == b'"' || bytes[i] == b'\'' {
+                    let q = bytes[i];
+                    let start = i;
+                    i += 1;
+                    while i < bytes.len() && bytes[i] != q {
+                        i += 1;
+                    }
+                    if i < bytes.len() {
+                        i += 1;
+                    }
+                    push_span(&mut out, "hl-str", &line[start..i]);
+                    first_word = false;
+                } else if bytes[i] == b'-' && (i == 0 || bytes[i - 1].is_ascii_whitespace()) {
+                    let start = i;
+                    while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
+                        i += 1;
+                    }
+                    push_span(&mut out, "hl-attr", &line[start..i]);
+                    first_word = false;
+                } else if first_word && !bytes[i].is_ascii_whitespace() {
+                    let start = i;
+                    while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
+                        i += 1;
+                    }
+                    push_span(&mut out, "hl-fn", &line[start..i]);
+                    first_word = false;
+                } else {
+                    let ch = line[i..].chars().next().unwrap();
+                    out.push_str(&html_escape(&line[i..i + ch.len_utf8()]));
+                    i += ch.len_utf8();
+                }
+            }
+        }
+    }
+    out
+}
+
+fn highlight_json(code: &str) -> String {
+    let bytes = code.as_bytes();
+    let len = bytes.len();
+    let mut out = String::with_capacity(len * 2);
+    let mut i = 0;
+
+    while i < len {
+        if i + 1 < len && bytes[i] == b'/' && bytes[i + 1] == b'/' {
+            let start = i;
+            while i < len && bytes[i] != b'\n' {
+                i += 1;
+            }
+            push_span(&mut out, "hl-cm", &code[start..i]);
+            continue;
+        }
+        if bytes[i] == b'"' {
+            let start = i;
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' && i + 1 < len {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == b'"' {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            // Look ahead past whitespace for ':' to distinguish object key from string value
+            let mut j = i;
+            while j < len && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            let cls = if j < len && bytes[j] == b':' {
+                "hl-attr"
+            } else {
+                "hl-str"
+            };
+            push_span(&mut out, cls, &code[start..i]);
+            continue;
+        }
+        if bytes[i].is_ascii_digit()
+            || (bytes[i] == b'-' && i + 1 < len && bytes[i + 1].is_ascii_digit())
+        {
+            let start = i;
+            i += 1;
+            while i < len
+                && (bytes[i].is_ascii_digit()
+                    || matches!(bytes[i], b'.' | b'e' | b'E' | b'+' | b'-'))
+            {
+                i += 1;
+            }
+            push_span(&mut out, "hl-num", &code[start..i]);
+            continue;
+        }
+        if code[i..].starts_with("true")
+            || code[i..].starts_with("false")
+            || code[i..].starts_with("null")
+        {
+            let kw = if code[i..].starts_with("true") {
+                "true"
+            } else if code[i..].starts_with("false") {
+                "false"
+            } else {
+                "null"
+            };
+            push_span(&mut out, "hl-kw", kw);
+            i += kw.len();
+            continue;
+        }
+        let ch = code[i..].chars().next().unwrap();
+        out.push_str(&html_escape(&code[i..i + ch.len_utf8()]));
+        i += ch.len_utf8();
+    }
+
+    out
+}

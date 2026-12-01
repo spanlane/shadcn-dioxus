@@ -1,0 +1,13 @@
+[application]
+name = "shadcn-dioxus-site"
+asset_dir = "assets"
+public_dir = ""
+tailwind_input = "assets/input.css"
+tailwind_output = "assets/tailwind.css"
+
+[web.app]
+title = "shadcn-dioxus — Accessible Components for Dioxus"
+
+[web.watcher]
+reload_html = true
+watch_path = ["src", "assets", "content"]

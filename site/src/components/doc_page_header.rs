@@ -1,0 +1,87 @@
+use dioxus::prelude::*;
+use dioxus_icons::lucide::{Check, Copy, ExternalLink};
+use monoxus::button::Button;
+
+use crate::theme::copy_to_clipboard;
+
+/// Header section for documentation and component pages.
+#[component]
+pub fn DocPageHeader(
+    title: String,
+    description: String,
+    markdown_content: String,
+    #[props(default)] source_url: Option<String>,
+) -> Element {
+    let mut copied = use_signal(|| false);
+
+    let on_copy_md = move |_| {
+        copy_to_clipboard(&markdown_content);
+        copied.set(true);
+        schedule_copied_reset(copied);
+    };
+
+    rsx! {
+        header {
+            class: "mb-8 space-y-4 border-b border-border pb-6",
+            div {
+                class: "space-y-2",
+                h1 {
+                    class: "text-3xl font-semibold tracking-tight text-foreground sm:text-4xl",
+                    "{title}"
+                }
+                p {
+                    class: "text-base leading-7 text-muted-foreground sm:text-lg",
+                    "{description}"
+                }
+            }
+
+            div {
+                class: "flex flex-wrap items-center gap-2 pt-1",
+                Button {
+                    class: "inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    on_click: on_copy_md,
+                    if copied() {
+                        Check { class: "h-3.5 w-3.5 text-foreground", "aria-hidden": "true" }
+                        span { "Copied" }
+                    } else {
+                        Copy { class: "h-3.5 w-3.5 text-muted-foreground", "aria-hidden": "true" }
+                        span { "Copy Page" }
+                    }
+                }
+
+                if let Some(url) = source_url {
+                    a {
+                        href: "{url}",
+                        target: "_blank",
+                        rel: "noreferrer",
+                        class: "inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                        span { "View Source" }
+                        ExternalLink { class: "h-3 w-3", "aria-hidden": "true" }
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub(crate) fn schedule_copied_reset(copied: Signal<bool>) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        use wasm_bindgen::{JsCast, closure::Closure};
+
+        if let Some(window) = web_sys::window() {
+            let mut sig = copied;
+            let cb = Closure::once_into_js(move || {
+                let _ = sig.try_write().map(|mut s| *s = false);
+            });
+            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(
+                cb.as_ref().unchecked_ref(),
+                1800,
+            );
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = copied;
+    }
+}

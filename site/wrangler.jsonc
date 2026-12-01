@@ -1,0 +1,24 @@
+// Cloudflare Workers config for shadcn-dioxus-site.
+// The site is pre-rendered with Dioxus SSG + WebAssembly hydration and served
+// as static assets from ./dist.
+// The edge worker in worker/index.ts only runs for paths in `run_worker_first`
+// (canonical redirects, `Accept: text/markdown` negotiation on `/docs/*`, and
+// CORS handling on `/r/*`); all other requests are served directly from `ASSETS`.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "shadcn-dioxus-site",
+	"main": "./worker/index.ts",
+	"compatibility_date": "2026-11-01",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		"not_found_handling": "404-page",
+		"html_handling": "drop-trailing-slash",
+		"run_worker_first": ["/docs", "/docs/*", "/r/*"]
+	},
+	"observability": {
+		"enabled": true
+	},
+	"workers_dev": true,
+	"preview_urls": true
+}

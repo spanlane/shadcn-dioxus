@@ -1,0 +1,40 @@
+---
+title: Dioxus Fullstack
+description: Install and configure shadcn-dioxus with Dioxus Fullstack SSR and SSG.
+section: Installation
+order: 30
+---
+
+Dioxus Fullstack renders components on the server and hydrates them in WebAssembly. All `shadcn-dioxus` components and `monoxus` primitives are SSR-safe when browser APIs are gated behind `#[cfg(target_arch = "wasm32")]`.
+
+<Steps>
+
+### Configure `Cargo.toml` features
+
+```toml
+[features]
+default = []
+web = ["dioxus/web"]
+server = ["dioxus/server"]
+
+[dependencies]
+dioxus = { version = "0.8.0-alpha.4", features = ["fullstack", "router"] }
+monoxus = "0.2.3"
+tw_merge = "0.1"
+```
+
+### Initialize the project
+
+```bash
+shadcn-dioxus init
+shadcn-dioxus add button
+```
+
+### Verify both server and WASM builds
+
+```bash
+cargo check --features server
+cargo check --features web --target wasm32-unknown-unknown
+```
+
+</Steps>

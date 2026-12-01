@@ -1,0 +1,15 @@
+target/
+dist/
+/.cargo/
+/Cargo.lock
+assets/tailwind.css
+public/docs/
+public/r/
+public/schema/
+public/llms.txt
+public/search-index.json
+public/sitemap.xml
+public/robots.txt
+.wrangler/
+/node_modules/
+.DS_Store
