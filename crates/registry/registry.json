@@ -717,6 +717,97 @@
           "target": "components/ui/tooltip.rs"
         }
       ]
+    },
+    {
+      "name": "calendar",
+      "type": "registry:ui",
+      "title": "Calendar",
+      "description": "A date field component that allows users to enter and edit dates.",
+      "files": [
+        {
+          "path": "src/ui/calendar.rs",
+          "type": "registry:ui",
+          "target": "components/ui/calendar.rs"
+        }
+      ]
+    },
+    {
+      "name": "combobox",
+      "type": "registry:ui",
+      "title": "Combobox",
+      "description": "Autocomplete input and command palette with single and multi-select chips.",
+      "files": [
+        {
+          "path": "src/ui/combobox.rs",
+          "type": "registry:ui",
+          "target": "components/ui/combobox.rs"
+        }
+      ]
+    },
+    {
+      "name": "command",
+      "type": "registry:ui",
+      "title": "Command",
+      "description": "Fast, composable, unstyled command menu for Dioxus.",
+      "files": [
+        {
+          "path": "src/ui/command.rs",
+          "type": "registry:ui",
+          "target": "components/ui/command.rs"
+        }
+      ]
+    },
+    {
+      "name": "date-picker",
+      "type": "registry:ui",
+      "title": "Date Picker",
+      "description": "A date picker component with single-date and range selection built on Popover and Calendar.",
+      "files": [
+        {
+          "path": "src/ui/date_picker.rs",
+          "type": "registry:ui",
+          "target": "components/ui/date_picker.rs"
+        }
+      ]
+    },
+    {
+      "name": "pagination",
+      "type": "registry:ui",
+      "title": "Pagination",
+      "description": "Pagination with page navigation, next and previous links, and stateful monoxus paging.",
+      "files": [
+        {
+          "path": "src/ui/pagination.rs",
+          "type": "registry:ui",
+          "target": "components/ui/pagination.rs"
+        }
+      ]
+    },
+    {
+      "name": "range-calendar",
+      "type": "registry:ui",
+      "title": "Range Calendar",
+      "description": "A calendar component for selecting continuous date ranges.",
+      "files": [
+        {
+          "path": "src/ui/range_calendar.rs",
+          "type": "registry:ui",
+          "target": "components/ui/range_calendar.rs"
+        }
+      ]
+    },
+    {
+      "name": "sidebar",
+      "type": "registry:ui",
+      "title": "Sidebar",
+      "description": "A composable, themeable and customizable responsive sidebar component.",
+      "files": [
+        {
+          "path": "src/ui/sidebar.rs",
+          "type": "registry:ui",
+          "target": "components/ui/sidebar.rs"
+        }
+      ]
     }
   ]
 }

@@ -43,6 +43,7 @@ mod tests {
             "@custom-variant data-disabled",
             "@custom-variant data-invalid",
             "@custom-variant data-active",
+            "@custom-variant data-empty",
             "@custom-variant data-horizontal",
             "@custom-variant data-vertical",
             "@custom-variant style-vega",
@@ -71,6 +72,7 @@ mod tests {
             ":not([data-disabled=\"false\"])",
             ":not([data-invalid=\"false\"])",
             ":not([data-active=\"false\"])",
+            ":not([data-empty=\"false\"])",
         ] {
             assert!(
                 SHADCN_BASE_CSS.contains(false_guard),

@@ -427,6 +427,29 @@ pub fn ChevronsUpDown(props: IconProps) -> Element {
     }
 }
 
+/// Lucide `calendar` icon.
+#[component]
+pub fn Calendar(props: IconProps) -> Element {
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            view_box: "0 0 24 24",
+            fill: "none",
+            stroke: "currentColor",
+            stroke_width: "2",
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            "aria-hidden": "true",
+            class: cn2("size-4 shrink-0", props.class.as_deref()),
+            ..props.attributes,
+            path { d: "M8 2v4" }
+            path { d: "M16 2v4" }
+            rect { width: "18", height: "18", x: "3", y: "4", rx: "2" }
+            path { d: "M3 10h18" }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -495,9 +518,10 @@ mod tests {
     }
 
     #[test]
-    fn all_19_icons_render_valid_svg_templates() {
-        let icons: [(&str, fn(IconProps) -> Element); 19] = [
+    fn all_20_icons_render_valid_svg_templates() {
+        let icons: [(&str, fn(IconProps) -> Element); 20] = [
             ("ArrowDown", ArrowDown),
+            ("Calendar", Calendar),
             ("Check", Check),
             ("ChevronDown", ChevronDown),
             ("ChevronLeft", ChevronLeft),
@@ -528,6 +552,7 @@ mod tests {
         rsx! {
             div {
                 ArrowDown { class: "size-5" }
+                Calendar {}
                 Check {}
                 ChevronDown {}
                 ChevronLeft {}
@@ -551,7 +576,7 @@ mod tests {
     }
 
     #[test]
-    fn all_19_icons_mount_in_virtual_dom() {
+    fn all_20_icons_mount_in_virtual_dom() {
         let mut dom = VirtualDom::new(AllIconsScenario);
         dom.rebuild_in_place();
     }
