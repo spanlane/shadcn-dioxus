@@ -1,0 +1,45 @@
+//! Styled Dioxus UI primitives backed by `monoxus` and pure semantic HTML.
+
+pub mod alert;
+pub mod aspect_ratio;
+pub mod badge;
+pub mod breadcrumb;
+pub mod bubble;
+pub mod button;
+pub mod card;
+pub mod direction;
+pub mod empty;
+pub mod input;
+pub mod kbd;
+pub mod label;
+pub mod marker;
+pub mod message;
+pub mod native_select;
+pub mod separator;
+pub mod skeleton;
+pub mod spinner;
+pub mod table;
+pub mod textarea;
+pub mod toggle;
+
+pub use alert::*;
+pub use aspect_ratio::*;
+pub use badge::*;
+pub use breadcrumb::*;
+pub use bubble::*;
+pub use button::*;
+pub use card::*;
+pub use direction::*;
+pub use empty::*;
+pub use input::*;
+pub use kbd::*;
+pub use label::*;
+pub use marker::*;
+pub use message::*;
+pub use native_select::*;
+pub use separator::*;
+pub use skeleton::*;
+pub use spinner::*;
+pub use table::*;
+pub use textarea::*;
+pub use toggle::*;

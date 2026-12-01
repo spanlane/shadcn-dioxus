@@ -5303,7 +5303,10 @@ version = "0.0.1"
 dependencies = [
  "dioxus",
  "monoxus",
+ "oxidase",
  "tw_merge",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

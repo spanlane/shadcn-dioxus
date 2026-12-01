@@ -41,6 +41,292 @@
           "target": "assets/input.css"
         }
       ]
+    },
+    {
+      "name": "use-mobile",
+      "type": "registry:hook",
+      "title": "Use Mobile",
+      "description": "Reactive mobile viewport breakpoint hook (<768px) backed by oxidase and matchMedia.",
+      "files": [
+        {
+          "path": "src/hooks/use_mobile.rs",
+          "type": "registry:hook",
+          "target": "hooks/use_mobile.rs"
+        }
+      ]
+    },
+    {
+      "name": "alert",
+      "type": "registry:ui",
+      "title": "Alert",
+      "description": "Displays a callout for user attention.",
+      "files": [
+        {
+          "path": "src/ui/alert.rs",
+          "type": "registry:ui",
+          "target": "components/ui/alert.rs"
+        }
+      ]
+    },
+    {
+      "name": "aspect-ratio",
+      "type": "registry:ui",
+      "title": "Aspect Ratio",
+      "description": "Displays content within a desired ratio.",
+      "files": [
+        {
+          "path": "src/ui/aspect_ratio.rs",
+          "type": "registry:ui",
+          "target": "components/ui/aspect_ratio.rs"
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "type": "registry:ui",
+      "title": "Badge",
+      "description": "Displays a badge or a component that looks like a badge.",
+      "files": [
+        {
+          "path": "src/ui/badge.rs",
+          "type": "registry:ui",
+          "target": "components/ui/badge.rs"
+        }
+      ]
+    },
+    {
+      "name": "breadcrumb",
+      "type": "registry:ui",
+      "title": "Breadcrumb",
+      "description": "Displays the path to the current resource using a hierarchy of links.",
+      "files": [
+        {
+          "path": "src/ui/breadcrumb.rs",
+          "type": "registry:ui",
+          "target": "components/ui/breadcrumb.rs"
+        }
+      ]
+    },
+    {
+      "name": "bubble",
+      "type": "registry:ui",
+      "title": "Bubble",
+      "description": "Displays a styled speech or chat bubble with optional reactions.",
+      "files": [
+        {
+          "path": "src/ui/bubble.rs",
+          "type": "registry:ui",
+          "target": "components/ui/bubble.rs"
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "title": "Button",
+      "description": "Displays a button or a component that looks like a button.",
+      "files": [
+        {
+          "path": "src/ui/button.rs",
+          "type": "registry:ui",
+          "target": "components/ui/button.rs"
+        }
+      ]
+    },
+    {
+      "name": "card",
+      "type": "registry:ui",
+      "title": "Card",
+      "description": "Displays a card with header, content, action, and footer.",
+      "files": [
+        {
+          "path": "src/ui/card.rs",
+          "type": "registry:ui",
+          "target": "components/ui/card.rs"
+        }
+      ]
+    },
+    {
+      "name": "direction",
+      "type": "registry:ui",
+      "title": "Direction",
+      "description": "Provides LTR or RTL writing direction context for descendant primitives.",
+      "files": [
+        {
+          "path": "src/ui/direction.rs",
+          "type": "registry:ui",
+          "target": "components/ui/direction.rs"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "type": "registry:ui",
+      "title": "Empty",
+      "description": "Displays an empty state placeholder with media, title, description, and actions.",
+      "files": [
+        {
+          "path": "src/ui/empty.rs",
+          "type": "registry:ui",
+          "target": "components/ui/empty.rs"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "type": "registry:ui",
+      "title": "Input",
+      "description": "Displays a form input field or a component that looks like an input field.",
+      "files": [
+        {
+          "path": "src/ui/input.rs",
+          "type": "registry:ui",
+          "target": "components/ui/input.rs"
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "type": "registry:ui",
+      "title": "Kbd",
+      "description": "Displays textual user input from a keyboard.",
+      "files": [
+        {
+          "path": "src/ui/kbd.rs",
+          "type": "registry:ui",
+          "target": "components/ui/kbd.rs"
+        }
+      ]
+    },
+    {
+      "name": "label",
+      "type": "registry:ui",
+      "title": "Label",
+      "description": "Renders an accessible label associated with controls.",
+      "files": [
+        {
+          "path": "src/ui/label.rs",
+          "type": "registry:ui",
+          "target": "components/ui/label.rs"
+        }
+      ]
+    },
+    {
+      "name": "marker",
+      "type": "registry:ui",
+      "title": "Marker",
+      "description": "Displays a compact inline status or annotation marker.",
+      "files": [
+        {
+          "path": "src/ui/marker.rs",
+          "type": "registry:ui",
+          "target": "components/ui/marker.rs"
+        }
+      ]
+    },
+    {
+      "name": "message",
+      "type": "registry:ui",
+      "title": "Message",
+      "description": "Displays structured conversation messages with avatar, header, content, and footer.",
+      "files": [
+        {
+          "path": "src/ui/message.rs",
+          "type": "registry:ui",
+          "target": "components/ui/message.rs"
+        }
+      ]
+    },
+    {
+      "name": "native-select",
+      "type": "registry:ui",
+      "title": "Native Select",
+      "description": "A styled native HTML select element with consistent design system appearance.",
+      "files": [
+        {
+          "path": "src/ui/native_select.rs",
+          "type": "registry:ui",
+          "target": "components/ui/native_select.rs"
+        }
+      ]
+    },
+    {
+      "name": "separator",
+      "type": "registry:ui",
+      "title": "Separator",
+      "description": "Visually or semantically separates content.",
+      "files": [
+        {
+          "path": "src/ui/separator.rs",
+          "type": "registry:ui",
+          "target": "components/ui/separator.rs"
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "type": "registry:ui",
+      "title": "Skeleton",
+      "description": "Use to show a placeholder while content is loading.",
+      "files": [
+        {
+          "path": "src/ui/skeleton.rs",
+          "type": "registry:ui",
+          "target": "components/ui/skeleton.rs"
+        }
+      ]
+    },
+    {
+      "name": "spinner",
+      "type": "registry:ui",
+      "title": "Spinner",
+      "description": "Displays an animated loading indicator.",
+      "files": [
+        {
+          "path": "src/ui/spinner.rs",
+          "type": "registry:ui",
+          "target": "components/ui/spinner.rs"
+        }
+      ]
+    },
+    {
+      "name": "table",
+      "type": "registry:ui",
+      "title": "Table",
+      "description": "A responsive table component.",
+      "files": [
+        {
+          "path": "src/ui/table.rs",
+          "type": "registry:ui",
+          "target": "components/ui/table.rs"
+        }
+      ]
+    },
+    {
+      "name": "textarea",
+      "type": "registry:ui",
+      "title": "Textarea",
+      "description": "Displays a form textarea or a component that looks like a textarea.",
+      "files": [
+        {
+          "path": "src/ui/textarea.rs",
+          "type": "registry:ui",
+          "target": "components/ui/textarea.rs"
+        }
+      ]
+    },
+    {
+      "name": "toggle",
+      "type": "registry:ui",
+      "title": "Toggle",
+      "description": "A two-state button that can be either on or off.",
+      "files": [
+        {
+          "path": "src/ui/toggle.rs",
+          "type": "registry:ui",
+          "target": "components/ui/toggle.rs"
+        }
+      ]
     }
   ]
 }
