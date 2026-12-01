@@ -6,7 +6,18 @@ description = "Beautifully designed, accessible components for Dioxus built on M
 readme = "README.md"
 license = "MIT"
 repository = "https://github.com/techton7/shadcn-dioxus"
-exclude = ["tests/gui/**"]
+homepage = "https://github.com/techton7/shadcn-dioxus"
+documentation = "https://docs.rs/shadcn-dioxus"
+keywords = ["dioxus", "ui", "components", "shadcn", "tailwind"]
+categories = ["gui", "web-programming"]
+exclude = [
+    "docs/**",
+    "tests/gui/**",
+    "test-results/**",
+    "assets/pretendard.css",
+    "assets/tailwind.css",
+    ".github/**",
+]
 
 [dependencies]
 dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset", "launch"] }
