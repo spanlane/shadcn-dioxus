@@ -4,6 +4,16 @@ version = "0.0.1"
 edition.workspace = true
 license.workspace = true
 publish = false
+description = "Workspace registry compiler and 8-style .cn-* expander for shadcn-dioxus."
 
 [dependencies]
+anyhow = "1.0"
+cargo_metadata = "0.19"
+clap = { version = "4.5", features = ["derive"] }
+proc-macro2 = { version = "1.0", features = ["span-locations"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
 shadcn-dioxus-schema = { workspace = true }
+syn = { version = "2.0", features = ["full", "visit"] }
+tw_merge = { workspace = true }
+walkdir = "2.5"

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://shadcn-dioxus.com/schema/registry.json",
+  "name": "shadcn-dioxus",
+  "homepage": "https://shadcn-dioxus.com",
+  "items": [
+    {
+      "name": "utils",
+      "type": "registry:lib",
+      "title": "Utils",
+      "description": "Tailwind CSS v4 class merging facade (cn, cn2, merge_classes).",
+      "files": [
+        {
+          "path": "src/utils.rs",
+          "type": "registry:lib",
+          "target": "lib/utils.rs"
+        }
+      ]
+    },
+    {
+      "name": "icons",
+      "type": "registry:component",
+      "title": "Icons",
+      "description": "Zero-dependency Lucide v1.14.0 pure RSX SVG chrome icons for Web and Blitz Native.",
+      "files": [
+        {
+          "path": "src/icons.rs",
+          "type": "registry:component",
+          "target": "components/icons.rs"
+        }
+      ]
+    },
+    {
+      "name": "styles",
+      "type": "registry:style",
+      "title": "Base Styles",
+      "description": "Canonical Tailwind v4 OKLCH tokens, monoxus v0.2.3 custom variants, keyframes, and Blitz dual-host CSS guardrails.",
+      "files": [
+        {
+          "path": "assets/shadcn.css",
+          "type": "registry:file",
+          "target": "assets/input.css"
+        }
+      ]
+    }
+  ]
+}
