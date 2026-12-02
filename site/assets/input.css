@@ -269,6 +269,14 @@
   --tw-exit-translate-y: initial;
 }
 
+@utility fade-in {
+  --tw-enter-opacity: 0;
+}
+
+@utility fade-out {
+  --tw-exit-opacity: 0;
+}
+
 @utility fade-in-0 {
   --tw-enter-opacity: 0;
 }

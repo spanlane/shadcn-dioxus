@@ -27,11 +27,15 @@ fn main() {
             },
         };
 
-        let config = ServeConfig::builder().incremental(
-            IncrementalRendererConfig::new()
-                .static_dir(static_dir())
-                .clear_cache(true),
-        );
+        let config = if std::env::var_os("SHADCN_NO_SSG_CACHE").is_some() {
+            ServeConfig::builder()
+        } else {
+            ServeConfig::builder().incremental(
+                IncrementalRendererConfig::new()
+                    .static_dir(static_dir())
+                    .clear_cache(true),
+            )
+        };
 
         // Serialize SSR route renders (1 permit) to avoid a dioxus-core 0.8.0-alpha.4
         // thread-local Runtime race when SsrRendererPool multiplexes multiple VirtualDoms
