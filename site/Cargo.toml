@@ -16,6 +16,7 @@ server = ["dioxus/server", "dep:tokio"]
 [dependencies]
 dioxus = { version = "0.8.0-alpha.4", features = ["fullstack", "router"] }
 dioxus-icons = "0.2.0-alpha.4"
+formoxus = { path = "../../../form/formoxus" }
 monoxus = "0.2.3"
 shadcn-dioxus = { path = ".." }
 shadcn-dioxus-registry = { path = "../crates/registry" }

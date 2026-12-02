@@ -964,6 +964,32 @@
           "target": "components/ui/resizable.rs"
         }
       ]
+    },
+    {
+      "name": "chart",
+      "type": "registry:ui",
+      "title": "Chart",
+      "description": "Pure-Rust dual-host SVG chart primitives with theme-reactive CSS variables, tooltips, and legends.",
+      "files": [
+        {
+          "path": "src/ui/chart.rs",
+          "type": "registry:ui",
+          "target": "components/ui/chart.rs"
+        }
+      ]
+    },
+    {
+      "name": "data-table",
+      "type": "registry:ui",
+      "title": "Data Table",
+      "description": "Pure-Rust headless data table with sorting, filtering, pagination, column visibility, and row selection.",
+      "files": [
+        {
+          "path": "src/ui/data_table.rs",
+          "type": "registry:ui",
+          "target": "components/ui/data_table.rs"
+        }
+      ]
     }
   ]
 }
