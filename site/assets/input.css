@@ -573,3 +573,7 @@
     }
   }
 }
+
+[dir="rtl"] .cn-rtl-flip {
+  transform: scaleX(-1);
+}

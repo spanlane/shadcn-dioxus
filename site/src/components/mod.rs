@@ -15,7 +15,7 @@ pub use component_preview::ComponentPreview;
 pub use component_source::ComponentSource;
 pub use doc_page_header::DocPageHeader;
 pub use doc_renderer::DocRenderer;
-pub use docs_layout::{DocPageShell, DocsLayout, DocsPager};
+pub use docs_layout::{DocPageShell, DocsLayout, DocsPager, SiteShellLayout};
 pub use page_head::PageHead;
 pub use search_dialog::SearchDialog;
 pub use sidebar_nav::{SidebarNav, SidebarNavList};

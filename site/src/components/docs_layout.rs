@@ -11,6 +11,23 @@ use crate::components::site_header::SiteHeader;
 use crate::docs_data::{TocEntry, prev_next_for_path};
 use crate::routes::Route;
 
+/// Full-width site shell layout (`SiteHeader` + full-width routed page outlet) for galleries.
+#[component]
+pub fn SiteShellLayout() -> Element {
+    rsx! {
+        div {
+            class: "flex min-h-screen flex-col bg-background text-foreground",
+            SiteHeader {}
+            main {
+                class: "mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8",
+                Outlet::<Route> {}
+            }
+            // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
+            {()}
+        }
+    }
+}
+
 /// Outer 3-column documentation layout (`SiteHeader` + `SidebarNav` + routed page outlet).
 #[component]
 pub fn DocsLayout() -> Element {

@@ -5,6 +5,7 @@ use crate::components::PageHead;
 use crate::design_system::copy_text_to_clipboard;
 use crate::palette::{COLOR_PALETTES, ColorFormat, contrast_foreground};
 
+#[cfg(target_arch = "wasm32")]
 const COLOR_FORMAT_STORAGE_KEY: &str = "shadcn-dioxus-color-format";
 
 #[cfg(target_arch = "wasm32")]

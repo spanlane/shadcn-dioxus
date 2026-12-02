@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod blocks;
 pub mod hooks;
 pub mod icons;
 pub mod styles;

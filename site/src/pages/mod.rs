@@ -1,15 +1,25 @@
+pub mod blocks;
+pub mod charts;
 pub mod colors;
 pub mod components_index;
 pub mod create;
 pub mod doc_page;
+pub mod examples;
 pub mod home;
 pub mod not_found;
 pub mod preview;
+pub mod typeset;
+pub mod view;
 
+pub use blocks::{BlocksCategory, BlocksIndex};
+pub use charts::{ChartsCategory, ChartsIndex};
 pub use colors::Colors;
 pub use components_index::ComponentsIndex;
 pub use create::Create;
 pub use doc_page::{DocPageView, DocsIndex};
+pub use examples::{ExamplePage, ExamplesIndex};
 pub use home::Home;
 pub use not_found::NotFound;
 pub use preview::Preview;
+pub use typeset::Typeset;
+pub use view::View;

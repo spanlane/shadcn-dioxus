@@ -80,6 +80,21 @@ pub fn SiteHeader() -> Element {
                             "Components"
                         }
                         Link {
+                            to: Route::BlocksIndex {},
+                            class: "rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            "Blocks"
+                        }
+                        Link {
+                            to: Route::ChartsIndex {},
+                            class: "rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            "Charts"
+                        }
+                        Link {
+                            to: Route::ExamplesIndex {},
+                            class: "rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            "Examples"
+                        }
+                        Link {
                             to: Route::Colors {},
                             class: "rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                             "Colors"
@@ -205,6 +220,24 @@ pub fn SiteHeader() -> Element {
                                             "Components"
                                         }
                                         Link {
+                                            to: Route::BlocksIndex {},
+                                            onclick: move |_| mobile_open.set(false),
+                                            class: "rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                            "Blocks"
+                                        }
+                                        Link {
+                                            to: Route::ChartsIndex {},
+                                            onclick: move |_| mobile_open.set(false),
+                                            class: "rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                            "Charts"
+                                        }
+                                        Link {
+                                            to: Route::ExamplesIndex {},
+                                            onclick: move |_| mobile_open.set(false),
+                                            class: "rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                            "Examples"
+                                        }
+                                        Link {
                                             to: Route::Colors {},
                                             onclick: move |_| mobile_open.set(false),
                                             class: "rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -215,6 +248,12 @@ pub fn SiteHeader() -> Element {
                                             onclick: move |_| mobile_open.set(false),
                                             class: "rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                                             "Create"
+                                        }
+                                        Link {
+                                            to: Route::Typeset {},
+                                            onclick: move |_| mobile_open.set(false),
+                                            class: "rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                            "Typeset"
                                         }
                                     }
 

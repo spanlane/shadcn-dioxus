@@ -990,6 +990,261 @@
           "target": "components/ui/data_table.rs"
         }
       ]
+    },
+    {
+      "name": "login-01",
+      "type": "registry:block",
+      "title": "Login 01",
+      "description": "A simple centered login card form with email, password, and Google sign-in.",
+      "categories": ["authentication", "login"],
+      "files": [
+        {
+          "path": "src/blocks/login_01.rs",
+          "type": "registry:block",
+          "target": "components/blocks/login_01.rs"
+        }
+      ]
+    },
+    {
+      "name": "login-02",
+      "type": "registry:block",
+      "title": "Login 02",
+      "description": "A two-column split login page with brand header and visual cover panel.",
+      "categories": ["authentication", "login"],
+      "files": [
+        {
+          "path": "src/blocks/login_02.rs",
+          "type": "registry:block",
+          "target": "components/blocks/login_02.rs"
+        }
+      ]
+    },
+    {
+      "name": "login-03",
+      "type": "registry:block",
+      "title": "Login 03",
+      "description": "A login page on a muted background with social sign-in buttons and terms footer.",
+      "categories": ["authentication", "login"],
+      "files": [
+        {
+          "path": "src/blocks/login_03.rs",
+          "type": "registry:block",
+          "target": "components/blocks/login_03.rs"
+        }
+      ]
+    },
+    {
+      "name": "login-04",
+      "type": "registry:block",
+      "title": "Login 04",
+      "description": "A split login card with form, social providers, and an illustration panel.",
+      "categories": ["authentication", "login"],
+      "files": [
+        {
+          "path": "src/blocks/login_04.rs",
+          "type": "registry:block",
+          "target": "components/blocks/login_04.rs"
+        }
+      ]
+    },
+    {
+      "name": "login-05",
+      "type": "registry:block",
+      "title": "Login 05",
+      "description": "A compact borderless magic-link email login form with social providers.",
+      "categories": ["authentication", "login"],
+      "files": [
+        {
+          "path": "src/blocks/login_05.rs",
+          "type": "registry:block",
+          "target": "components/blocks/login_05.rs"
+        }
+      ]
+    },
+    {
+      "name": "signup-01",
+      "type": "registry:block",
+      "title": "Signup 01",
+      "description": "A centered signup card form with full name, email, and password confirmation.",
+      "categories": ["authentication", "signup"],
+      "files": [
+        {
+          "path": "src/blocks/signup_01.rs",
+          "type": "registry:block",
+          "target": "components/blocks/signup_01.rs"
+        }
+      ]
+    },
+    {
+      "name": "signup-02",
+      "type": "registry:block",
+      "title": "Signup 02",
+      "description": "A two-column split signup page with brand mark and visual cover panel.",
+      "categories": ["authentication", "signup"],
+      "files": [
+        {
+          "path": "src/blocks/signup_02.rs",
+          "type": "registry:block",
+          "target": "components/blocks/signup_02.rs"
+        }
+      ]
+    },
+    {
+      "name": "signup-03",
+      "type": "registry:block",
+      "title": "Signup 03",
+      "description": "A muted background signup card with two-column password fields and terms footer.",
+      "categories": ["authentication", "signup"],
+      "files": [
+        {
+          "path": "src/blocks/signup_03.rs",
+          "type": "registry:block",
+          "target": "components/blocks/signup_03.rs"
+        }
+      ]
+    },
+    {
+      "name": "signup-04",
+      "type": "registry:block",
+      "title": "Signup 04",
+      "description": "A split signup card with social providers and an illustration cover panel.",
+      "categories": ["authentication", "signup"],
+      "files": [
+        {
+          "path": "src/blocks/signup_04.rs",
+          "type": "registry:block",
+          "target": "components/blocks/signup_04.rs"
+        }
+      ]
+    },
+    {
+      "name": "signup-05",
+      "type": "registry:block",
+      "title": "Signup 05",
+      "description": "A compact borderless signup form with email and social sign-up options.",
+      "categories": ["authentication", "signup"],
+      "files": [
+        {
+          "path": "src/blocks/signup_05.rs",
+          "type": "registry:block",
+          "target": "components/blocks/signup_05.rs"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-01",
+      "type": "registry:block",
+      "title": "Sidebar 01",
+      "description": "A basic sidebar with version switcher, search input, and breadcrumb header.",
+      "categories": ["sidebar", "dashboard"],
+      "files": [
+        {
+          "path": "src/blocks/sidebar_01.rs",
+          "type": "registry:block",
+          "target": "components/blocks/sidebar_01.rs"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-02",
+      "type": "registry:block",
+      "title": "Sidebar 02",
+      "description": "A sidebar with collapsible navigation sections and rotating chevrons.",
+      "categories": ["sidebar", "dashboard"],
+      "files": [
+        {
+          "path": "src/blocks/sidebar_02.rs",
+          "type": "registry:block",
+          "target": "components/blocks/sidebar_02.rs"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-03",
+      "type": "registry:block",
+      "title": "Sidebar 03",
+      "description": "A sidebar with nested two-level navigation submenus.",
+      "categories": ["sidebar", "dashboard"],
+      "files": [
+        {
+          "path": "src/blocks/sidebar_03.rs",
+          "type": "registry:block",
+          "target": "components/blocks/sidebar_03.rs"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-04",
+      "type": "registry:block",
+      "title": "Sidebar 04",
+      "description": "A floating sidebar variant paired with an inset workspace grid.",
+      "categories": ["sidebar", "dashboard"],
+      "files": [
+        {
+          "path": "src/blocks/sidebar_04.rs",
+          "type": "registry:block",
+          "target": "components/blocks/sidebar_04.rs"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-05",
+      "type": "registry:block",
+      "title": "Sidebar 05",
+      "description": "A sidebar with collapsible submenu groups and search header.",
+      "categories": ["sidebar", "dashboard"],
+      "files": [
+        {
+          "path": "src/blocks/sidebar_05.rs",
+          "type": "registry:block",
+          "target": "components/blocks/sidebar_05.rs"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-06",
+      "type": "registry:block",
+      "title": "Sidebar 06",
+      "description": "A sidebar with dropdown submenus and a footer opt-in newsletter card.",
+      "categories": ["sidebar", "dashboard"],
+      "files": [
+        {
+          "path": "src/blocks/sidebar_06.rs",
+          "type": "registry:block",
+          "target": "components/blocks/sidebar_06.rs"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-07",
+      "type": "registry:block",
+      "title": "Sidebar 07",
+      "description": "A sidebar that collapses to an icon rail with team switcher and user avatar menu.",
+      "categories": ["sidebar", "dashboard"],
+      "files": [
+        {
+          "path": "src/blocks/sidebar_07.rs",
+          "type": "registry:block",
+          "target": "components/blocks/sidebar_07.rs"
+        }
+      ]
+    },
+    {
+      "name": "dashboard-01",
+      "type": "registry:block",
+      "title": "Dashboard 01",
+      "description": "An application dashboard shell with inset sidebar, KPI cards, interactive AreaChart, and DataTable.",
+      "categories": ["dashboard"],
+      "meta": {
+        "iframeHeight": "1000px"
+      },
+      "files": [
+        {
+          "path": "src/blocks/dashboard_01.rs",
+          "type": "registry:block",
+          "target": "components/blocks/dashboard_01.rs"
+        }
+      ]
     }
   ]
 }

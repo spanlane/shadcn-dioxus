@@ -73,6 +73,7 @@ fn main() {
 
     let demos = scan_demos(&manifest_dir);
     let component_sources = scan_component_sources(&manifest_dir);
+    let block_sources = scan_block_sources(&manifest_dir);
 
     let mut md_files = Vec::new();
     collect_markdown_files(&content_dir, &mut md_files);
@@ -160,6 +161,7 @@ fn main() {
         &docs,
         &demos,
         &component_sources,
+        &block_sources,
     );
     write_public_outputs(&public_dir, &docs);
 }
@@ -343,6 +345,38 @@ fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle>
         }
     }
 
+    map
+}
+
+fn scan_block_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle> {
+    let mut map = BTreeMap::new();
+    let blocks_dir = manifest_dir.join("../crates/registry/src/blocks");
+    if !blocks_dir.is_dir() {
+        return map;
+    }
+    println!("cargo:rerun-if-changed={}", blocks_dir.display());
+    let Ok(entries) = fs::read_dir(&blocks_dir) else {
+        return map;
+    };
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    paths.sort();
+    for path in paths {
+        if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if stem == "mod" {
+            continue;
+        }
+        println!("cargo:rerun-if-changed={}", path.display());
+        if let Ok(raw) = fs::read_to_string(&path) {
+            let name = stem.replace('_', "-");
+            let highlighted = highlight_rust(&raw);
+            map.insert(name, SourceBundle { raw, highlighted });
+        }
+    }
     map
 }
 
@@ -950,6 +984,7 @@ fn write_docs_gen(
     docs: &[CompiledDoc],
     demos: &BTreeMap<String, SourceBundle>,
     component_sources: &BTreeMap<String, SourceBundle>,
+    block_sources: &BTreeMap<String, SourceBundle>,
 ) {
     let mut out = String::new();
 
@@ -1053,7 +1088,19 @@ fn write_docs_gen(
     }
     out.push_str("        _ => None,\n");
     out.push_str("    }\n");
-    out.push_str("}\n");
+    out.push_str("}\n\n");
+
+    out.push_str("static BLOCK_SOURCES: &[(&str, &str)] = &[\n");
+    for (name, bundle) in block_sources {
+        out.push_str(&format!("    ({name:?}, {:?}),\n", bundle.raw));
+    }
+    out.push_str("];\n\n");
+
+    out.push_str("static HIGHLIGHTED_BLOCK_SOURCES: &[(&str, &str)] = &[\n");
+    for (name, bundle) in block_sources {
+        out.push_str(&format!("    ({name:?}, {:?}),\n", bundle.highlighted));
+    }
+    out.push_str("];\n");
 
     fs::write(out_path, out).expect("write docs_gen.rs");
 }

@@ -112,12 +112,53 @@ pub fn prev_next_for_path(path: &str) -> (Option<NavItem>, Option<NavItem>) {
     (prev, next)
 }
 
+pub fn block_source(name: &str) -> Option<&'static str> {
+    BLOCK_SOURCES
+        .iter()
+        .find_map(|(k, v)| (*k == name).then_some(*v))
+}
+
+pub fn highlighted_block_source(name: &str) -> Option<&'static str> {
+    HIGHLIGHTED_BLOCK_SOURCES
+        .iter()
+        .find_map(|(k, v)| (*k == name).then_some(*v))
+}
+
 pub fn all_static_routes() -> Vec<String> {
-    let mut routes = Vec::with_capacity(ALL_DOCS.len() + 5);
+    const WAVE_C3_ROUTES: &[&str] = &[
+        "/blocks",
+        "/blocks/featured",
+        "/blocks/dashboard",
+        "/blocks/sidebar",
+        "/blocks/login",
+        "/blocks/signup",
+        "/charts",
+        "/charts/area",
+        "/charts/bar",
+        "/charts/line",
+        "/charts/pie",
+        "/charts/radar",
+        "/charts/radial",
+        "/charts/tooltip",
+        "/examples",
+        "/examples/dashboard",
+        "/examples/tasks",
+        "/examples/playground",
+        "/examples/authentication",
+        "/examples/rtl",
+        "/typeset",
+    ];
+    let mut routes = Vec::with_capacity(ALL_DOCS.len() + WAVE_C3_ROUTES.len() + BLOCK_SOURCES.len() + 5);
     routes.push("/".to_string());
     routes.push("/colors".to_string());
     routes.push("/create".to_string());
     routes.push("/docs/components".to_string());
+    for route in WAVE_C3_ROUTES {
+        routes.push((*route).to_string());
+    }
+    for (block_slug, _) in BLOCK_SOURCES {
+        routes.push(format!("/view/nova/{block_slug}"));
+    }
     for doc in ALL_DOCS {
         routes.push(doc.path.to_string());
     }
@@ -220,6 +261,53 @@ mod tests {
             !routes.iter().any(|r| r == "/docs"),
             "/docs redirects at edge and must be excluded from static_routes"
         );
+
+        for expected in [
+            "/blocks",
+            "/blocks/featured",
+            "/blocks/dashboard",
+            "/blocks/sidebar",
+            "/blocks/login",
+            "/blocks/signup",
+            "/charts",
+            "/charts/area",
+            "/charts/bar",
+            "/charts/line",
+            "/charts/pie",
+            "/charts/radar",
+            "/charts/radial",
+            "/charts/tooltip",
+            "/examples",
+            "/examples/dashboard",
+            "/examples/tasks",
+            "/examples/playground",
+            "/examples/authentication",
+            "/examples/rtl",
+            "/typeset",
+            "/view/nova/dashboard-01",
+            "/view/nova/login-01",
+            "/view/nova/login-02",
+            "/view/nova/login-03",
+            "/view/nova/login-04",
+            "/view/nova/login-05",
+            "/view/nova/signup-01",
+            "/view/nova/signup-02",
+            "/view/nova/signup-03",
+            "/view/nova/signup-04",
+            "/view/nova/signup-05",
+            "/view/nova/sidebar-01",
+            "/view/nova/sidebar-02",
+            "/view/nova/sidebar-03",
+            "/view/nova/sidebar-04",
+            "/view/nova/sidebar-05",
+            "/view/nova/sidebar-06",
+            "/view/nova/sidebar-07",
+        ] {
+            assert!(
+                routes.iter().any(|r| r == expected),
+                "expected static route {expected}"
+            );
+        }
     }
 
     #[test]
@@ -231,6 +319,18 @@ mod tests {
         assert!(
             highlighted_component_source("button").is_some(),
             "highlighted button component source should be indexed"
+        );
+        assert!(
+            block_source("dashboard-01").is_some(),
+            "dashboard-01 block source should be indexed"
+        );
+        assert!(
+            highlighted_block_source("dashboard-01").is_some(),
+            "highlighted dashboard-01 block source should be indexed"
+        );
+        assert!(
+            block_source("login-01").is_some(),
+            "login-01 block source should be indexed"
         );
         assert!(
             !SHADCN_DIOXUS_VERSION.is_empty(),
