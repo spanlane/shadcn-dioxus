@@ -1,18 +1,30 @@
 #![allow(non_snake_case)]
 use dioxus::prelude::*;
+use shadcn_dioxus::checkbox::CheckedState;
+use shadcn_dioxus::icons;
 use shadcn_dioxus::sonner::{Toaster, toast as sonner_toast};
 use shadcn_dioxus::{
-    Button, ButtonDirection, ButtonVariant, Carousel, CarouselContent, CarouselItem, CarouselNext,
-    CarouselPrevious, Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerDirection,
-    DrawerFooter, DrawerHeader, DrawerSnapPoint, DrawerTitle, DrawerTrigger, MessageScroller,
-    MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider,
-    MessageScrollerViewport, NavigationMenu, NavigationMenuContent, NavigationMenuItem,
-    NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger, Questionnaire,
-    QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDefinition, QuestionnaireChoices,
-    QuestionnaireDescription, QuestionnaireItem, QuestionnaireItemDefinition, QuestionnaireNext,
-    QuestionnairePrevious, QuestionnaireProgress, QuestionnaireShortcutMode, QuestionnaireSubmit,
-    QuestionnaireSubmitData, QuestionnaireTitle, ResizableHandle, ResizableOrientation,
-    ResizablePanel, ResizablePanelGroup, SHADCN_BASE_CSS,
+    Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertAction,
+    AlertDescription, AlertTitle, Badge, BarChart, Button, ButtonDirection, ButtonGroup,
+    ButtonVariant, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader,
+    CardTitle, Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious,
+    ChartConfig, ChartContainer, ChartDatum, ChartLegend, ChartLegendContent, Checkbox, DataTable,
+    DataTableAlign, DataTableColumn, DateField, DateFieldInput, DateFieldLabel, Drawer,
+    DrawerClose, DrawerContent, DrawerDescription, DrawerDirection, DrawerFooter, DrawerHeader,
+    DrawerSnapPoint, DrawerTitle, DrawerTrigger, DropdownMenu, DropdownMenuContent,
+    DropdownMenuItem, DropdownMenuTrigger, Empty, EmptyDescription, EmptyHeader, EmptyTitle, Field,
+    FieldContent, FieldDescription, FieldLabel, FieldOrientation, InputGroup, InputGroupAddon,
+    InputGroupText, InputGroupTextarea, Item, ItemContent, ItemDescription, ItemTitle, ItemVariant,
+    MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem,
+    MessageScrollerProvider, MessageScrollerViewport, Meter, NavigationMenu, NavigationMenuContent,
+    NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger, Progress,
+    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDefinition,
+    QuestionnaireChoices, QuestionnaireDescription, QuestionnaireItem, QuestionnaireItemDefinition,
+    QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress, QuestionnaireShortcutMode,
+    QuestionnaireSubmit, QuestionnaireSubmitData, QuestionnaireTitle, RadioGroup, RadioGroupItem,
+    RatingGroup, ResizableHandle, ResizableOrientation, ResizablePanel, ResizablePanelGroup,
+    RowIdFn, SHADCN_BASE_CSS, Switch, Tabs, TabsContent, TabsList, TabsTrigger, TimeField,
+    TimeFieldInput, TimeFieldLabel, Toolbar, ToolbarButton,
 };
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
@@ -130,6 +142,7 @@ fn App() -> Element {
                 }
             }
             WaveB5Section {}
+            WaveEParitySection {}
             Toaster {
                 rich_colors: true,
                 close_button: true,
@@ -417,6 +430,435 @@ fn WaveB5Section() -> Element {
                         "Submitted: {answer}"
                     } else {
                         "Pending submission"
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ParityRow {
+    id: &'static str,
+    name: &'static str,
+    status: &'static str,
+}
+
+fn parity_row_id(row: &ParityRow) -> String {
+    row.id.to_string()
+}
+
+fn parity_row_name(row: &ParityRow) -> String {
+    row.name.to_string()
+}
+
+fn parity_row_status(row: &ParityRow) -> String {
+    row.status.to_string()
+}
+
+const WAVE_E_PARITY_LAYOUT_CSS: &str = r#"
+#wave-e-parity-section [data-slot="chart"] {
+  position: relative;
+  width: 100%;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+}
+#wave-e-parity-section [data-slot="chart-bar"] {
+  position: relative;
+  width: 100%;
+  height: 160px;
+}
+#wave-e-parity-section [data-slot="chart"] svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+"#;
+
+#[component]
+fn WaveEParitySection() -> Element {
+    let mut dark = use_signal(|| false);
+
+    let chart_config = ChartConfig::new()
+        .with_series("desktop", "Desktop", "var(--chart-1)")
+        .with_series("mobile", "Mobile", "var(--chart-2)");
+
+    let chart_data = vec![
+        ChartDatum::new("Jan")
+            .with_value("desktop", 186.0)
+            .with_value("mobile", 80.0),
+        ChartDatum::new("Feb")
+            .with_value("desktop", 305.0)
+            .with_value("mobile", 200.0),
+        ChartDatum::new("Mar")
+            .with_value("desktop", 237.0)
+            .with_value("mobile", 120.0),
+    ];
+
+    let parity_rows = vec![
+        ParityRow {
+            id: "row-1",
+            name: "Web Chromium",
+            status: "Active",
+        },
+        ParityRow {
+            id: "row-2",
+            name: "Blitz Native",
+            status: "Active",
+        },
+    ];
+
+    let parity_columns = vec![
+        DataTableColumn::new("name", "Host", parity_row_name),
+        DataTableColumn::new("status", "Status", parity_row_status)
+            .with_align(DataTableAlign::Right),
+    ];
+
+    let card_style = "background-color: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: 0.375rem; padding: 0.75rem; min-height: 48px; display: flex; flex-direction: column; gap: 0.5rem;";
+
+    rsx! {
+        style { {WAVE_E_PARITY_LAYOUT_CSS} }
+        section {
+            id: "wave-e-parity-section",
+            class: if dark() { "dark" } else { "" },
+            "data-theme": if dark() { "dark" } else { "light" },
+            style: "width: 100%; max-width: 960px; background-color: var(--background); color: var(--foreground); padding: 1rem; border: 1px solid var(--border); border-radius: 0.5rem; display: flex; flex-direction: column; gap: 1rem;",
+            h2 {
+                style: "font-size: 1.25rem; font-weight: 700;",
+                "Wave E Cross-Host Parity Matrix"
+            }
+
+            // Interactive parity controls
+            div {
+                style: "display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;",
+                Button {
+                    id: "parity-dark-toggle",
+                    gui_test_id: "parity-dark-toggle",
+                    variant: ButtonVariant::Outline,
+                    on_press: move |_| {
+                        let next = !dark();
+                        dark.set(next);
+                        #[cfg(target_arch = "wasm32")]
+                        {
+                            let _ = document::eval(&format!(
+                                "document.documentElement.classList.toggle('dark', {next});"
+                            ));
+                        }
+                    },
+                    if dark() { "Switch to Light" } else { "Switch to Dark" }
+                }
+                Button {
+                    id: "parity-focus-btn",
+                    gui_test_id: "parity-focus-btn",
+                    variant: ButtonVariant::Default,
+                    "Focus Target"
+                }
+                Button {
+                    id: "parity-toast-btn",
+                    gui_test_id: "parity-toast-btn",
+                    variant: ButtonVariant::Secondary,
+                    on_press: move |_| {
+                        sonner_toast::success("Wave E parity toast", None);
+                    },
+                    "Parity Toast"
+                }
+                DropdownMenu {
+                    DropdownMenuTrigger {
+                        id: "parity-translucent-menu-trigger",
+                        "data-gui-test-id": "parity-translucent-menu-trigger",
+                        style: "padding: 0.375rem 0.75rem; border: 1px solid var(--border); border-radius: 0.375rem;",
+                        "Translucent Menu"
+                    }
+                    DropdownMenuContent {
+                        id: "parity-translucent-menu-content",
+                        portal_disabled: true,
+                        style: "padding: 0.5rem; min-width: 180px; border-radius: 0.375rem;",
+                        DropdownMenuItem { "Profile" }
+                        DropdownMenuItem { "Settings" }
+                    }
+                }
+            }
+
+            // Inline Lucide SVG icon strip
+            div {
+                "data-parity-icons": "true",
+                style: "display: flex; gap: 0.5rem; align-items: center;",
+                icons::ArrowDown { class: "size-4", style: "width: 16px; height: 16px;" }
+                icons::Check { class: "size-4", style: "width: 16px; height: 16px;" }
+                icons::ChevronDown { class: "size-4", style: "width: 16px; height: 16px;" }
+                icons::ChevronLeft { class: "size-4", style: "width: 16px; height: 16px;" }
+                icons::Star { class: "size-4", style: "width: 16px; height: 16px;" }
+            }
+
+            // 21-card :has()-affected & cross-wave parity grid
+            div {
+                style: "display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.75rem; width: 100%;",
+
+                div {
+                    "data-parity-card": "card",
+                    "data-gui-test-id": "parity-card",
+                    style: "{card_style}",
+                    Card {
+                        has_footer: true,
+                        CardHeader {
+                            has_action: true,
+                            has_description: true,
+                            CardTitle { "Parity Card" }
+                            CardDescription { "Card description" }
+                            CardAction {
+                                Badge { "New" }
+                            }
+                        }
+                        CardContent { "Card body content" }
+                        CardFooter { "Card footer" }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "input-group",
+                    "data-gui-test-id": "parity-input-group",
+                    style: "{card_style}",
+                    InputGroup {
+                        has_textarea: true,
+                        InputGroupAddon {
+                            InputGroupText { "@" }
+                        }
+                        InputGroupTextarea { rows: 2 }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "field",
+                    style: "{card_style}",
+                    Field {
+                        has_content: true,
+                        orientation: FieldOrientation::Horizontal,
+                        FieldLabel {
+                            has_field: false,
+                            "Username"
+                        }
+                        FieldContent {
+                            FieldDescription { "Public handle" }
+                        }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "button-group",
+                    style: "{card_style}",
+                    ButtonGroup {
+                        nested: true,
+                        Button { variant: ButtonVariant::Outline, "Left" }
+                        Button { variant: ButtonVariant::Outline, "Right" }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "item",
+                    style: "{card_style}",
+                    Item {
+                        variant: ItemVariant::Outline,
+                        ItemContent {
+                            ItemTitle { "Parity Item" }
+                            ItemDescription { "Supporting item description" }
+                        }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "empty",
+                    style: "{card_style}",
+                    Empty {
+                        EmptyHeader {
+                            EmptyTitle { "No records" }
+                            EmptyDescription { "Create an entry to begin." }
+                        }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "alert",
+                    "data-gui-test-id": "parity-alert",
+                    style: "{card_style}",
+                    Alert {
+                        has_icon: true,
+                        has_action: true,
+                        icons::Check { class: "size-4", style: "width: 16px; height: 16px;" }
+                        AlertTitle { "Parity Alert" }
+                        AlertDescription { "Explicit icon and action layout." }
+                        AlertAction {
+                            Badge { "OK" }
+                        }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "badge",
+                    style: "{card_style}",
+                    Badge {
+                        icon_start: true,
+                        icons::Star { class: "size-3", style: "width: 12px; height: 12px;" }
+                        "Verified"
+                    }
+                }
+
+                div {
+                    "data-parity-card": "checkbox",
+                    style: "{card_style}",
+                    div {
+                        style: "display: flex; align-items: center; gap: 0.5rem;",
+                        Checkbox {
+                            default_checked: CheckedState::Checked,
+                            style: "width: 18px; height: 18px; border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center;",
+                        }
+                        span { "Accept terms" }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "switch",
+                    style: "{card_style}",
+                    div {
+                        style: "display: flex; align-items: center; gap: 0.5rem;",
+                        Switch {
+                            default_checked: true,
+                            style: "width: 36px; height: 20px; border: 1px solid var(--border); border-radius: 9999px; display: inline-flex; align-items: center;",
+                        }
+                        span { "Notifications" }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "radio-group",
+                    style: "{card_style}",
+                    RadioGroup {
+                        default_value: "a",
+                        style: "display: flex; gap: 0.75rem; align-items: center;",
+                        RadioGroupItem {
+                            value: "a",
+                            style: "width: 16px; height: 16px; border: 1px solid var(--border); border-radius: 9999px;",
+                        }
+                        RadioGroupItem {
+                            value: "b",
+                            style: "width: 16px; height: 16px; border: 1px solid var(--border); border-radius: 9999px;",
+                        }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "tabs",
+                    style: "{card_style}",
+                    Tabs {
+                        default_value: "tab1",
+                        TabsList {
+                            TabsTrigger { value: "tab1", "Overview" }
+                            TabsTrigger { value: "tab2", "Details" }
+                        }
+                        TabsContent { value: "tab1", "Overview panel" }
+                        TabsContent { value: "tab2", "Details panel" }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "accordion",
+                    style: "{card_style}",
+                    Accordion {
+                        default_value: "item-1",
+                        AccordionItem {
+                            value: "item-1",
+                            AccordionTrigger { "Dual-host parity?" }
+                            AccordionContent { "Verified on Web and Blitz Native." }
+                        }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "progress",
+                    style: "{card_style}",
+                    Progress {
+                        value: Some(66.0),
+                        style: "height: 8px; width: 100%; background-color: var(--secondary); border-radius: 9999px;",
+                    }
+                }
+
+                div {
+                    "data-parity-card": "meter",
+                    "data-gui-test-id": "parity-meter",
+                    style: "{card_style}",
+                    Meter {
+                        value: 72.0,
+                        min: 0.0,
+                        max: 100.0,
+                        style: "height: 8px; width: 100%; background-color: var(--secondary); border-radius: 9999px;",
+                    }
+                }
+
+                div {
+                    "data-parity-card": "toolbar",
+                    "data-gui-test-id": "parity-toolbar",
+                    style: "{card_style}",
+                    Toolbar {
+                        ToolbarButton { "Bold" }
+                        ToolbarButton { "Italic" }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "rating-group",
+                    "data-gui-test-id": "parity-rating-group",
+                    style: "{card_style}",
+                    RatingGroup {
+                        default_value: Some(4.0),
+                        max: 5,
+                    }
+                }
+
+                div {
+                    "data-parity-card": "date-field",
+                    style: "{card_style}",
+                    DateField {
+                        DateFieldLabel { "Date" }
+                        DateFieldInput {}
+                    }
+                }
+
+                div {
+                    "data-parity-card": "time-field",
+                    style: "{card_style}",
+                    TimeField {
+                        TimeFieldLabel { "Time" }
+                        TimeFieldInput {}
+                    }
+                }
+
+                div {
+                    "data-parity-card": "chart",
+                    "data-gui-test-id": "parity-chart",
+                    style: "{card_style}",
+                    ChartContainer {
+                        id: "parity-bar",
+                        config: chart_config,
+                        data: chart_data.clone(),
+                        BarChart { data: chart_data }
+                        ChartLegend {
+                            ChartLegendContent {}
+                        }
+                    }
+                }
+
+                div {
+                    "data-parity-card": "data-table",
+                    "data-gui-test-id": "parity-data-table",
+                    style: "{card_style}",
+                    DataTable::<ParityRow> {
+                        data: parity_rows,
+                        columns: parity_columns,
+                        row_id: RowIdFn(parity_row_id),
+                        page_size: 2,
+                        enable_row_selection: false,
+                        enable_pagination: false,
+                        enable_column_visibility: false,
                     }
                 }
             }

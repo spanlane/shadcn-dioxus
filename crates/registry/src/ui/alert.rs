@@ -55,7 +55,7 @@ pub fn Alert(props: AlertProps) -> Element {
         "cn-alert group/alert relative w-full",
         props.variant.variant_class(),
         if props.has_icon {
-            "grid-cols-[auto_1fr] gap-x-2.5"
+            "grid grid-cols-[auto_1fr] gap-x-2.5"
         } else {
             ""
         },

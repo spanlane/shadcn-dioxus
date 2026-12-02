@@ -737,3 +737,23 @@
     animation: none !important;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Blitz / Vello Dual-Host Fallbacks (Opaque Menu Surface & Focus-Visible)    */
+/* -------------------------------------------------------------------------- */
+
+.cn-menu-translucent {
+  background-color: var(--popover, oklch(1 0 0));
+  color: var(--popover-foreground, oklch(0.145 0 0));
+  border: 1px solid var(--border, oklch(0.922 0 0));
+}
+
+[data-slot="button"]:focus-visible,
+[data-slot="checkbox"]:focus-visible,
+[data-slot="switch"]:focus-visible,
+[data-slot="radio-group-item"]:focus-visible,
+[data-slot="toolbar-button"]:focus-visible,
+[data-slot="rating-group"]:focus-visible {
+  outline: 2px solid var(--ring, oklch(0.708 0 0));
+  outline-offset: 2px;
+}

@@ -208,6 +208,9 @@ pub struct FieldProps {
     pub orientation: FieldOrientation,
     #[props(default = Some("group"))]
     pub role: Option<&'static str>,
+    /// Blitz `:has(>[data-slot=field-content])` fallback: applies `items-start` when true.
+    #[props(default)]
+    pub has_content: bool,
     #[props(default)]
     pub child: Option<Callback<Vec<Attribute>, Element>>,
     #[props(default)]
@@ -221,7 +224,12 @@ pub struct FieldProps {
 /// Accessible form field container wrapping `monoxus::field::FieldRoot`.
 #[component]
 pub fn Field(props: FieldProps) -> Element {
-    let merged_class = field_variants(props.orientation, props.class.as_deref());
+    let base_class = field_variants(props.orientation, None);
+    let merged_class = crate::utils::cn([
+        base_class.as_str(),
+        if props.has_content { "items-start" } else { "" },
+        props.class.as_deref().unwrap_or_default(),
+    ]);
 
     let mut slot_attrs = Vec::with_capacity(3);
     slot_attrs.push(Attribute::new("data-slot", "field", None, false));
@@ -299,6 +307,9 @@ pub struct FieldLabelProps {
     pub style: Option<String>,
     #[props(default, into)]
     pub r#for: Option<String>,
+    /// Blitz `:has(>[data-slot=field])` fallback: applies `w-full flex-col` when true.
+    #[props(default)]
+    pub has_field: bool,
     #[props(default)]
     pub child: Option<Callback<Vec<Attribute>, Element>>,
     #[props(default)]
@@ -316,7 +327,15 @@ pub struct FieldLabelProps {
 /// Form label auto-paired with its enclosing [`Field`] or [`FieldControl`], wrapping `monoxus::field::FieldLabel`.
 #[component]
 pub fn FieldLabel(props: FieldLabelProps) -> Element {
-    let merged_class = crate::utils::cn2(FIELD_LABEL_BASE_CLASS, props.class.as_deref());
+    let merged_class = crate::utils::cn([
+        FIELD_LABEL_BASE_CLASS,
+        if props.has_field {
+            "w-full flex-col"
+        } else {
+            ""
+        },
+        props.class.as_deref().unwrap_or_default(),
+    ]);
     let attributes = merge_props(
         vec![Attribute::new("data-slot", "field-label", None, false)],
         props.attributes,

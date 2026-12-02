@@ -115,6 +115,37 @@ pub fn FormsDemo() -> Element {
     let attempts = form.submission_attempts();
     let is_submitting = form.is_submitting();
 
+    let trigger_submit = move || {
+        spawn(async move {
+            let result = form
+                .submit(move |snapshot| {
+                    let values = snapshot.values;
+                    async move {
+                        submitted_payload.set(Some(values));
+                        SubmissionOutcome::Accepted
+                    }
+                })
+                .await;
+
+            match result {
+                ManagedSubmitResult::Accepted => {
+                    submit_status.set(Some("Profile saved.".to_string()));
+                }
+                ManagedSubmitResult::Blocked(_) => {
+                    submit_status.set(Some(
+                        "Fix the highlighted fields before submitting.".to_string(),
+                    ));
+                }
+                ManagedSubmitResult::Rejected { .. } => {
+                    submit_status.set(Some("Submission rejected.".to_string()));
+                }
+                ManagedSubmitResult::Cancelled => {
+                    submit_status.set(Some("Submission cancelled.".to_string()));
+                }
+            }
+        });
+    };
+
     rsx! {
         Card {
             class: "w-full max-w-md",
@@ -131,34 +162,7 @@ pub fn FormsDemo() -> Element {
                     novalidate: true,
                     onsubmit: move |evt: FormEvent| {
                         evt.prevent_default();
-                        spawn(async move {
-                            let result = form
-                                .submit(move |snapshot| {
-                                    let values = snapshot.values;
-                                    async move {
-                                        submitted_payload.set(Some(values));
-                                        SubmissionOutcome::Accepted
-                                    }
-                                })
-                                .await;
-
-                            match result {
-                                ManagedSubmitResult::Accepted => {
-                                    submit_status.set(Some("Profile saved.".to_string()));
-                                }
-                                ManagedSubmitResult::Blocked(_) => {
-                                    submit_status.set(Some(
-                                        "Fix the highlighted fields before submitting.".to_string(),
-                                    ));
-                                }
-                                ManagedSubmitResult::Rejected { .. } => {
-                                    submit_status.set(Some("Submission rejected.".to_string()));
-                                }
-                                ManagedSubmitResult::Cancelled => {
-                                    submit_status.set(Some("Submission cancelled.".to_string()));
-                                }
-                            }
-                        });
+                        trigger_submit();
                     },
                     FieldGroup {
                         Field {
@@ -313,8 +317,10 @@ pub fn FormsDemo() -> Element {
                     div {
                         class: "flex items-center gap-2",
                         Button {
-                            r#type: ButtonType::Submit,
+                            id: "forms-demo-submit",
+                            r#type: ButtonType::Button,
                             disabled: is_submitting,
+                            on_press: move |_| trigger_submit(),
                             if is_submitting {
                                 "Saving..."
                             } else {

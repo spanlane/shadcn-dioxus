@@ -1,0 +1,52 @@
+[[scenarios]]
+name = "parity-layout"
+description = "Verify Wave E cross-host layout parity across :has()-affected, Wave M, and Wave B6 components"
+viewports = ["desktop"]
+
+[[scenarios.targets]]
+id = "parity-card"
+test_id = "parity-card"
+part = "card"
+state = "default"
+
+[[scenarios.targets]]
+id = "parity-input-group"
+test_id = "parity-input-group"
+part = "input-group"
+state = "default"
+
+[[scenarios.targets]]
+id = "parity-alert"
+test_id = "parity-alert"
+part = "alert"
+state = "default"
+
+[[scenarios.targets]]
+id = "parity-meter"
+test_id = "parity-meter"
+part = "meter"
+state = "default"
+
+[[scenarios.targets]]
+id = "parity-toolbar"
+test_id = "parity-toolbar"
+part = "toolbar"
+state = "default"
+
+[[scenarios.targets]]
+id = "parity-rating-group"
+test_id = "parity-rating-group"
+part = "rating-group"
+state = "default"
+
+[[scenarios.targets]]
+id = "parity-chart"
+test_id = "parity-chart"
+part = "chart"
+state = "default"
+
+[[scenarios.targets]]
+id = "parity-data-table"
+test_id = "parity-data-table"
+part = "data-table"
+state = "default"
