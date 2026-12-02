@@ -1,16 +1,21 @@
 pub mod add;
+pub mod apply;
 pub mod build;
 pub mod diff;
+pub mod docs;
 pub mod info;
 pub mod init;
+pub mod preset;
+pub mod registry;
 pub mod search;
+pub mod update;
 pub mod view;
 
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 
-use crate::cli::{Cli, Command, RegistryCommand};
+use crate::cli::{Cli, Command};
 
 /// Dispatches a parsed `Cli` invocation to the corresponding command handler.
 pub fn dispatch(cli: Cli) -> Result<()> {
@@ -19,12 +24,14 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Add(args) => add::run(args),
         Command::Diff(args) => diff::run(args),
         Command::Build(args) => build::run(args),
-        Command::Registry(reg) => match reg.command {
-            RegistryCommand::Build(args) => build::run(args),
-        },
+        Command::Registry(args) => registry::run(args),
         Command::Info(args) => info::run(args),
         Command::View(args) => view::run(args),
         Command::Search(args) => search::run(args),
+        Command::Apply(args) => apply::run(args),
+        Command::Preset(args) => preset::run(args),
+        Command::Docs(args) => docs::run(args),
+        Command::Update(args) => update::run(args),
     }
 }
 

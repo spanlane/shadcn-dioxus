@@ -382,7 +382,7 @@ fn upsert_css_map_block(css: &str, selector: &str, entries: &BTreeMap<String, Cs
     out
 }
 
-fn upsert_block_declarations(
+pub(crate) fn upsert_block_declarations(
     css: &str,
     selector: &str,
     decls: &BTreeMap<String, String>,

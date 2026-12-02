@@ -169,7 +169,7 @@ pub fn run(args: InitArgs) -> Result<()> {
     Ok(())
 }
 
-fn parse_menu_color(raw: &str) -> MenuColor {
+pub(crate) fn parse_menu_color(raw: &str) -> MenuColor {
     match raw {
         "inverted" => MenuColor::Inverted,
         "default-translucent" => MenuColor::DefaultTranslucent,
@@ -178,7 +178,7 @@ fn parse_menu_color(raw: &str) -> MenuColor {
     }
 }
 
-fn parse_menu_accent(raw: &str) -> MenuAccent {
+pub(crate) fn parse_menu_accent(raw: &str) -> MenuAccent {
     match raw {
         "bold" => MenuAccent::Bold,
         _ => MenuAccent::Subtle,

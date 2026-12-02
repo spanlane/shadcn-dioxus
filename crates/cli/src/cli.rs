@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 
 /// Top-level CLI parser for `shadcn-dioxus`.
 #[derive(Debug, Parser)]
@@ -14,7 +14,7 @@ pub struct Cli {
     pub command: Command,
 }
 
-/// Supported MVP CLI subcommands.
+/// Supported CLI subcommands.
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Initialize a project with `components.json`, base CSS, and utility helpers.
@@ -30,7 +30,7 @@ pub enum Command {
     /// Build a static registry distribution (`<output>/<name>.json` + `index.json`).
     Build(BuildArgs),
 
-    /// Registry authoring and build utilities.
+    /// Registry authoring, configuration, and validation utilities.
     Registry(RegistryArgs),
 
     /// Inspect project configuration, versions, paths, and installed UI modules.
@@ -42,6 +42,18 @@ pub enum Command {
     /// Search and filter items in one or more registries.
     #[command(visible_alias = "list")]
     Search(SearchArgs),
+
+    /// Apply a preset code, URL, or JSON theme/font payload to an existing project.
+    Apply(ApplyArgs),
+
+    /// Decode, resolve, encode, format URLs, or open shadcn preset codes.
+    Preset(PresetArgs),
+
+    /// Fetch and display component documentation markdown.
+    Docs(DocsArgs),
+
+    /// Check and update installed components against the registry.
+    Update(UpdateArgs),
 }
 
 /// Arguments for `shadcn-dioxus init` (alias `create`).
@@ -241,6 +253,61 @@ pub struct RegistryArgs {
 pub enum RegistryCommand {
     /// Build a static registry distribution from `registry.json`.
     Build(BuildArgs),
+
+    /// Register a namespaced registry in `components.json`.
+    Add(RegistryAddArgs),
+
+    /// Validate local, namespaced, or GitHub registry manifests and configurations.
+    Validate(RegistryValidateArgs),
+}
+
+/// Arguments for `shadcn-dioxus registry add`.
+#[derive(Debug, Clone, Args)]
+pub struct RegistryAddArgs {
+    /// Registry namespace starting with `@` (e.g. `@acme`).
+    pub namespace: String,
+
+    /// Registry URL template containing `{name}` (e.g. `https://acme.dev/r/{name}.json`).
+    pub url: String,
+
+    /// HTTP header in `Name: Value` format (repeatable).
+    #[arg(long = "header", value_name = "NAME: VALUE")]
+    pub headers: Vec<String>,
+
+    /// Query parameter in `key=value` format (repeatable).
+    #[arg(long = "param", value_name = "KEY=VALUE")]
+    pub params: Vec<String>,
+
+    /// Overwrite an existing namespace entry in `components.json`.
+    #[arg(short = 'f', long)]
+    pub force: bool,
+
+    /// Suppress non-error output.
+    #[arg(short = 's', long)]
+    pub silent: bool,
+
+    /// Working directory (defaults to current directory).
+    #[arg(short = 'c', long)]
+    pub cwd: Option<PathBuf>,
+}
+
+/// Arguments for `shadcn-dioxus registry validate`.
+#[derive(Debug, Clone, Args)]
+pub struct RegistryValidateArgs {
+    /// Optional target: local `.json` file or directory, `@namespace`, or `github:owner/repo[#ref]`.
+    pub target: Option<String>,
+
+    /// Working directory (defaults to current directory).
+    #[arg(short = 'c', long)]
+    pub cwd: Option<PathBuf>,
+
+    /// HTTP/HTTPS proxy URL for remote registry validation.
+    #[arg(long, env = "HTTPS_PROXY")]
+    pub proxy: Option<String>,
+
+    /// Emit machine-readable JSON validation output.
+    #[arg(long)]
+    pub json: bool,
 }
 
 /// Arguments for `shadcn-dioxus info`.
@@ -312,4 +379,251 @@ pub struct SearchArgs {
     /// HTTP/HTTPS proxy URL for registry requests.
     #[arg(long, env = "HTTPS_PROXY")]
     pub proxy: Option<String>,
+}
+
+/// Arguments for `shadcn-dioxus apply`.
+#[derive(Debug, Clone, Args)]
+pub struct ApplyArgs {
+    /// Optional positional preset code, URL, or local JSON file path.
+    #[arg(value_name = "PRESET")]
+    pub positional_preset: Option<String>,
+
+    /// Preset code, URL, or local JSON file path.
+    #[arg(short = 'p', long = "preset", value_name = "PRESET")]
+    pub preset: Option<String>,
+
+    /// Apply only a subset of the preset (`theme`, `font`, `fonts`, or comma-separated `theme,font`).
+    #[arg(long)]
+    pub only: Option<String>,
+
+    /// Skip confirmation prompts.
+    #[arg(short = 'y', long)]
+    pub yes: bool,
+
+    /// Preview planned changes without writing to disk.
+    #[arg(long)]
+    pub dry_run: bool,
+
+    /// Suppress non-error output.
+    #[arg(short = 's', long)]
+    pub silent: bool,
+
+    /// Working directory (defaults to current directory).
+    #[arg(short = 'c', long)]
+    pub cwd: Option<PathBuf>,
+
+    /// HTTP/HTTPS proxy URL for remote preset requests.
+    #[arg(long, env = "HTTPS_PROXY")]
+    pub proxy: Option<String>,
+}
+
+/// Arguments for `shadcn-dioxus preset`.
+#[derive(Debug, Clone, Args)]
+pub struct PresetArgs {
+    #[command(subcommand)]
+    pub command: PresetCommand,
+}
+
+/// Subcommands under `shadcn-dioxus preset`.
+#[derive(Debug, Clone, Subcommand)]
+pub enum PresetCommand {
+    /// Decode a V1 (`a*`) or V2 (`b*`) Base62 preset code into its fields.
+    Decode(PresetDecodeArgs),
+
+    /// Resolve a preset code into light/dark/theme CSS variables and Google Fonts URL.
+    Resolve(PresetResolveArgs),
+
+    /// Encode explicit design-system options into a V2 (`b*`) Base62 preset code.
+    Encode(PresetEncodeArgs),
+
+    /// Format a studio, init, or markdown URL for a preset code.
+    Url(PresetUrlArgs),
+
+    /// Open (or print) the studio URL for a preset code.
+    Open(PresetOpenArgs),
+}
+
+/// Arguments for `shadcn-dioxus preset decode`.
+#[derive(Debug, Clone, Args)]
+pub struct PresetDecodeArgs {
+    /// Base62 preset code (V1 `a*` or V2 `b*`).
+    pub code: String,
+
+    /// Base site URL used when formatting the studio URL.
+    #[arg(long, default_value = "https://shadcn-dioxus.com")]
+    pub base_url: String,
+
+    /// Emit machine-readable JSON output.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Arguments for `shadcn-dioxus preset resolve`.
+#[derive(Debug, Clone, Args)]
+pub struct PresetResolveArgs {
+    /// Base62 preset code (V1 `a*` or V2 `b*`).
+    pub code: String,
+
+    /// Emit machine-readable JSON output.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Arguments for `shadcn-dioxus preset encode`.
+#[derive(Debug, Clone, Args)]
+pub struct PresetEncodeArgs {
+    /// Visual style name (e.g. `nova`, `vega`, `maia`).
+    #[arg(long)]
+    pub style: Option<String>,
+
+    /// Base color palette (e.g. `neutral`, `stone`, `zinc`).
+    #[arg(long)]
+    pub base_color: Option<String>,
+
+    /// Accent theme name (e.g. `neutral`, `blue`, `rose`).
+    #[arg(long)]
+    pub theme: Option<String>,
+
+    /// Chart color palette (e.g. `neutral`, `blue`, `emerald`).
+    #[arg(long)]
+    pub chart_color: Option<String>,
+
+    /// Icon library name (e.g. `lucide`, `tabler`, `phosphor`).
+    #[arg(long)]
+    pub icon_library: Option<String>,
+
+    /// Body font key (e.g. `inter`, `geist`, `dm-sans`).
+    #[arg(long)]
+    pub font: Option<String>,
+
+    /// Heading font key (e.g. `inherit`, `lora`, `playfair-display`).
+    #[arg(long)]
+    pub font_heading: Option<String>,
+
+    /// Radius token (`default`, `none`, `small`, `medium`, `large`).
+    #[arg(long)]
+    pub radius: Option<String>,
+
+    /// Menu accent mode (`subtle`, `bold`).
+    #[arg(long)]
+    pub menu_accent: Option<String>,
+
+    /// Menu color mode (`default`, `inverted`, `default-translucent`, `inverted-translucent`).
+    #[arg(long)]
+    pub menu_color: Option<String>,
+
+    /// Emit machine-readable JSON output.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Output URL format for `shadcn-dioxus preset url`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum PresetUrlFormat {
+    /// Studio preview URL (`{base}/create?preset={code}`).
+    Studio,
+    /// Init endpoint URL (`{base}/init?preset={code}`).
+    Init,
+    /// Markdown init instructions URL (`{base}/init.md?preset={code}`).
+    Md,
+}
+
+/// Arguments for `shadcn-dioxus preset url`.
+#[derive(Debug, Clone, Args)]
+pub struct PresetUrlArgs {
+    /// Base62 preset code (V1 `a*` or V2 `b*`).
+    pub code: String,
+
+    /// Base site URL.
+    #[arg(long, default_value = "https://shadcn-dioxus.com")]
+    pub base_url: String,
+
+    /// URL format (`studio`, `init`, or `md`).
+    #[arg(long, value_enum, default_value_t = PresetUrlFormat::Studio)]
+    pub format: PresetUrlFormat,
+}
+
+/// Arguments for `shadcn-dioxus preset open`.
+#[derive(Debug, Clone, Args)]
+pub struct PresetOpenArgs {
+    /// Base62 preset code (V1 `a*` or V2 `b*`).
+    pub code: String,
+
+    /// Base site URL.
+    #[arg(long, default_value = "https://shadcn-dioxus.com")]
+    pub base_url: String,
+
+    /// Print the URL without launching the system browser.
+    #[arg(long)]
+    pub print_only: bool,
+}
+
+/// Arguments for `shadcn-dioxus docs`.
+#[derive(Debug, Clone, Args)]
+pub struct DocsArgs {
+    /// Component name to fetch documentation for (e.g. `button`, `dialog`).
+    pub component: String,
+
+    /// Base site URL for remote markdown documentation.
+    #[arg(long, default_value = "https://shadcn-dioxus.com")]
+    pub base_url: String,
+
+    /// Optional local directory containing component markdown docs.
+    #[arg(long)]
+    pub source: Option<PathBuf>,
+
+    /// Print raw markdown directly.
+    #[arg(long)]
+    pub raw: bool,
+
+    /// Emit structured JSON output (`component`, `title`, `description`, `sections`, `source`, `markdown`).
+    #[arg(long)]
+    pub json: bool,
+
+    /// Working directory (defaults to current directory).
+    #[arg(short = 'c', long)]
+    pub cwd: Option<PathBuf>,
+
+    /// HTTP/HTTPS proxy URL for remote docs requests.
+    #[arg(long, env = "HTTPS_PROXY")]
+    pub proxy: Option<String>,
+}
+
+/// Arguments for `shadcn-dioxus update`.
+#[derive(Debug, Clone, Args)]
+pub struct UpdateArgs {
+    /// Optional component names to update (omit or pass `--all` to scan installed components).
+    pub items: Vec<String>,
+
+    /// Check and update all installed components found in the registry catalog.
+    #[arg(short = 'a', long)]
+    pub all: bool,
+
+    /// Preview outdated components and planned updates without writing to disk.
+    #[arg(long)]
+    pub dry_run: bool,
+
+    /// Skip confirmation prompts.
+    #[arg(short = 'y', long)]
+    pub yes: bool,
+
+    /// Suppress non-error output.
+    #[arg(short = 's', long)]
+    pub silent: bool,
+
+    /// Working directory (defaults to current directory).
+    #[arg(short = 'c', long)]
+    pub cwd: Option<PathBuf>,
+
+    /// Registry URL or local directory override.
+    #[arg(long, env = "SHADCN_REGISTRY_URL")]
+    pub registry: Option<String>,
+
+    /// HTTP/HTTPS proxy URL for registry requests.
+    #[arg(long, env = "HTTPS_PROXY")]
+    pub proxy: Option<String>,
+
+    /// Do not edit `Cargo.toml` dependencies.
+    #[arg(long)]
+    pub no_deps_install: bool,
 }

@@ -5,11 +5,14 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, anyhow, bail};
 use shadcn_dioxus_schema::{
     ComponentsJson, ItemAddress, Registry, RegistryConfigItem, RegistryItem, build_registry_headers,
-    build_registry_url, is_valid_namespace, resolve_item_address, validate_registry_config,
+    build_registry_url, expand_env_vars, extract_env_vars, is_valid_namespace,
+    resolve_github_registry_source, resolve_item_address, validate_registry_config,
 };
 use sha2::{Digest, Sha256};
 
 use crate::DEFAULT_REGISTRY_URL;
+
+const DEFAULT_GITHUB_RAW_BASE: &str = "https://raw.githubusercontent.com";
 
 /// Registry client supporting HTTP/HTTPS (`ureq`), `file://` URIs, local directories,
 /// and direct `.json` file paths, backed by an in-memory SHA-256 request cache.
@@ -19,6 +22,8 @@ pub struct RegistryClient {
     config: ComponentsJson,
     registry_override: Option<String>,
     proxy: Option<String>,
+    env_overrides: Option<BTreeMap<String, String>>,
+    github_raw_base: Option<String>,
     cache: HashMap<String, String>,
     cache_hits: usize,
 }
@@ -36,9 +41,69 @@ impl RegistryClient {
             config,
             registry_override,
             proxy,
+            env_overrides: None,
+            github_raw_base: None,
             cache: HashMap::new(),
             cache_hits: 0,
         }
+    }
+
+    /// Configures deterministic environment variable overrides (checked before `std::env::var`).
+    pub fn with_env_overrides(mut self, overrides: BTreeMap<String, String>) -> Self {
+        self.env_overrides = Some(overrides);
+        self
+    }
+
+    /// Overrides the GitHub raw content base URL or local directory/file URI (useful for offline tests).
+    pub fn with_github_raw_base(mut self, base: impl Into<String>) -> Self {
+        self.github_raw_base = Some(base.into());
+        self
+    }
+
+    /// Fetches raw text from an HTTP(S) URL, `file://` URI, or local path,
+    /// reusing the client's proxy configuration and in-memory SHA-256 cache.
+    pub fn fetch_text(
+        &mut self,
+        target: &str,
+        headers: &BTreeMap<String, String>,
+    ) -> Result<String> {
+        self.fetch_url_or_file(target, headers)
+    }
+
+    fn lookup_env(&self, key: &str) -> Option<String> {
+        if let Some(overrides) = &self.env_overrides {
+            if let Some(val) = overrides.get(key) {
+                return Some(val.clone());
+            }
+        }
+        std::env::var(key).ok()
+    }
+
+    pub(crate) fn effective_github_raw_base(&self) -> String {
+        self.github_raw_base
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .or_else(|| {
+                self.lookup_env("SHADCN_GITHUB_RAW_BASE")
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+            })
+            .unwrap_or_else(|| DEFAULT_GITHUB_RAW_BASE.to_string())
+            .trim_end_matches('/')
+            .to_string()
+    }
+
+    pub(crate) fn github_headers(&self) -> BTreeMap<String, String> {
+        let mut headers = BTreeMap::new();
+        if let Some(token) = self.lookup_env("GITHUB_TOKEN") {
+            let trimmed = token.trim();
+            if !trimmed.is_empty() {
+                headers.insert("Authorization".to_string(), format!("Bearer {trimmed}"));
+            }
+        }
+        headers
     }
 
     /// Returns a reference to the active `ComponentsJson`.
@@ -95,11 +160,20 @@ impl RegistryClient {
                 git_ref,
             } => {
                 let branch = git_ref.as_deref().unwrap_or("main");
-                let url = format!(
-                    "https://raw.githubusercontent.com/{owner}/{repo}/{branch}/public/r/{item}.json"
+                let raw_base = self.effective_github_raw_base();
+                let headers = self.github_headers();
+                let styled_url = format!(
+                    "{raw_base}/{owner}/{repo}/{branch}/public/r/styles/{}/{item}.json",
+                    self.config.style
                 );
-                let raw = self.fetch_url_or_file(&url, &BTreeMap::new())?;
-                (raw, url)
+                if let Ok(raw) = self.fetch_url_or_file(&styled_url, &headers) {
+                    (raw, styled_url)
+                } else {
+                    let flat_url =
+                        format!("{raw_base}/{owner}/{repo}/{branch}/public/r/{item}.json");
+                    let raw = self.fetch_url_or_file(&flat_url, &headers)?;
+                    (raw, flat_url)
+                }
             }
             ItemAddress::Shadcn { item } => self.fetch_from_default_registry(&item)?,
         };
@@ -116,7 +190,8 @@ impl RegistryClient {
         let (raw_json, source) = match registry_spec {
             Some(spec) if is_valid_namespace(spec) => {
                 if spec == "@shadcn" && !self.config.registries.contains_key("@shadcn") {
-                    self.fetch_catalog_from_base(&self.effective_default_registry(), &BTreeMap::new())?
+                    let base = self.effective_default_registry();
+                    self.fetch_catalog_from_base(&base, &BTreeMap::new())?
                 } else {
                     let reg_cfg = self
                         .config
@@ -128,31 +203,42 @@ impl RegistryClient {
                                 "unknown registry namespace `{spec}` (not configured in components.json)"
                             )
                         })?;
-                    let env_lookup = |k: &str| std::env::var(k).ok();
-                    validate_registry_config(spec, &reg_cfg, env_lookup)
+                    validate_registry_config(spec, &reg_cfg, |k| self.lookup_env(k))
                         .with_context(|| format!("missing env vars for registry `{spec}`"))?;
-                    let headers = build_registry_headers(&reg_cfg, env_lookup);
+                    let headers = build_registry_headers(&reg_cfg, |k| self.lookup_env(k));
                     let url = build_registry_url(
                         "registry",
                         &reg_cfg,
                         Some(&self.config.style),
-                        env_lookup,
+                        |k| self.lookup_env(k),
+                    );
+                    let idx_url = build_registry_url(
+                        "index",
+                        &reg_cfg,
+                        Some(&self.config.style),
+                        |k| self.lookup_env(k),
                     );
                     if let Ok(raw) = self.fetch_url_or_file(&url, &headers) {
                         (raw, url)
                     } else {
-                        let idx_url = build_registry_url(
-                            "index",
-                            &reg_cfg,
-                            Some(&self.config.style),
-                            env_lookup,
-                        );
                         let raw = self.fetch_url_or_file(&idx_url, &headers)?;
                         (raw, idx_url)
                     }
                 }
             }
-            Some(spec) => self.fetch_catalog_from_base(spec, &BTreeMap::new())?,
+            Some(spec) => {
+                if let Some(gh) = resolve_github_registry_source(spec)
+                    .with_context(|| format!("invalid GitHub registry source `{spec}`"))?
+                {
+                    let branch = gh.git_ref.as_deref().unwrap_or("main");
+                    let raw_base = self.effective_github_raw_base();
+                    let headers = self.github_headers();
+                    let gh_base = format!("{raw_base}/{}/{}/{branch}/public/r", gh.owner, gh.repo);
+                    self.fetch_catalog_from_base(&gh_base, &headers)?
+                } else {
+                    self.fetch_catalog_from_base(spec, &BTreeMap::new())?
+                }
+            }
             None => {
                 let base = self.effective_default_registry();
                 self.fetch_catalog_from_base(&base, &BTreeMap::new())?
@@ -167,8 +253,7 @@ impl RegistryClient {
         self.registry_override
             .clone()
             .or_else(|| {
-                std::env::var("SHADCN_REGISTRY_URL")
-                    .ok()
+                self.lookup_env("SHADCN_REGISTRY_URL")
                     .filter(|s| !s.trim().is_empty())
             })
             .unwrap_or_else(|| DEFAULT_REGISTRY_URL.to_string())
@@ -180,11 +265,12 @@ impl RegistryClient {
         reg_cfg: &RegistryConfigItem,
         item: &str,
     ) -> Result<(String, String)> {
-        let env_lookup = |k: &str| std::env::var(k).ok();
-        validate_registry_config(namespace, reg_cfg, env_lookup)
+        validate_registry_config(namespace, reg_cfg, |k| self.lookup_env(k))
             .with_context(|| format!("missing environment variables for registry `{namespace}`"))?;
-        let headers = build_registry_headers(reg_cfg, env_lookup);
-        let url = build_registry_url(item, reg_cfg, Some(&self.config.style), env_lookup);
+        let headers = build_registry_headers(reg_cfg, |k| self.lookup_env(k));
+        let url = build_registry_url(item, reg_cfg, Some(&self.config.style), |k| {
+            self.lookup_env(k)
+        });
         let raw = self.fetch_url_or_file(&url, &headers)?;
         Ok((raw, url))
     }
@@ -193,11 +279,25 @@ impl RegistryClient {
         let base = self.effective_default_registry();
         if base.contains("{name}") {
             let reg_cfg = RegistryConfigItem::Simple(base);
-            let env_lookup = |k: &str| std::env::var(k).ok();
-            let url = build_registry_url(item, &reg_cfg, Some(&self.config.style), env_lookup);
+            validate_registry_config("@shadcn", &reg_cfg, |k| self.lookup_env(k)).with_context(
+                || "missing environment variables for default registry `@shadcn`",
+            )?;
+            let url = build_registry_url(item, &reg_cfg, Some(&self.config.style), |k| {
+                self.lookup_env(k)
+            });
             let raw = self.fetch_url_or_file(&url, &BTreeMap::new())?;
             return Ok((raw, url));
         }
+
+        let base = if !extract_env_vars(&base).is_empty() {
+            let reg_cfg = RegistryConfigItem::Simple(base.clone());
+            validate_registry_config("@shadcn", &reg_cfg, |k| self.lookup_env(k)).with_context(
+                || "missing environment variables for default registry `@shadcn`",
+            )?;
+            expand_env_vars(&base, |k| self.lookup_env(k))
+        } else {
+            base
+        };
 
         if is_http_url(&base) {
             let trimmed = base.trim_end_matches('/');
@@ -239,6 +339,16 @@ impl RegistryClient {
         base: &str,
         headers: &BTreeMap<String, String>,
     ) -> Result<(String, String)> {
+        let expanded_base = if !extract_env_vars(base).is_empty() {
+            let reg_cfg = RegistryConfigItem::Simple(base.to_string());
+            validate_registry_config(base, &reg_cfg, |k| self.lookup_env(k))
+                .with_context(|| format!("missing environment variables for registry `{base}`"))?;
+            expand_env_vars(base, |k| self.lookup_env(k))
+        } else {
+            base.to_string()
+        };
+        let base = expanded_base.as_str();
+
         if base.ends_with(".json") {
             let raw = self.fetch_url_or_file(base, headers)?;
             return Ok((raw, base.to_string()));
@@ -371,7 +481,14 @@ fn decode_file_uri(uri: &str) -> Result<PathBuf> {
     let rest = uri
         .strip_prefix("file://")
         .ok_or_else(|| anyhow!("expected file:// URI, got `{uri}`"))?;
-    let stripped = rest.strip_prefix("localhost").unwrap_or(rest);
+    let without_fragment = rest.split('#').next().unwrap_or(rest);
+    let without_query = without_fragment
+        .split('?')
+        .next()
+        .unwrap_or(without_fragment);
+    let stripped = without_query
+        .strip_prefix("localhost")
+        .unwrap_or(without_query);
     let decoded = percent_decode(stripped)
         .with_context(|| format!("invalid percent encoding in file URI `{uri}`"))?;
     Ok(PathBuf::from(decoded))
@@ -512,5 +629,252 @@ mod tests {
         // Catalog resolution
         let items = client.fetch_catalog(None).unwrap();
         assert_eq!(items.len(), 2);
+    }
+
+    #[test]
+    fn fails_closed_on_missing_env_vars_for_default_registry_and_namespace() {
+        let dir = TempDir::new().unwrap();
+
+        // 1. Default registry with {name} template referencing missing env var
+        let mut client_tpl = RegistryClient::new(
+            dir.path(),
+            ComponentsJson::default(),
+            Some("https://${MISSING_DEFAULT_HOST}/r/{name}.json".to_string()),
+            None,
+        )
+        .with_env_overrides(BTreeMap::from([(
+            "MISSING_DEFAULT_HOST".to_string(),
+            String::new(),
+        )]));
+        let err = client_tpl.fetch_item("button").unwrap_err();
+        let msg = format!("{err:#}");
+        assert!(msg.contains("MISSING_DEFAULT_HOST"), "unexpected error: {msg}");
+
+        // 2. Default registry without {name} referencing missing env var
+        let mut client_base = RegistryClient::new(
+            dir.path(),
+            ComponentsJson::default(),
+            Some("https://${MISSING_BASE_DIR}/r".to_string()),
+            None,
+        )
+        .with_env_overrides(BTreeMap::from([(
+            "MISSING_BASE_DIR".to_string(),
+            String::new(),
+        )]));
+        let err = client_base.fetch_item("button").unwrap_err();
+        let msg = format!("{err:#}");
+        assert!(msg.contains("MISSING_BASE_DIR"), "unexpected error: {msg}");
+
+        // 3. Namespace registry with missing header/param env var
+        let mut cfg = ComponentsJson::default();
+        cfg.registries.insert(
+            "@private".to_string(),
+            RegistryConfigItem::Advanced {
+                url: "https://private.example.com/r/{name}.json".to_string(),
+                params: Some(BTreeMap::from([(
+                    "token".to_string(),
+                    "${MISSING_NS_PARAM}".to_string(),
+                )])),
+                headers: Some(BTreeMap::from([(
+                    "Authorization".to_string(),
+                    "Bearer ${MISSING_NS_TOKEN}".to_string(),
+                )])),
+            },
+        );
+        let mut client_ns = RegistryClient::new(dir.path(), cfg, None, None).with_env_overrides(
+            BTreeMap::from([
+                ("MISSING_NS_PARAM".to_string(), String::new()),
+                ("MISSING_NS_TOKEN".to_string(), String::new()),
+            ]),
+        );
+        let err = client_ns.fetch_item("@private/button").unwrap_err();
+        let msg = format!("{err:#}");
+        assert!(msg.contains("MISSING_NS_PARAM"), "unexpected error: {msg}");
+        assert!(msg.contains("MISSING_NS_TOKEN"), "unexpected error: {msg}");
+    }
+
+    #[test]
+    fn expands_env_overrides_for_default_registry_namespace_and_fetch_text() {
+        let dir = TempDir::new().unwrap();
+        let sub = dir.path().join("custom-reg");
+        fs::create_dir_all(&sub).unwrap();
+
+        let btn = RegistryItem::new("button", RegistryItemType::RegistryUi);
+        let btn_json = serde_json::to_string_pretty(&btn).unwrap();
+        fs::write(sub.join("button.json"), &btn_json).unwrap();
+        fs::write(dir.path().join("doc.md"), "# Button\nHello").unwrap();
+
+        // Non-template default registry with ${REG_SUBDIR}
+        let mut client = RegistryClient::new(
+            dir.path(),
+            ComponentsJson::default(),
+            Some("file://${REG_ROOT}/${REG_SUBDIR}".to_string()),
+            None,
+        )
+        .with_env_overrides(BTreeMap::from([
+            (
+                "REG_ROOT".to_string(),
+                dir.path().to_string_lossy().into_owned(),
+            ),
+            ("REG_SUBDIR".to_string(), "custom-reg".to_string()),
+        ]));
+
+        let (fetched, source) = client.fetch_item("button").unwrap();
+        assert_eq!(fetched.name, "button");
+        assert!(source.ends_with("button.json"));
+
+        // Namespace with env-expanded header and param validated via lookup_env
+        let mut cfg = ComponentsJson::default();
+        cfg.registries.insert(
+            "@acme".to_string(),
+            RegistryConfigItem::Advanced {
+                url: "file://${REG_ROOT}/${REG_SUBDIR}/{name}.json".to_string(),
+                params: None,
+                headers: Some(BTreeMap::from([(
+                    "Authorization".to_string(),
+                    "Bearer ${ACME_TOKEN}".to_string(),
+                )])),
+            },
+        );
+        let overrides = BTreeMap::from([
+            (
+                "REG_ROOT".to_string(),
+                dir.path().to_string_lossy().into_owned(),
+            ),
+            ("REG_SUBDIR".to_string(), "custom-reg".to_string()),
+            ("ACME_TOKEN".to_string(), "secret-xyz".to_string()),
+        ]);
+        let mut ns_client =
+            RegistryClient::new(dir.path(), cfg.clone(), None, None).with_env_overrides(overrides);
+        let (ns_item, _) = ns_client.fetch_item("@acme/button").unwrap();
+        assert_eq!(ns_item.name, "button");
+
+        // Verify header & param expansion using the same lookup
+        let reg_cfg = RegistryConfigItem::Advanced {
+            url: "https://${HOST}/r/{name}.json".to_string(),
+            params: Some(BTreeMap::from([(
+                "k".to_string(),
+                "${PARAM_KEY}".to_string(),
+            )])),
+            headers: Some(BTreeMap::from([(
+                "Authorization".to_string(),
+                "Bearer ${API_TOKEN}".to_string(),
+            )])),
+        };
+        let env_client = RegistryClient::new(dir.path(), ComponentsJson::default(), None, None)
+            .with_env_overrides(BTreeMap::from([
+                ("HOST".to_string(), "reg.example.test".to_string()),
+                ("PARAM_KEY".to_string(), "p123".to_string()),
+                ("API_TOKEN".to_string(), "tok456".to_string()),
+            ]));
+        let built_url = build_registry_url("button", &reg_cfg, Some("nova"), |k| {
+            env_client.lookup_env(k)
+        });
+        let built_headers = build_registry_headers(&reg_cfg, |k| env_client.lookup_env(k));
+        assert_eq!(built_url, "https://reg.example.test/r/button.json?k=p123");
+        assert_eq!(
+            built_headers.get("Authorization").map(String::as_str),
+            Some("Bearer tok456")
+        );
+
+        // fetch_text reads local/file:// targets with caching
+        let text = client.fetch_text("doc.md", &BTreeMap::new()).unwrap();
+        assert_eq!(text, "# Button\nHello");
+    }
+
+    #[test]
+    fn resolves_github_items_and_catalog_offline_with_raw_base_and_token() {
+        let dir = TempDir::new().unwrap();
+        let main_r = dir.path().join("acme/ui/main/public/r");
+        let styled_dir = main_r.join("styles/nova");
+        fs::create_dir_all(&styled_dir).unwrap();
+
+        let styled_btn = RegistryItem::new("button", RegistryItemType::RegistryUi);
+        fs::write(
+            styled_dir.join("button.json"),
+            serde_json::to_string_pretty(&styled_btn).unwrap(),
+        )
+        .unwrap();
+
+        let flat_card = RegistryItem::new("card", RegistryItemType::RegistryUi);
+        fs::write(
+            main_r.join("card.json"),
+            serde_json::to_string_pretty(&flat_card).unwrap(),
+        )
+        .unwrap();
+
+        let catalog = Registry {
+            schema: None,
+            name: "acme-ui".to_string(),
+            homepage: "https://acme.example.com".to_string(),
+            include: None,
+            items: vec![styled_btn.clone(), flat_card.clone()],
+            pagination: None,
+        };
+        fs::write(
+            styled_dir.join("registry.json"),
+            serde_json::to_string_pretty(&catalog).unwrap(),
+        )
+        .unwrap();
+
+        // Separate branch ref `v2` with flat `index.json`
+        let v2_r = dir.path().join("acme/ui/v2/public/r");
+        fs::create_dir_all(&v2_r).unwrap();
+        let v2_badge = RegistryItem::new("badge", RegistryItemType::RegistryUi);
+        fs::write(
+            v2_r.join("badge.json"),
+            serde_json::to_string_pretty(&v2_badge).unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            v2_r.join("index.json"),
+            serde_json::to_string_pretty(&vec![v2_badge.clone()]).unwrap(),
+        )
+        .unwrap();
+
+        let mut client = RegistryClient::new(dir.path(), ComponentsJson::default(), None, None)
+            .with_github_raw_base(format!("file://{}", dir.path().display()))
+            .with_env_overrides(BTreeMap::from([(
+                "GITHUB_TOKEN".to_string(),
+                "ghp_testtoken".to_string(),
+            )]));
+
+        assert_eq!(
+            client.github_headers().get("Authorization").map(String::as_str),
+            Some("Bearer ghp_testtoken")
+        );
+
+        // Styled item takes precedence over flat
+        let (btn, btn_src) = client.fetch_item("acme/ui/button").unwrap();
+        assert_eq!(btn.name, "button");
+        assert!(btn_src.contains("/styles/nova/button.json"));
+
+        // Flat fallback when styled item does not exist
+        let (card, card_src) = client.fetch_item("acme/ui/card").unwrap();
+        assert_eq!(card.name, "card");
+        assert!(card_src.ends_with("/public/r/card.json"));
+
+        // Explicit #ref item resolution
+        let (badge, badge_src) = client.fetch_item("acme/ui/badge#v2").unwrap();
+        assert_eq!(badge.name, "badge");
+        assert!(badge_src.contains("/acme/ui/v2/public/r/badge.json"));
+
+        // GitHub catalog resolution (default main -> styles/nova/registry.json)
+        let main_items = client.fetch_catalog(Some("acme/ui")).unwrap();
+        assert_eq!(main_items.len(), 2);
+
+        // GitHub catalog resolution with explicit #ref -> index.json fallback
+        let v2_items = client.fetch_catalog(Some("acme/ui#v2")).unwrap();
+        assert_eq!(v2_items.len(), 1);
+        assert_eq!(v2_items[0].name, "badge");
+
+        // Empty GITHUB_TOKEN omits Authorization header
+        let no_token_client =
+            RegistryClient::new(dir.path(), ComponentsJson::default(), None, None)
+                .with_env_overrides(BTreeMap::from([(
+                    "GITHUB_TOKEN".to_string(),
+                    "   ".to_string(),
+                )]));
+        assert!(!no_token_client.github_headers().contains_key("Authorization"));
     }
 }

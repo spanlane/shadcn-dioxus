@@ -7,8 +7,9 @@ use std::process::{Command, Output};
 
 use shadcn_dioxus_cli::transformers::TRANSLUCENT_CLASSES;
 use shadcn_dioxus_schema::{
-    ComponentsJson, CssValue, MenuColor, Registry, RegistryItem, RegistryItemCssVars,
-    RegistryItemFile, RegistryItemType, SearchResults,
+    ComponentsJson, CssValue, FontSpec, MenuAccent, MenuColor, PresetConfig, Registry,
+    RegistryConfigItem, RegistryItem, RegistryItemCssVars, RegistryItemFile, RegistryItemType,
+    SearchResults, encode_preset,
 };
 use tempfile::TempDir;
 
@@ -692,4 +693,945 @@ fn e2e_xtask_style_utils_and_icons_import_rewrite_and_syn_parse() {
 
     let cargo_toml = fs::read_to_string(project.path().join("Cargo.toml")).unwrap();
     assert!(cargo_toml.contains(r#"tw_merge = "0.1""#));
+}
+
+#[test]
+fn e2e_apply_preset_code_only_flags_and_dry_run() {
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+
+    assert_ok(
+        &run_cli(project.path(), &["init", "-y", "--defaults"]),
+        "init before apply",
+    );
+
+    let custom_preset = PresetConfig {
+        style: "vega".to_string(),
+        base_color: "zinc".to_string(),
+        theme: "blue".to_string(),
+        chart_color: Some("emerald".to_string()),
+        icon_library: "tabler".to_string(),
+        font: "dm-sans".to_string(),
+        font_heading: "lora".to_string(),
+        radius: "large".to_string(),
+        menu_accent: "bold".to_string(),
+        menu_color: "inverted".to_string(),
+    };
+    let code = encode_preset(&custom_preset);
+
+    let cfg_before = fs::read_to_string(project.path().join("components.json")).unwrap();
+    let css_before = fs::read_to_string(project.path().join("assets/input.css")).unwrap();
+
+    // 1. --dry-run must perform zero disk writes
+    let dry_stdout = assert_ok(
+        &run_cli(project.path(), &["apply", &code, "--dry-run"]),
+        "apply --dry-run",
+    );
+    assert!(dry_stdout.contains("Dry run summary"));
+    assert_eq!(
+        fs::read_to_string(project.path().join("components.json")).unwrap(),
+        cfg_before
+    );
+    assert_eq!(
+        fs::read_to_string(project.path().join("assets/input.css")).unwrap(),
+        css_before
+    );
+
+    // 2. --only theme updates components.json & theme vars, but does NOT inject Google Fonts @import
+    assert_ok(
+        &run_cli(project.path(), &["apply", &code, "--only", "theme"]),
+        "apply --only theme",
+    );
+    let cfg_after_theme: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert_eq!(cfg_after_theme.style, "vega");
+    assert_eq!(cfg_after_theme.tailwind.base_color, "zinc");
+    assert_eq!(cfg_after_theme.icon_library.as_deref(), Some("tabler"));
+    assert_eq!(cfg_after_theme.menu_color, MenuColor::Inverted);
+    assert_eq!(cfg_after_theme.menu_accent, MenuAccent::Bold);
+    assert_eq!(cfg_after_theme.tailwind.css, "assets/input.css");
+
+    let css_after_theme = fs::read_to_string(project.path().join("assets/input.css")).unwrap();
+    assert!(css_after_theme.contains("--radius: 0.875rem;"));
+    assert!(
+        !css_after_theme.contains("fonts.googleapis.com"),
+        "theme-only apply must not inject Google Fonts import"
+    );
+
+    // 3. --only font injects Google Fonts @import and @theme inline font variables
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["apply", "--preset", &code, "--only", "font"],
+        ),
+        "apply --only font",
+    );
+    let css_after_font = fs::read_to_string(project.path().join("assets/input.css")).unwrap();
+    assert!(css_after_font.contains("https://fonts.googleapis.com/css2?"));
+    assert!(css_after_font.contains("DM+Sans"));
+    assert!(css_after_font.contains("Lora"));
+    assert!(css_after_font.contains("--font-sans:"));
+    assert!(css_after_font.contains("--font-heading:"));
+
+    // 4. Conflicting positional + --preset and unknown --only must fail
+    let conflict = run_cli(project.path(), &["apply", &code, "--preset", &code]);
+    assert!(!conflict.status.success());
+
+    let bad_only = run_cli(project.path(), &["apply", &code, "--only", "bogus"]);
+    assert!(!bad_only.status.success());
+
+    // 5. Idempotency: re-applying the same preset produces no changes
+    let cfg_before_idem = fs::read_to_string(project.path().join("components.json")).unwrap();
+    let css_before_idem = fs::read_to_string(project.path().join("assets/input.css")).unwrap();
+    let idem_out = assert_ok(
+        &run_cli(project.path(), &["apply", &code]),
+        "apply idempotent rerun",
+    );
+    assert!(idem_out.contains("already up to date"));
+    assert_eq!(
+        fs::read_to_string(project.path().join("components.json")).unwrap(),
+        cfg_before_idem
+    );
+    assert_eq!(
+        fs::read_to_string(project.path().join("assets/input.css")).unwrap(),
+        css_before_idem
+    );
+
+    // 6. Cross-preset --only theme preserves existing fonts, and --only font preserves existing theme
+    let second_preset = PresetConfig {
+        style: "maia".to_string(),
+        base_color: "stone".to_string(),
+        theme: "rose".to_string(),
+        chart_color: Some("teal".to_string()),
+        icon_library: "phosphor".to_string(),
+        font: "geist".to_string(),
+        font_heading: "playfair-display".to_string(),
+        radius: "small".to_string(),
+        menu_accent: "subtle".to_string(),
+        menu_color: "default".to_string(),
+    };
+    let second_code = encode_preset(&second_preset);
+
+    assert_ok(
+        &run_cli(project.path(), &["apply", &second_code, "--only", "theme"]),
+        "apply second preset --only theme",
+    );
+    let cfg_second_theme: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert_eq!(cfg_second_theme.style, "maia");
+    assert_eq!(cfg_second_theme.tailwind.base_color, "stone");
+    let css_second_theme = fs::read_to_string(project.path().join("assets/input.css")).unwrap();
+    assert!(css_second_theme.contains("--radius: 0.45rem;"));
+    assert!(
+        css_second_theme.contains("DM+Sans") && css_second_theme.contains("Lora"),
+        "theme-only apply must preserve existing fonts"
+    );
+    assert!(
+        !css_second_theme.contains("Playfair+Display"),
+        "theme-only apply must not inject second preset fonts"
+    );
+
+    assert_ok(
+        &run_cli(project.path(), &["apply", &second_code, "--only", "font"]),
+        "apply second preset --only font",
+    );
+    let css_second_font = fs::read_to_string(project.path().join("assets/input.css")).unwrap();
+    assert!(css_second_font.contains("Geist"));
+    assert!(css_second_font.contains("Playfair+Display"));
+    assert!(
+        css_second_font.contains("--radius: 0.45rem;"),
+        "font-only apply must preserve existing theme tokens"
+    );
+
+    // 7. file:///.../preset.json?only=theme loads cleanly and strips all --font-* keys on theme-only
+    let payload_path = project.path().join("custom-preset.json");
+    let payload_json = serde_json::json!({
+        "cssVars": {
+            "theme": {
+                "--font-mono": "'JetBrains Mono', monospace",
+                "--tracking-tight": "-0.02em"
+            },
+            "light": {
+                "radius": "0.5rem"
+            },
+            "dark": {}
+        }
+    });
+    fs::write(
+        &payload_path,
+        serde_json::to_string_pretty(&payload_json).unwrap(),
+    )
+    .unwrap();
+    let file_uri = format!("file://{}?only=theme", payload_path.display());
+    assert_ok(
+        &run_cli(project.path(), &["apply", &file_uri]),
+        "apply file:// preset JSON with ?only=theme",
+    );
+    let css_after_uri = fs::read_to_string(project.path().join("assets/input.css")).unwrap();
+    assert!(css_after_uri.contains("--radius: 0.5rem;"));
+    assert!(css_after_uri.contains("--tracking-tight: -0.02em;"));
+    assert!(
+        !css_after_uri.contains("JetBrains Mono"),
+        "theme-only apply must strip --font-mono from cssVars.theme"
+    );
+
+    // 8. Unsafe tailwind.css path outside project root is rejected fail-closed
+    let mut unsafe_cfg = cfg_second_theme;
+    unsafe_cfg.tailwind.css = "../../outside.css".to_string();
+    fs::write(
+        project.path().join("components.json"),
+        serde_json::to_string_pretty(&unsafe_cfg).unwrap(),
+    )
+    .unwrap();
+    let unsafe_apply = run_cli(project.path(), &["apply", &code]);
+    assert!(
+        !unsafe_apply.status.success(),
+        "apply must reject tailwind.css outside project root"
+    );
+}
+
+#[test]
+fn e2e_preset_decode_resolve_encode_url_open() {
+    let project = TempDir::new().unwrap();
+
+    // 1. Decode V2 code (`b0`)
+    let decode_b0 = assert_ok(
+        &run_cli(project.path(), &["preset", "decode", "b0", "--json"]),
+        "preset decode b0",
+    );
+    let b0_json: serde_json::Value = serde_json::from_str(&decode_b0).unwrap();
+    assert_eq!(b0_json["version"], "v2");
+    assert_eq!(b0_json["style"], "nova");
+    assert_eq!(b0_json["baseColor"], "neutral");
+    assert_eq!(b0_json["chartColor"], "neutral");
+    assert_eq!(b0_json["canonicalCode"], "b0");
+    assert_eq!(b0_json["derived"].as_array().unwrap().len(), 0);
+    assert_eq!(b0_json["url"], "https://shadcn-dioxus.com/create?preset=b0");
+
+    // 2. Decode V1 code (`a0`) -> derives chartColor = "blue" via v1_chart_color_for_base("neutral")
+    let decode_a0 = assert_ok(
+        &run_cli(project.path(), &["preset", "decode", "a0", "--json"]),
+        "preset decode a0",
+    );
+    let a0_json: serde_json::Value = serde_json::from_str(&decode_a0).unwrap();
+    assert_eq!(a0_json["version"], "v1");
+    assert_eq!(a0_json["chartColor"], "blue");
+    assert_eq!(a0_json["derived"], serde_json::json!(["chartColor"]));
+    assert!(a0_json["canonicalCode"].as_str().unwrap().starts_with('b'));
+
+    // 2b. Decode V1 code where baseColor != theme (stone + rose -> chartColor = lime, matching resolve)
+    let v1_stone_rose = format!(
+        "a{}",
+        shadcn_dioxus_schema::to_base62((1u64 << 28) | (16u64 << 22))
+    );
+    let decode_v1 = assert_ok(
+        &run_cli(project.path(), &["preset", "decode", &v1_stone_rose, "--json"]),
+        "preset decode v1 stone+rose",
+    );
+    let v1_json: serde_json::Value = serde_json::from_str(&decode_v1).unwrap();
+    assert_eq!(v1_json["version"], "v1");
+    assert_eq!(v1_json["baseColor"], "stone");
+    assert_eq!(v1_json["theme"], "rose");
+    assert_eq!(v1_json["chartColor"], "lime");
+    assert_eq!(v1_json["derived"], serde_json::json!(["chartColor"]));
+    let canonical_v1 = v1_json["canonicalCode"].as_str().unwrap();
+
+    let resolve_v1 = assert_ok(
+        &run_cli(project.path(), &["preset", "resolve", &v1_stone_rose, "--json"]),
+        "preset resolve v1 stone+rose",
+    );
+    let resolve_canonical = assert_ok(
+        &run_cli(project.path(), &["preset", "resolve", canonical_v1, "--json"]),
+        "preset resolve canonical v1 stone+rose",
+    );
+    let res_v1_json: serde_json::Value = serde_json::from_str(&resolve_v1).unwrap();
+    let res_canon_json: serde_json::Value = serde_json::from_str(&resolve_canonical).unwrap();
+    assert_eq!(
+        res_v1_json["cssVars"]["light"]["chart-1"],
+        res_canon_json["cssVars"]["light"]["chart-1"]
+    );
+
+    // 2c. Decode V1 code with baseColor = "gray" + theme = "rose" -> canonicalizes gray -> neutral -> blue
+    let v1_gray_rose = format!(
+        "a{}",
+        shadcn_dioxus_schema::to_base62((3u64 << 28) | (16u64 << 22))
+    );
+    let decode_v1_gray = assert_ok(
+        &run_cli(project.path(), &["preset", "decode", &v1_gray_rose, "--json"]),
+        "preset decode v1 gray+rose",
+    );
+    let v1_gray_json: serde_json::Value = serde_json::from_str(&decode_v1_gray).unwrap();
+    assert_eq!(v1_gray_json["baseColor"], "gray");
+    assert_eq!(v1_gray_json["theme"], "rose");
+    assert_eq!(v1_gray_json["chartColor"], "blue");
+
+    // 3. Resolve preset -> light/dark/theme CSS vars + googleFontsUrl
+    let resolve_out = assert_ok(
+        &run_cli(project.path(), &["preset", "resolve", "b0", "--json"]),
+        "preset resolve b0",
+    );
+    let resolved_json: serde_json::Value = serde_json::from_str(&resolve_out).unwrap();
+    assert!(resolved_json["cssVars"]["light"]["background"].is_string());
+    assert!(resolved_json["cssVars"]["dark"]["background"].is_string());
+    assert!(resolved_json["cssVars"]["theme"]["--font-sans"].is_string());
+    assert!(
+        resolved_json["googleFontsUrl"]
+            .as_str()
+            .unwrap()
+            .contains("fonts.googleapis.com")
+    );
+
+    // 4. Encode custom preset and round-trip through decode
+    let encoded_code = assert_ok(
+        &run_cli(
+            project.path(),
+            &[
+                "preset",
+                "encode",
+                "--style",
+                "maia",
+                "--base-color",
+                "stone",
+                "--theme",
+                "rose",
+                "--chart-color",
+                "teal",
+                "--icon-library",
+                "phosphor",
+                "--font",
+                "geist",
+                "--font-heading",
+                "playfair-display",
+                "--radius",
+                "small",
+                "--menu-accent",
+                "bold",
+                "--menu-color",
+                "inverted-translucent",
+            ],
+        ),
+        "preset encode",
+    );
+    let encoded_code = encoded_code.trim();
+    assert!(encoded_code.starts_with('b'));
+
+    let roundtrip = assert_ok(
+        &run_cli(
+            project.path(),
+            &["preset", "decode", encoded_code, "--json"],
+        ),
+        "preset decode roundtrip",
+    );
+    let rt_json: serde_json::Value = serde_json::from_str(&roundtrip).unwrap();
+    assert_eq!(rt_json["style"], "maia");
+    assert_eq!(rt_json["baseColor"], "stone");
+    assert_eq!(rt_json["theme"], "rose");
+    assert_eq!(rt_json["chartColor"], "teal");
+    assert_eq!(rt_json["iconLibrary"], "phosphor");
+    assert_eq!(rt_json["font"], "geist");
+    assert_eq!(rt_json["fontHeading"], "playfair-display");
+    assert_eq!(rt_json["radius"], "small");
+    assert_eq!(rt_json["menuAccent"], "bold");
+    assert_eq!(rt_json["menuColor"], "inverted-translucent");
+
+    // Invalid option fails fast
+    let bad_encode = run_cli(project.path(), &["preset", "encode", "--style", "nonexistent"]);
+    assert!(!bad_encode.status.success());
+
+    // 5. URL formatting (studio | init | md) & open --print-only
+    let studio_url = assert_ok(
+        &run_cli(
+            project.path(),
+            &[
+                "preset",
+                "url",
+                "b0",
+                "--base-url",
+                "https://preview.local",
+                "--format",
+                "studio",
+            ],
+        ),
+        "preset url studio",
+    );
+    assert_eq!(studio_url.trim(), "https://preview.local/create?preset=b0");
+
+    let init_url = assert_ok(
+        &run_cli(
+            project.path(),
+            &[
+                "preset",
+                "url",
+                "b0",
+                "--base-url",
+                "https://preview.local/",
+                "--format",
+                "init",
+            ],
+        ),
+        "preset url init",
+    );
+    assert_eq!(init_url.trim(), "https://preview.local/init?preset=b0");
+
+    let md_url = assert_ok(
+        &run_cli(
+            project.path(),
+            &[
+                "preset",
+                "url",
+                "b0",
+                "--base-url",
+                "https://preview.local",
+                "--format",
+                "md",
+            ],
+        ),
+        "preset url md",
+    );
+    assert_eq!(md_url.trim(), "https://preview.local/init.md?preset=b0");
+
+    let open_out = assert_ok(
+        &run_cli(
+            project.path(),
+            &[
+                "preset",
+                "open",
+                "b0",
+                "--base-url",
+                "https://preview.local",
+                "--print-only",
+            ],
+        ),
+        "preset open --print-only",
+    );
+    assert_eq!(open_out.trim(), "https://preview.local/create?preset=b0");
+}
+
+#[test]
+fn e2e_registry_add_and_validate() {
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+    assert_ok(
+        &run_cli(project.path(), &["init", "-y", "--defaults"]),
+        "init before registry add",
+    );
+
+    // 1. Add authenticated namespaced registry
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &[
+                "registry",
+                "add",
+                "@acme",
+                "https://acme.dev/r/{name}.json",
+                "--header",
+                "Authorization: Bearer ${E2E_ACME_TOKEN}",
+                "--param",
+                "v=2",
+            ],
+        ),
+        "registry add @acme",
+    );
+
+    let cfg: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    match cfg.registries.get("@acme").expect("@acme configured") {
+        RegistryConfigItem::Advanced {
+            url,
+            params,
+            headers,
+        } => {
+            assert_eq!(url, "https://acme.dev/r/{name}.json");
+            assert_eq!(
+                params.as_ref().unwrap().get("v").map(String::as_str),
+                Some("2")
+            );
+            assert_eq!(
+                headers
+                    .as_ref()
+                    .unwrap()
+                    .get("Authorization")
+                    .map(String::as_str),
+                Some("Bearer ${E2E_ACME_TOKEN}")
+            );
+        }
+        other => panic!("expected Advanced registry config, got {other:?}"),
+    }
+
+    // Duplicate without --force preserves existing config
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["registry", "add", "@acme", "https://other.dev/r/{name}.json"],
+        ),
+        "registry add duplicate without --force",
+    );
+    let cfg_preserved: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert_eq!(
+        cfg_preserved.registries.get("@acme").unwrap().url(),
+        "https://acme.dev/r/{name}.json"
+    );
+
+    // Duplicate WITH --force overwrites existing config
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &[
+                "registry",
+                "add",
+                "@acme",
+                "https://forced.dev/r/{name}.json",
+                "--header",
+                "Authorization: Bearer ${E2E_ACME_TOKEN}",
+                "--force",
+            ],
+        ),
+        "registry add duplicate with --force",
+    );
+    let cfg_forced: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert_eq!(
+        cfg_forced.registries.get("@acme").unwrap().url(),
+        "https://forced.dev/r/{name}.json"
+    );
+
+    // Reject reserved @shadcn, missing {name}, and unclosed ${VAR
+    assert!(
+        !run_cli(
+            project.path(),
+            &["registry", "add", "@shadcn", "https://evil.dev/{name}.json"],
+        )
+        .status
+        .success()
+    );
+    assert!(
+        !run_cli(
+            project.path(),
+            &["registry", "add", "@bad", "https://bad.dev/static.json"],
+        )
+        .status
+        .success()
+    );
+    assert!(
+        !run_cli(
+            project.path(),
+            &[
+                "registry",
+                "add",
+                "@badenv",
+                "https://bad.dev/{name}.json",
+                "--header",
+                "Authorization: Bearer ${UNCLOSED",
+            ],
+        )
+        .status
+        .success()
+    );
+
+    // 2. Fail-closed validation of @acme when E2E_ACME_TOKEN is missing vs present
+    let missing_env = Command::new(BIN)
+        .current_dir(project.path())
+        .env_remove("E2E_ACME_TOKEN")
+        .args(["registry", "validate", "@acme", "--json"])
+        .output()
+        .unwrap();
+    assert!(
+        !missing_env.status.success(),
+        "registry validate @acme must fail closed when env var is missing"
+    );
+    let missing_json: serde_json::Value =
+        serde_json::from_slice(&missing_env.stdout).unwrap();
+    assert_eq!(missing_json["valid"], false);
+
+    let present_env = Command::new(BIN)
+        .current_dir(project.path())
+        .env("E2E_ACME_TOKEN", "secret-token")
+        .args(["registry", "validate", "@acme", "--json"])
+        .output()
+        .unwrap();
+    let present_stdout = assert_ok(&present_env, "registry validate @acme with env");
+    let present_json: serde_json::Value = serde_json::from_str(&present_stdout).unwrap();
+    assert_eq!(present_json["valid"], true);
+
+    // 3. Local registry.json validation: valid manifest passes, invalid manifest fails
+    let author_dir = TempDir::new().unwrap();
+    fs::create_dir_all(author_dir.path().join("src/ui")).unwrap();
+    fs::write(
+        author_dir.path().join("src/ui/pill.rs"),
+        "pub fn pill() {}\n",
+    )
+    .unwrap();
+    let valid_manifest = Registry {
+        schema: None,
+        name: "valid-reg".to_string(),
+        homepage: "https://valid.local".to_string(),
+        include: None,
+        items: vec![RegistryItem {
+            files: Some(vec![RegistryItemFile {
+                path: "src/ui/pill.rs".to_string(),
+                content: None,
+                item_type: RegistryItemType::RegistryUi,
+                target: None,
+            }]),
+            ..RegistryItem::new("pill", RegistryItemType::RegistryUi)
+        }],
+        pagination: None,
+    };
+    fs::write(
+        author_dir.path().join("registry.json"),
+        serde_json::to_string_pretty(&valid_manifest).unwrap(),
+    )
+    .unwrap();
+
+    let valid_out = assert_ok(
+        &run_cli(
+            author_dir.path(),
+            &["registry", "validate", "registry.json", "--json"],
+        ),
+        "registry validate valid local manifest",
+    );
+    let valid_json: serde_json::Value = serde_json::from_str(&valid_out).unwrap();
+    assert_eq!(valid_json["valid"], true);
+    assert_eq!(valid_json["items"], 1);
+
+    // Invalid manifest: duplicate name + missing source file + path traversal
+    let bad_manifest = Registry {
+        schema: None,
+        name: "bad-reg".to_string(),
+        homepage: "https://bad.local".to_string(),
+        include: None,
+        items: vec![
+            RegistryItem {
+                files: Some(vec![RegistryItemFile {
+                    path: "src/ui/missing.rs".to_string(),
+                    content: None,
+                    item_type: RegistryItemType::RegistryUi,
+                    target: Some("../../escape.rs".to_string()),
+                }]),
+                ..RegistryItem::new("dup", RegistryItemType::RegistryUi)
+            },
+            RegistryItem::new("dup", RegistryItemType::RegistryUi),
+        ],
+        pagination: None,
+    };
+    fs::write(
+        author_dir.path().join("bad.json"),
+        serde_json::to_string_pretty(&bad_manifest).unwrap(),
+    )
+    .unwrap();
+
+    let bad_out = run_cli(
+        author_dir.path(),
+        &["registry", "validate", "bad.json", "--json"],
+    );
+    assert!(!bad_out.status.success());
+    let bad_json: serde_json::Value = serde_json::from_slice(&bad_out.stdout).unwrap();
+    assert_eq!(bad_json["valid"], false);
+    assert!(bad_json["diagnostics"].as_array().unwrap().len() >= 3);
+
+    // Item name traversal (`../../escape`) with empty files must fail validation
+    let traversal_manifest = Registry {
+        schema: None,
+        name: "traversal-reg".to_string(),
+        homepage: "https://bad.local".to_string(),
+        include: None,
+        items: vec![RegistryItem {
+            files: Some(vec![]),
+            ..RegistryItem::new("../../escape", RegistryItemType::RegistryUi)
+        }],
+        pagination: None,
+    };
+    fs::write(
+        author_dir.path().join("traversal.json"),
+        serde_json::to_string_pretty(&traversal_manifest).unwrap(),
+    )
+    .unwrap();
+    let trav_out = run_cli(
+        author_dir.path(),
+        &["registry", "validate", "traversal.json", "--json"],
+    );
+    assert!(!trav_out.status.success());
+    let trav_json: serde_json::Value = serde_json::from_slice(&trav_out.stdout).unwrap();
+    assert_eq!(trav_json["valid"], false);
+    assert!(
+        trav_json["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["message"].as_str().unwrap_or("").contains("unsafe name"))
+    );
+
+    // Invalid GitHub ref `owner/repo#--bad` must fail validation
+    let bad_gh = run_cli(
+        author_dir.path(),
+        &["registry", "validate", "owner/repo#--bad", "--json"],
+    );
+    assert!(!bad_gh.status.success());
+    let bad_gh_json: serde_json::Value = serde_json::from_slice(&bad_gh.stdout).unwrap();
+    assert_eq!(bad_gh_json["valid"], false);
+}
+
+#[test]
+fn e2e_docs_local_source_raw_and_json() {
+    let project = TempDir::new().unwrap();
+    let docs_dir = TempDir::new().unwrap();
+    fs::create_dir_all(docs_dir.path().join("components")).unwrap();
+    let button_md = r#"---
+title: Button
+description: Displays a button or a component that looks like a button.
+---
+
+# Button
+
+## Installation
+
+Add the button component using the CLI.
+
+## Usage
+
+Render `Button { "Click me" }`.
+"#;
+    fs::write(docs_dir.path().join("components/button.md"), button_md).unwrap();
+    let docs_dir_str = docs_dir.path().to_string_lossy().into_owned();
+
+    // 1. --raw output
+    let raw_out = assert_ok(
+        &run_cli(
+            project.path(),
+            &["docs", "button", "--source", &docs_dir_str, "--raw"],
+        ),
+        "docs button --raw",
+    );
+    assert!(raw_out.contains("## Installation"));
+    assert!(raw_out.contains("Render `Button"));
+
+    // 2. --json structured output
+    let json_out = assert_ok(
+        &run_cli(
+            project.path(),
+            &["docs", "button", "--source", &docs_dir_str, "--json"],
+        ),
+        "docs button --json",
+    );
+    let parsed: serde_json::Value = serde_json::from_str(&json_out).unwrap();
+    assert_eq!(parsed["component"], "button");
+    assert_eq!(parsed["title"], "Button");
+    assert_eq!(
+        parsed["description"],
+        "Displays a button or a component that looks like a button."
+    );
+    assert_eq!(
+        parsed["sections"],
+        serde_json::json!(["Installation", "Usage"])
+    );
+    assert!(parsed["markdown"].as_str().unwrap().contains("## Usage"));
+
+    // 3. Local workspace fallback (`site/public/docs/components/card.md`)
+    fs::create_dir_all(project.path().join("site/public/docs/components")).unwrap();
+    fs::write(
+        project.path().join("site/public/docs/components/card.md"),
+        "# Card\n\nDisplays a card container.\n\n## Examples\n",
+    )
+    .unwrap();
+    let local_out = assert_ok(
+        &run_cli(project.path(), &["docs", "card", "--json"]),
+        "docs card local fallback",
+    );
+    let local_json: serde_json::Value = serde_json::from_str(&local_out).unwrap();
+    assert_eq!(local_json["title"], "Card");
+    assert_eq!(local_json["description"], "Displays a card container.");
+
+    // 3b. Blockquote `> Description` format matching real workspace docs (`site/public/docs/components/button.md`)
+    fs::write(
+        project.path().join("site/public/docs/components/badge.md"),
+        "# Badge\n\n> Displays a badge or a component that looks like a badge.\n\n## Installation\n\nInstall via CLI.\n",
+    )
+    .unwrap();
+    let blockquote_out = assert_ok(
+        &run_cli(project.path(), &["docs", "badge", "--json"]),
+        "docs badge blockquote description",
+    );
+    let blockquote_json: serde_json::Value = serde_json::from_str(&blockquote_out).unwrap();
+    assert_eq!(blockquote_json["title"], "Badge");
+    assert_eq!(
+        blockquote_json["description"],
+        "Displays a badge or a component that looks like a badge."
+    );
+    assert_eq!(
+        blockquote_json["sections"],
+        serde_json::json!(["Installation"])
+    );
+
+    // 4. Path traversal rejected fail-closed
+    let traversal = run_cli(
+        project.path(),
+        &["docs", "../secret", "--source", &docs_dir_str],
+    );
+    assert!(!traversal.status.success());
+}
+
+#[test]
+fn e2e_update_dry_run_and_apply() {
+    let registry = build_offline_registry_fixture();
+    let reg_str = registry.path().to_string_lossy().into_owned();
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["init", "-y", "--defaults", "--registry", &reg_str],
+        ),
+        "init before update",
+    );
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["add", "button-group", "--registry", &reg_str],
+        ),
+        "add button-group before update",
+    );
+
+    // Mutate local separator.rs so it becomes outdated relative to the registry
+    let sep_path = project.path().join("src/components/ui/separator.rs");
+    let stale_content = "// stale local version\npub fn separator_class(_: &str) -> String { String::new() }\n";
+    fs::write(&sep_path, stale_content).unwrap();
+
+    // 1. `update --dry-run` detects separator as outdated and writes nothing
+    let dry_out = assert_ok(
+        &run_cli(
+            project.path(),
+            &["update", "--dry-run", "--registry", &reg_str],
+        ),
+        "update --dry-run",
+    );
+    assert!(dry_out.contains("[outdated]"));
+    assert!(dry_out.contains("separator"));
+    assert_eq!(fs::read_to_string(&sep_path).unwrap(), stale_content);
+
+    // 2. `update` applies the registry version
+    let apply_out = assert_ok(
+        &run_cli(project.path(), &["update", "--registry", &reg_str]),
+        "update apply",
+    );
+    assert!(apply_out.contains("Updated 1 component(s)"));
+    let restored = fs::read_to_string(&sep_path).unwrap();
+    assert!(restored.contains("bg-border shrink-0"));
+    assert!(!restored.contains("stale local version"));
+
+    // 3. Re-running `update` reports all checked components are up to date
+    let rerun_out = assert_ok(
+        &run_cli(project.path(), &["update", "--registry", &reg_str]),
+        "update rerun",
+    );
+    assert!(rerun_out.contains("up to date"));
+}
+
+#[test]
+fn e2e_add_applies_fonts_env_vars_and_tw_prefix() {
+    let reg_dir = TempDir::new().unwrap();
+    let styles_dir = reg_dir.path().join("styles/nova");
+    fs::create_dir_all(&styles_dir).unwrap();
+
+    let mut font_item = RegistryItem::new("font-inter", RegistryItemType::RegistryFont);
+    font_item.font = Some(FontSpec {
+        family: "Inter".to_string(),
+        provider: "google".to_string(),
+        import: "Inter".to_string(),
+        variable: "--font-sans".to_string(),
+        weight: Some(vec!["400".to_string(), "700".to_string()]),
+        subsets: Some(vec!["latin".to_string()]),
+        selector: None,
+        dependency: None,
+    });
+
+    let mut prefixed_card = RegistryItem::new("prefixed-card", RegistryItemType::RegistryUi);
+    prefixed_card.registry_dependencies = Some(vec!["font-inter".to_string()]);
+    prefixed_card.env_vars = Some(BTreeMap::from([
+        ("API_KEY".to_string(), "changeme".to_string()),
+        ("EXISTING_KEY".to_string(), "should-not-overwrite".to_string()),
+    ]));
+    prefixed_card.files = Some(vec![RegistryItemFile {
+        path: "ui/prefixed-card.rs".to_string(),
+        content: Some(
+            r#"const CARD_LABEL: &str = "Card Title";
+
+pub fn card_classes(extra: &str) -> String {
+    cn(&["flex items-center hover:bg-muted -mt-4 **:data-[slot$=-item]:focus:bg-foreground/10", extra])
+}
+"#
+            .to_string(),
+        ),
+        item_type: RegistryItemType::RegistryUi,
+        target: None,
+    }]);
+
+    for item in [&font_item, &prefixed_card] {
+        fs::write(
+            styles_dir.join(format!("{}.json", item.name)),
+            serde_json::to_string_pretty(item).unwrap(),
+        )
+        .unwrap();
+    }
+
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+
+    let mut cfg = ComponentsJson::default();
+    cfg.tailwind.css = "assets/input.css".to_string();
+    cfg.tailwind.prefix = Some("tw".to_string());
+    fs::write(
+        project.path().join("components.json"),
+        serde_json::to_string_pretty(&cfg).unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(project.path().join("assets")).unwrap();
+    fs::write(
+        project.path().join("assets/input.css"),
+        "@import \"tailwindcss\";\n",
+    )
+    .unwrap();
+    fs::write(
+        project.path().join(".env.local"),
+        "# Keep existing env comment\nEXISTING_KEY=original-value\n",
+    )
+    .unwrap();
+
+    let reg_str = reg_dir.path().to_string_lossy().into_owned();
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["add", "prefixed-card", "--registry", &reg_str],
+        ),
+        "add prefixed-card with font, env_vars, and tw prefix",
+    );
+
+    // 1. Font applied to CSS
+    let css = fs::read_to_string(project.path().join("assets/input.css")).unwrap();
+    assert!(css.contains("https://fonts.googleapis.com/css2?"));
+    assert!(css.contains("Inter"));
+    assert!(css.contains("--font-sans:"));
+
+    // 2. Env vars appended without overwriting existing keys or comments
+    let env_content = fs::read_to_string(project.path().join(".env.local")).unwrap();
+    assert!(env_content.contains("# Keep existing env comment"));
+    assert!(env_content.contains("EXISTING_KEY=original-value"));
+    assert!(!env_content.contains("should-not-overwrite"));
+    assert!(env_content.contains("API_KEY=changeme"));
+
+    // 3. Tailwind v4 leading prefix applied to class contexts only; non-class string untouched
+    let card_rs =
+        fs::read_to_string(project.path().join("src/components/ui/prefixed_card.rs")).unwrap();
+    assert!(card_rs.contains(
+        "tw:flex tw:items-center tw:hover:bg-muted tw:-mt-4 tw:**:data-[slot$=-item]:focus:bg-foreground/10"
+    ));
+    assert!(card_rs.contains(r#"const CARD_LABEL: &str = "Card Title";"#));
+    syn::parse_file(&card_rs).expect("generated prefixed_card.rs must be valid Rust");
 }

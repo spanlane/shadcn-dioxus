@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::ops::Range;
 
@@ -32,6 +32,7 @@ impl TransformContext {
 /// 2. `transform_menu`
 /// 3. `transform_font`
 /// 4. `transform_cleanup`
+/// 5. `transform_tw_prefixes`
 pub fn transform_rust_source(source: &str, ctx: &TransformContext) -> Result<String> {
     let after_imports = transform_imports(source, &ctx.config)?;
     transform_class_literals(&after_imports, ctx)
@@ -396,8 +397,119 @@ impl<'ast> Visit<'ast> for ImportRewriter<'_> {
 }
 
 // ---------------------------------------------------------------------------
-// Passes 2-4: transform_menu -> transform_font -> transform_cleanup
+// Passes 2-5: transform_menu -> transform_font -> transform_cleanup -> transform_tw_prefixes
 // ---------------------------------------------------------------------------
+
+fn effective_tw_prefix(config: &ComponentsJson) -> Option<&str> {
+    config
+        .tailwind
+        .prefix
+        .as_deref()
+        .map(|p| p.trim().trim_end_matches(':'))
+        .filter(|p| !p.is_empty())
+}
+
+/// Applies a Tailwind v4 leading utility prefix (e.g. `tw` -> `tw:hover:bg-primary`, `tw:-mt-4`)
+/// to all eligible class tokens while preserving `{expr}` interpolations, variant chains,
+/// arbitrary values with colons/parens, `group`/`peer`/`dark`, and already-prefixed tokens.
+pub fn apply_tw_prefix(classes: &str, prefix: &str) -> String {
+    let prefix = prefix.trim().trim_end_matches(':');
+    if prefix.is_empty() || classes.is_empty() {
+        return classes.to_string();
+    }
+
+    let segments = split_format_segments(classes);
+    let mut out = String::with_capacity(classes.len() + 16);
+    for seg in segments {
+        match seg {
+            FormatSegment::Interpolation(expr) => out.push_str(expr),
+            FormatSegment::Static(static_part) => {
+                out.push_str(&apply_tw_prefix_static(static_part, prefix));
+            }
+        }
+    }
+    out
+}
+
+fn apply_tw_prefix_static(static_part: &str, prefix: &str) -> String {
+    let mut out = String::with_capacity(static_part.len() + 16);
+    let bytes = static_part.as_bytes();
+    let mut i = 0;
+
+    while i < bytes.len() {
+        let ws_start = i;
+        while i < bytes.len() {
+            let ch = static_part[i..].chars().next().expect("valid char boundary");
+            if ch.is_whitespace() {
+                i += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        if i > ws_start {
+            out.push_str(&static_part[ws_start..i]);
+        }
+
+        let tok_start = i;
+        while i < bytes.len() {
+            let ch = static_part[i..].chars().next().expect("valid char boundary");
+            if !ch.is_whitespace() {
+                i += ch.len_utf8();
+            } else {
+                break;
+            }
+        }
+        if i > tok_start {
+            let token = &static_part[tok_start..i];
+            out.push_str(&prefix_single_token(token, prefix));
+        }
+    }
+
+    out
+}
+
+fn find_last_top_level_colon(token: &str) -> Option<usize> {
+    let mut bracket_depth: usize = 0;
+    let mut paren_depth: usize = 0;
+    let mut last_colon: Option<usize> = None;
+
+    for (idx, b) in token.bytes().enumerate() {
+        match b {
+            b'[' => bracket_depth += 1,
+            b']' => bracket_depth = bracket_depth.saturating_sub(1),
+            b'(' => paren_depth += 1,
+            b')' => paren_depth = paren_depth.saturating_sub(1),
+            b':' if bracket_depth == 0 && paren_depth == 0 => {
+                last_colon = Some(idx);
+            }
+            _ => {}
+        }
+    }
+
+    last_colon
+}
+
+fn prefix_single_token(token: &str, prefix: &str) -> String {
+    let utility = match find_last_top_level_colon(token) {
+        Some(colon_idx) => &token[colon_idx + 1..],
+        None => token,
+    };
+
+    if utility.is_empty()
+        || is_plain_cn_class(utility)
+        || matches!(utility, "group" | "peer" | "dark")
+        || utility.starts_with("group/")
+        || utility.starts_with("peer/")
+    {
+        return token.to_string();
+    }
+
+    if token.starts_with(prefix) && token[prefix.len()..].starts_with(':') {
+        return token.to_string();
+    }
+
+    format!("{prefix}:{token}")
+}
 
 fn transform_class_literals(source: &str, ctx: &TransformContext) -> Result<String> {
     let file =
@@ -406,14 +518,13 @@ fn transform_class_literals(source: &str, ctx: &TransformContext) -> Result<Stri
     let mut collector = LiteralCollector::default();
     collector.visit_file(&file);
 
-    let mut seen_ranges: BTreeSet<(usize, usize)> = BTreeSet::new();
+    let has_tw_prefix = effective_tw_prefix(&ctx.config).is_some();
     let mut edits: Vec<(Range<usize>, String)> = Vec::new();
 
-    for (range, value) in collector.literals {
-        if !seen_ranges.insert((range.start, range.end)) {
-            continue;
-        }
-        if !contains_cn_token(&value) {
+    for ((start, end), (value, in_class_context)) in collector.literals {
+        let range = start..end;
+        let has_cn = contains_cn_token(&value);
+        if !has_cn && !(has_tw_prefix && in_class_context) {
             continue;
         }
         if range.start > range.end
@@ -444,43 +555,110 @@ fn transform_class_literals(source: &str, ctx: &TransformContext) -> Result<Stri
 
 #[derive(Default)]
 struct LiteralCollector {
-    literals: Vec<(Range<usize>, String)>,
+    literals: BTreeMap<(usize, usize), (String, bool)>,
+    in_class_context: bool,
 }
 
 impl LiteralCollector {
-    fn record(&mut self, range: Range<usize>, value: String) {
-        self.literals.push((range, value));
+    fn record(&mut self, range: Range<usize>, value: String, in_class_context: bool) {
+        self.literals
+            .entry((range.start, range.end))
+            .and_modify(|entry| entry.1 |= in_class_context)
+            .or_insert((value, in_class_context));
     }
 
-    fn visit_token_stream(&mut self, stream: TokenStream) {
-        let mut iter = stream.into_iter().peekable();
-        while let Some(tt) = iter.next() {
-            match tt {
-                TokenTree::Punct(ref p) if p.as_char() == '#' => {
-                    if matches!(iter.peek(), Some(TokenTree::Punct(p2)) if p2.as_char() == '!') {
-                        let _ = iter.next();
+    fn visit_token_stream(&mut self, stream: TokenStream, in_class_context: bool) {
+        let tokens: Vec<TokenTree> = stream.into_iter().collect();
+        self.visit_token_slice(&tokens, in_class_context);
+    }
+
+    fn visit_token_slice(&mut self, tokens: &[TokenTree], in_class_context: bool) {
+        let mut i = 0;
+        while i < tokens.len() {
+            match &tokens[i] {
+                TokenTree::Punct(p) if p.as_char() == '#' => {
+                    i += 1;
+                    if matches!(tokens.get(i), Some(TokenTree::Punct(p2)) if p2.as_char() == '!') {
+                        i += 1;
                     }
                     if matches!(
-                        iter.peek(),
+                        tokens.get(i),
                         Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Bracket
                     ) {
-                        let _ = iter.next();
+                        i += 1;
                     }
                 }
+                TokenTree::Ident(id) if id == "class" => {
+                    let is_single_colon = matches!(
+                        tokens.get(i + 1),
+                        Some(TokenTree::Punct(p)) if p.as_char() == ':'
+                    ) && !matches!(
+                        tokens.get(i + 2),
+                        Some(TokenTree::Punct(p)) if p.as_char() == ':'
+                    );
+                    if is_single_colon {
+                        let val_start = i + 2;
+                        let mut val_end = val_start;
+                        while val_end < tokens.len() {
+                            if matches!(&tokens[val_end], TokenTree::Punct(p) if p.as_char() == ',')
+                            {
+                                break;
+                            }
+                            val_end += 1;
+                        }
+                        self.visit_token_slice(&tokens[val_start..val_end], true);
+                        i = val_end;
+                    } else {
+                        i += 1;
+                    }
+                }
+                TokenTree::Ident(id) if is_class_helper_ident(&id.to_string()) => {
+                    if let Some(TokenTree::Group(group)) = tokens.get(i + 1) {
+                        if group.delimiter() == Delimiter::Parenthesis {
+                            self.visit_token_stream(group.stream(), true);
+                            i += 2;
+                            continue;
+                        }
+                    }
+                    i += 1;
+                }
                 TokenTree::Group(group) => {
-                    self.visit_token_stream(group.stream());
+                    self.visit_token_stream(group.stream(), in_class_context);
+                    i += 1;
                 }
                 TokenTree::Literal(lit) => {
                     let raw = lit.to_string();
                     if is_rust_string_literal_syntax(&raw) {
                         if let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
-                            self.record(lit.span().byte_range(), lit_str.value());
+                            self.record(lit.span().byte_range(), lit_str.value(), in_class_context);
                         }
                     }
+                    i += 1;
                 }
-                _ => {}
+                _ => {
+                    i += 1;
+                }
             }
         }
+    }
+}
+
+fn is_class_const_ident(ident: &str) -> bool {
+    ident.to_ascii_uppercase().contains("CLASS")
+}
+
+fn is_class_helper_ident(ident: &str) -> bool {
+    ident.starts_with("cn") || ident.starts_with("tw_merge")
+}
+
+fn is_class_helper_call(func: &syn::Expr) -> bool {
+    match func {
+        syn::Expr::Path(expr_path) => expr_path
+            .path
+            .segments
+            .last()
+            .is_some_and(|seg| is_class_helper_ident(&seg.ident.to_string())),
+        _ => false,
     }
 }
 
@@ -489,12 +667,47 @@ impl<'ast> Visit<'ast> for LiteralCollector {
         // Never mutate attribute literals (`#[doc = ...]`, `#[cfg(...)]`, `#[props(...)]`).
     }
 
+    fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
+        let prev = self.in_class_context;
+        if is_class_const_ident(&node.ident.to_string()) {
+            self.in_class_context = true;
+        }
+        visit::visit_item_const(self, node);
+        self.in_class_context = prev;
+    }
+
+    fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
+        let prev = self.in_class_context;
+        if is_class_const_ident(&node.ident.to_string()) {
+            self.in_class_context = true;
+        }
+        visit::visit_item_static(self, node);
+        self.in_class_context = prev;
+    }
+
+    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
+        visit::visit_expr(self, &node.func);
+        let prev = self.in_class_context;
+        if is_class_helper_call(&node.func) {
+            self.in_class_context = true;
+        }
+        for arg in &node.args {
+            visit::visit_expr(self, arg);
+        }
+        self.in_class_context = prev;
+    }
+
     fn visit_lit_str(&mut self, lit_str: &'ast syn::LitStr) {
-        self.record(lit_str.span().byte_range(), lit_str.value());
+        self.record(
+            lit_str.span().byte_range(),
+            lit_str.value(),
+            self.in_class_context,
+        );
     }
 
     fn visit_macro(&mut self, mac: &'ast syn::Macro) {
-        self.visit_token_stream(mac.tokens.clone());
+        let in_ctx = self.in_class_context;
+        self.visit_token_stream(mac.tokens.clone(), in_ctx);
     }
 }
 
@@ -624,13 +837,14 @@ fn find_interpolation_end(s: &str, open_idx: usize) -> Option<usize> {
 
 fn transform_literal_value(value: &str, ctx: &TransformContext) -> String {
     let segments = split_format_segments(value);
+    let has_tw_prefix = effective_tw_prefix(&ctx.config).is_some();
     let mut out = String::with_capacity(value.len());
 
     for (idx, seg) in segments.iter().enumerate() {
         match seg {
             FormatSegment::Interpolation(expr) => out.push_str(expr),
             FormatSegment::Static(static_part) => {
-                if !contains_cn_token(static_part) {
+                if !contains_cn_token(static_part) && !has_tw_prefix {
                     out.push_str(static_part);
                     continue;
                 }
@@ -702,7 +916,7 @@ fn transform_static_class_segment(segment: &str, ctx: &TransformContext) -> Stri
     }
 
     let joined = tokens.join(" ");
-    if saw_translucent && is_translucent {
+    let after_cleanup = if saw_translucent && is_translucent {
         if joined.is_empty() {
             tw_merge::merge::tw_merge_slice(&[TRANSLUCENT_CLASSES])
         } else {
@@ -710,6 +924,12 @@ fn transform_static_class_segment(segment: &str, ctx: &TransformContext) -> Stri
         }
     } else {
         joined
+    };
+
+    if let Some(prefix) = effective_tw_prefix(&ctx.config) {
+        apply_tw_prefix(&after_cleanup, prefix)
+    } else {
+        after_cleanup
     }
 }
 
@@ -879,5 +1099,108 @@ pub fn plain() -> &'static str {
 
         let out = transform_rust_source(src, &ctx).unwrap();
         assert!(out.contains("\"flex gap-2\""));
+    }
+
+    #[test]
+    fn apply_tw_prefix_handles_v4_variants_negatives_arbitrary_important_and_idempotency() {
+        assert_eq!(apply_tw_prefix("flex items-center", "tw"), "tw:flex tw:items-center");
+        assert_eq!(apply_tw_prefix("flex", "tw:"), "tw:flex");
+        assert_eq!(apply_tw_prefix("flex", "  "), "flex");
+
+        // Variants, negatives, and Tailwind v4 `!` important suffix (leading v4 prefix)
+        assert_eq!(apply_tw_prefix("hover:bg-primary", "tw"), "tw:hover:bg-primary");
+        assert_eq!(apply_tw_prefix("-mt-4", "tw"), "tw:-mt-4");
+        assert_eq!(apply_tw_prefix("md:-translate-x-1/2", "tw"), "tw:md:-translate-x-1/2");
+        assert_eq!(apply_tw_prefix("animate-none!", "tw"), "tw:animate-none!");
+        assert_eq!(
+            apply_tw_prefix("**:data-[slot$=-item]:focus:bg-foreground/10", "tw"),
+            "tw:**:data-[slot$=-item]:focus:bg-foreground/10"
+        );
+
+        // Arbitrary values with colons and parens must NOT be split inside brackets/parens
+        assert_eq!(
+            apply_tw_prefix("bg-[url(https://example.com/a.png)]", "tw"),
+            "tw:bg-[url(https://example.com/a.png)]"
+        );
+        assert_eq!(
+            apply_tw_prefix("data-[state=open]:bg-accent", "tw"),
+            "tw:data-[state=open]:bg-accent"
+        );
+        assert_eq!(
+            apply_tw_prefix("dark:hover:text-[color:var(--fg)]", "tw"),
+            "tw:dark:hover:text-[color:var(--fg)]"
+        );
+
+        // group / peer / dark preservation
+        assert_eq!(
+            apply_tw_prefix("group group/sidebar peer peer/input dark flex", "tw"),
+            "group group/sidebar peer peer/input dark tw:flex"
+        );
+
+        // Idempotency on already-prefixed classes
+        let once = apply_tw_prefix(
+            "flex hover:bg-primary -mt-4 animate-none! **:data-[slot$=-item]:focus:bg-foreground/10 group",
+            "tw",
+        );
+        let twice = apply_tw_prefix(&once, "tw");
+        assert_eq!(once, twice);
+
+        // {expr} interpolation preservation
+        assert_eq!(
+            apply_tw_prefix("flex {extra} hover:bg-accent", "tw"),
+            "tw:flex {extra} tw:hover:bg-accent"
+        );
+    }
+
+    #[test]
+    fn transforms_class_contexts_only_and_preserves_non_class_literals_with_tw_prefix() {
+        let mut cfg = ComponentsJson::default();
+        cfg.tailwind.prefix = Some("tw".to_string());
+        cfg.menu_color = MenuColor::Inverted;
+        let ctx = TransformContext::new(cfg, ":root { --font-heading: Inter; }");
+
+        let src = r#"
+const BUTTON_CLASSES: &str = "inline-flex items-center hover:bg-primary -mt-1";
+static CARD_CLASS: &str = "rounded-lg border";
+const DIALOG_ROLE: &str = "dialog";
+
+pub fn button_view(extra: &str) -> Element {
+    let merged = cn(["px-4 py-2", extra]);
+    let merged2 = tw_merge_slice(&["text-sm", "font-medium"]);
+    let menu_cls = "bg-popover cn-menu-target cn-font-heading";
+    rsx! {
+        div {
+            id: "main-dialog",
+            role: "dialog",
+            data_slot: "button",
+            aria_label: "Close dialog",
+            class: "flex gap-2 {extra} data-[state=open]:bg-accent",
+            "Submit button text"
+        }
+    }
+}
+"#;
+
+        let out = transform_rust_source(src, &ctx).unwrap();
+
+        // Class contexts are prefixed
+        assert!(out.contains(
+            r#"const BUTTON_CLASSES: &str = "tw:inline-flex tw:items-center tw:hover:bg-primary tw:-mt-1";"#
+        ));
+        assert!(out.contains(r#"static CARD_CLASS: &str = "tw:rounded-lg tw:border";"#));
+        assert!(out.contains(r#"let merged = cn(["tw:px-4 tw:py-2", extra]);"#));
+        assert!(out.contains(r#"let merged2 = tw_merge_slice(&["tw:text-sm", "tw:font-medium"]);"#));
+        assert!(out.contains(r#"let menu_cls = "tw:bg-popover dark tw:font-heading";"#));
+        assert!(out.contains(
+            r#"class: "tw:flex tw:gap-2 {extra} tw:data-[state=open]:bg-accent","#
+        ));
+
+        // Non-class literals are untouched
+        assert!(out.contains(r#"const DIALOG_ROLE: &str = "dialog";"#));
+        assert!(out.contains(r#"id: "main-dialog","#));
+        assert!(out.contains(r#"role: "dialog","#));
+        assert!(out.contains(r#"data_slot: "button","#));
+        assert!(out.contains(r#"aria_label: "Close dialog","#));
+        assert!(out.contains(r#""Submit button text""#));
     }
 }

@@ -13,7 +13,8 @@ use crate::resolver::resolve_registry_tree;
 use crate::transformers::TransformContext;
 use crate::updaters::{
     FileAction, apply_file_updates, ensure_mod_declarations, format_unified_diff,
-    plan_file_updates, update_cargo_dependencies, update_css_file,
+    plan_file_updates, resolve_env_file_path, update_cargo_dependencies, update_css_file,
+    update_env_vars, update_fonts_from_items,
 };
 
 /// Executes `shadcn-dioxus add`.
@@ -21,6 +22,17 @@ pub fn run(args: AddArgs) -> Result<()> {
     let cwd = resolve_cwd(args.cwd.as_ref())?;
     let config = load_config(&cwd)?;
     let paths = ResolvedPaths::from_config(&cwd, &config);
+
+    // Fail-closed safety check on configured Tailwind CSS path before any reads or writes.
+    let cwd_str = cwd.to_string_lossy();
+    if !is_safe_target(&config.tailwind.css, &cwd_str)
+        || !is_safe_target(&paths.tailwind_css.to_string_lossy(), &cwd_str)
+    {
+        bail!(
+            "refusing to update CSS outside project root: `{}`",
+            config.tailwind.css
+        );
+    }
 
     // `--diff` and `--view` always imply dry-run with zero disk mutations.
     let dry_run = args.dry_run || args.diff.is_some() || args.view.is_some();
@@ -150,6 +162,21 @@ pub fn run(args: AddArgs) -> Result<()> {
             if css_report.changed {
                 println!("  [css] update {}", paths.tailwind_css.display());
             }
+
+            if !tree.fonts.is_empty() {
+                let font_report = update_fonts_from_items(&paths.tailwind_css, &tree.fonts, true)?;
+                if font_report.changed {
+                    println!("  [fonts] update {}", paths.tailwind_css.display());
+                }
+            }
+
+            if !tree.env_vars.is_empty() {
+                let env_path = resolve_env_file_path(&cwd);
+                let env_report = update_env_vars(&env_path, &tree.env_vars, true)?;
+                for (key, _) in &env_report.added {
+                    println!("  [env] add {key} to {}", env_report.env_path.display());
+                }
+            }
         }
         return Ok(());
     }
@@ -186,15 +213,6 @@ pub fn run(args: AddArgs) -> Result<()> {
     };
 
     // Update Tailwind v4 CSS if item provides cssVars or css tree.
-    let cwd_str = cwd.to_string_lossy();
-    if !is_safe_target(&config.tailwind.css, &cwd_str)
-        || !is_safe_target(&paths.tailwind_css.to_string_lossy(), &cwd_str)
-    {
-        bail!(
-            "refusing to update CSS outside project root: `{}`",
-            config.tailwind.css
-        );
-    }
     let css_report = update_css_file(
         &paths.tailwind_css,
         &tree.css_vars,
@@ -202,6 +220,23 @@ pub fn run(args: AddArgs) -> Result<()> {
         overwrite_css_vars,
         false,
     )?;
+
+    let font_report = if !tree.fonts.is_empty() {
+        Some(update_fonts_from_items(
+            &paths.tailwind_css,
+            &tree.fonts,
+            false,
+        )?)
+    } else {
+        None
+    };
+
+    let env_report = if !tree.env_vars.is_empty() {
+        let env_path = resolve_env_file_path(&cwd);
+        Some(update_env_vars(&env_path, &tree.env_vars, false)?)
+    } else {
+        None
+    };
 
     if !args.silent {
         println!(
@@ -226,6 +261,21 @@ pub fn run(args: AddArgs) -> Result<()> {
         }
         if css_report.written {
             println!("  updated CSS {}", paths.tailwind_css.display());
+        }
+        if let Some(report) = &font_report {
+            if report.written {
+                println!("  updated fonts in {}", paths.tailwind_css.display());
+            }
+        }
+        if let Some(report) = &env_report {
+            if report.written {
+                println!(
+                    "  updated {} ({} var(s) added, {} existing skipped)",
+                    report.env_path.display(),
+                    report.added.len(),
+                    report.skipped_existing.len()
+                );
+            }
         }
         if !tree.docs.trim().is_empty() {
             println!("\n{}", tree.docs.trim());
