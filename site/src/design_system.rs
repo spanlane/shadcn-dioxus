@@ -1,0 +1,285 @@
+use dioxus::prelude::*;
+use shadcn_dioxus_schema::{PresetConfig, encode_preset};
+
+#[cfg(target_arch = "wasm32")]
+use shadcn_dioxus_schema::{STYLES, decode_preset, google_fonts_url, resolve_theme_vars};
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen::{JsCast, JsValue};
+
+use crate::theme::use_theme;
+#[cfg(target_arch = "wasm32")]
+use crate::theme::ThemeMode;
+
+#[cfg(target_arch = "wasm32")]
+const PRESET_STORAGE_KEY: &str = "shadcn-dioxus-preset";
+#[cfg(target_arch = "wasm32")]
+const DYNAMIC_FONT_LINK_ID: &str = "shadcn-dynamic-font";
+
+/// Shared context holding the active V2 design system preset signal.
+///
+/// Stored as `Option<PresetConfig>` so SSR and initial WASM hydration frame 0 both evaluate
+/// identically (`None` -> `PresetConfig::default()`) before post-hydration `use_effect` resolves
+/// URL `?preset=` / `?mode=` parameters or `localStorage["shadcn-dioxus-preset"]`.
+#[derive(Clone, Copy)]
+pub struct DesignSystemContext {
+    pub preset: Signal<Option<PresetConfig>>,
+}
+
+impl DesignSystemContext {
+    /// Returns the currently active [`PresetConfig`], falling back to `PresetConfig::default()`.
+    pub fn current(&self) -> PresetConfig {
+        (self.preset)().unwrap_or_default()
+    }
+
+    /// Replaces the active preset configuration and persists its encoded V2 code to `localStorage`.
+    pub fn set(&mut self, config: PresetConfig) {
+        persist_preset_to_storage(&config);
+        self.preset.set(Some(config));
+    }
+
+    /// Mutates a copy of the active preset configuration and applies it via [`Self::set`].
+    pub fn update(&mut self, f: impl FnOnce(&mut PresetConfig)) {
+        let mut next = self.current();
+        f(&mut next);
+        self.set(next);
+    }
+
+    /// Resets the active preset configuration back to `PresetConfig::default()`.
+    pub fn reset(&mut self) {
+        self.set(PresetConfig::default());
+    }
+
+    /// Synchronizes `?preset=<code>` in the browser URL via `history.replaceState` without reload.
+    pub fn sync_url(&self, config: &PresetConfig) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            if let Some(window) = web_sys::window() {
+                let location = window.location();
+                let pathname = location.pathname().unwrap_or_else(|_| "/".to_string());
+                let search = location.search().unwrap_or_default();
+                let hash = location.hash().unwrap_or_default();
+
+                if let Ok(params) = web_sys::UrlSearchParams::new_with_str(&search) {
+                    let code = encode_preset(config);
+                    params.set("preset", &code);
+                    let query: JsValue = params.to_string().into();
+                    let query_str = query.as_string().unwrap_or_default();
+                    let next_url = if query_str.is_empty() {
+                        format!("{pathname}{hash}")
+                    } else {
+                        format!("{pathname}?{query_str}{hash}")
+                    };
+                    if let Ok(history) = window.history() {
+                        let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&next_url));
+                    }
+                }
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = config;
+        }
+    }
+
+    /// Encodes the active preset configuration as a V2 Base62 preset code (e.g. `"b0"`).
+    pub fn code(&self) -> String {
+        encode_preset(&self.current())
+    }
+}
+
+/// Consumes the active [`DesignSystemContext`].
+pub fn use_design_system() -> DesignSystemContext {
+    use_context::<DesignSystemContext>()
+}
+
+/// Copies `text` to the browser clipboard when running on `wasm32`; no-op on server.
+pub fn copy_text_to_clipboard(text: &str) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        if let Some(window) = web_sys::window() {
+            let _ = window.navigator().clipboard().write_text(text);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = text;
+    }
+}
+
+/// Provides reactive V2 preset state synchronized with URL query parameters, `localStorage`,
+/// `<html>` `style-*` classes, resolved OKLCH CSS custom properties, and dynamic Google Fonts.
+///
+/// Must be mounted inside [`crate::theme::ThemeProvider`].
+#[component]
+pub fn DesignSystemProvider(children: Element) -> Element {
+    #[allow(unused_mut)]
+    let mut preset_signal: Signal<Option<PresetConfig>> = use_signal(|| None);
+    #[allow(unused_mut, unused_variables)]
+    let mut theme = use_theme();
+
+    use_effect(move || {
+        #[cfg(target_arch = "wasm32")]
+        {
+            // Subscribe to ThemeContext so toggling light/dark re-applies resolved CSS variables.
+            let is_dark = theme.is_dark();
+
+            match preset_signal() {
+                None => {
+                    let (initial_preset, url_mode) = hydrate_initial_state();
+                    if let Some(mode) = url_mode {
+                        theme.set(mode);
+                    }
+                    let effective_dark = url_mode.map(ThemeMode::is_dark).unwrap_or(is_dark);
+                    apply_design_system_to_dom(&initial_preset, effective_dark);
+                    preset_signal.set(Some(initial_preset));
+                }
+                Some(cfg) => {
+                    apply_design_system_to_dom(&cfg, is_dark);
+                }
+            }
+        }
+    });
+
+    use_context_provider(|| DesignSystemContext {
+        preset: preset_signal,
+    });
+
+    rsx! {
+        {children}
+    }
+}
+
+fn persist_preset_to_storage(config: &PresetConfig) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        if let Some(window) = web_sys::window() {
+            if let Ok(Some(storage)) = window.local_storage() {
+                let code = encode_preset(config);
+                let _ = storage.set_item(PRESET_STORAGE_KEY, &code);
+            }
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = config;
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn hydrate_initial_state() -> (PresetConfig, Option<ThemeMode>) {
+    let mut url_preset: Option<PresetConfig> = None;
+    let mut url_mode: Option<ThemeMode> = None;
+
+    if let Some(window) = web_sys::window() {
+        if let Ok(search) = window.location().search() {
+            if let Ok(params) = web_sys::UrlSearchParams::new_with_str(&search) {
+                if let Some(code) = params.get("preset") {
+                    url_preset = decode_preset(&code);
+                }
+                if let Some(mode) = params.get("mode") {
+                    url_mode = match mode.as_str() {
+                        "dark" => Some(ThemeMode::Dark),
+                        "light" => Some(ThemeMode::Light),
+                        _ => None,
+                    };
+                }
+            }
+        }
+
+        if let Some(cfg) = url_preset {
+            return (cfg, url_mode);
+        }
+
+        if let Ok(Some(storage)) = window.local_storage() {
+            if let Ok(Some(saved)) = storage.get_item(PRESET_STORAGE_KEY) {
+                if let Some(cfg) = decode_preset(&saved) {
+                    return (cfg, url_mode);
+                }
+            }
+        }
+    }
+
+    (PresetConfig::default(), url_mode)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn apply_design_system_to_dom(config: &PresetConfig, is_dark: bool) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Some(document) = window.document() else {
+        return;
+    };
+
+    if let Some(root) = document.document_element() {
+        // 1. Apply active `style-*` class (remove all 8 known styles first).
+        let class_list = root.class_list();
+        for style_name in STYLES {
+            let class_name = format!("style-{style_name}");
+            let _ = class_list.remove_1(&class_name);
+        }
+        let active_style = if STYLES.contains(&config.style.as_str()) {
+            config.style.as_str()
+        } else {
+            STYLES[0]
+        };
+        let _ = class_list.add_1(&format!("style-{active_style}"));
+
+        // 2. Apply resolved OKLCH light/dark CSS custom properties + font variables.
+        if let Some(html_el) = root.dyn_ref::<web_sys::HtmlElement>() {
+            let style = html_el.style();
+            let resolved = resolve_theme_vars(config);
+
+            // Always apply `--radius` from `resolved.light` so dark mode keeps radius overrides.
+            if let Some(radius) = resolved.light.get("radius") {
+                let _ = style.set_property("--radius", radius);
+            }
+
+            let color_vars = if is_dark {
+                &resolved.dark
+            } else {
+                &resolved.light
+            };
+            for (key, value) in color_vars {
+                let prop = if key.starts_with("--") {
+                    key.clone()
+                } else {
+                    format!("--{key}")
+                };
+                let _ = style.set_property(&prop, value);
+            }
+
+            for (key, value) in &resolved.theme {
+                let prop = if key.starts_with("--") {
+                    key.clone()
+                } else {
+                    format!("--{key}")
+                };
+                let _ = style.set_property(&prop, value);
+            }
+        }
+    }
+
+    // 3. Synchronize dynamic Google Fonts `<link id="shadcn-dynamic-font">`.
+    match google_fonts_url(&config.font, &config.font_heading) {
+        Some(url) => {
+            if let Some(existing) = document.get_element_by_id(DYNAMIC_FONT_LINK_ID) {
+                if existing.get_attribute("href").as_deref() != Some(url.as_str()) {
+                    let _ = existing.set_attribute("href", &url);
+                }
+            } else if let Some(head) = document.head() {
+                if let Ok(link) = document.create_element("link") {
+                    link.set_id(DYNAMIC_FONT_LINK_ID);
+                    let _ = link.set_attribute("rel", "stylesheet");
+                    let _ = link.set_attribute("href", &url);
+                    let _ = head.append_child(&link);
+                }
+            }
+        }
+        None => {
+            if let Some(existing) = document.get_element_by_id(DYNAMIC_FONT_LINK_ID) {
+                existing.remove();
+            }
+        }
+    }
+}

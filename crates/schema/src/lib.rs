@@ -9,6 +9,7 @@ pub mod preset;
 pub mod registry;
 pub mod resolver;
 pub mod safety;
+pub mod themes;
 
 pub use self::address::*;
 pub use self::config::*;
@@ -19,6 +20,11 @@ pub use self::preset::*;
 pub use self::registry::*;
 pub use self::resolver::*;
 pub use self::safety::*;
+pub use self::themes::{
+    BASE_COLOR_NAMES, ResolvedThemeVars, STYLE_METADATA, StyleMetadata, THEME_DEFS, ThemeDef,
+    all_themes, base_color_names, find_theme, font_css_family, google_fonts_url,
+    radius_css_value, resolve_theme_vars,
+};
 
 #[cfg(test)]
 mod tests {

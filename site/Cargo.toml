@@ -28,18 +28,22 @@ tokio = { version = "1", default-features = false, features = ["sync"], optional
 wasm-bindgen = "0.2"
 web-sys = { version = "0.3", features = [
     "Clipboard",
+    "CssStyleDeclaration",
     "Document",
     "DomTokenList",
     "Element",
     "Event",
     "EventTarget",
+    "History",
     "HtmlElement",
     "HtmlHeadElement",
     "KeyboardEvent",
+    "Location",
     "MediaQueryList",
     "Navigator",
     "Node",
     "Storage",
+    "UrlSearchParams",
     "Window",
 ] }
 

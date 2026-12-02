@@ -1,4 +1,14 @@
 @import "tailwindcss";
+@import "../../crates/registry/styles/style-nova.css" layer(base);
+@import "../../crates/registry/styles/style-vega.css" layer(base);
+@import "../../crates/registry/styles/style-maia.css" layer(base);
+@import "../../crates/registry/styles/style-lyra.css" layer(base);
+@import "../../crates/registry/styles/style-mira.css" layer(base);
+@import "../../crates/registry/styles/style-luma.css" layer(base);
+@import "../../crates/registry/styles/style-sera.css" layer(base);
+@import "../../crates/registry/styles/style-rhea.css" layer(base);
+
+@source "../../crates/registry/src";
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant data-open { &:where([data-state="open"]), &:where([data-open]:not([data-open="false"])) { @slot; } }
@@ -11,6 +21,7 @@
 @custom-variant data-disabled { &:where([data-disabled="true"]), &:where([data-disabled]:not([data-disabled="false"])) { @slot; } }
 @custom-variant data-invalid { &:where([data-invalid]:not([data-invalid="false"])) { @slot; } }
 @custom-variant data-active { &:where([data-state="active"]), &:where([data-active]:not([data-active="false"])) { @slot; } }
+@custom-variant data-empty { &:where([data-empty]:not([data-empty="false"])) { @slot; } }
 @custom-variant data-horizontal { &:where([data-orientation="horizontal"]) { @slot; } }
 @custom-variant data-vertical { &:where([data-orientation="vertical"]) { @slot; } }
 @custom-variant style-vega (&:where(.style-vega *));
@@ -206,6 +217,192 @@
 
   /* Scrollbar thumb */
   --scrollbar-thumb: rgba(244, 244, 245, 0.45);
+}
+
+@keyframes enter {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate3d(
+        var(--tw-enter-translate-x, 0),
+        var(--tw-enter-translate-y, 0),
+        0
+      )
+      scale3d(
+        var(--tw-enter-scale, 1),
+        var(--tw-enter-scale, 1),
+        var(--tw-enter-scale, 1)
+      );
+  }
+}
+
+@keyframes exit {
+  to {
+    opacity: var(--tw-exit-opacity, 1);
+    transform: translate3d(
+        var(--tw-exit-translate-x, 0),
+        var(--tw-exit-translate-y, 0),
+        0
+      )
+      scale3d(
+        var(--tw-exit-scale, 1),
+        var(--tw-exit-scale, 1),
+        var(--tw-exit-scale, 1)
+      );
+  }
+}
+
+@utility animate-in {
+  animation-name: enter;
+  animation-duration: var(--tw-duration, 150ms);
+  --tw-enter-opacity: initial;
+  --tw-enter-scale: initial;
+  --tw-enter-translate-x: initial;
+  --tw-enter-translate-y: initial;
+}
+
+@utility animate-out {
+  animation-name: exit;
+  animation-duration: var(--tw-duration, 150ms);
+  --tw-exit-opacity: initial;
+  --tw-exit-scale: initial;
+  --tw-exit-translate-x: initial;
+  --tw-exit-translate-y: initial;
+}
+
+@utility fade-in-0 {
+  --tw-enter-opacity: 0;
+}
+
+@utility fade-out-0 {
+  --tw-exit-opacity: 0;
+}
+
+@utility zoom-in-90 {
+  --tw-enter-scale: 0.9;
+}
+
+@utility zoom-in-95 {
+  --tw-enter-scale: 0.95;
+}
+
+@utility zoom-out-90 {
+  --tw-exit-scale: 0.9;
+}
+
+@utility zoom-out-95 {
+  --tw-exit-scale: 0.95;
+}
+
+@utility slide-in-from-top {
+  --tw-enter-translate-y: -100%;
+}
+
+@utility slide-in-from-bottom {
+  --tw-enter-translate-y: 100%;
+}
+
+@utility slide-in-from-left {
+  --tw-enter-translate-x: -100%;
+}
+
+@utility slide-in-from-right {
+  --tw-enter-translate-x: 100%;
+}
+
+@utility slide-in-from-top-2 {
+  --tw-enter-translate-y: -0.5rem;
+}
+
+@utility slide-in-from-bottom-2 {
+  --tw-enter-translate-y: 0.5rem;
+}
+
+@utility slide-in-from-left-2 {
+  --tw-enter-translate-x: -0.5rem;
+}
+
+@utility slide-in-from-right-2 {
+  --tw-enter-translate-x: 0.5rem;
+}
+
+@utility slide-in-from-top-10 {
+  --tw-enter-translate-y: -2.5rem;
+}
+
+@utility slide-in-from-bottom-10 {
+  --tw-enter-translate-y: 2.5rem;
+}
+
+@utility slide-in-from-left-10 {
+  --tw-enter-translate-x: -2.5rem;
+}
+
+@utility slide-in-from-right-10 {
+  --tw-enter-translate-x: 2.5rem;
+}
+
+@utility slide-in-from-left-52 {
+  --tw-enter-translate-x: -13rem;
+}
+
+@utility slide-in-from-right-52 {
+  --tw-enter-translate-x: 13rem;
+}
+
+@utility slide-out-to-top {
+  --tw-exit-translate-y: -100%;
+}
+
+@utility slide-out-to-bottom {
+  --tw-exit-translate-y: 100%;
+}
+
+@utility slide-out-to-left {
+  --tw-exit-translate-x: -100%;
+}
+
+@utility slide-out-to-right {
+  --tw-exit-translate-x: 100%;
+}
+
+@utility slide-out-to-top-2 {
+  --tw-exit-translate-y: -0.5rem;
+}
+
+@utility slide-out-to-bottom-2 {
+  --tw-exit-translate-y: 0.5rem;
+}
+
+@utility slide-out-to-left-2 {
+  --tw-exit-translate-x: -0.5rem;
+}
+
+@utility slide-out-to-right-2 {
+  --tw-exit-translate-x: 0.5rem;
+}
+
+@utility slide-out-to-top-10 {
+  --tw-exit-translate-y: -2.5rem;
+}
+
+@utility slide-out-to-bottom-10 {
+  --tw-exit-translate-y: 2.5rem;
+}
+
+@utility slide-out-to-left-10 {
+  --tw-exit-translate-x: -2.5rem;
+}
+
+@utility slide-out-to-right-10 {
+  --tw-exit-translate-x: 2.5rem;
+}
+
+@utility slide-out-to-left-52 {
+  --tw-exit-translate-x: -13rem;
+}
+
+@utility slide-out-to-right-52 {
+  --tw-exit-translate-x: 13rem;
 }
 
 @utility no-scrollbar {

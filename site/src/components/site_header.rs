@@ -9,9 +9,12 @@ use monoxus::foundation::overlay::PlacementSide;
 use monoxus::toggle::Toggle;
 use monoxus::tooltip::{TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger};
 
+use shadcn_dioxus_schema::themes::STYLE_METADATA;
+
 use crate::components::icons::{GithubIcon, ShadcnDioxusMark};
 use crate::components::search_dialog::SearchDialog;
 use crate::components::sidebar_nav::SidebarNavList;
+use crate::design_system::use_design_system;
 use crate::docs_data::SHADCN_DIOXUS_VERSION;
 use crate::routes::Route;
 use crate::theme::use_theme;
@@ -20,7 +23,9 @@ use crate::theme::use_theme;
 #[component]
 pub fn SiteHeader() -> Element {
     let mut theme = use_theme();
+    let mut ds = use_design_system();
     let is_dark = theme.is_dark();
+    let active_style = ds.current().style;
     let mut search_open = use_signal(|| false);
     let mut mobile_open = use_signal(|| false);
     let version_tag = format!("v{SHADCN_DIOXUS_VERSION}");
@@ -74,12 +79,46 @@ pub fn SiteHeader() -> Element {
                             class: "rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                             "Components"
                         }
+                        Link {
+                            to: Route::Colors {},
+                            class: "rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            "Colors"
+                        }
+                        Link {
+                            to: Route::Create {},
+                            class: "rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            "Create"
+                        }
                     }
                 }
 
-                // Right: Search, Theme Toggle, GitHub, Mobile Drawer
+                // Right: Style Switcher, Search, Theme Toggle, GitHub, Mobile Drawer
                 div {
                     class: "flex items-center gap-2",
+                    label {
+                        class: "hidden items-center md:inline-flex",
+                        span { class: "sr-only", "Visual style" }
+                        select {
+                            aria_label: "Visual style",
+                            title: "Switch visual style",
+                            value: "{active_style}",
+                            onchange: move |evt| {
+                                let next_style = evt.value();
+                                ds.update(|cfg| cfg.style = next_style);
+                                let updated = ds.current();
+                                ds.sync_url(&updated);
+                            },
+                            class: "h-9 rounded-md border border-input bg-card px-2.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            for style_meta in STYLE_METADATA.iter() {
+                                option {
+                                    key: "{style_meta.name}",
+                                    value: "{style_meta.name}",
+                                    selected: style_meta.name == active_style.as_str(),
+                                    "{style_meta.label}"
+                                }
+                            }
+                        }
+                    }
                     Button {
                         class: "hidden h-9 items-center gap-2.5 rounded-md border border-input bg-card px-3 text-xs font-medium text-muted-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:inline-flex",
                         aria_label: "Search documentation",
@@ -164,6 +203,45 @@ pub fn SiteHeader() -> Element {
                                             onclick: move |_| mobile_open.set(false),
                                             class: "rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                                             "Components"
+                                        }
+                                        Link {
+                                            to: Route::Colors {},
+                                            onclick: move |_| mobile_open.set(false),
+                                            class: "rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                            "Colors"
+                                        }
+                                        Link {
+                                            to: Route::Create {},
+                                            onclick: move |_| mobile_open.set(false),
+                                            class: "rounded-md border border-border px-2.5 py-1.5 text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                            "Create"
+                                        }
+                                    }
+
+                                    div {
+                                        class: "mb-4 flex items-center justify-between gap-2 border-b border-border pb-4 text-xs",
+                                        span {
+                                            class: "font-medium text-muted-foreground",
+                                            "Style"
+                                        }
+                                        select {
+                                            aria_label: "Visual style",
+                                            value: "{active_style}",
+                                            onchange: move |evt| {
+                                                let next_style = evt.value();
+                                                ds.update(|cfg| cfg.style = next_style);
+                                                let updated = ds.current();
+                                                ds.sync_url(&updated);
+                                            },
+                                            class: "h-8 rounded-md border border-input bg-card px-2 text-xs font-medium text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                            for style_meta in STYLE_METADATA.iter() {
+                                                option {
+                                                    key: "{style_meta.name}",
+                                                    value: "{style_meta.name}",
+                                                    selected: style_meta.name == active_style.as_str(),
+                                                    "{style_meta.label}"
+                                                }
+                                            }
                                         }
                                     }
 

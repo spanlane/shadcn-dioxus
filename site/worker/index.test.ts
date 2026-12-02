@@ -226,3 +226,137 @@ test("preserves existing Vary tokens without duplicating Accept", async () => {
 	);
 	assert.equal(res2.headers.get("Vary"), "Accept-Encoding, Accept");
 });
+
+test("OPTIONS /init returns 204 with CORS headers without hitting ASSETS", async () => {
+	const { env, seenUrls } = createMockEnv(DEFAULT_ROUTES);
+	const res = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/init", {
+			method: "OPTIONS",
+		}),
+		env,
+	);
+	assert.equal(res.status, 204);
+	assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
+	assert.equal(res.headers.get("Access-Control-Allow-Methods"), "GET, OPTIONS");
+	assert.equal(res.headers.get("Access-Control-Allow-Headers"), "Content-Type");
+	assert.deepEqual(seenUrls, []);
+});
+
+test("GET /init returns default b0 RegistryItem JSON with CORS headers", async () => {
+	const { env, seenUrls } = createMockEnv(DEFAULT_ROUTES);
+	const res = await worker.fetch(new Request("https://shadcn-dioxus.workers.dev/init"), env);
+	assert.equal(res.status, 200);
+	assert.equal(res.headers.get("Content-Type"), "application/json; charset=utf-8");
+	assert.equal(res.headers.get("Access-Control-Allow-Origin"), "*");
+	assert.deepEqual(seenUrls, []);
+
+	const body = (await res.json()) as Record<string, unknown>;
+	assert.equal(body.$schema, "https://shadcn-dioxus.com/schema/registry-item.json");
+	assert.equal(body.name, "nova");
+	assert.equal(body.extends, "none");
+	assert.equal(body.type, "registry:base");
+	assert.deepEqual(body.dependencies, ["monoxus", "tw_merge"]);
+	assert.deepEqual(body.registryDependencies, ["utils"]);
+	const cssVars = body.cssVars as Record<string, Record<string, string>>;
+	assert.match(cssVars.light.primary, /^oklch\(/);
+	assert.match(cssVars.dark.primary, /^oklch\(/);
+	assert.match(cssVars.theme["font-sans"], /Inter/);
+});
+
+test("GET /init/ (trailing slash) and HEAD /init?preset=b4rvdY0k5R work with CORS", async () => {
+	const { env, seenUrls } = createMockEnv(DEFAULT_ROUTES);
+	const res1 = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/init/?preset=b4rvdY0k5R"),
+		env,
+	);
+	assert.equal(res1.status, 200);
+	assert.equal(res1.headers.get("Access-Control-Allow-Origin"), "*");
+	const body = (await res1.json()) as Record<string, unknown>;
+	assert.equal(body.type, "registry:base");
+
+	const res2 = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/init?preset=b4rvdY0k5R", {
+			method: "HEAD",
+		}),
+		env,
+	);
+	assert.equal(res2.status, 200);
+	assert.equal(res2.headers.get("Access-Control-Allow-Origin"), "*");
+	assert.equal(await res2.text(), "");
+	assert.deepEqual(seenUrls, []);
+});
+
+test("GET /init?only=theme and /init?only=font return focused registry slices", async () => {
+	const { env } = createMockEnv(DEFAULT_ROUTES);
+
+	const themeRes = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/init?preset=b0&theme=rose&only=theme"),
+		env,
+	);
+	assert.equal(themeRes.status, 200);
+	const themeBody = (await themeRes.json()) as Record<string, unknown>;
+	assert.equal(themeBody.type, "registry:theme");
+	assert.equal(themeBody.name, "rose");
+	assert.equal(themeBody.config, undefined);
+
+	const fontRes = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/init?preset=b0&font=geist&only=font"),
+		env,
+	);
+	assert.equal(fontRes.status, 200);
+	const fontBody = (await fontRes.json()) as Record<string, unknown>;
+	assert.equal(fontBody.type, "registry:font");
+	assert.equal(fontBody.name, "font-geist");
+	const font = fontBody.font as Record<string, unknown>;
+	assert.equal(font.family, "Geist");
+	assert.equal(font.provider, "google");
+});
+
+test("GET /init returns 400 fail-closed JSON with CORS on invalid preset or query params", async () => {
+	const { env, seenUrls } = createMockEnv(DEFAULT_ROUTES);
+
+	const badPreset = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/init?preset=invalid!"),
+		env,
+	);
+	assert.equal(badPreset.status, 400);
+	assert.equal(badPreset.headers.get("Content-Type"), "application/json; charset=utf-8");
+	assert.equal(badPreset.headers.get("Access-Control-Allow-Origin"), "*");
+	const badPresetBody = (await badPreset.json()) as Record<string, unknown>;
+	assert.equal(typeof badPresetBody.error, "string");
+
+	const badStyle = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/init?style=unknown-style"),
+		env,
+	);
+	assert.equal(badStyle.status, 400);
+	const badStyleBody = (await badStyle.json()) as Record<string, unknown>;
+	assert.match(String(badStyleBody.error), /Invalid style/);
+	assert.deepEqual(seenUrls, []);
+});
+
+test("GET /init.md returns text/markdown guide and fails closed on invalid preset", async () => {
+	const { env, seenUrls } = createMockEnv(DEFAULT_ROUTES);
+
+	const okRes = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/init.md?preset=b4rvdY0k5R"),
+		env,
+	);
+	assert.equal(okRes.status, 200);
+	assert.equal(okRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+	assert.equal(okRes.headers.get("Access-Control-Allow-Origin"), "*");
+	const md = await okRes.text();
+	assert.match(md, /shadcn-dioxus init --preset b4rvdY0k5R/);
+	assert.match(md, /## Resolved Preset Axes/);
+	assert.match(md, /## `components\.json`/);
+	assert.match(md, /:root \{/);
+	assert.match(md, /\.dark \{/);
+
+	const badRes = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/init.md?preset=c999"),
+		env,
+	);
+	assert.equal(badRes.status, 400);
+	assert.equal(badRes.headers.get("Content-Type"), "application/json; charset=utf-8");
+	assert.deepEqual(seenUrls, []);
+});

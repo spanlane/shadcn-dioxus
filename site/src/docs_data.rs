@@ -113,8 +113,10 @@ pub fn prev_next_for_path(path: &str) -> (Option<NavItem>, Option<NavItem>) {
 }
 
 pub fn all_static_routes() -> Vec<String> {
-    let mut routes = Vec::with_capacity(ALL_DOCS.len() + 3);
+    let mut routes = Vec::with_capacity(ALL_DOCS.len() + 5);
     routes.push("/".to_string());
+    routes.push("/colors".to_string());
+    routes.push("/create".to_string());
     routes.push("/docs/components".to_string());
     for doc in ALL_DOCS {
         routes.push(doc.path.to_string());
@@ -208,6 +210,8 @@ mod tests {
     fn static_routes_include_core_and_nested_paths() {
         let routes = all_static_routes();
         assert!(routes.iter().any(|r| r == "/"));
+        assert!(routes.iter().any(|r| r == "/colors"));
+        assert!(routes.iter().any(|r| r == "/create"));
         assert!(routes.iter().any(|r| r == "/docs/components"));
         assert!(routes.iter().any(|r| r == "/docs/installation/web"));
         assert!(routes.iter().any(|r| r == "/docs/components/button"));

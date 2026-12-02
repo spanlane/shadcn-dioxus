@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="style-nova">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,13 +8,43 @@
     <script>
         (function () {
             try {
+                var params = new URLSearchParams(window.location.search);
+                var modeParam = params.get('mode');
                 var saved = localStorage.getItem('shadcn-dioxus-theme');
-                var isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                var isDark = modeParam === 'dark'
+                    ? true
+                    : modeParam === 'light'
+                        ? false
+                        : (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches));
                 if (isDark) {
                     document.documentElement.classList.add('dark');
                 } else {
                     document.documentElement.classList.remove('dark');
                 }
+
+                var STYLES = ['nova', 'vega', 'maia', 'lyra', 'mira', 'luma', 'sera', 'rhea'];
+                var BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+                var code = params.get('preset') || localStorage.getItem('shadcn-dioxus-preset');
+                var styleName = 'nova';
+                if (code && code.length >= 2 && (code[0] === 'a' || code[0] === 'b')) {
+                    var bits = 0n;
+                    var valid = true;
+                    for (var i = 1; i < code.length; i++) {
+                        var d = BASE62.indexOf(code[i]);
+                        if (d < 0) { valid = false; break; }
+                        bits = bits * 62n + BigInt(d);
+                    }
+                    if (valid) {
+                        var idx = Number((bits >> 34n) & 63n);
+                        if (idx >= 0 && idx < STYLES.length) {
+                            styleName = STYLES[idx];
+                        }
+                    }
+                }
+                for (var j = 0; j < STYLES.length; j++) {
+                    document.documentElement.classList.remove('style-' + STYLES[j]);
+                }
+                document.documentElement.classList.add('style-' + styleName);
             } catch (_) {}
         })();
     </script>

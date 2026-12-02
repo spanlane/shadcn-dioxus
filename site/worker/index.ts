@@ -3,13 +3,16 @@
  *
  * Runs only for paths listed in `wrangler.jsonc` `assets.run_worker_first`:
  * 1. Resolves canonical `/docs` redirects (`worker/redirects.ts`).
- * 2. Handles CORS preflight (`OPTIONS` -> 204) and attaches explicit CORS
+ * 2. Serves dynamic design-system presets at `/init` (JSON `RegistryItem`)
+ *    and `/init.md` (Markdown guide) with CORS and fail-closed validation (`DEC-C2-04`).
+ * 3. Handles CORS preflight (`OPTIONS` -> 204) and attaches explicit CORS
  *    headers to `GET`/`HEAD` responses on `/r/*` (`DEC-C1-03`).
- * 3. Negotiates Markdown (`Accept: text/markdown` or `text/x-markdown`) on
+ * 4. Negotiates Markdown (`Accept: text/markdown` or `text/x-markdown`) on
  *    extensionless `/docs/*` routes by serving `<pathname>.md` from `ASSETS`.
- * 4. Falls through to `env.ASSETS.fetch(request)` for all other requests.
+ * 5. Falls through to `env.ASSETS.fetch(request)` for all other requests.
  */
 
+import { buildInitMarkdown, buildRegistryBase, parseInitParams } from "./preset.ts";
 import { resolveRedirect } from "./redirects.ts";
 
 export interface Env {
@@ -52,6 +55,64 @@ function withVaryAccept(response: Response): Response {
 	});
 }
 
+function corsPreflightResponse(): Response {
+	const headers = new Headers();
+	for (const [key, value] of REGISTRY_CORS_HEADERS) {
+		headers.set(key, value);
+	}
+	return new Response(null, { status: 204, headers });
+}
+
+function handleInitRequest(request: Request, url: URL, markdown: boolean): Response {
+	if (request.method === "OPTIONS") {
+		return corsPreflightResponse();
+	}
+	if (request.method !== "GET" && request.method !== "HEAD") {
+		const headers = new Headers({
+			Allow: "GET, HEAD, OPTIONS",
+			"Content-Type": "application/json; charset=utf-8",
+		});
+		for (const [key, value] of REGISTRY_CORS_HEADERS) {
+			headers.set(key, value);
+		}
+		return new Response(JSON.stringify({ error: "Method not allowed" }), {
+			status: 405,
+			headers,
+		});
+	}
+
+	const parsed = parseInitParams(url.searchParams);
+	if (!parsed.ok) {
+		const headers = new Headers({
+			"Content-Type": "application/json; charset=utf-8",
+		});
+		for (const [key, value] of REGISTRY_CORS_HEADERS) {
+			headers.set(key, value);
+		}
+		return new Response(
+			request.method === "HEAD" ? null : JSON.stringify({ error: parsed.error }),
+			{ status: 400, headers },
+		);
+	}
+
+	const body = markdown
+		? buildInitMarkdown(parsed.value)
+		: JSON.stringify(buildRegistryBase(parsed.value), null, 2);
+	const headers = new Headers({
+		"Content-Type": markdown
+			? "text/markdown; charset=utf-8"
+			: "application/json; charset=utf-8",
+		"Cache-Control": "public, max-age=300",
+	});
+	for (const [key, value] of REGISTRY_CORS_HEADERS) {
+		headers.set(key, value);
+	}
+	return new Response(request.method === "HEAD" ? null : body, {
+		status: 200,
+		headers,
+	});
+}
+
 const worker = {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
@@ -64,14 +125,17 @@ const worker = {
 			});
 		}
 
+		if (url.pathname === "/init" || url.pathname === "/init/") {
+			return handleInitRequest(request, url, false);
+		}
+		if (url.pathname === "/init.md") {
+			return handleInitRequest(request, url, true);
+		}
+
 		const isRegistryPath = url.pathname.startsWith("/r/");
 		if (isRegistryPath) {
 			if (request.method === "OPTIONS") {
-				const headers = new Headers();
-				for (const [key, value] of REGISTRY_CORS_HEADERS) {
-					headers.set(key, value);
-				}
-				return new Response(null, { status: 204, headers });
+				return corsPreflightResponse();
 			}
 			const response = await env.ASSETS.fetch(request);
 			if (request.method === "GET" || request.method === "HEAD") {
