@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use shadcn_dioxus_schema::{
@@ -6,7 +7,7 @@ use shadcn_dioxus_schema::{
 };
 
 use crate::SHADCN_BASE_CSS;
-use crate::cli::{AddArgs, InitArgs};
+use crate::cli::{AddArgs, InitArgs, InitTemplate};
 use crate::commands::add;
 use crate::commands::resolve_cwd;
 use crate::config::{COMPONENTS_JSON_FILENAME, ResolvedPaths, save_config};
@@ -105,6 +106,10 @@ pub fn run(args: InitArgs) -> Result<()> {
         })?;
     }
 
+    if let Some(template) = args.template {
+        scaffold_template(&cwd, &paths, &config, template, args.force)?;
+    }
+
     let has_registry_source = args.registry.is_some()
         || std::env::var("SHADCN_REGISTRY_URL")
             .ok()
@@ -182,5 +187,236 @@ pub(crate) fn parse_menu_accent(raw: &str) -> MenuAccent {
     match raw {
         "bold" => MenuAccent::Bold,
         _ => MenuAccent::Subtle,
+    }
+}
+
+fn scaffold_template(
+    cwd: &Path,
+    paths: &ResolvedPaths,
+    config: &ComponentsJson,
+    template: InitTemplate,
+    force: bool,
+) -> Result<()> {
+    let cwd_str = cwd.to_string_lossy();
+    let pkg_name = derive_package_name(cwd);
+
+    let cargo_toml_path = cwd.join("Cargo.toml");
+    let dioxus_toml_path = cwd.join("Dioxus.toml");
+    let main_rs_path = paths.src_root.join("main.rs");
+    let components_mod_path = paths.components.join("mod.rs");
+
+    for path in [
+        &cargo_toml_path,
+        &dioxus_toml_path,
+        &main_rs_path,
+        &components_mod_path,
+    ] {
+        if !is_safe_target(&path.to_string_lossy(), &cwd_str) {
+            bail!(
+                "refusing to scaffold template file outside project root: `{}`",
+                path.display()
+            );
+        }
+    }
+
+    let cargo_toml_content = render_template_cargo_toml(&pkg_name, template);
+    let dioxus_toml_content = render_template_dioxus_toml(&pkg_name, &config.tailwind.css);
+    let main_rs_content = render_template_main_rs(&pkg_name, template);
+
+    for (path, content) in [
+        (&cargo_toml_path, cargo_toml_content),
+        (&dioxus_toml_path, dioxus_toml_content),
+        (&main_rs_path, main_rs_content),
+    ] {
+        if !path.exists() || force {
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).with_context(|| {
+                    format!("failed to create directory {}", parent.display())
+                })?;
+            }
+            fs::write(path, content)
+                .with_context(|| format!("failed to write template file {}", path.display()))?;
+        }
+    }
+
+    if !components_mod_path.exists() {
+        if let Some(parent) = components_mod_path.parent() {
+            fs::create_dir_all(parent).with_context(|| {
+                format!("failed to create directory {}", parent.display())
+            })?;
+        }
+        fs::write(&components_mod_path, "// Component modules.\n").with_context(|| {
+            format!(
+                "failed to write components module {}",
+                components_mod_path.display()
+            )
+        })?;
+    }
+
+    Ok(())
+}
+
+fn derive_package_name(cwd: &Path) -> String {
+    let raw = cwd
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("shadcn-dioxus-app");
+
+    let mut slug = String::with_capacity(raw.len());
+    let mut prev_dash = false;
+    for ch in raw.chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+            prev_dash = false;
+        } else if !prev_dash && !slug.is_empty() {
+            slug.push('-');
+            prev_dash = true;
+        }
+    }
+    let slug = slug.trim_matches('-').to_string();
+    if slug.is_empty() {
+        "shadcn-dioxus-app".to_string()
+    } else if slug.as_bytes()[0].is_ascii_digit() {
+        format!("app-{slug}")
+    } else {
+        slug
+    }
+}
+
+fn render_template_cargo_toml(pkg_name: &str, template: InitTemplate) -> String {
+    match template {
+        InitTemplate::Web => format!(
+            r#"[package]
+name = "{pkg_name}"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dioxus = "0.8.0-alpha.4"
+tw_merge = "0.1"
+monoxus = "0.2.3"
+
+[features]
+default = ["web"]
+web = ["dioxus/web"]
+"#
+        ),
+        InitTemplate::Fullstack => format!(
+            r#"[package]
+name = "{pkg_name}"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dioxus = {{ version = "0.8.0-alpha.4", features = ["fullstack"] }}
+tw_merge = "0.1"
+monoxus = "0.2.3"
+
+[features]
+default = ["web"]
+web = ["dioxus/web"]
+server = ["dioxus/server"]
+"#
+        ),
+        InitTemplate::Native => format!(
+            r#"[package]
+name = "{pkg_name}"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dioxus = "0.8.0-alpha.4"
+tw_merge = "0.1"
+monoxus = "0.2.3"
+
+[features]
+default = ["native"]
+native = ["dioxus/native", "monoxus/native"]
+"#
+        ),
+    }
+}
+
+fn render_template_dioxus_toml(pkg_name: &str, tailwind_css: &str) -> String {
+    format!(
+        r#"[application]
+name = "{pkg_name}"
+asset_dir = "assets"
+tailwind_input = "{tailwind_css}"
+tailwind_output = "assets/tailwind.css"
+
+[web.app]
+title = "{pkg_name}"
+"#
+    )
+}
+
+fn render_template_main_rs(pkg_name: &str, template: InitTemplate) -> String {
+    match template {
+        InitTemplate::Web | InitTemplate::Native => format!(
+            r#"mod components;
+mod lib;
+
+use dioxus::prelude::*;
+
+const TAILWIND_CSS: Asset = asset!("/assets/tailwind.css");
+
+fn main() {{
+    dioxus::launch(App);
+}}
+
+#[component]
+fn App() -> Element {{
+    rsx! {{
+        document::Link {{ rel: "stylesheet", href: TAILWIND_CSS }}
+        main {{ class: "min-h-screen bg-background text-foreground p-8",
+            h1 {{ class: "text-2xl font-bold", "{pkg_name}" }}
+        }}
+    }}
+}}
+"#
+        ),
+        InitTemplate::Fullstack => format!(
+            r#"mod components;
+mod lib;
+
+use dioxus::prelude::*;
+
+const TAILWIND_CSS: Asset = asset!("/assets/tailwind.css");
+
+fn main() {{
+    dioxus::launch(App);
+}}
+
+#[component]
+fn App() -> Element {{
+    let mut greeting = use_signal(String::new);
+
+    rsx! {{
+        document::Link {{ rel: "stylesheet", href: TAILWIND_CSS }}
+        main {{ class: "min-h-screen bg-background text-foreground p-8 space-y-4",
+            h1 {{ class: "text-2xl font-bold", "{pkg_name}" }}
+            button {{
+                class: "rounded-md bg-primary px-4 py-2 text-primary-foreground",
+                onclick: move |_| async move {{
+                    if let Ok(msg) = echo_server("hello".to_string()).await {{
+                        greeting.set(msg);
+                    }}
+                }},
+                "Call Server"
+            }}
+            if !greeting().is_empty() {{
+                p {{ "{{greeting}}" }}
+            }}
+        }}
+    }}
+}}
+
+#[server]
+async fn echo_server(input: String) -> Result<String, ServerFnError> {{
+    Ok(format!("server: {{input}}"))
+}}
+"#
+        ),
     }
 }

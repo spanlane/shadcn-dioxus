@@ -5,6 +5,8 @@ pub mod diff;
 pub mod docs;
 pub mod info;
 pub mod init;
+pub mod mcp;
+pub mod migrate;
 pub mod preset;
 pub mod registry;
 pub mod search;
@@ -32,6 +34,8 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Preset(args) => preset::run(args),
         Command::Docs(args) => docs::run(args),
         Command::Update(args) => update::run(args),
+        Command::Mcp(args) => mcp::run(args),
+        Command::Migrate(args) => migrate::run(args),
     }
 }
 

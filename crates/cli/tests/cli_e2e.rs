@@ -1635,3 +1635,334 @@ pub fn card_classes(extra: &str) -> String {
     assert!(card_rs.contains(r#"const CARD_LABEL: &str = "Card Title";"#));
     syn::parse_file(&card_rs).expect("generated prefixed_card.rs must be valid Rust");
 }
+
+#[test]
+fn e2e_add_with_rtl_and_icon_library_transforms() {
+    let reg_dir = TempDir::new().unwrap();
+    let styles_dir = reg_dir.path().join("styles/nova");
+    fs::create_dir_all(&styles_dir).unwrap();
+
+    let mut icons = RegistryItem::new("icons", RegistryItemType::RegistryComponent);
+    icons.files = Some(vec![RegistryItemFile {
+        path: "components/icons.rs".to_string(),
+        content: Some(
+            r#"use dioxus::prelude::*;
+use crate::lib::utils::cn2;
+
+#[derive(Props, Clone, PartialEq, Default)]
+pub struct IconProps {
+    #[props(default, into)]
+    pub class: Option<String>,
+    #[props(extends = GlobalAttributes)]
+    pub attributes: Vec<Attribute>,
+}
+"#
+            .to_string(),
+        ),
+        item_type: RegistryItemType::RegistryComponent,
+        target: None,
+    }]);
+
+    let mut rtl_card = RegistryItem::new("rtl-card", RegistryItemType::RegistryUi);
+    rtl_card.files = Some(vec![RegistryItemFile {
+        path: "ui/rtl-card.rs".to_string(),
+        content: Some(
+            r#"pub fn rtl_card(extra: &str) -> Element {
+    rsx! {
+        div {
+            role: "ml-2",
+            class: "ml-2 pr-4 border-l border-ring -translate-x-1/2 space-x-2 cn-rtl-flip {extra}",
+            "Keep text-left copy"
+        }
+    }
+}
+"#
+            .to_string(),
+        ),
+        item_type: RegistryItemType::RegistryUi,
+        target: None,
+    }]);
+
+    for item in [&icons, &rtl_card] {
+        fs::write(
+            styles_dir.join(format!("{}.json", item.name)),
+            serde_json::to_string_pretty(item).unwrap(),
+        )
+        .unwrap();
+    }
+
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+
+    let mut cfg = ComponentsJson::default();
+    cfg.rtl = true;
+    cfg.icon_library = Some("tabler".to_string());
+    cfg.tailwind.prefix = Some("tw".to_string());
+    fs::write(
+        project.path().join("components.json"),
+        serde_json::to_string_pretty(&cfg).unwrap(),
+    )
+    .unwrap();
+    fs::create_dir_all(project.path().join("assets")).unwrap();
+    fs::write(
+        project.path().join("assets/input.css"),
+        "@import \"tailwindcss\";\n",
+    )
+    .unwrap();
+
+    let reg_str = reg_dir.path().to_string_lossy().into_owned();
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["add", "icons", "rtl-card", "--registry", &reg_str],
+        ),
+        "add icons and rtl-card with rtl + tabler + tw prefix",
+    );
+
+    let icons_rs = fs::read_to_string(project.path().join("src/components/icons.rs")).unwrap();
+    assert!(icons_rs.contains("// shadcn-dioxus-icon-library: tabler"));
+    assert!(icons_rs.contains("pub fn ArrowDown(props: IconProps) -> Element"));
+    assert!(icons_rs.contains("pub fn ChevronRight(props: IconProps) -> Element"));
+    assert!(icons_rs.contains("tw:size-4 tw:shrink-0"));
+    syn::parse_file(&icons_rs).expect("transformed tabler icons.rs must be valid Rust");
+
+    let card_rs = fs::read_to_string(project.path().join("src/components/ui/rtl_card.rs")).unwrap();
+    assert!(card_rs.contains(
+        r#"class: "tw:ms-2 tw:pe-4 tw:border-s tw:border-ring tw:-translate-x-1/2 tw:rtl:translate-x-1/2 tw:space-x-2 tw:rtl:space-x-reverse tw:rtl:rotate-180 {extra}","#
+    ));
+    assert!(card_rs.contains(r#"role: "ml-2","#));
+    assert!(card_rs.contains(r#""Keep text-left copy""#));
+    syn::parse_file(&card_rs).expect("transformed rtl_card.rs must be valid Rust");
+}
+
+#[test]
+fn e2e_migrate_icons_base_color_and_rtl() {
+    let project = TempDir::new().unwrap();
+
+    // 1. migrate --list
+    let list_out = assert_ok(&run_cli(project.path(), &["migrate", "--list"]), "migrate --list");
+    assert!(list_out.contains("icons"));
+    assert!(list_out.contains("base-color"));
+    assert!(list_out.contains("rtl"));
+
+    // Initialize project with default neutral base-color and base CSS
+    assert_ok(
+        &run_cli(project.path(), &["init", "-y", "--defaults"]),
+        "init for migrate tests",
+    );
+
+    // 2. migrate icons --to phosphor
+    let icons_path = project.path().join("src/components/icons.rs");
+    fs::create_dir_all(icons_path.parent().unwrap()).unwrap();
+    fs::write(
+        &icons_path,
+        r#"use dioxus::prelude::*;
+use crate::lib::utils::cn2;
+
+#[derive(Props, Clone, PartialEq, Default)]
+pub struct IconProps {
+    #[props(default, into)]
+    pub class: Option<String>,
+    #[props(extends = GlobalAttributes)]
+    pub attributes: Vec<Attribute>,
+}
+"#,
+    )
+    .unwrap();
+
+    assert_ok(
+        &run_cli(project.path(), &["migrate", "icons", "--to", "phosphor"]),
+        "migrate icons to phosphor",
+    );
+    let icons_after = fs::read_to_string(&icons_path).unwrap();
+    assert!(icons_after.contains("// shadcn-dioxus-icon-library: phosphor"));
+    assert!(icons_after.contains("view_box: \"0 0 256 256\""));
+    syn::parse_file(&icons_after).expect("migrated phosphor icons.rs must parse cleanly");
+
+    let cfg_after_icons: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert_eq!(cfg_after_icons.icon_library.as_deref(), Some("phosphor"));
+
+    // 3. migrate base-color --to zinc while preserving user-customized --primary and @theme inline
+    let css_path = project.path().join("assets/input.css");
+    let orig_css = fs::read_to_string(&css_path).unwrap();
+    let custom_primary = "oklch(0.5 0.25 140)";
+    let custom_theme_primary = "oklch(0.45 0.18 200)";
+    let custom_theme_brand = "oklch(0.62 0.21 25)";
+    let customized_css = orig_css
+        .replacen(
+            "--primary: oklch(0.205 0 0);",
+            &format!("--primary: {custom_primary};"),
+            1,
+        )
+        .replacen(
+            "--color-primary: var(--primary);",
+            &format!("--color-primary: {custom_theme_primary};"),
+            1,
+        )
+        .replacen(
+            "@theme inline {\n",
+            &format!("@theme inline {{\n  --color-brand: {custom_theme_brand};\n"),
+            1,
+        );
+    assert_ne!(orig_css, customized_css, "must customize --primary and @theme inline");
+    assert!(
+        customized_css.contains(&format!("--color-primary: {custom_theme_primary};")),
+        "must customize --color-primary inside @theme inline"
+    );
+    assert!(
+        customized_css.contains(&format!("--color-brand: {custom_theme_brand};")),
+        "must add --color-brand inside @theme inline"
+    );
+    fs::write(&css_path, &customized_css).unwrap();
+
+    let base_color_out = assert_ok(
+        &run_cli(project.path(), &["migrate", "base-color", "--to", "zinc"]),
+        "migrate base-color to zinc",
+    );
+    assert!(
+        base_color_out.contains("--primary"),
+        "expected warning mentioning customized --primary:\n{base_color_out}"
+    );
+    let css_after = fs::read_to_string(&css_path).unwrap();
+    assert!(
+        css_after.contains(&format!("--primary: {custom_primary};")),
+        "user-customized --primary must be preserved"
+    );
+    assert!(
+        css_after.contains(&format!("--color-primary: {custom_theme_primary};")),
+        "user-customized --color-primary in @theme inline must be preserved untouched"
+    );
+    assert!(
+        css_after.contains(&format!("--color-brand: {custom_theme_brand};")),
+        "user-customized --color-brand in @theme inline must be preserved untouched"
+    );
+    assert!(
+        css_after.contains("--foreground: oklch(0.141 0.005 285.823);"),
+        "non-customized neutral --foreground should migrate to zinc"
+    );
+    let cfg_after_color: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert_eq!(cfg_after_color.tailwind.base_color, "zinc");
+
+    // 4. migrate rtl --dry-run then apply (with manual-review warning for sidebar.rs)
+    let sidebar_path = project.path().join("src/components/ui/sidebar.rs");
+    fs::create_dir_all(sidebar_path.parent().unwrap()).unwrap();
+    let sidebar_src = r#"pub fn sidebar_view() -> Element {
+    rsx! {
+        aside {
+            class: "ml-2 pr-4 border-l cn-rtl-flip",
+            "Sidebar"
+        }
+    }
+}
+"#;
+    fs::write(&sidebar_path, sidebar_src).unwrap();
+
+    assert_ok(
+        &run_cli(project.path(), &["migrate", "rtl", "--dry-run"]),
+        "migrate rtl --dry-run",
+    );
+    assert_eq!(fs::read_to_string(&sidebar_path).unwrap(), sidebar_src);
+    let cfg_after_dry: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert!(!cfg_after_dry.rtl);
+
+    let rtl_out = assert_ok(&run_cli(project.path(), &["migrate", "rtl"]), "migrate rtl");
+    assert!(
+        rtl_out.contains("sidebar.rs"),
+        "expected manual-review warning for sidebar.rs:\n{rtl_out}"
+    );
+    let sidebar_after = fs::read_to_string(&sidebar_path).unwrap();
+    assert!(sidebar_after.contains(r#"class: "ms-2 pe-4 border-s rtl:rotate-180","#));
+    syn::parse_file(&sidebar_after).expect("migrated sidebar.rs must parse cleanly");
+
+    let cfg_after_rtl: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert!(cfg_after_rtl.rtl);
+
+    // 5. migrate rtl --path . succeeds at project root
+    let root_widget_path = project.path().join("src/root_widget.rs");
+    fs::write(
+        &root_widget_path,
+        r#"pub fn root_widget_class() -> &'static str {
+    "pl-3 text-left"
+}
+"#,
+    )
+    .unwrap();
+    assert_ok(
+        &run_cli(project.path(), &["migrate", "rtl", "--path", "."]),
+        "migrate rtl --path .",
+    );
+    let root_widget_after = fs::read_to_string(&root_widget_path).unwrap();
+    assert!(root_widget_after.contains(r#""ps-3 text-start""#));
+    syn::parse_file(&root_widget_after).expect("migrated root_widget.rs must parse cleanly");
+}
+
+#[test]
+fn e2e_init_templates_web_fullstack_and_native() {
+    for (template, expected_cargo_snippet, expect_server_fn) in [
+        ("web", r#"web = ["dioxus/web"]"#, false),
+        ("fullstack", r#"server = ["dioxus/server"]"#, true),
+        ("native", r#"native = ["dioxus/native", "monoxus/native"]"#, false),
+    ] {
+        let project = TempDir::new().unwrap();
+        assert_ok(
+            &run_cli(
+                project.path(),
+                &["init", "-y", "--defaults", "--template", template],
+            ),
+            &format!("init --template {template}"),
+        );
+
+        let cargo_toml = fs::read_to_string(project.path().join("Cargo.toml")).unwrap();
+        assert!(cargo_toml.contains(r#"edition = "2024""#));
+        assert!(cargo_toml.contains(r#"0.8.0-alpha.4"#));
+        assert!(cargo_toml.contains(r#"tw_merge = "0.1""#));
+        assert!(cargo_toml.contains(r#"monoxus = "0.2.3""#));
+        assert!(
+            cargo_toml.contains(expected_cargo_snippet),
+            "template `{template}` Cargo.toml missing `{expected_cargo_snippet}`:\n{cargo_toml}"
+        );
+
+        let dioxus_toml = fs::read_to_string(project.path().join("Dioxus.toml")).unwrap();
+        assert!(dioxus_toml.contains(r#"tailwind_input = "assets/input.css""#));
+        assert!(dioxus_toml.contains(r#"tailwind_output = "assets/tailwind.css""#));
+
+        let main_rs = fs::read_to_string(project.path().join("src/main.rs")).unwrap();
+        syn::parse_file(&main_rs)
+            .unwrap_or_else(|e| panic!("template `{template}` src/main.rs failed syn parse: {e}"));
+        if expect_server_fn {
+            assert!(main_rs.contains("#[server]"));
+        }
+    }
+
+    // Existing Cargo.toml and src/main.rs must NOT be overwritten without --force
+    let existing_project = TempDir::new().unwrap();
+    let custom_cargo = write_demo_cargo_toml(existing_project.path());
+    fs::create_dir_all(existing_project.path().join("src")).unwrap();
+    let custom_main = "// keep user main.rs intact\nfn main() {}\n";
+    fs::write(existing_project.path().join("src/main.rs"), custom_main).unwrap();
+
+    assert_ok(
+        &run_cli(
+            existing_project.path(),
+            &["init", "-y", "--defaults", "--template", "web"],
+        ),
+        "init --template web without --force preserves existing files",
+    );
+    let cargo_after = fs::read_to_string(existing_project.path().join("Cargo.toml")).unwrap();
+    assert!(cargo_after.contains("# Keep user comment intact"));
+    assert!(cargo_after.contains(r#"name = "demo-app""#));
+    assert!(!custom_cargo.is_empty());
+    assert_eq!(
+        fs::read_to_string(existing_project.path().join("src/main.rs")).unwrap(),
+        custom_main
+    );
+    assert!(existing_project.path().join("Dioxus.toml").is_file());
+}

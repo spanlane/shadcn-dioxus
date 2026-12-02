@@ -29,13 +29,32 @@ impl TransformContext {
 
 /// Runs the lossless `syn` + `proc-macro2` (`span-locations`) transformation pipeline:
 /// 1. `transform_import`
-/// 2. `transform_menu`
-/// 3. `transform_font`
-/// 4. `transform_cleanup`
-/// 5. `transform_tw_prefixes`
+/// 2. `transform_icons` (when source is an `icons.rs` module and `icon_library` is configured)
+/// 3. `transform_menu`
+/// 4. `transform_font`
+/// 5. `cn-rtl-flip` + `transform_cleanup`
+/// 6. `transform_rtl` (when `config.rtl == true`)
+/// 7. `transform_tw_prefixes` (when `config.tailwind.prefix` is set)
 pub fn transform_rust_source(source: &str, ctx: &TransformContext) -> Result<String> {
     let after_imports = transform_imports(source, &ctx.config)?;
-    transform_class_literals(&after_imports, ctx)
+    let after_icons = if crate::transform_icons::is_icons_module_source(&after_imports) {
+        if let Some(pack) = ctx.config.icon_library.as_deref() {
+            if crate::transform_icons::is_supported_icon_library(pack)
+                && (pack != "lucide"
+                    || crate::transform_icons::detect_icon_library(&after_imports)
+                        .is_some_and(|existing| existing != pack))
+            {
+                crate::transform_icons::transform_icons_module(&after_imports, pack)?
+            } else {
+                after_imports
+            }
+        } else {
+            after_imports
+        }
+    } else {
+        after_imports
+    };
+    transform_class_literals(&after_icons, ctx)
 }
 
 // ---------------------------------------------------------------------------
@@ -468,7 +487,7 @@ fn apply_tw_prefix_static(static_part: &str, prefix: &str) -> String {
     out
 }
 
-fn find_last_top_level_colon(token: &str) -> Option<usize> {
+pub(crate) fn find_last_top_level_colon(token: &str) -> Option<usize> {
     let mut bracket_depth: usize = 0;
     let mut paren_depth: usize = 0;
     let mut last_colon: Option<usize> = None;
@@ -519,12 +538,13 @@ fn transform_class_literals(source: &str, ctx: &TransformContext) -> Result<Stri
     collector.visit_file(&file);
 
     let has_tw_prefix = effective_tw_prefix(&ctx.config).is_some();
+    let is_rtl = ctx.config.rtl;
     let mut edits: Vec<(Range<usize>, String)> = Vec::new();
 
     for ((start, end), (value, in_class_context)) in collector.literals {
         let range = start..end;
         let has_cn = contains_cn_token(&value);
-        if !has_cn && !(has_tw_prefix && in_class_context) {
+        if !has_cn && !((has_tw_prefix || is_rtl) && in_class_context) {
             continue;
         }
         if range.start > range.end
@@ -554,8 +574,8 @@ fn transform_class_literals(source: &str, ctx: &TransformContext) -> Result<Stri
 }
 
 #[derive(Default)]
-struct LiteralCollector {
-    literals: BTreeMap<(usize, usize), (String, bool)>,
+pub(crate) struct LiteralCollector {
+    pub(crate) literals: BTreeMap<(usize, usize), (String, bool)>,
     in_class_context: bool,
 }
 
@@ -647,6 +667,14 @@ fn is_class_const_ident(ident: &str) -> bool {
     ident.to_ascii_uppercase().contains("CLASS")
 }
 
+fn is_class_fn_ident(ident: &str) -> bool {
+    ident.ends_with("_class") || ident.ends_with("_classes")
+}
+
+fn has_test_attr(attrs: &[syn::Attribute]) -> bool {
+    attrs.iter().any(|a| a.path().is_ident("test"))
+}
+
 fn is_class_helper_ident(ident: &str) -> bool {
     ident.starts_with("cn") || ident.starts_with("tw_merge")
 }
@@ -682,6 +710,24 @@ impl<'ast> Visit<'ast> for LiteralCollector {
             self.in_class_context = true;
         }
         visit::visit_item_static(self, node);
+        self.in_class_context = prev;
+    }
+
+    fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
+        let prev = self.in_class_context;
+        if !has_test_attr(&node.attrs) && is_class_fn_ident(&node.sig.ident.to_string()) {
+            self.in_class_context = true;
+        }
+        visit::visit_item_fn(self, node);
+        self.in_class_context = prev;
+    }
+
+    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
+        let prev = self.in_class_context;
+        if !has_test_attr(&node.attrs) && is_class_fn_ident(&node.sig.ident.to_string()) {
+            self.in_class_context = true;
+        }
+        visit::visit_impl_item_fn(self, node);
         self.in_class_context = prev;
     }
 
@@ -742,12 +788,12 @@ fn contains_cn_token(s: &str) -> bool {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-enum FormatSegment<'a> {
+pub(crate) enum FormatSegment<'a> {
     Static(&'a str),
     Interpolation(&'a str),
 }
 
-fn split_format_segments(input: &str) -> Vec<FormatSegment<'_>> {
+pub(crate) fn split_format_segments(input: &str) -> Vec<FormatSegment<'_>> {
     let bytes = input.as_bytes();
     let mut segments = Vec::new();
     let mut static_start = 0;
@@ -838,13 +884,14 @@ fn find_interpolation_end(s: &str, open_idx: usize) -> Option<usize> {
 fn transform_literal_value(value: &str, ctx: &TransformContext) -> String {
     let segments = split_format_segments(value);
     let has_tw_prefix = effective_tw_prefix(&ctx.config).is_some();
+    let is_rtl = ctx.config.rtl;
     let mut out = String::with_capacity(value.len());
 
     for (idx, seg) in segments.iter().enumerate() {
         match seg {
             FormatSegment::Interpolation(expr) => out.push_str(expr),
             FormatSegment::Static(static_part) => {
-                if !contains_cn_token(static_part) && !has_tw_prefix {
+                if !contains_cn_token(static_part) && !has_tw_prefix && !is_rtl {
                     out.push_str(static_part);
                     continue;
                 }
@@ -906,8 +953,13 @@ fn transform_static_class_segment(segment: &str, ctx: &TransformContext) -> Stri
                     tokens.push("font-heading");
                 }
             }
+            "cn-rtl-flip" => {
+                if ctx.config.rtl {
+                    tokens.push("rtl:rotate-180");
+                }
+            }
             other if is_plain_cn_class(other) => {
-                // transform_cleanup: strip all remaining cn-* tokens (e.g. cn-logical-sides, cn-rtl-flip)
+                // transform_cleanup: strip all remaining cn-* tokens (e.g. cn-logical-sides)
             }
             other => {
                 tokens.push(other);
@@ -926,14 +978,23 @@ fn transform_static_class_segment(segment: &str, ctx: &TransformContext) -> Stri
         joined
     };
 
-    if let Some(prefix) = effective_tw_prefix(&ctx.config) {
-        apply_tw_prefix(&after_cleanup, prefix)
+    let after_rtl = if ctx.config.rtl {
+        crate::transform_rtl::apply_rtl_classes(&after_cleanup)
     } else {
         after_cleanup
+    };
+
+    if let Some(prefix) = effective_tw_prefix(&ctx.config) {
+        apply_tw_prefix(&after_rtl, prefix)
+    } else {
+        after_rtl
     }
 }
 
-fn apply_byte_edits(source: &str, mut edits: Vec<(Range<usize>, String)>) -> Result<String> {
+pub(crate) fn apply_byte_edits(
+    source: &str,
+    mut edits: Vec<(Range<usize>, String)>,
+) -> Result<String> {
     if edits.is_empty() {
         return Ok(source.to_string());
     }
@@ -967,7 +1028,7 @@ fn apply_byte_edits(source: &str, mut edits: Vec<(Range<usize>, String)>) -> Res
     Ok(out)
 }
 
-fn encode_rust_string_literal(orig_literal: &str, new_value: &str) -> String {
+pub(crate) fn encode_rust_string_literal(orig_literal: &str, new_value: &str) -> String {
     if let Some(after_r) = orig_literal.strip_prefix('r') {
         if after_r.starts_with('"') || after_r.starts_with('#') {
             let orig_hashes = after_r.bytes().take_while(|&b| b == b'#').count();
@@ -1202,5 +1263,92 @@ pub fn button_view(extra: &str) -> Element {
         assert!(out.contains(r#"data_slot: "button","#));
         assert!(out.contains(r#"aria_label: "Close dialog","#));
         assert!(out.contains(r#""Submit button text""#));
+    }
+
+    #[test]
+    fn combines_rtl_and_tw_prefix_with_cn_rtl_flip_and_logical_utilities() {
+        let mut cfg = ComponentsJson::default();
+        cfg.rtl = true;
+        cfg.tailwind.prefix = Some("tw".to_string());
+        let ctx = TransformContext::new(cfg, "");
+
+        let src = r#"
+const ICON_CLASS: &str = "ml-2 pr-4 cn-rtl-flip space-x-2 border-ring";
+
+pub fn rtl_view(extra: &str) -> Element {
+    rsx! {
+        div {
+            role: "ml-2",
+            class: "ml-2 pr-4 cn-rtl-flip {extra}",
+            "ml-2 untouched copy"
+        }
+    }
+}
+"#;
+
+        let out = transform_rust_source(src, &ctx).unwrap();
+        syn::parse_file(&out).expect("combined RTL + tw prefix output must parse cleanly");
+
+        assert!(out.contains(
+            r#"const ICON_CLASS: &str = "tw:ms-2 tw:pe-4 tw:rtl:rotate-180 tw:space-x-2 tw:rtl:space-x-reverse tw:border-ring";"#
+        ));
+        assert!(out.contains(
+            r#"class: "tw:ms-2 tw:pe-4 tw:rtl:rotate-180 {extra}","#
+        ));
+        assert!(out.contains(r#"role: "ml-2","#));
+        assert!(out.contains(r#""ml-2 untouched copy""#));
+    }
+
+    #[test]
+    fn transforms_class_returning_functions_and_methods_for_rtl_and_tw_prefix() {
+        let src = r#"
+pub struct ButtonSize;
+
+impl ButtonSize {
+    fn cn_class(&self) -> &'static str {
+        "pr-2 pl-2"
+    }
+}
+
+fn carousel_item_classes() -> &'static str {
+    "-ml-4 pl-4"
+}
+
+#[test]
+fn test_untouched_class() {
+    let _ = "pr-2 pl-2";
+}
+"#;
+
+        // 1. Standalone RTL transform (`transform_rtl_source`)
+        let rtl_only = crate::transform_rtl::transform_rtl_source(src)
+            .expect("RTL transform should succeed");
+        syn::parse_file(&rtl_only).expect("RTL output must parse");
+        assert!(rtl_only.contains(r#""pe-2 ps-2""#), "rtl_only:\n{rtl_only}");
+        assert!(rtl_only.contains(r#""-ms-4 ps-4""#), "rtl_only:\n{rtl_only}");
+        assert!(
+            rtl_only.contains(r#"let _ = "pr-2 pl-2";"#),
+            "#[test] fn must remain untouched:\n{rtl_only}"
+        );
+
+        // 2. Full pipeline with `rtl = true` and `tailwind.prefix = Some("tw")`
+        let mut cfg = ComponentsJson::default();
+        cfg.rtl = true;
+        cfg.tailwind.prefix = Some("tw".to_string());
+        let ctx = TransformContext::new(cfg, "");
+        let combined = transform_rust_source(src, &ctx).expect("combined transform should succeed");
+        syn::parse_file(&combined).expect("combined output must parse");
+        assert!(
+            combined.contains(r#""tw:pe-2 tw:ps-2""#),
+            "combined:\n{combined}"
+        );
+        assert!(
+            combined.contains(r#""tw:-ms-4 tw:ps-4""#),
+            "combined:\n{combined}"
+        );
+        assert!(
+            combined.contains(r#"let _ = "pr-2 pl-2";"#),
+            "#[test] fn must remain untouched:\n{combined}"
+        );
     }
 }

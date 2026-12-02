@@ -165,6 +165,8 @@ mod tests {
         assert!(is_safe_target("app/[...catchall]/page.tsx", root));
         assert!(is_safe_target("~/foo.json", root));
         assert!(is_safe_target("/workspace/project/src/lib.rs", root));
+        assert!(is_safe_target("/workspace/app", "/workspace/app"));
+        assert!(is_safe_target(".", "/workspace/app"));
 
         // Unsafe paths: traversal, double-encoding, null bytes, malformed %, control chars, drive letters
         assert!(!is_safe_target("../etc/passwd", root));

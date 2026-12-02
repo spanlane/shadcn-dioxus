@@ -63,7 +63,8 @@ pub fn is_safe_target(target_path: &str, project_root: &str) -> bool {
         if normalized_root == "/" {
             return target_clean.starts_with('/');
         }
-        return target_clean.starts_with(&format!("{normalized_root}/"));
+        return target_clean == normalized_root
+            || target_clean.starts_with(&format!("{normalized_root}/"));
     }
 
     let resolved = if normalized_target == "." || normalized_target.is_empty() {

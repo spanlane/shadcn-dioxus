@@ -54,6 +54,20 @@ pub enum Command {
 
     /// Check and update installed components against the registry.
     Update(UpdateArgs),
+
+    /// Run the Model Context Protocol (MCP) stdio server or initialize MCP client configs.
+    Mcp(McpArgs),
+
+    /// Run project migrations (`icons`, `base-color`, `rtl`).
+    Migrate(MigrateArgs),
+}
+
+/// Starter template for scaffolding a new Dioxus project (`web`, `fullstack`, or `native`).
+#[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InitTemplate {
+    Web,
+    Fullstack,
+    Native,
 }
 
 /// Arguments for `shadcn-dioxus init` (alias `create`).
@@ -65,6 +79,10 @@ pub struct InitArgs {
     /// Bit-packed shadcn preset code (e.g. `b0`, `a0`).
     #[arg(short = 'p', long)]
     pub preset: Option<String>,
+
+    /// Scaffold a Dioxus starter template (`web`, `fullstack`, or `native`).
+    #[arg(short = 't', long, value_enum)]
+    pub template: Option<InitTemplate>,
 
     /// Skip confirmation prompts.
     #[arg(short = 'y', long)]
@@ -626,4 +644,83 @@ pub struct UpdateArgs {
     /// Do not edit `Cargo.toml` dependencies.
     #[arg(long)]
     pub no_deps_install: bool,
+}
+
+/// Arguments for `shadcn-dioxus mcp`.
+#[derive(Args, Debug, Clone)]
+pub struct McpArgs {
+    #[command(subcommand)]
+    pub command: Option<McpCommand>,
+    #[arg(short = 'c', long, global = true)]
+    pub cwd: Option<PathBuf>,
+    #[arg(long, env = "SHADCN_REGISTRY_URL")]
+    pub registry: Option<String>,
+    #[arg(long, env = "HTTPS_PROXY")]
+    pub proxy: Option<String>,
+}
+
+/// Subcommands under `shadcn-dioxus mcp`.
+#[derive(Subcommand, Debug, Clone)]
+pub enum McpCommand {
+    Init(McpInitArgs),
+}
+
+/// Arguments for `shadcn-dioxus mcp init`.
+#[derive(Args, Debug, Clone)]
+pub struct McpInitArgs {
+    #[arg(long, value_enum)]
+    pub client: McpClient,
+    #[arg(short = 'c', long)]
+    pub cwd: Option<PathBuf>,
+    #[arg(short = 's', long)]
+    pub silent: bool,
+}
+
+/// Supported MCP client targets for `shadcn-dioxus mcp init`.
+#[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum McpClient {
+    Claude,
+    Cursor,
+    Vscode,
+    Codex,
+    Opencode,
+}
+
+/// Arguments for `shadcn-dioxus migrate`.
+#[derive(Debug, Clone, Args)]
+pub struct MigrateArgs {
+    /// Migration name to run (`icons`, `base-color`, or `rtl`).
+    pub migration: Option<String>,
+
+    /// List available migrations and exit.
+    #[arg(short = 'l', long)]
+    pub list: bool,
+
+    /// Source icon library or base color (defaults to `components.json`).
+    #[arg(short = 'f', long)]
+    pub from: Option<String>,
+
+    /// Target icon library or base color.
+    #[arg(short = 't', long)]
+    pub to: Option<String>,
+
+    /// Optional file or directory scope override.
+    #[arg(short = 'p', long)]
+    pub path: Option<PathBuf>,
+
+    /// Preview changes without writing files or updating `components.json`.
+    #[arg(long)]
+    pub dry_run: bool,
+
+    /// Skip confirmation prompts.
+    #[arg(short = 'y', long)]
+    pub yes: bool,
+
+    /// Suppress non-error output.
+    #[arg(short = 's', long)]
+    pub silent: bool,
+
+    /// Working directory (defaults to current directory).
+    #[arg(short = 'c', long)]
+    pub cwd: Option<PathBuf>,
 }
