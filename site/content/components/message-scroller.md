@@ -58,4 +58,4 @@ pub fn Example() -> Element {
 
 ## Accessibility
 
-`MessageScroller` wraps `monoxus::message_scroller` primitives, exposing `role="region"` with `aria-label="Messages"` and `tabindex="0"` on `MessageScrollerViewport`, and `role="log"` with `aria-relevant="additions"` on `MessageScrollerContent`. `MessageScrollerButton` toggles `inert` and `tabindex` based on edge visibility, while `MessageScrollerProvider` and hooks (`use_message_scroller`, `use_message_scroller_scrollable`, `use_message_scroller_visibility`) coordinate transcript state across Web and Blitz Native.
+`MessageScroller` wraps `shadcn-dioxus-primitives` (`shadcn_dioxus_primitives::message_scroller`), exposing `role="region"` with `aria-label="Messages"` and `tabindex="0"` on `MessageScrollerViewport`, and `role="log"` with `aria-relevant="additions"` on `MessageScrollerContent`. `MessageScrollerButton` toggles `inert` and `tabindex` based on edge visibility, while `MessageScrollerProvider` and hooks (`use_message_scroller`, `use_message_scroller_scrollable`, `use_message_scroller_visibility`) coordinate transcript state across Web and Blitz Native.

@@ -12,6 +12,7 @@ description = "Component registry sources for shadcn-dioxus."
 dioxus = { workspace = true }
 monoxus = { workspace = true }
 oxidase = { workspace = true }
+shadcn-dioxus-primitives = { workspace = true }
 tw_merge = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -20,4 +21,4 @@ wasm-bindgen = "0.2"
 
 [features]
 default = []
-native = ["monoxus/native", "oxidase/native"]
+native = ["monoxus/native", "oxidase/native", "shadcn-dioxus-primitives/native"]

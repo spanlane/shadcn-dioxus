@@ -52,9 +52,15 @@ pub struct DrawerProps {
     #[props(default)]
     pub on_open_change: Option<EventHandler<bool>>,
     #[props(default)]
+    pub on_open_change_details: Option<EventHandler<monoxus::kernel::ChangeEvent<bool>>>,
+    #[props(default)]
     pub on_open_change_complete: Option<EventHandler<bool>>,
     #[props(default)]
+    pub on_dismiss_attempt: Option<EventHandler<()>>,
+    #[props(default)]
     pub direction: DrawerDirection,
+    #[props(default)]
+    pub dir: Option<monoxus::foundation::shared::Direction>,
     #[props(default)]
     pub snap_points: Vec<DrawerSnapPoint>,
     #[props(default)]
@@ -88,8 +94,11 @@ pub fn Drawer(props: DrawerProps) -> Element {
             open: props.open,
             default_open: props.default_open,
             on_open_change: props.on_open_change,
+            on_open_change_details: props.on_open_change_details,
             on_open_change_complete: props.on_open_change_complete,
+            on_dismiss_attempt: props.on_dismiss_attempt,
             direction: props.direction,
+            dir: props.dir,
             snap_points: props.snap_points,
             active_snap_point: props.active_snap_point,
             default_snap_point: props.default_snap_point,
@@ -117,9 +126,15 @@ pub struct DrawerNestedRootProps {
     #[props(default)]
     pub on_open_change: Option<EventHandler<bool>>,
     #[props(default)]
+    pub on_open_change_details: Option<EventHandler<monoxus::kernel::ChangeEvent<bool>>>,
+    #[props(default)]
     pub on_open_change_complete: Option<EventHandler<bool>>,
     #[props(default)]
+    pub on_dismiss_attempt: Option<EventHandler<()>>,
+    #[props(default)]
     pub direction: DrawerDirection,
+    #[props(default)]
+    pub dir: Option<monoxus::foundation::shared::Direction>,
     #[props(default)]
     pub snap_points: Vec<DrawerSnapPoint>,
     #[props(default)]
@@ -151,8 +166,11 @@ pub fn DrawerNestedRoot(props: DrawerNestedRootProps) -> Element {
             open: props.open,
             default_open: props.default_open,
             on_open_change: props.on_open_change,
+            on_open_change_details: props.on_open_change_details,
             on_open_change_complete: props.on_open_change_complete,
+            on_dismiss_attempt: props.on_dismiss_attempt,
             direction: props.direction,
+            dir: props.dir,
             snap_points: props.snap_points,
             active_snap_point: props.active_snap_point,
             default_snap_point: props.default_snap_point,
@@ -162,6 +180,45 @@ pub fn DrawerNestedRoot(props: DrawerNestedRootProps) -> Element {
             modal: props.modal,
             should_scale_background: props.should_scale_background,
             physics: props.physics,
+            {props.children}
+        }
+    }
+}
+
+/// Properties for [`DrawerOutlet`].
+#[derive(Clone, PartialEq, Props)]
+pub struct DrawerOutletProps {
+    #[props(default, into)]
+    pub id: Option<String>,
+    #[props(default, into)]
+    pub class: Option<String>,
+    #[props(default, into)]
+    pub style: Option<String>,
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
+    #[props(extends = GlobalAttributes)]
+    pub attributes: Vec<Attribute>,
+    #[props(default)]
+    pub children: Element,
+}
+
+/// Background content wrapper that scales and projects `--drawer-progress` / `--drawer-expand`
+/// when `should_scale_background` is enabled on the enclosing [`Drawer`].
+#[component]
+pub fn DrawerOutlet(props: DrawerOutletProps) -> Element {
+    let merged_class = props.class.as_deref().map(|c| crate::utils::cn([c]));
+    let attributes = merge_props(
+        vec![Attribute::new("data-slot", "drawer-outlet", None, false)],
+        props.attributes,
+    );
+
+    rsx! {
+        monoxus::drawer::DrawerOutlet {
+            id: props.id,
+            class: merged_class,
+            style: props.style,
+            child: props.child,
+            attributes: attributes,
             {props.children}
         }
     }

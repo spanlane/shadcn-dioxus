@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     ".",
     "crates/schema",
+    "crates/primitives",
     "crates/registry",
     "crates/cli",
     "xtask",
@@ -10,6 +11,7 @@ members = [
 default-members = [
     ".",
     "crates/schema",
+    "crates/primitives",
     "crates/registry",
     "crates/cli",
     "xtask",
@@ -34,6 +36,7 @@ thiserror = "2.0"
 sha2 = "0.10"
 tw_merge = "0.1"
 shadcn-dioxus-schema = { path = "crates/schema", version = "0.0.1" }
+shadcn-dioxus-primitives = { path = "crates/primitives", version = "0.0.1" }
 shadcn-dioxus-registry = { path = "crates/registry", version = "0.0.1" }
 
 [package]
@@ -60,12 +63,14 @@ exclude = [
 [dependencies]
 dioxus = { workspace = true, features = ["launch"] }
 monoxus = { workspace = true }
+shadcn-dioxus-primitives = { workspace = true }
 shadcn-dioxus-registry = { workspace = true }
 
 [features]
 default = []
 native = [
     "monoxus/native",
+    "shadcn-dioxus-primitives/native",
     "shadcn-dioxus-registry/native",
     "dep:blitz-dom",
     "dep:dioxus-native",

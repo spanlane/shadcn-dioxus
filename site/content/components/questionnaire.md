@@ -69,4 +69,4 @@ pub fn Example() -> Element {
 
 ## Accessibility
 
-`Questionnaire` wraps `monoxus::questionnaire` primitives, rendering each `QuestionnaireItem` as a `<fieldset>` linked to `QuestionnaireTitle`, `QuestionnaireDescription`, and `QuestionnaireError` via deterministic ARIA IDs. `QuestionnaireChoices` and `QuestionnaireChoice` manage radio (single-select) and checkbox (multi-select) semantics, letter/number keyboard shortcuts, arrow navigation, and step validation across both Web and Blitz Native.
+`Questionnaire` wraps `shadcn-dioxus-primitives` (`shadcn_dioxus_primitives::questionnaire`), rendering each `QuestionnaireItem` as a `<fieldset>` linked to `QuestionnaireTitle`, `QuestionnaireDescription`, and `QuestionnaireError` via deterministic ARIA IDs. `QuestionnaireChoices` and `QuestionnaireChoice` manage radio (single-select) and checkbox (multi-select) semantics, letter/number keyboard shortcuts, arrow navigation, and step validation across both Web and Blitz Native.

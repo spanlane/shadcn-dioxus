@@ -1,9 +1,9 @@
-//! Styled message scroller components backed by `monoxus::message_scroller`.
+//! Styled message scroller components backed by `shadcn-dioxus-primitives::message_scroller`.
 
 use dioxus::prelude::*;
-use monoxus::foundation::compose::merge_props;
+use shadcn_dioxus_primitives::merge_props;
 
-pub use monoxus::message_scroller::{
+pub use shadcn_dioxus_primitives::message_scroller::{
     ButtonDirection, DefaultScrollPosition, MessageScrollerHandle, MessageScrollerMode,
     MessageScrollerScrollable, MessageScrollerVisibilityState, ScrollAlign, ScrollBehavior,
     ScrollOptions, use_message_scroller, use_message_scroller_scrollable,
@@ -44,6 +44,18 @@ fn message_scroller_button_class(class: Option<&str>) -> String {
 /// Properties for [`MessageScrollerProvider`].
 #[derive(Props, Clone, PartialEq)]
 pub struct MessageScrollerProviderProps {
+    #[props(default, into)]
+    pub auto_scroll: Option<bool>,
+    #[props(default)]
+    pub default_scroll_position: Option<DefaultScrollPosition>,
+    #[props(default)]
+    pub scroll_edge_threshold: Option<f64>,
+    #[props(default)]
+    pub scroll_previous_item_peek: Option<f64>,
+    #[props(default)]
+    pub scroll_margin: Option<f64>,
+    #[props(default)]
+    pub on_visibility_change: Option<EventHandler<MessageScrollerVisibilityState>>,
     pub children: Element,
 }
 
@@ -51,7 +63,13 @@ pub struct MessageScrollerProviderProps {
 #[component]
 pub fn MessageScrollerProvider(props: MessageScrollerProviderProps) -> Element {
     rsx! {
-        monoxus::message_scroller::Provider {
+        shadcn_dioxus_primitives::message_scroller::Provider {
+            auto_scroll: props.auto_scroll,
+            default_scroll_position: props.default_scroll_position,
+            scroll_edge_threshold: props.scroll_edge_threshold,
+            scroll_previous_item_peek: props.scroll_previous_item_peek,
+            scroll_margin: props.scroll_margin,
+            on_visibility_change: props.on_visibility_change,
             {props.children}
         }
     }
@@ -66,8 +84,8 @@ pub struct MessageScrollerProps {
     pub class: Option<String>,
     #[props(default, into)]
     pub style: Option<String>,
-    #[props(default = false)]
-    pub auto_scroll: bool,
+    #[props(default, into)]
+    pub auto_scroll: Option<bool>,
     #[props(default = Some(DefaultScrollPosition::End))]
     pub default_scroll_position: Option<DefaultScrollPosition>,
     #[props(default)]
@@ -76,8 +94,8 @@ pub struct MessageScrollerProps {
     pub scroll_previous_item_peek: Option<f64>,
     #[props(default)]
     pub scroll_margin: Option<f64>,
-    #[props(default = true)]
-    pub preserve_scroll_on_prepend: bool,
+    #[props(default, into)]
+    pub preserve_scroll_on_prepend: Option<bool>,
     #[props(default)]
     pub on_visibility_change: Option<EventHandler<MessageScrollerVisibilityState>>,
     #[props(default)]
@@ -97,7 +115,7 @@ pub fn MessageScroller(props: MessageScrollerProps) -> Element {
     );
 
     rsx! {
-        monoxus::message_scroller::Root {
+        shadcn_dioxus_primitives::message_scroller::Root {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -124,10 +142,14 @@ pub struct MessageScrollerViewportProps {
     pub class: Option<String>,
     #[props(default, into)]
     pub style: Option<String>,
+    #[props(default, into)]
+    pub preserve_scroll_on_prepend: Option<bool>,
     #[props(default)]
     pub on_scroll: Option<EventHandler<ScrollEvent>>,
     #[props(default)]
     pub on_wheel: Option<EventHandler<WheelEvent>>,
+    #[props(default)]
+    pub on_touch_move: Option<EventHandler<TouchEvent>>,
     #[props(default)]
     pub on_pointer_down: Option<EventHandler<PointerEvent>>,
     #[props(default)]
@@ -156,12 +178,14 @@ pub fn MessageScrollerViewport(props: MessageScrollerViewportProps) -> Element {
     );
 
     rsx! {
-        monoxus::message_scroller::Viewport {
+        shadcn_dioxus_primitives::message_scroller::Viewport {
             id: props.id,
             class: merged_class,
             style: props.style,
+            preserve_scroll_on_prepend: props.preserve_scroll_on_prepend,
             on_scroll: props.on_scroll,
             on_wheel: props.on_wheel,
+            on_touch_move: props.on_touch_move,
             on_pointer_down: props.on_pointer_down,
             on_key_down: props.on_key_down,
             on_mounted: props.on_mounted,
@@ -181,6 +205,8 @@ pub struct MessageScrollerContentProps {
     pub class: Option<String>,
     #[props(default, into)]
     pub style: Option<String>,
+    #[props(default, into)]
+    pub spacer_class_name: Option<String>,
     #[props(default)]
     pub child: Option<Callback<Vec<Attribute>, Element>>,
     #[props(extends = GlobalAttributes)]
@@ -203,10 +229,11 @@ pub fn MessageScrollerContent(props: MessageScrollerContentProps) -> Element {
     );
 
     rsx! {
-        monoxus::message_scroller::Content {
+        shadcn_dioxus_primitives::message_scroller::Content {
             id: props.id,
             class: merged_class,
             style: props.style,
+            spacer_class_name: props.spacer_class_name,
             child: props.child,
             attributes: attributes,
             {props.children}
@@ -249,7 +276,7 @@ pub fn MessageScrollerItem(props: MessageScrollerItemProps) -> Element {
     );
 
     rsx! {
-        monoxus::message_scroller::Item {
+        shadcn_dioxus_primitives::message_scroller::Item {
             id: props.id,
             message_id: props.message_id,
             scroll_anchor: props.scroll_anchor,
@@ -309,7 +336,7 @@ pub fn MessageScrollerButton(props: MessageScrollerButtonProps) -> Element {
     if let Some(custom_child) = props.child {
         let merged_class = button_variants(variant, size, Some(&scroller_class));
         return rsx! {
-            monoxus::message_scroller::Button {
+            shadcn_dioxus_primitives::message_scroller::Button {
                 id: props.id,
                 direction: direction,
                 behavior: props.behavior,
@@ -349,7 +376,7 @@ pub fn MessageScrollerButton(props: MessageScrollerButtonProps) -> Element {
     });
 
     rsx! {
-        monoxus::message_scroller::Button {
+        shadcn_dioxus_primitives::message_scroller::Button {
             id: props.id,
             direction: direction,
             behavior: props.behavior,

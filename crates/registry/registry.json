@@ -930,7 +930,7 @@
       "name": "message-scroller",
       "type": "registry:ui",
       "title": "Message Scroller",
-      "description": "A stick-to-bottom conversation transcript scroller with anchor preservation backed by monoxus::message_scroller.",
+      "description": "A stick-to-bottom conversation transcript scroller with anchor preservation backed by shadcn-dioxus-primitives.",
       "files": [
         {
           "path": "src/ui/message_scroller.rs",
@@ -943,7 +943,7 @@
       "name": "questionnaire",
       "type": "registry:ui",
       "title": "Questionnaire",
-      "description": "A multi-step interactive questionnaire with keyboard shortcuts and validation backed by monoxus::questionnaire.",
+      "description": "A multi-step interactive questionnaire with keyboard shortcuts and validation backed by shadcn-dioxus-primitives.",
       "files": [
         {
           "path": "src/ui/questionnaire.rs",

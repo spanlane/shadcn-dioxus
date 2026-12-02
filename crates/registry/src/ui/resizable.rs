@@ -4,7 +4,10 @@
 use dioxus::prelude::*;
 use monoxus::foundation::compose::merge_props;
 
-pub use monoxus::resizable::{PanelConstraints, ResizableDirection, ResizableOrientation};
+pub use monoxus::resizable::{
+    OptionalResizableSize, PanelConstraints, ResizableDirection, ResizableOrientation,
+    ResizableSize, ResizableStorageHandle,
+};
 
 const RESIZABLE_PANEL_GROUP_CLASS: &str =
     "cn-resizable-panel-group flex h-full w-full aria-[orientation=vertical]:flex-col";
@@ -53,12 +56,16 @@ pub struct ResizablePanelGroupProps {
     pub id: Option<String>,
     #[props(default)]
     pub orientation: ResizableOrientation,
-    #[props(default)]
-    pub direction: ResizableDirection,
+    #[props(default, into)]
+    pub direction: Option<ResizableDirection>,
     #[props(default)]
     pub layout: Option<Vec<f64>>,
     #[props(default)]
     pub default_layout: Option<Vec<f64>>,
+    #[props(default, into)]
+    pub auto_save_id: Option<String>,
+    #[props(default)]
+    pub storage: Option<ResizableStorageHandle>,
     #[props(default)]
     pub on_layout_change: Option<EventHandler<Vec<f64>>>,
     #[props(default)]
@@ -111,6 +118,8 @@ pub fn ResizablePanelGroup(props: ResizablePanelGroupProps) -> Element {
             direction: props.direction,
             layout: props.layout,
             default_layout: props.default_layout,
+            auto_save_id: props.auto_save_id,
+            storage: props.storage,
             on_layout_change: props.on_layout_change,
             on_layout_commit: props.on_layout_commit,
             disabled: props.disabled,
@@ -132,16 +141,16 @@ pub struct ResizablePanelProps {
     pub id: Option<String>,
     #[props(default)]
     pub order: Option<usize>,
-    #[props(default)]
-    pub default_size: Option<f64>,
-    #[props(default = 0.0)]
-    pub min_size: f64,
-    #[props(default = 100.0)]
-    pub max_size: f64,
+    #[props(default, into)]
+    pub default_size: OptionalResizableSize,
+    #[props(default = ResizableSize::Percent(0.0), into)]
+    pub min_size: ResizableSize,
+    #[props(default = ResizableSize::Percent(100.0), into)]
+    pub max_size: ResizableSize,
     #[props(default = false)]
     pub collapsible: bool,
-    #[props(default = 0.0)]
-    pub collapsed_size: f64,
+    #[props(default = ResizableSize::Percent(0.0), into)]
+    pub collapsed_size: ResizableSize,
     #[props(default)]
     pub on_collapse: Option<EventHandler<()>>,
     #[props(default)]
@@ -195,6 +204,8 @@ pub fn ResizablePanel(props: ResizablePanelProps) -> Element {
 pub struct ResizableHandleProps {
     #[props(default, into)]
     pub id: Option<String>,
+    #[props(default)]
+    pub order: Option<usize>,
     #[props(default = false)]
     pub with_handle: bool,
     #[props(default = false)]
@@ -250,6 +261,7 @@ pub fn ResizableHandle(props: ResizableHandleProps) -> Element {
     rsx! {
         monoxus::resizable::ResizableHandle {
             id: props.id,
+            order: props.order,
             disabled: props.disabled,
             on_dragging: props.on_dragging,
             class: merged_class,

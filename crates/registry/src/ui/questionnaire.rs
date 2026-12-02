@@ -1,9 +1,9 @@
-//! Styled multi-step questionnaire components backed by `monoxus::questionnaire`.
+//! Styled multi-step questionnaire components backed by `shadcn-dioxus-primitives::questionnaire`.
 
 use dioxus::prelude::*;
-use monoxus::foundation::compose::merge_props;
+use shadcn_dioxus_primitives::merge_props;
 
-pub use monoxus::questionnaire::{
+pub use shadcn_dioxus_primitives::questionnaire::{
     QuestionnaireChoiceDefinition, QuestionnaireInputType, QuestionnaireItemDefinition,
     QuestionnaireItemStatus, QuestionnaireItemValue, QuestionnaireRuntime,
     QuestionnaireShortcutMode, QuestionnaireSubmitData, QuestionnaireValueChange,
@@ -100,6 +100,8 @@ pub struct QuestionnaireProps {
     #[props(default)]
     pub on_reset: Option<EventHandler<()>>,
     #[props(default)]
+    pub on_key_down: Option<EventHandler<KeyboardEvent>>,
+    #[props(default)]
     pub child: Option<Callback<Vec<Attribute>, Element>>,
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
@@ -116,7 +118,7 @@ pub fn Questionnaire(props: QuestionnaireProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Root {
+        shadcn_dioxus_primitives::questionnaire::Root {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -130,6 +132,7 @@ pub fn Questionnaire(props: QuestionnaireProps) -> Element {
             on_submit: props.on_submit,
             on_skip: props.on_skip,
             on_reset: props.on_reset,
+            on_key_down: props.on_key_down,
             child: props.child,
             attributes: attributes,
             {props.children}
@@ -169,7 +172,7 @@ pub fn QuestionnaireProgress(props: QuestionnaireProgressProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Progress {
+        shadcn_dioxus_primitives::questionnaire::Progress {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -206,6 +209,8 @@ pub struct QuestionnaireItemProps {
     #[props(default)]
     pub on_key_down: Option<EventHandler<KeyboardEvent>>,
     #[props(default)]
+    pub on_status_change: Option<EventHandler<QuestionnaireItemStatus>>,
+    #[props(default)]
     pub child: Option<Callback<Vec<Attribute>, Element>>,
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
@@ -227,7 +232,7 @@ pub fn QuestionnaireItem(props: QuestionnaireItemProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Item {
+        shadcn_dioxus_primitives::questionnaire::Item {
             name: props.name,
             disabled: props.disabled,
             required: props.required,
@@ -239,6 +244,7 @@ pub fn QuestionnaireItem(props: QuestionnaireItemProps) -> Element {
             class: merged_class,
             style: props.style,
             on_key_down: props.on_key_down,
+            on_status_change: props.on_status_change,
             child: props.child,
             attributes: attributes,
             {props.children}
@@ -277,7 +283,7 @@ pub fn QuestionnaireTitle(props: QuestionnaireTitleProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Title {
+        shadcn_dioxus_primitives::questionnaire::Title {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -319,7 +325,7 @@ pub fn QuestionnaireDescription(props: QuestionnaireDescriptionProps) -> Element
     );
 
     rsx! {
-        monoxus::questionnaire::Description {
+        shadcn_dioxus_primitives::questionnaire::Description {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -361,7 +367,7 @@ pub fn QuestionnaireChoices(props: QuestionnaireChoicesProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Choices {
+        shadcn_dioxus_primitives::questionnaire::Choices {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -379,6 +385,12 @@ pub struct QuestionnaireChoiceProps {
     pub value: String,
     #[props(default = false)]
     pub disabled: bool,
+    #[props(default)]
+    pub checked: Option<bool>,
+    #[props(default)]
+    pub default_checked: Option<bool>,
+    #[props(default)]
+    pub on_change: Option<EventHandler<bool>>,
     #[props(default, into)]
     pub id: Option<String>,
     #[props(default, into)]
@@ -411,15 +423,18 @@ pub fn QuestionnaireChoice(props: QuestionnaireChoiceProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Choice {
+        shadcn_dioxus_primitives::questionnaire::Choice {
             value: props.value,
             disabled: props.disabled,
+            checked: props.checked,
+            default_checked: props.default_checked,
+            on_change: props.on_change,
             id: props.id,
             class: merged_class,
             style: Some(merged_style),
             child: props.child,
             attributes: attributes,
-            monoxus::questionnaire::ChoiceInput {
+            shadcn_dioxus_primitives::questionnaire::ChoiceInput {
                 class: QUESTIONNAIRE_CHOICE_INPUT_CLASS,
                 "data-slot": "questionnaire-choice-input",
             }
@@ -436,12 +451,12 @@ pub fn QuestionnaireChoice(props: QuestionnaireChoiceProps) -> Element {
                     "data-slot": "questionnaire-choice-indicator-check",
                 }
             }
-            monoxus::questionnaire::ChoiceLabel {
+            shadcn_dioxus_primitives::questionnaire::ChoiceLabel {
                 class: QUESTIONNAIRE_CHOICE_LABEL_CLASS,
                 "data-slot": "questionnaire-choice-label",
                 {props.children}
             }
-            monoxus::questionnaire::ChoiceShortcut {
+            shadcn_dioxus_primitives::questionnaire::ChoiceShortcut {
                 class: QUESTIONNAIRE_CHOICE_SHORTCUT_CLASS,
                 "data-slot": "questionnaire-choice-shortcut",
             }
@@ -489,6 +504,12 @@ pub struct QuestionnaireInputProps {
     #[props(default = QuestionnaireInputType::Text)]
     pub r#type: QuestionnaireInputType,
     #[props(default, into)]
+    pub value: Option<String>,
+    #[props(default, into)]
+    pub default_value: Option<String>,
+    #[props(default = false)]
+    pub disabled: bool,
+    #[props(default, into)]
     pub placeholder: Option<String>,
     #[props(default, into)]
     pub id: Option<String>,
@@ -526,8 +547,11 @@ pub fn QuestionnaireInput(props: QuestionnaireInputProps) -> Element {
         div {
             "data-slot": "questionnaire-input-wrapper",
             class: QUESTIONNAIRE_INPUT_WRAPPER_CLASS,
-            monoxus::questionnaire::Input {
+            shadcn_dioxus_primitives::questionnaire::Input {
                 r#type: props.r#type,
+                value: props.value,
+                default_value: props.default_value,
+                disabled: props.disabled,
                 placeholder: props.placeholder,
                 id: props.id,
                 class: merged_class,
@@ -574,7 +598,7 @@ pub fn QuestionnaireError(props: QuestionnaireErrorProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Error {
+        shadcn_dioxus_primitives::questionnaire::Error {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -660,7 +684,7 @@ pub fn QuestionnairePrevious(props: QuestionnairePreviousProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Previous {
+        shadcn_dioxus_primitives::questionnaire::Previous {
             disabled: props.disabled,
             id: props.id,
             class: merged_class,
@@ -717,7 +741,7 @@ pub fn QuestionnaireSkip(props: QuestionnaireSkipProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Skip {
+        shadcn_dioxus_primitives::questionnaire::Skip {
             disabled: props.disabled,
             id: props.id,
             class: merged_class,
@@ -774,7 +798,7 @@ pub fn QuestionnaireNext(props: QuestionnaireNextProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Next {
+        shadcn_dioxus_primitives::questionnaire::Next {
             disabled: props.disabled,
             id: props.id,
             class: merged_class,
@@ -831,7 +855,7 @@ pub fn QuestionnaireSubmit(props: QuestionnaireSubmitProps) -> Element {
     );
 
     rsx! {
-        monoxus::questionnaire::Submit {
+        shadcn_dioxus_primitives::questionnaire::Submit {
             disabled: props.disabled,
             id: props.id,
             class: merged_class,

@@ -5270,6 +5270,7 @@ dependencies = [
  "dioxus-native-dom",
  "monoxus",
  "oxidase",
+ "shadcn-dioxus-primitives",
  "shadcn-dioxus-registry",
  "wasm-bindgen",
  "web-sys",
@@ -5296,12 +5297,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "shadcn-dioxus-primitives"
+version = "0.0.1"
+dependencies = [
+ "blitz-dom",
+ "blitz-test-harness",
+ "blitz-traits",
+ "dioxus",
+ "dioxus-native-dom",
+ "futures-timer",
+ "oxidase",
+ "serde",
+ "ui-sdk",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "shadcn-dioxus-registry"
 version = "0.0.1"
 dependencies = [
  "dioxus",
  "monoxus",
  "oxidase",
+ "shadcn-dioxus-primitives",
  "tw_merge",
  "wasm-bindgen",
  "web-sys",

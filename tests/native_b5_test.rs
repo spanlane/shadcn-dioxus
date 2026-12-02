@@ -408,7 +408,7 @@ fn blitz_native_b5_resizable_keyboard_arrow_right_updates_aria_and_flex_basis() 
             .to_string()
     };
     assert!(
-        initial_panel1_style.contains("flex: 0 0 40%"),
+        initial_panel1_style.contains("flex: 0 1 40%"),
         "expected initial panel 1 flex-basis 40%, got `{initial_panel1_style}`"
     );
 
@@ -455,7 +455,7 @@ fn blitz_native_b5_resizable_keyboard_arrow_right_updates_aria_and_flex_basis() 
             .to_string()
     };
     assert!(
-        next_panel1_style != initial_panel1_style && next_panel1_style.contains("flex: 0 0 41%"),
+        next_panel1_style != initial_panel1_style && next_panel1_style.contains("flex: 0 1 41%"),
         "expected ArrowRight to update panel 1 flex-basis to 41%, got `{next_panel1_style}`"
     );
 }
