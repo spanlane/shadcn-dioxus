@@ -6,7 +6,7 @@ use monoxus::foundation::compose::merge_props;
 use monoxus::foundation::overlay::PortalHost;
 
 use crate::ui::dialog::{Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle};
-use crate::ui::input_group::{InputGroup, InputGroupAddon};
+use crate::ui::input_group::{InputGroup, InputGroupAddon, InputGroupContext};
 
 const COMMAND_BASE_CLASS: &str = "cn-command flex size-full flex-col overflow-hidden";
 const COMMAND_DIALOG_CLASS: &str =
@@ -21,7 +21,8 @@ const COMMAND_EMPTY_BASE_CLASS: &str = "cn-command-empty";
 const COMMAND_GROUP_BASE_CLASS: &str = "cn-command-group [&_[data-command-group-heading]]:text-muted-foreground [&_[data-command-group-heading]]:px-2 [&_[data-command-group-heading]]:py-1.5 [&_[data-command-group-heading]]:text-xs [&_[data-command-group-heading]]:font-medium";
 const COMMAND_SEPARATOR_BASE_CLASS: &str = "cn-command-separator";
 const COMMAND_ITEM_BASE_CLASS: &str = "cn-command-item group/command-item data-disabled:pointer-events-none data-disabled:opacity-50 data-selected:bg-muted data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0";
-const COMMAND_ITEM_CHECK_BASE_CLASS: &str = "ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100";
+const COMMAND_ITEM_CHECK_BASE_CLASS: &str =
+    "cn-command-item-indicator ml-auto group-has-data-[slot=command-shortcut]/command-item:hidden";
 const COMMAND_SHORTCUT_BASE_CLASS: &str = "cn-command-shortcut";
 
 /// Properties for [`Command`].
@@ -189,22 +190,53 @@ pub struct CommandInputProps {
     pub attributes: Vec<Attribute>,
 }
 
-/// Search input with leading search icon inside an [`InputGroup`].
 #[component]
-pub fn CommandInput(props: CommandInputProps) -> Element {
+fn CommandInputControl(props: CommandInputProps) -> Element {
+    let input_group = try_use_context::<InputGroupContext>();
     let merged_class = crate::utils::cn2(COMMAND_INPUT_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
         vec![Attribute::new("data-slot", "command-input", None, false)],
         props.attributes,
     );
+    let user_on_mounted = props.on_mounted;
+    let on_mounted = EventHandler::new(move |evt: MountedEvent| {
+        if let Some(mut ctx) = input_group {
+            ctx.control.set(Some(evt.data()));
+        }
+        if let Some(handler) = user_on_mounted {
+            handler.call(evt);
+        }
+    });
 
+    rsx! {
+        monoxus::command::CommandInput {
+            id: props.id,
+            value: props.value,
+            default_value: props.default_value,
+            on_value_change: props.on_value_change,
+            placeholder: props.placeholder,
+            disabled: props.disabled,
+            auto_focus: props.auto_focus,
+            class: merged_class,
+            style: props.style,
+            on_input: props.on_input,
+            on_mounted: Some(on_mounted),
+            child: props.child,
+            attributes: attributes,
+        }
+    }
+}
+
+/// Search input with leading search icon inside an [`InputGroup`].
+#[component]
+pub fn CommandInput(props: CommandInputProps) -> Element {
     rsx! {
         div {
             "data-slot": "command-input-wrapper",
             class: COMMAND_INPUT_WRAPPER_CLASS,
             InputGroup {
                 class: COMMAND_INPUT_GROUP_CLASS,
-                monoxus::command::CommandInput {
+                CommandInputControl {
                     id: props.id,
                     value: props.value,
                     default_value: props.default_value,
@@ -212,12 +244,12 @@ pub fn CommandInput(props: CommandInputProps) -> Element {
                     placeholder: props.placeholder,
                     disabled: props.disabled,
                     auto_focus: props.auto_focus,
-                    class: merged_class,
+                    class: props.class,
                     style: props.style,
                     on_input: props.on_input,
                     on_mounted: props.on_mounted,
                     child: props.child,
-                    attributes: attributes,
+                    attributes: props.attributes,
                 }
                 InputGroupAddon {
                     crate::icons::Search {
@@ -463,23 +495,20 @@ pub struct CommandItemProps {
 #[component]
 pub fn CommandItem(props: CommandItemProps) -> Element {
     let merged_class = crate::utils::cn2(COMMAND_ITEM_BASE_CLASS, props.class.as_deref());
-    let check_class = if props.checked {
-        crate::utils::cn2(COMMAND_ITEM_CHECK_BASE_CLASS, Some("opacity-100"))
-    } else {
-        COMMAND_ITEM_CHECK_BASE_CLASS.to_owned()
-    };
-    let attributes = merge_props(
-        vec![
-            Attribute::new("data-slot", "command-item", None, false),
-            Attribute::new(
-                "data-checked",
-                if props.checked { "true" } else { "false" },
-                None,
-                false,
-            ),
-        ],
-        props.attributes,
-    );
+    let attr_checked = props.attributes.iter().any(|attr| {
+        attr.name == "data-checked"
+            && match &attr.value {
+                dioxus::core::AttributeValue::Text(val) => val == "true",
+                dioxus::core::AttributeValue::Bool(val) => *val,
+                _ => false,
+            }
+    });
+    let is_checked = props.checked || attr_checked;
+    let mut base_attrs = vec![Attribute::new("data-slot", "command-item", None, false)];
+    if is_checked {
+        base_attrs.push(Attribute::new("data-checked", "true", None, false));
+    }
+    let attributes = merge_props(base_attrs, props.attributes);
 
     rsx! {
         monoxus::command::CommandItem {
@@ -497,8 +526,10 @@ pub fn CommandItem(props: CommandItemProps) -> Element {
             child: props.child,
             attributes: attributes,
             {props.children}
-            crate::icons::Check {
-                class: check_class,
+            if is_checked {
+                crate::icons::Check {
+                    class: COMMAND_ITEM_CHECK_BASE_CLASS,
+                }
             }
         }
     }
@@ -662,5 +693,141 @@ mod tests {
             }
         });
         dom.rebuild_in_place();
+    }
+
+    #[test]
+    fn command_item_unchecked_omits_check_svg_and_data_checked() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                Command {
+                    label: "Palette",
+                    CommandList {
+                        CommandGroup {
+                            heading: "Suggestions",
+                            CommandItem {
+                                value: "calendar",
+                                "Calendar"
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let mutations = dom.rebuild_to_vec();
+
+        let svg_count = mutations
+            .edits
+            .iter()
+            .filter(|m| matches!(m, dioxus::core::Mutation::CreateElement { tag, .. } if tag == "svg"))
+            .count();
+        assert_eq!(
+            svg_count, 0,
+            "unchecked CommandItem must render zero <svg> check icons"
+        );
+
+        let has_data_checked = mutations.edits.iter().any(|m| {
+            matches!(
+                m,
+                dioxus::core::Mutation::SetAttribute { name, .. } if name == "data-checked"
+            )
+        });
+        assert!(
+            !has_data_checked,
+            "unchecked CommandItem must not emit data-checked attribute"
+        );
+    }
+
+    #[test]
+    fn command_item_checked_renders_check_svg_and_data_checked_true() {
+        let mut dom_prop = VirtualDom::new(|| {
+            rsx! {
+                Command {
+                    label: "Palette",
+                    CommandList {
+                        CommandGroup {
+                            heading: "Suggestions",
+                            CommandItem {
+                                value: "calendar",
+                                checked: true,
+                                "Calendar"
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let prop_mutations = dom_prop.rebuild_to_vec();
+
+        let prop_svg_count = prop_mutations
+            .edits
+            .iter()
+            .filter(|m| matches!(m, dioxus::core::Mutation::CreateElement { tag, .. } if tag == "svg"))
+            .count();
+        assert_eq!(
+            prop_svg_count, 1,
+            "checked=true CommandItem must render trailing Check <svg>"
+        );
+        assert!(
+            prop_mutations.edits.iter().any(|m| matches!(
+                m,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-checked" && val == "true"
+            )),
+            "checked=true CommandItem must emit data-checked=\"true\""
+        );
+        assert!(
+            prop_mutations.edits.iter().any(|m| matches!(
+                m,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "class" && val.contains("cn-command-item-indicator")
+            )),
+            "checked=true CommandItem must render cn-command-item-indicator class on Check icon"
+        );
+
+        let mut dom_attr = VirtualDom::new(|| {
+            rsx! {
+                Command {
+                    label: "Palette",
+                    CommandList {
+                        CommandGroup {
+                            heading: "Suggestions",
+                            CommandItem {
+                                value: "calendar",
+                                "data-checked": "true",
+                                "Calendar"
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let attr_mutations = dom_attr.rebuild_to_vec();
+
+        let attr_svg_count = attr_mutations
+            .edits
+            .iter()
+            .filter(|m| matches!(m, dioxus::core::Mutation::CreateElement { tag, .. } if tag == "svg"))
+            .count();
+        assert_eq!(
+            attr_svg_count, 1,
+            "data-checked=\"true\" CommandItem must render trailing Check <svg>"
+        );
+        assert!(
+            attr_mutations.edits.iter().any(|m| matches!(
+                m,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-checked" && val == "true"
+            )),
+            "data-checked=\"true\" CommandItem must emit data-checked=\"true\""
+        );
     }
 }

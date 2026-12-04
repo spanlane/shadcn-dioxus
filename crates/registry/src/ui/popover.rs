@@ -5,6 +5,7 @@ use monoxus::foundation::compose::{FloatingContentChildProps, merge_props};
 use monoxus::foundation::overlay::{
     DismissBehavior, PlacementAlign, PlacementSide, PortalHost, StickyStrategy,
 };
+pub use monoxus::popover::PopoverScrollLockPolicy;
 use monoxus::popover::{
     CloseAutoFocusEvent, EscapeKeyDownEvent, InteractOutsideEvent, OpenAutoFocusEvent,
     PointerDownOutsideEvent,
@@ -154,6 +155,10 @@ pub struct PopoverContentProps {
     #[props(default)]
     pub interact_outside_behavior: Option<DismissBehavior>,
     #[props(default)]
+    pub scroll_lock: Option<PopoverScrollLockPolicy>,
+    #[props(default)]
+    pub prevent_body_pointer_events: Option<bool>,
+    #[props(default)]
     pub on_open_auto_focus: Option<EventHandler<OpenAutoFocusEvent>>,
     #[props(default)]
     pub on_close_auto_focus: Option<EventHandler<CloseAutoFocusEvent>>,
@@ -211,6 +216,8 @@ pub fn PopoverContent(props: PopoverContentProps) -> Element {
                 custom_anchor: props.custom_anchor,
                 escape_key_down_behavior: props.escape_key_down_behavior,
                 interact_outside_behavior: props.interact_outside_behavior,
+                scroll_lock: props.scroll_lock,
+                prevent_body_pointer_events: props.prevent_body_pointer_events,
                 on_open_auto_focus: props.on_open_auto_focus,
                 on_close_auto_focus: props.on_close_auto_focus,
                 on_escape_key_down: props.on_escape_key_down,
@@ -369,6 +376,8 @@ mod tests {
                     PopoverAnchor { "Anchor" }
                     PopoverTrigger { "Open" }
                     PopoverContent {
+                        scroll_lock: Some(PopoverScrollLockPolicy::enabled()),
+                        prevent_body_pointer_events: Some(false),
                         PopoverHeader {
                             PopoverTitle { "Dimensions" }
                             PopoverDescription { "Set the dimensions for the layer." }

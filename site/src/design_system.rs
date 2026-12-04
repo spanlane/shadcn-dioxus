@@ -44,9 +44,11 @@ impl DesignSystemContext {
         self.set(next);
     }
 
-    /// Resets the active preset configuration back to `PresetConfig::default()`.
+    /// Resets the active preset configuration back to defaults and clears document overrides.
     pub fn reset(&mut self) {
-        self.set(PresetConfig::default());
+        clear_preset_from_storage();
+        clear_design_system_from_dom();
+        self.preset.set(None);
     }
 
     /// Synchronizes `?preset=<code>` in the browser URL via `history.replaceState` without reload.
@@ -115,6 +117,8 @@ pub fn DesignSystemProvider(children: Element) -> Element {
     #[allow(unused_mut)]
     let mut preset_signal: Signal<Option<PresetConfig>> = use_signal(|| None);
     #[allow(unused_mut, unused_variables)]
+    let mut hydrated: Signal<bool> = use_signal(|| false);
+    #[allow(unused_mut, unused_variables)]
     let mut theme = use_theme();
 
     use_effect(move || {
@@ -123,19 +127,22 @@ pub fn DesignSystemProvider(children: Element) -> Element {
             // Subscribe to ThemeContext so toggling light/dark re-applies resolved CSS variables.
             let is_dark = theme.is_dark();
 
-            match preset_signal() {
-                None => {
-                    let (initial_preset, url_mode) = hydrate_initial_state();
-                    if let Some(mode) = url_mode {
-                        theme.set(mode);
-                    }
-                    let effective_dark = url_mode.map(ThemeMode::is_dark).unwrap_or(is_dark);
-                    apply_design_system_to_dom(&initial_preset, effective_dark);
-                    preset_signal.set(Some(initial_preset));
+            if !hydrated() {
+                let (initial_preset, url_mode) = hydrate_initial_state();
+                if let Some(mode) = url_mode {
+                    theme.set(mode);
                 }
-                Some(cfg) => {
-                    apply_design_system_to_dom(&cfg, is_dark);
+                let effective_dark = url_mode.map(ThemeMode::is_dark).unwrap_or(is_dark);
+                hydrated.set(true);
+                if let Some(cfg) = initial_preset {
+                    apply_design_system_to_dom(&cfg, effective_dark);
+                    preset_signal.set(Some(cfg));
                 }
+                return;
+            }
+
+            if let Some(cfg) = preset_signal() {
+                apply_design_system_to_dom(&cfg, is_dark);
             }
         }
     });
@@ -146,6 +153,57 @@ pub fn DesignSystemProvider(children: Element) -> Element {
 
     rsx! {
         {children}
+    }
+}
+
+fn clear_preset_from_storage() {
+    #[cfg(target_arch = "wasm32")]
+    {
+        if let Some(window) = web_sys::window() {
+            if let Ok(Some(storage)) = window.local_storage() {
+                let _ = storage.remove_item(PRESET_STORAGE_KEY);
+            }
+        }
+    }
+}
+
+fn clear_design_system_from_dom() {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let Some(window) = web_sys::window() else {
+            return;
+        };
+        let Some(document) = window.document() else {
+            return;
+        };
+        if let Some(root) = document.document_element() {
+            let class_list = root.class_list();
+            for style_name in STYLES {
+                let _ = class_list.remove_1(&format!("style-{style_name}"));
+            }
+            let _ = class_list.add_1(&format!("style-{}", STYLES[0]));
+            if let Some(html_el) = root.dyn_ref::<web_sys::HtmlElement>() {
+                let style = html_el.style();
+                let resolved = resolve_theme_vars(&PresetConfig::default());
+                let _ = style.remove_property("--radius");
+                for key in resolved
+                    .light
+                    .keys()
+                    .chain(resolved.dark.keys())
+                    .chain(resolved.theme.keys())
+                {
+                    let prop = if key.starts_with("--") {
+                        key.clone()
+                    } else {
+                        format!("--{key}")
+                    };
+                    let _ = style.remove_property(&prop);
+                }
+            }
+        }
+        if let Some(existing) = document.get_element_by_id(DYNAMIC_FONT_LINK_ID) {
+            existing.remove();
+        }
     }
 }
 
@@ -166,7 +224,7 @@ fn persist_preset_to_storage(config: &PresetConfig) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn hydrate_initial_state() -> (PresetConfig, Option<ThemeMode>) {
+fn hydrate_initial_state() -> (Option<PresetConfig>, Option<ThemeMode>) {
     let mut url_preset: Option<PresetConfig> = None;
     let mut url_mode: Option<ThemeMode> = None;
 
@@ -187,19 +245,19 @@ fn hydrate_initial_state() -> (PresetConfig, Option<ThemeMode>) {
         }
 
         if let Some(cfg) = url_preset {
-            return (cfg, url_mode);
+            return (Some(cfg), url_mode);
         }
 
         if let Ok(Some(storage)) = window.local_storage() {
             if let Ok(Some(saved)) = storage.get_item(PRESET_STORAGE_KEY) {
                 if let Some(cfg) = decode_preset(&saved) {
-                    return (cfg, url_mode);
+                    return (Some(cfg), url_mode);
                 }
             }
         }
     }
 
-    (PresetConfig::default(), url_mode)
+    (None, url_mode)
 }
 
 #[cfg(target_arch = "wasm32")]

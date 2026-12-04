@@ -13,7 +13,7 @@ pub fn SidebarNav() -> Element {
     rsx! {
         aside {
             aria_label: "Documentation navigation",
-            class: "sticky top-[71px] hidden h-[calc(100vh-71px)] w-[240px] shrink-0 self-start lg:block",
+            class: "sticky top-(--header-height) hidden h-[calc(100svh-var(--header-height))] w-[240px] shrink-0 self-start lg:block",
             ScrollAreaRoot {
                 r#type: ScrollAreaType::Hover,
                 class: "h-full w-full overflow-hidden border-r border-border pr-3",

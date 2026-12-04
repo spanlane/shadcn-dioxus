@@ -10,6 +10,27 @@ pub struct ColorSwatch {
     pub oklch: &'static str,
 }
 
+impl ColorSwatch {
+    /// Converts legacy comma-separated `oklch(L,C,H)` values into CSS Color 4
+    /// space-separated `oklch(L C H)` format.
+    pub fn normalized_oklch(&self) -> String {
+        let trimmed = self.oklch.trim();
+        if let Some(inner) = trimmed
+            .strip_prefix("oklch(")
+            .and_then(|s| s.strip_suffix(')'))
+        {
+            let channels: Vec<&str> = inner
+                .split([',', ' '])
+                .map(str::trim)
+                .filter(|part| !part.is_empty())
+                .collect();
+            format!("oklch({})", channels.join(" "))
+        } else {
+            trimmed.replace(',', " ")
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ColorPalette {
     pub name: &'static str,
@@ -2333,6 +2354,40 @@ mod tests {
             assert_eq!(shade_950.scale, 950);
             assert_eq!(contrast_foreground(shade_50.hex), "#000000", "palette {} 50", palette.name);
             assert_eq!(contrast_foreground(shade_950.hex), "#ffffff", "palette {} 950", palette.name);
+        }
+    }
+
+    #[test]
+    fn normalized_oklch_converts_all_swatches_to_css_color_4_space_format() {
+        let neutral_50 = &COLOR_PALETTES[0].swatches[0];
+        assert_eq!(neutral_50.oklch, "oklch(0.99,0.00,0)");
+        assert_eq!(neutral_50.normalized_oklch(), "oklch(0.99 0.00 0)");
+
+        for palette in COLOR_PALETTES {
+            for swatch in palette.swatches {
+                let normalized = swatch.normalized_oklch();
+                assert!(
+                    !normalized.contains(','),
+                    "normalized oklch for {}-{} contains comma: {normalized}",
+                    palette.name,
+                    swatch.scale
+                );
+                assert!(
+                    normalized.starts_with("oklch(") && normalized.ends_with(')'),
+                    "invalid oklch wrapper for {}-{}: {normalized}",
+                    palette.name,
+                    swatch.scale
+                );
+                let inner = &normalized["oklch(".len()..normalized.len() - 1];
+                let channels: Vec<&str> = inner.split(' ').collect();
+                assert_eq!(
+                    channels.len(),
+                    3,
+                    "expected 3 space-separated OKLCH channels for {}-{}: {normalized}",
+                    palette.name,
+                    swatch.scale
+                );
+            }
         }
     }
 }

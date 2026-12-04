@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" class="style-nova">
+<html lang="en" class="style-nova layout-fixed [--header-height:calc(var(--spacing)*14)] lg:[--header-height:calc(var(--spacing)*16)]">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
     <title>{app_title}</title>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <script>
@@ -45,15 +46,29 @@
                     document.documentElement.classList.remove('style-' + STYLES[j]);
                 }
                 document.documentElement.classList.add('style-' + styleName);
+
+                var metaTheme = document.querySelector('meta[name="theme-color"]');
+                if (metaTheme) {
+                    metaTheme.setAttribute('content', isDark ? '#09090b' : '#ffffff');
+                }
+
+                var savedLayout = localStorage.getItem('shadcn-dioxus-layout');
+                if (savedLayout === 'full') {
+                    document.documentElement.classList.remove('layout-fixed');
+                    document.documentElement.classList.add('layout-full');
+                } else {
+                    document.documentElement.classList.remove('layout-full');
+                    document.documentElement.classList.add('layout-fixed');
+                }
             } catch (_) {}
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400..700;1,400..700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..700&display=swap">
     {style_include}
 </head>
-<body>
+<body class="group/body overscroll-none font-sans text-foreground antialiased [--footer-height:calc(var(--spacing)*14)] xl:[--footer-height:calc(var(--spacing)*24)]">
     <div id="main"></div>
 </body>
 </html>

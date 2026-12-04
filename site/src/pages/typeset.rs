@@ -110,7 +110,14 @@ pub fn Typeset() -> Element {
             canonical_path: Some("/typeset".to_string()),
         }
         div {
-            class: "min-w-0 space-y-6",
+            "data-slot": "designer",
+            class: "min-h-0 flex-1 overflow-y-auto",
+            div {
+                class: "container-wrapper py-8",
+                div {
+                    class: "container",
+                    div {
+                        class: "min-w-0 space-y-6",
 
             // Page header
             header {
@@ -513,6 +520,9 @@ pub fn Typeset() -> Element {
                 }
             }
             {()}
+                    }
+                }
+            }
         }
     }
 }

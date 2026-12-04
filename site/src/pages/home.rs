@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::ChevronRight;
 
-use crate::components::{ComponentPreview, PageHead, SiteHeader};
+use crate::components::{ComponentPreview, PageHead};
 use crate::docs_data::SHADCN_DIOXUS_VERSION;
 use crate::routes::Route;
 
@@ -15,11 +15,9 @@ pub fn Home() -> Element {
             canonical_path: Some("/".to_string()),
         }
         div {
-            class: "min-h-screen bg-background text-foreground",
-            SiteHeader {}
-
-            main {
-                class: "mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8",
+            class: "container-wrapper",
+            div {
+                class: "container pb-16",
 
                 // Hero
                 section {
@@ -78,38 +76,6 @@ pub fn Home() -> Element {
                     ValuePropCard {
                         title: "Static Registry & Styles".to_string(),
                         description: "Consistent OKLCH theme tokens, dark mode support, and a static JSON registry ready for Web, Fullstack, and Native Dioxus targets.".to_string(),
-                    }
-                }
-            }
-
-            // Footer
-            footer {
-                class: "mt-24 border-t border-border",
-                div {
-                    class: "mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8",
-                    div {
-                        class: "font-medium text-foreground",
-                        "shadcn-dioxus.com"
-                    }
-                    div {
-                        class: "flex items-center gap-6",
-                        a {
-                            href: "/llms.txt",
-                            class: "transition-colors hover:text-foreground",
-                            "LLMs"
-                        }
-                        a {
-                            href: "/r/index.json",
-                            class: "transition-colors hover:text-foreground",
-                            "Registry"
-                        }
-                        a {
-                            href: "https://github.com/techton7/shadcn-dioxus",
-                            target: "_blank",
-                            rel: "noreferrer",
-                            class: "transition-colors hover:text-foreground",
-                            "GitHub"
-                        }
                     }
                 }
             }

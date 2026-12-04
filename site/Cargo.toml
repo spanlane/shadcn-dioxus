@@ -37,11 +37,13 @@ web-sys = { version = "0.3", features = [
     "History",
     "HtmlElement",
     "HtmlHeadElement",
+    "HtmlInputElement",
     "KeyboardEvent",
     "Location",
     "MediaQueryList",
     "Navigator",
     "Node",
+    "Selection",
     "Storage",
     "UrlSearchParams",
     "Window",
@@ -56,6 +58,15 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 3
 debug = false
+
+[profile.dev.package.shadcn-dioxus]
+opt-level = 0
+
+[profile.dev.package.shadcn-dioxus-registry]
+opt-level = 0
+
+[profile.dev.package.shadcn-dioxus-primitives]
+opt-level = 0
 
 [profile.release]
 opt-level = "z"

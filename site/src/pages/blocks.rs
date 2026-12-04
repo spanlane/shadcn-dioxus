@@ -11,14 +11,14 @@ use crate::docs_data::{
 use crate::routes::Route;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct BlockMeta {
-    name: &'static str,
-    snake: &'static str,
-    title: &'static str,
-    description: &'static str,
-    category: &'static str,
-    iframe_height: u32,
-    dependencies: &'static [&'static str],
+pub struct BlockMeta {
+    pub name: &'static str,
+    pub snake: &'static str,
+    pub title: &'static str,
+    pub description: &'static str,
+    pub category: &'static str,
+    pub iframe_height: u32,
+    pub dependencies: &'static [&'static str],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,7 +64,7 @@ const FEATURED_BLOCKS: &[&str] = &[
     "login-04",
 ];
 
-const ALL_BLOCKS: &[BlockMeta] = &[
+pub const ALL_BLOCKS: &[BlockMeta] = &[
     BlockMeta {
         name: "dashboard-01",
         snake: "dashboard_01",
@@ -390,8 +390,12 @@ fn BlocksGallery(active_category: Option<String>) -> Element {
             canonical_path: Some(canonical_path),
         }
         div {
-            class: "min-w-0 space-y-8",
-            "data-blocks-category": active_cat_ref.unwrap_or("featured"),
+            class: "container-wrapper py-8",
+            div {
+                class: "container",
+                div {
+                    class: "min-w-0 space-y-8",
+                    "data-blocks-category": active_cat_ref.unwrap_or("featured"),
 
             // Page header
             header {
@@ -492,6 +496,8 @@ fn BlocksGallery(active_category: Option<String>) -> Element {
             }
             // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
             {()}
+                }
+            }
         }
     }
 }

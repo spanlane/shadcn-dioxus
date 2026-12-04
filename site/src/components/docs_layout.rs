@@ -7,43 +7,41 @@ use monoxus::scroll_area::{
 use monoxus::separator::{SeparatorOrientation, SeparatorRoot};
 
 use crate::components::sidebar_nav::SidebarNav;
+use crate::components::site_footer::SiteFooter;
 use crate::components::site_header::SiteHeader;
 use crate::docs_data::{TocEntry, prev_next_for_path};
 use crate::routes::Route;
 
-/// Full-width site shell layout (`SiteHeader` + full-width routed page outlet) for galleries.
+/// Global application shell (`SiteHeader` + main routed outlet + `SiteFooter`).
 #[component]
-pub fn SiteShellLayout() -> Element {
+pub fn AppLayout() -> Element {
     rsx! {
         div {
-            class: "flex min-h-screen flex-col bg-background text-foreground",
+            "data-slot": "layout",
+            class: "group/layout relative z-10 flex min-h-svh flex-col bg-background has-data-[slot=designer]:h-svh has-data-[slot=designer]:overflow-hidden",
             SiteHeader {}
             main {
-                class: "mx-auto w-full max-w-[1440px] flex-1 px-4 py-8 sm:px-6 lg:px-8",
+                class: "flex min-h-0 flex-1 flex-col",
                 Outlet::<Route> {}
             }
+            SiteFooter {}
             // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
             {()}
         }
     }
 }
 
-/// Outer 3-column documentation layout (`SiteHeader` + `SidebarNav` + routed page outlet).
+/// Documentation layout (`SidebarNav` + routed docs outlet) nested under `AppLayout`.
 #[component]
 pub fn DocsLayout() -> Element {
     rsx! {
         div {
-            class: "min-h-screen bg-background text-foreground",
-            SiteHeader {}
+            class: "mx-auto flex w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-8",
+            SidebarNav {}
             div {
-                class: "mx-auto flex w-full max-w-[1440px] px-4 sm:px-6 lg:px-8",
-                SidebarNav {}
-                main {
-                    class: "min-w-0 flex-1 py-8 lg:pl-8",
-                    Outlet::<Route> {}
-                }
-                // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
-                {()}
+                "data-slot": "docs",
+                class: "min-w-0 flex-1 py-8 lg:pl-8",
+                Outlet::<Route> {}
             }
             // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
             {()}
@@ -68,9 +66,9 @@ pub fn DocPageShell(toc: Vec<TocEntry>, current_path: String, children: Element)
                 if !toc.is_empty() {
                     ScrollAreaRoot {
                         r#type: ScrollAreaType::Hover,
-                        class: "sticky top-[103px] max-h-[calc(100vh-120px)] w-full overflow-hidden",
+                        class: "sticky top-[calc(var(--header-height)+2rem)] max-h-[calc(100svh-var(--header-height)-3rem)] w-full overflow-hidden",
                         ScrollAreaViewport {
-                            class: "max-h-[calc(100vh-120px)] w-full overscroll-contain px-1 pr-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                            class: "max-h-[calc(100svh-var(--header-height)-3rem)] w-full overscroll-contain px-1 pr-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                             h4 {
                                 class: "mb-3 text-xs font-semibold tracking-wider text-foreground uppercase",
                                 "On this page"

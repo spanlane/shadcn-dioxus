@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::components::{PageHead, SiteHeader};
+use crate::components::PageHead;
 use crate::routes::Route;
 
 /// Fallback 404 page for unmatched routes.
@@ -19,10 +19,9 @@ pub fn NotFound(segments: Vec<String>) -> Element {
             robots: Some("noindex, follow".to_string()),
         }
         div {
-            class: "min-h-screen bg-background text-foreground",
-            SiteHeader {}
-            main {
-                class: "mx-auto flex max-w-xl flex-col items-center justify-center px-4 py-28 text-center",
+            class: "container-wrapper flex-1",
+            div {
+                class: "container flex max-w-xl flex-col items-center justify-center py-28 text-center",
                 span {
                     class: "rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs font-medium text-muted-foreground",
                     "404"

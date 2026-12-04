@@ -59,7 +59,11 @@ pub fn Colors() -> Element {
             canonical_path: Some("/colors".to_string()),
         }
         div {
-            class: "min-w-0 space-y-8",
+            class: "container-wrapper py-8",
+            div {
+                class: "container",
+                div {
+                    class: "min-w-0 space-y-8",
 
             // Page header
             header {
@@ -76,7 +80,7 @@ pub fn Colors() -> Element {
 
             // Sticky format selector + palette quick-jump bar
             div {
-                class: "sticky top-[71px] z-30 -mx-2 space-y-3 border-b border-border bg-background/95 px-2 py-3 backdrop-blur-md",
+                class: "sticky top-(--header-height) z-30 -mx-2 space-y-3 border-b border-border bg-background/95 px-2 py-3 backdrop-blur-md",
                 "data-color-format": "{active_format.as_str()}",
                 div {
                     class: "flex flex-wrap items-center justify-between gap-3",
@@ -242,6 +246,8 @@ pub fn Colors() -> Element {
             }
             // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
             {()}
+                }
+            }
         }
     }
 }

@@ -5,7 +5,7 @@ use monoxus::tooltip::TooltipProvider;
 
 use shadcn_dioxus_site::design_system::DesignSystemProvider;
 use shadcn_dioxus_site::routes::Route;
-use shadcn_dioxus_site::theme::ThemeProvider;
+use shadcn_dioxus_site::theme::{LayoutProvider, ThemeProvider};
 
 #[cfg(not(feature = "server"))]
 fn main() {
@@ -84,8 +84,10 @@ fn App() -> Element {
             delay_duration: 250,
             skip_delay_duration: 150,
             ThemeProvider {
-                DesignSystemProvider {
-                    Router::<Route> {}
+                LayoutProvider {
+                    DesignSystemProvider {
+                        Router::<Route> {}
+                    }
                 }
             }
         }

@@ -72,33 +72,39 @@ pub fn ExamplePage(slug: String) -> Element {
             canonical_path: Some(canonical),
         }
         div {
-            class: "min-w-0 space-y-6",
-            header {
-                class: "space-y-2",
-                h1 {
-                    class: "text-3xl font-semibold tracking-tight text-foreground sm:text-4xl",
-                    "Examples"
-                }
-                p {
-                    class: "max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base",
-                    "Full-page interactive applications built with copy-own shadcn-dioxus primitives, pure-Rust DataTable, SVG charts, and RTL direction support."
+            class: "container-wrapper py-8",
+            div {
+                class: "container",
+                div {
+                    class: "min-w-0 space-y-6",
+                    header {
+                        class: "space-y-2",
+                        h1 {
+                            class: "text-3xl font-semibold tracking-tight text-foreground sm:text-4xl",
+                            "Examples"
+                        }
+                        p {
+                            class: "max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base",
+                            "Full-page interactive applications built with copy-own shadcn-dioxus primitives, pure-Rust DataTable, SVG charts, and RTL direction support."
+                        }
+                    }
+
+                    ExamplesNav { active_slug: meta.slug.to_string() }
+
+                    section {
+                        aria_label: "{meta.title} showcase",
+                        class: "min-w-0",
+                        match meta.slug {
+                            "tasks" => rsx! { TasksExample {} },
+                            "playground" => rsx! { PlaygroundExample {} },
+                            "authentication" => rsx! { AuthenticationExample {} },
+                            "rtl" => rsx! { RtlExample {} },
+                            _ => rsx! { DashboardExample {} },
+                        }
+                    }
+                    {()}
                 }
             }
-
-            ExamplesNav { active_slug: meta.slug.to_string() }
-
-            section {
-                aria_label: "{meta.title} showcase",
-                class: "min-w-0",
-                match meta.slug {
-                    "tasks" => rsx! { TasksExample {} },
-                    "playground" => rsx! { PlaygroundExample {} },
-                    "authentication" => rsx! { AuthenticationExample {} },
-                    "rtl" => rsx! { RtlExample {} },
-                    _ => rsx! { DashboardExample {} },
-                }
-            }
-            {()}
         }
     }
 }

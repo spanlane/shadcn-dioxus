@@ -203,7 +203,11 @@ pub fn ChartsCategory(chart_type: String) -> Element {
             canonical_path: Some(canonical),
         }
         div {
-            class: "min-w-0 space-y-6",
+            class: "container-wrapper py-8",
+            div {
+                class: "container",
+                div {
+                    class: "min-w-0 space-y-6",
 
             // Page header with Copy CLI button
             header {
@@ -280,6 +284,8 @@ pub fn ChartsCategory(chart_type: String) -> Element {
                 }
             }
             {()}
+                }
+            }
         }
     }
 }

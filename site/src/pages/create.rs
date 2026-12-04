@@ -136,7 +136,14 @@ pub fn Create() -> Element {
             canonical_path: Some("/create".to_string()),
         }
         div {
-            class: "min-w-0 space-y-8",
+            "data-slot": "designer",
+            class: "min-h-0 flex-1 overflow-y-auto",
+            div {
+                class: "container-wrapper py-8",
+                div {
+                    class: "container",
+                    div {
+                        class: "min-w-0 space-y-8",
 
             // Top Studio Header & Toolbar
             header {
@@ -872,6 +879,9 @@ pub fn Create() -> Element {
             }
             // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
             {()}
+                    }
+                }
+            }
         }
     }
 }
