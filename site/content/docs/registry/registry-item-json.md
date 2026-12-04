@@ -9,7 +9,7 @@ Each item served under `/r/styles/<style>/<name>.json` conforms to `registry-ite
 
 ## Example
 
-```json
+```json title="registry-item.json" showLineNumbers
 {
   "$schema": "https://shadcn-dioxus.com/schema/registry-item.json",
   "name": "button",

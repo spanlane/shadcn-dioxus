@@ -11,7 +11,7 @@ Dioxus Fullstack renders components on the server and hydrates them in WebAssemb
 
 ### Configure `Cargo.toml` features
 
-```toml
+```toml title="Cargo.toml" showLineNumbers
 [features]
 default = []
 web = ["dioxus/web"]

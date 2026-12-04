@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
-use crate::components::{DocPageHeader, DocPageShell, DocRenderer, PageHead};
-use crate::docs_data::doc_by_slug;
+use crate::components::{DocPageHeader, DocPageShell, DocRenderer, DocsPager, PageHead};
+use crate::docs_data::{doc_by_slug, prev_next_for_path};
 use crate::routes::Route;
 
 /// Redirects `/docs` to `/docs/installation` on client navigation.
@@ -37,7 +37,6 @@ pub fn DocPageView(slug: Vec<String>) -> Element {
             }
             DocPageShell {
                 toc: Vec::new(),
-                current_path: current_path.clone(),
                 div {
                     class: "rounded-lg border border-border bg-card p-8 text-center shadow-xs",
                     h1 { class: "text-2xl font-semibold text-foreground", "Document not found" }
@@ -65,17 +64,9 @@ pub fn DocPageView(slug: Vec<String>) -> Element {
         };
     };
 
-    let source_url = if doc.is_component {
-        let name = doc
-            .slug
-            .strip_prefix("components/")
-            .unwrap_or(doc.slug);
-        Some(format!(
-            "https://github.com/techton7/shadcn-dioxus/blob/main/src/{name}.rs"
-        ))
-    } else {
-        None
-    };
+    let (prev_item, next_item) = prev_next_for_path(doc.path);
+    let prev = prev_item.map(|item| (item.title, item.path));
+    let next = next_item.map(|item| (item.title, item.path));
 
     rsx! {
         PageHead {
@@ -85,15 +76,23 @@ pub fn DocPageView(slug: Vec<String>) -> Element {
         }
         DocPageShell {
             toc: doc.toc.to_vec(),
-            current_path: doc.path.to_string(),
             DocPageHeader {
                 title: doc.title.to_string(),
                 description: doc.description.to_string(),
-                markdown_content: doc.raw_md.to_string(),
-                source_url,
+                raw_md: doc.raw_md.to_string(),
+                page_path: doc.path.to_string(),
+                prev,
+                next,
             }
-            DocRenderer {
-                blocks: doc.blocks,
+            div {
+                class: "typeset w-full flex-1 pb-16 *:data-[slot=alert]:first:mt-0 sm:pb-0",
+                DocRenderer {
+                    blocks: doc.blocks,
+                }
+            }
+            DocsPager {
+                prev,
+                next,
             }
         }
     }

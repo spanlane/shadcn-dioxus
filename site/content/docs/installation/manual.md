@@ -11,7 +11,7 @@ If you prefer not to run the CLI, you can copy utilities and components directly
 
 ### Add crate dependencies
 
-```toml
+```toml title="Cargo.toml" showLineNumbers
 [dependencies]
 dioxus = "0.8.0-alpha.4"
 monoxus = "0.2.3"
@@ -22,7 +22,7 @@ tw_merge = "0.1"
 
 Create `src/utils.rs` and copy the `cn` helper:
 
-```rust
+```rust title="src/utils.rs" showLineNumbers
 use tw_merge::tw_merge;
 
 pub fn cn(classes: &[&str]) -> String {

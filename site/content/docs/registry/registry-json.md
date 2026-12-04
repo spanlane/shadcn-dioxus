@@ -9,7 +9,7 @@ order: 40
 
 ## Example
 
-```json
+```json title="registry.json" showLineNumbers
 {
   "$schema": "https://shadcn-dioxus.com/schema/registry.json",
   "name": "shadcn-dioxus",

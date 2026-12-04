@@ -57,7 +57,7 @@ pub fn Home() -> Element {
                     class: "mx-auto max-w-3xl",
                     ComponentPreview {
                         name: "button-demo".to_string(),
-                        description: Some("Live Button component rendered with shadcn-dioxus tokens.".to_string()),
+                        description: "Live Button component rendered with shadcn-dioxus tokens.".to_string(),
                     }
                 }
 

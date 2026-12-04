@@ -9,19 +9,36 @@ order: 100
 
 ## Installation
 
-<Steps>
+<CodeTabs>
 
-### Run the CLI
+<TabsList>
+  <TabsTrigger value="cli">Command</TabsTrigger>
+  <TabsTrigger value="manual">Manual</TabsTrigger>
+</TabsList>
+
+<TabsContent value="cli">
 
 ```bash
 shadcn-dioxus add table
 ```
 
-### Or copy the component source
+</TabsContent>
+
+<TabsContent value="manual">
+
+<Steps>
+
+<Step>Copy and paste the following code into your project.</Step>
 
 <ComponentSource name="table" title="src/components/ui/table.rs" />
 
+<Step>Update the import paths to match your project setup.</Step>
+
 </Steps>
+
+</TabsContent>
+
+</CodeTabs>
 
 ## Usage
 

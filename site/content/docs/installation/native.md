@@ -11,7 +11,7 @@ order: 40
 
 ### Enable the `native` feature in `Cargo.toml`
 
-```toml
+```toml title="Cargo.toml" showLineNumbers
 [features]
 native = ["monoxus/native"]
 

@@ -16,7 +16,7 @@ cd my-app
 
 ### Add dependencies to `Cargo.toml`
 
-```toml
+```toml title="Cargo.toml" showLineNumbers
 [dependencies]
 dioxus = { version = "0.8.0-alpha.4", features = ["web"] }
 monoxus = "0.2.3"
@@ -25,7 +25,7 @@ tw_merge = "0.1"
 
 ### Configure Tailwind CSS in `Dioxus.toml`
 
-```toml
+```toml title="Dioxus.toml" showLineNumbers
 [application]
 asset_dir = "assets"
 tailwind_input = "assets/input.css"

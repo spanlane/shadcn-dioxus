@@ -9,7 +9,7 @@ order: 20
 
 ## Example Configuration
 
-```json
+```json title="components.json" showLineNumbers
 {
   "$schema": "https://shadcn-dioxus.com/schema/components.json",
   "style": "new-york",

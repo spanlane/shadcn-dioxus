@@ -1,62 +1,73 @@
 use dioxus::prelude::*;
-use dioxus_icons::lucide::{Check, Copy, ExternalLink};
-use monoxus::button::Button;
+use dioxus_icons::lucide::{ArrowLeft, ArrowRight};
+use shadcn_dioxus::{ButtonSize, ButtonVariant, button_variants};
 
-use crate::theme::copy_to_clipboard;
+use crate::components::docs_copy_page::DocsCopyPage;
 
 /// Header section for documentation and component pages.
+///
+/// `prev` and `next` tuples carry `(title, path)`.
 #[component]
 pub fn DocPageHeader(
     title: String,
     description: String,
-    markdown_content: String,
-    #[props(default)] source_url: Option<String>,
+    raw_md: String,
+    page_path: String,
+    prev: Option<(&'static str, &'static str)>,
+    next: Option<(&'static str, &'static str)>,
 ) -> Element {
-    let mut copied = use_signal(|| false);
-
-    let on_copy_md = move |_| {
-        copy_to_clipboard(&markdown_content);
-        copied.set(true);
-        schedule_copied_reset(copied);
-    };
+    let nav_btn_class = button_variants(
+        ButtonVariant::Secondary,
+        ButtonSize::Icon,
+        Some("extend-touch-target size-8 rounded-md border-0 shadow-none md:size-7"),
+    );
 
     rsx! {
-        header {
-            class: "mb-8 space-y-4 border-b border-border pb-6",
+        div {
+            class: "flex flex-col gap-2",
             div {
-                class: "space-y-2",
-                h1 {
-                    class: "text-3xl font-semibold tracking-tight text-foreground sm:text-4xl",
-                    "{title}"
-                }
-                p {
-                    class: "text-base leading-7 text-muted-foreground sm:text-lg",
-                    "{description}"
-                }
-            }
-
-            div {
-                class: "flex flex-wrap items-center gap-2 pt-1",
-                Button {
-                    class: "inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                    on_click: on_copy_md,
-                    if copied() {
-                        Check { class: "h-3.5 w-3.5 text-foreground", "aria-hidden": "true" }
-                        span { "Copied" }
-                    } else {
-                        Copy { class: "h-3.5 w-3.5 text-muted-foreground", "aria-hidden": "true" }
-                        span { "Copy Page" }
+                class: "flex flex-col gap-2",
+                div {
+                    class: "flex items-center justify-between md:items-start",
+                    h1 {
+                        class: "scroll-m-24 text-3xl font-semibold tracking-tight sm:text-3xl",
+                        "{title}"
+                    }
+                    div {
+                        class: "docs-nav flex items-center gap-2",
+                        DocsCopyPage {
+                            raw_md,
+                            page_path,
+                        }
+                        div {
+                            class: "ml-auto flex gap-2",
+                            if let Some((prev_title, prev_path)) = prev {
+                                Link {
+                                    to: prev_path,
+                                    "data-slot": "button",
+                                    class: "{nav_btn_class}",
+                                    title: "{prev_title}",
+                                    ArrowLeft { class: "size-4", "aria-hidden": "true" }
+                                    span { class: "sr-only", "Previous: {prev_title}" }
+                                }
+                            }
+                            if let Some((next_title, next_path)) = next {
+                                Link {
+                                    to: next_path,
+                                    "data-slot": "button",
+                                    class: "{nav_btn_class}",
+                                    title: "{next_title}",
+                                    span { class: "sr-only", "Next: {next_title}" }
+                                    ArrowRight { class: "size-4", "aria-hidden": "true" }
+                                }
+                            }
+                        }
                     }
                 }
-
-                if let Some(url) = source_url {
-                    a {
-                        href: "{url}",
-                        target: "_blank",
-                        rel: "noreferrer",
-                        class: "inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                        span { "View Source" }
-                        ExternalLink { class: "h-3 w-3", "aria-hidden": "true" }
+                if !description.is_empty() {
+                    p {
+                        class: "text-[1.05rem] text-muted-foreground sm:text-base sm:text-balance md:max-w-[80%]",
+                        "{description}"
                     }
                 }
             }

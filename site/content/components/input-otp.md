@@ -9,19 +9,36 @@ order: 160
 
 ## Installation
 
-<Steps>
+<CodeTabs>
 
-### Run the CLI
+<TabsList>
+  <TabsTrigger value="cli">Command</TabsTrigger>
+  <TabsTrigger value="manual">Manual</TabsTrigger>
+</TabsList>
+
+<TabsContent value="cli">
 
 ```bash
 shadcn-dioxus add input-otp
 ```
 
-### Or copy the component source
+</TabsContent>
+
+<TabsContent value="manual">
+
+<Steps>
+
+<Step>Copy and paste the following code into your project.</Step>
 
 <ComponentSource name="input-otp" title="src/components/ui/input_otp.rs" />
 
+<Step>Update the import paths to match your project setup.</Step>
+
 </Steps>
+
+</TabsContent>
+
+</CodeTabs>
 
 ## Usage
 

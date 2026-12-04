@@ -15,7 +15,7 @@ order: 60
 
 Derive `formoxus::Form` on your form struct to generate typed `ProfileForm::fields()` accessors for every field:
 
-```rust
+```rust title="src/forms/profile.rs" showLineNumbers
 use formoxus::{Form, FormModel};
 
 #[derive(Clone, Debug, Default, PartialEq, Form)]
@@ -32,7 +32,7 @@ pub struct ProfileForm {
 
 Use `use_form_with` to create a `FormHandle<ProfileForm>` and register field-level validators with `register_sync_field_validator`:
 
-```rust
+```rust title="src/forms/profile.rs" showLineNumbers
 use dioxus::prelude::*;
 use formoxus::{
     Form, FormModel, ManagedSubmitResult, SubmissionOutcome, ValidationTrigger, use_form_with,

@@ -7,7 +7,7 @@ order: 30
 
 In Dioxus Native (Blitz), bind the `.dark` class directly on your root container element using a reactive `Signal<bool>`.
 
-```rust
+```rust title="src/main.rs" showLineNumbers
 use dioxus::prelude::*;
 
 #[component]

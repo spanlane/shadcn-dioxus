@@ -11,7 +11,7 @@ order: 30
 
 Components style surfaces and text through semantic pairs (`--background` / `--foreground`, `--primary` / `--primary-foreground`, `--muted` / `--muted-foreground`, `--destructive`, `--border`, `--ring`).
 
-```css
+```css title="assets/input.css" showLineNumbers
 :root {
   --radius: 0.625rem;
   --background: oklch(1 0 0);
@@ -36,7 +36,7 @@ Components style surfaces and text through semantic pairs (`--background` / `--f
 
 Expose the CSS variables to Tailwind utility classes using `@theme inline`:
 
-```css
+```css title="assets/input.css" showLineNumbers
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

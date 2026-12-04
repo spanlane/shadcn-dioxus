@@ -11,19 +11,36 @@ order: 325
 
 ## Installation
 
-<Steps>
+<CodeTabs>
 
-### Run the CLI
+<TabsList>
+  <TabsTrigger value="cli">Command</TabsTrigger>
+  <TabsTrigger value="manual">Manual</TabsTrigger>
+</TabsList>
+
+<TabsContent value="cli">
 
 ```bash
 shadcn-dioxus add time-field
 ```
 
-### Or copy the component source
+</TabsContent>
+
+<TabsContent value="manual">
+
+<Steps>
+
+<Step>Copy and paste the following code into your project.</Step>
 
 <ComponentSource name="time-field" title="src/components/ui/time_field.rs" />
 
+<Step>Update the import paths to match your project setup.</Step>
+
 </Steps>
+
+</TabsContent>
+
+</CodeTabs>
 
 ## Usage
 

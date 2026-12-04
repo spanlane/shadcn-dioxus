@@ -1,16 +1,45 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CodeTab {
+    pub value: &'static str,
+    pub label: &'static str,
+    pub blocks: &'static [DocBlock],
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DocBlock {
     Html(&'static str),
+    CodeBlock {
+        lang: &'static str,
+        title: Option<&'static str>,
+        show_line_numbers: bool,
+        collapsible: bool,
+        raw: &'static str,
+        highlighted: &'static str,
+    },
+    CodeTabs {
+        tabs: &'static [CodeTab],
+    },
+    StepHeading {
+        id: &'static str,
+        html: &'static str,
+    },
     ComponentPreview {
         name: &'static str,
-        description: Option<&'static str>,
+        description: &'static str,
+        align: &'static str,
+        hide_code: bool,
+        chrome_less_on_mobile: bool,
+        caption: Option<&'static str>,
     },
     ComponentSource {
         name: &'static str,
-        title: Option<&'static str>,
+        title: &'static str,
+        collapsible: bool,
+        language: &'static str,
     },
     Callout {
         kind: &'static str,
+        title: Option<&'static str>,
         html: &'static str,
     },
     Steps(&'static [DocBlock]),
@@ -62,6 +91,18 @@ pub struct SearchEntry {
 
 pub const SITE_ORIGIN: &str = "https://shadcn-dioxus.com";
 
+pub const PAGES_NEW: &[&str] = &[
+    "/docs/components/direction",
+    "/docs/components/native-select",
+    "/docs/components/spinner",
+    "/docs/components/kbd",
+    "/docs/components/item",
+    "/docs/components/field",
+    "/docs/components/input-group",
+    "/docs/components/button-group",
+    "/docs/components/empty",
+];
+
 include!(concat!(env!("OUT_DIR"), "/docs_gen.rs"));
 
 pub fn all_docs() -> &'static [DocPage] {
@@ -92,9 +133,25 @@ pub fn nav_sections() -> &'static [NavSection] {
 
 pub fn prev_next_for_path(path: &str) -> (Option<NavItem>, Option<NavItem>) {
     let normalized = path.trim_end_matches('/');
+    if normalized == "/docs/changelog" || normalized.starts_with("/docs/changelog/") {
+        return (None, None);
+    }
     let mut flat: Vec<NavItem> = Vec::new();
     for section in NAV_SECTIONS {
+        if section.title == "Components"
+            && !flat.iter().any(|existing| existing.path == "/docs/components")
+        {
+            flat.push(NavItem {
+                title: "Components",
+                path: "/docs/components",
+                section: "Components",
+                description: "Here you can find all the components available in the library.",
+            });
+        }
         for item in section.items {
+            if item.path == "/docs/changelog" || item.path.starts_with("/docs/changelog/") {
+                continue;
+            }
             if !flat.iter().any(|existing| existing.path == item.path) {
                 flat.push(*item);
             }
@@ -176,10 +233,20 @@ mod tests {
             if predicate(block) {
                 return true;
             }
-            if let DocBlock::Steps(inner) = block {
-                if contains_block(inner, predicate) {
-                    return true;
+            match block {
+                DocBlock::Steps(inner) => {
+                    if contains_block(inner, predicate) {
+                        return true;
+                    }
                 }
+                DocBlock::CodeTabs { tabs } => {
+                    for tab in *tabs {
+                        if contains_block(tab.blocks, predicate) {
+                            return true;
+                        }
+                    }
+                }
+                _ => {}
             }
         }
         false
@@ -234,6 +301,30 @@ mod tests {
         assert!(
             contains_block(button.blocks, &|b| matches!(b, DocBlock::Steps(_))),
             "expected Steps block"
+        );
+        assert!(
+            contains_block(button.blocks, &|b| matches!(
+                b,
+                DocBlock::CodeTabs { tabs }
+                    if tabs.iter().any(|t| t.value == "cli")
+                        && tabs.iter().any(|t| t.value == "manual")
+            )),
+            "expected CodeTabs block with cli and manual tabs"
+        );
+        assert!(
+            contains_block(button.blocks, &|b| matches!(
+                b,
+                DocBlock::CodeBlock { highlighted, .. } if highlighted.contains("<span data-line=\"\">")
+            )),
+            "expected CodeBlock with <span data-line=\"\"> lines"
+        );
+        assert!(
+            contains_block(button.blocks, &|b| matches!(
+                b,
+                DocBlock::Steps(inner)
+                    if inner.iter().any(|sb| matches!(sb, DocBlock::StepHeading { .. }))
+            )),
+            "expected StepHeading inside Steps block"
         );
         assert!(
             !contains_block(button.blocks, &|b| matches!(
@@ -344,6 +435,35 @@ mod tests {
         assert!(public_dir.join("sitemap.xml").exists());
         assert!(public_dir.join("robots.txt").exists());
         assert!(public_dir.join("docs/components/button.md").exists());
+        assert!(public_dir.join("docs/components.md").exists());
+        assert!(
+            !COMPONENTS_INDEX_RAW_MD.is_empty(),
+            "COMPONENTS_INDEX_RAW_MD should be non-empty"
+        );
+    }
+
+    #[test]
+    fn prev_next_includes_components_index_and_suppresses_changelog() {
+        let (prev, next) = prev_next_for_path("/docs/components");
+        assert!(
+            prev.is_some(),
+            "expected previous doc before /docs/components"
+        );
+        assert!(
+            next.is_some(),
+            "expected next doc (first component) after /docs/components"
+        );
+        assert_eq!(
+            prev_next_for_path("/docs/changelog"),
+            (None, None),
+            "/docs/changelog must suppress prev/next pager"
+        );
+        for path in PAGES_NEW {
+            assert!(
+                doc_by_path(path).is_some(),
+                "PAGES_NEW entry {path} must resolve to an existing doc"
+            );
+        }
     }
 
     #[test]

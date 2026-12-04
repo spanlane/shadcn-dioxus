@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -13,18 +13,46 @@ struct TocEntryData {
     level: u8,
 }
 
+struct CodeTabData {
+    value: String,
+    label: String,
+    blocks: Vec<ParsedBlock>,
+}
+
 enum ParsedBlock {
     Html(String),
+    CodeBlock {
+        lang: String,
+        title: Option<String>,
+        show_line_numbers: bool,
+        collapsible: bool,
+        raw: String,
+        highlighted: String,
+    },
+    CodeTabs {
+        tabs: Vec<CodeTabData>,
+    },
+    StepHeading {
+        id: String,
+        html: String,
+    },
     ComponentPreview {
         name: String,
-        description: Option<String>,
+        description: String,
+        align: String,
+        hide_code: bool,
+        chrome_less_on_mobile: bool,
+        caption: Option<String>,
     },
     ComponentSource {
         name: String,
-        title: Option<String>,
+        title: String,
+        collapsible: bool,
+        language: String,
     },
     Callout {
         kind: String,
+        title: Option<String>,
         html: String,
     },
     Steps(Vec<ParsedBlock>),
@@ -155,15 +183,17 @@ fn main() {
     });
 
     let version = read_parent_crate_version(&manifest_dir);
+    let components_index_md = build_components_index_markdown(&docs);
     write_docs_gen(
         &out_dir.join("docs_gen.rs"),
         &version,
+        &components_index_md,
         &docs,
         &demos,
         &component_sources,
         &block_sources,
     );
-    write_public_outputs(&public_dir, &docs);
+    write_public_outputs(&public_dir, &docs, &components_index_md);
 }
 
 fn section_rank(section: &str) -> u8 {
@@ -269,7 +299,7 @@ fn scan_demos(manifest_dir: &Path) -> BTreeMap<String, SourceBundle> {
         println!("cargo:rerun-if-changed={}", path.display());
         if let Ok(raw) = fs::read_to_string(&path) {
             let name = stem.replace('_', "-");
-            let highlighted = highlight_rust(&raw);
+            let highlighted = highlight_code_lines("rust", &raw, &HashSet::new());
             map.insert(name, SourceBundle { raw, highlighted });
         }
     }
@@ -286,7 +316,7 @@ fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle>
         if path.exists() {
             println!("cargo:rerun-if-changed={}", path.display());
             if let Ok(raw) = fs::read_to_string(&path) {
-                let highlighted = highlight_rust(&raw);
+                let highlighted = highlight_code_lines("rust", &raw, &HashSet::new());
                 map.insert(helper.to_string(), SourceBundle { raw, highlighted });
             }
         }
@@ -312,7 +342,7 @@ fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle>
                 println!("cargo:rerun-if-changed={}", path.display());
                 if let Ok(raw) = fs::read_to_string(&path) {
                     let name = stem.replace('_', "-");
-                    let highlighted = highlight_rust(&raw);
+                    let highlighted = highlight_code_lines("rust", &raw, &HashSet::new());
                     map.insert(name, SourceBundle { raw, highlighted });
                 }
             }
@@ -338,7 +368,7 @@ fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle>
             let name = stem.replace('_', "-");
             if !map.contains_key(&name) {
                 if let Ok(raw) = fs::read_to_string(&path) {
-                    let highlighted = highlight_rust(&raw);
+                    let highlighted = highlight_code_lines("rust", &raw, &HashSet::new());
                     map.insert(name, SourceBundle { raw, highlighted });
                 }
             }
@@ -373,7 +403,7 @@ fn scan_block_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle> {
         println!("cargo:rerun-if-changed={}", path.display());
         if let Ok(raw) = fs::read_to_string(&path) {
             let name = stem.replace('_', "-");
-            let highlighted = highlight_rust(&raw);
+            let highlighted = highlight_code_lines("rust", &raw, &HashSet::new());
             map.insert(name, SourceBundle { raw, highlighted });
         }
     }
@@ -510,6 +540,200 @@ fn parse_tag_attr(tag: &str, attr: &str) -> Option<String> {
     None
 }
 
+fn parse_bool_attr(tag: &str, attr: &str) -> Option<bool> {
+    if let Some(val) = parse_tag_attr(tag, attr) {
+        return match val.trim() {
+            "true" => Some(true),
+            "false" => Some(false),
+            _ => None,
+        };
+    }
+    let braced_true = format!("{attr}={{true}}");
+    let braced_false = format!("{attr}={{false}}");
+    if tag.contains(&braced_true) {
+        return Some(true);
+    }
+    if tag.contains(&braced_false) {
+        return Some(false);
+    }
+    let bytes = tag.as_bytes();
+    let mut search_from = 0;
+    while let Some(pos) = tag[search_from..].find(attr) {
+        let abs = search_from + pos;
+        let end = abs + attr.len();
+        let before_ok = abs > 0 && bytes[abs - 1].is_ascii_whitespace();
+        let after_ok = end == bytes.len()
+            || bytes[end].is_ascii_whitespace()
+            || bytes[end] == b'/'
+            || bytes[end] == b'>';
+        if before_ok && after_ok {
+            return Some(true);
+        }
+        search_from = abs + 1;
+    }
+    None
+}
+
+fn starts_with_tag(trimmed: &str, tag_name: &str) -> bool {
+    let prefix = format!("<{tag_name}");
+    if let Some(rest) = trimmed.strip_prefix(&prefix) {
+        rest.is_empty()
+            || rest.starts_with(char::is_whitespace)
+            || rest.starts_with('>')
+            || rest.starts_with('/')
+    } else {
+        false
+    }
+}
+
+fn collect_self_closing_tag(
+    lines: &[&str],
+    start: usize,
+    tag_name: &str,
+) -> Option<(String, usize)> {
+    let first = lines[start].trim();
+    if !starts_with_tag(first, tag_name) {
+        return None;
+    }
+    if first.ends_with("/>") {
+        return Some((first.to_string(), start + 1));
+    }
+    if first.contains('>') {
+        return None;
+    }
+    let mut combined = first.to_string();
+    let mut j = start + 1;
+    while j < lines.len() {
+        let cur = lines[j].trim();
+        combined.push(' ');
+        combined.push_str(cur);
+        if cur.ends_with("/>") {
+            return Some((combined, j + 1));
+        }
+        if cur.contains('>') {
+            return None;
+        }
+        j += 1;
+    }
+    None
+}
+
+struct FenceMeta {
+    lang: String,
+    title: Option<String>,
+    show_line_numbers: bool,
+    collapsible: bool,
+    highlighted_lines: HashSet<usize>,
+}
+
+fn parse_fence_info(info: &str) -> FenceMeta {
+    let trimmed = info.trim();
+    let mut title = None;
+    let mut working = trimmed.to_string();
+
+    // Extract title="..." first so words inside title do not match flags.
+    if let Some(pos) = working.find("title=\"") {
+        let boundary_ok = pos == 0 || working.as_bytes()[pos - 1].is_ascii_whitespace();
+        if boundary_ok {
+            let val_start = pos + "title=\"".len();
+            if let Some(end_rel) = working[val_start..].find('"') {
+                title = Some(working[val_start..val_start + end_rel].to_string());
+                let full_end = val_start + end_rel + 1;
+                working.replace_range(pos..full_end, " ");
+            }
+        }
+    }
+
+    // Extract {1,3-5} line highlight specifications.
+    let mut highlighted_lines = HashSet::new();
+    while let Some(open) = working.find('{') {
+        if let Some(close_rel) = working[open + 1..].find('}') {
+            let close = open + 1 + close_rel;
+            let spec = &working[open + 1..close];
+            for part in spec.split(',') {
+                let p = part.trim();
+                if p.is_empty() {
+                    continue;
+                }
+                if let Some((a, b)) = p.split_once('-') {
+                    if let (Ok(start), Ok(end)) = (a.trim().parse::<usize>(), b.trim().parse::<usize>()) {
+                        if start > 0 && start <= end {
+                            for n in start..=end {
+                                highlighted_lines.insert(n);
+                            }
+                        }
+                    }
+                } else if let Ok(n) = p.parse::<usize>() {
+                    if n > 0 {
+                        highlighted_lines.insert(n);
+                    }
+                }
+            }
+            working.replace_range(open..=close, " ");
+        } else {
+            break;
+        }
+    }
+
+    let mut lang = String::new();
+    let mut show_line_numbers = false;
+    let mut collapsible = false;
+
+    for (idx, token) in working.split_whitespace().enumerate() {
+        if token == "showLineNumbers" {
+            show_line_numbers = true;
+        } else if token == "collapsible" {
+            collapsible = true;
+        } else if idx == 0 && !token.contains('=') {
+            lang = token.to_string();
+        }
+    }
+
+    FenceMeta {
+        lang,
+        title,
+        show_line_numbers,
+        collapsible,
+        highlighted_lines,
+    }
+}
+
+fn allocate_slug(slug_counts: &mut HashMap<String, usize>, base: String) -> String {
+    let count = slug_counts.entry(base.clone()).or_insert(0);
+    *count += 1;
+    if *count == 1 {
+        base
+    } else {
+        format!("{base}-{count}")
+    }
+}
+
+fn format_heading_anchor(id: &str, inner_html: &str) -> String {
+    let escaped_id = html_escape(id);
+    format!(
+        r##"<a class="group no-underline" href="#{escaped_id}"><span class="underline-offset-4 group-hover:underline">{inner_html}</span><span aria-hidden="true" class="ml-2 text-muted-foreground opacity-0 group-hover:opacity-100">#</span></a>"##
+    )
+}
+
+fn compile_inline_markdown(text: &str) -> (String, String) {
+    let options = Options::ENABLE_STRIKETHROUGH;
+    let parser = Parser::new_ext(text.trim(), options);
+    let mut plain = String::new();
+    let mut events = Vec::new();
+    for event in parser {
+        match &event {
+            Event::Start(Tag::Paragraph) | Event::End(TagEnd::Paragraph) => continue,
+            Event::Text(t) | Event::Code(t) => plain.push_str(t),
+            Event::SoftBreak | Event::HardBreak => plain.push(' '),
+            _ => {}
+        }
+        events.push(event);
+    }
+    let mut html = String::new();
+    pulldown_cmark::html::push_html(&mut html, events.into_iter());
+    (plain.trim().to_string(), html)
+}
+
 fn flush_md_buffer(
     md_buf: &mut String,
     blocks: &mut Vec<ParsedBlock>,
@@ -534,64 +758,176 @@ fn parse_blocks(
     toc: &mut Vec<TocEntryData>,
     heading_keywords: &mut Vec<String>,
 ) -> Vec<ParsedBlock> {
+    parse_blocks_inner(body, false, slug_counts, toc, heading_keywords)
+}
+
+fn parse_blocks_inner(
+    body: &str,
+    in_steps: bool,
+    slug_counts: &mut HashMap<String, usize>,
+    toc: &mut Vec<TocEntryData>,
+    heading_keywords: &mut Vec<String>,
+) -> Vec<ParsedBlock> {
     let lines: Vec<&str> = body.lines().collect();
     let mut blocks = Vec::new();
     let mut md_buf = String::new();
-    let mut in_fence: Option<(char, usize)> = None;
     let mut i = 0;
 
     while i < lines.len() {
         let line = lines[i];
         let trimmed = line.trim();
+        let leading_spaces = line.len() - line.trim_start_matches(' ').len();
 
-        if in_fence.is_some() {
-            md_buf.push_str(line);
-            md_buf.push('\n');
-            update_fence_state(line, &mut in_fence);
-            i += 1;
-            continue;
+        // 0. Fenced code block -> lift directly into ParsedBlock::CodeBlock
+        if leading_spaces <= 3 {
+            let trimmed_start = line.trim_start();
+            if let Some((ch, count)) = fence_delimiter(trimmed_start) {
+                let info = &trimmed_start[count..];
+                if ch == '~' || !info.contains('`') {
+                    flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
+                    let meta = parse_fence_info(info);
+                    i += 1;
+                    let mut code_lines = Vec::new();
+                    while i < lines.len() {
+                        let cur = lines[i];
+                        let cur_trimmed = cur.trim_start();
+                        if let Some((close_ch, close_count)) = fence_delimiter(cur_trimmed) {
+                            if close_ch == ch
+                                && close_count >= count
+                                && cur_trimmed[close_count..].trim().is_empty()
+                            {
+                                i += 1;
+                                break;
+                            }
+                        }
+                        code_lines.push(cur);
+                        i += 1;
+                    }
+                    let raw = code_lines.join("\n");
+                    let highlighted =
+                        highlight_code_lines(&meta.lang, &raw, &meta.highlighted_lines);
+                    blocks.push(ParsedBlock::CodeBlock {
+                        lang: meta.lang,
+                        title: meta.title,
+                        show_line_numbers: meta.show_line_numbers,
+                        collapsible: meta.collapsible,
+                        raw,
+                        highlighted,
+                    });
+                    continue;
+                }
+            }
         }
 
-        // Check if this line opens a code fence
-        if fence_delimiter(line.trim_start()).is_some() {
-            update_fence_state(line, &mut in_fence);
-            md_buf.push_str(line);
-            md_buf.push('\n');
-            i += 1;
-            continue;
+        // Inside <Steps>: lift <Step>...</Step> and ### ... into ParsedBlock::StepHeading
+        if in_steps {
+            if starts_with_tag(trimmed, "Step") && !trimmed.ends_with("/>") && trimmed.contains('>') {
+                flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
+                let open_end = trimmed.find('>').unwrap();
+                let after_open = &trimmed[open_end + 1..];
+                let mut step_text = String::new();
+                if let Some(close_pos) = after_open.find("</Step>") {
+                    step_text.push_str(&after_open[..close_pos]);
+                    i += 1;
+                } else {
+                    if !after_open.is_empty() {
+                        step_text.push_str(after_open);
+                        step_text.push(' ');
+                    }
+                    i += 1;
+                    while i < lines.len() {
+                        let cur = lines[i];
+                        if let Some(close_pos) = cur.find("</Step>") {
+                            step_text.push_str(&cur[..close_pos]);
+                            i += 1;
+                            break;
+                        }
+                        step_text.push_str(cur.trim());
+                        step_text.push(' ');
+                        i += 1;
+                    }
+                }
+                let (plain, inner_html) = compile_inline_markdown(&step_text);
+                let id = allocate_slug(slug_counts, slugify(&plain));
+                let html = format_heading_anchor(&id, &inner_html);
+                blocks.push(ParsedBlock::StepHeading { id, html });
+                continue;
+            }
+
+            if let Some(rest) = trimmed.strip_prefix("### ") {
+                flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
+                let heading_src = rest.trim().trim_end_matches('#').trim();
+                let (plain, inner_html) = compile_inline_markdown(heading_src);
+                let id = allocate_slug(slug_counts, slugify(&plain));
+                heading_keywords.push(plain.clone());
+                toc.push(TocEntryData {
+                    id: id.clone(),
+                    text: plain,
+                    level: 3,
+                });
+                let html = format_heading_anchor(&id, &inner_html);
+                blocks.push(ParsedBlock::StepHeading { id, html });
+                i += 1;
+                continue;
+            }
         }
 
-        // 1. Self-closing <ComponentPreview ... />
-        if trimmed.starts_with("<ComponentPreview") && trimmed.ends_with("/>") {
+        // 1. Self-closing <ComponentPreview ... /> (single-line or multi-line)
+        if let Some((tag, next_i)) = collect_self_closing_tag(&lines, i, "ComponentPreview") {
             flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
-            let name = parse_tag_attr(trimmed, "name").unwrap_or_default();
-            let description = parse_tag_attr(trimmed, "description");
-            blocks.push(ParsedBlock::ComponentPreview { name, description });
-            i += 1;
+            let name = parse_tag_attr(&tag, "name").unwrap_or_default();
+            let description = parse_tag_attr(&tag, "description").unwrap_or_default();
+            let align = parse_tag_attr(&tag, "align").unwrap_or_else(|| "center".to_string());
+            let hide_code = parse_bool_attr(&tag, "hideCode")
+                .or_else(|| parse_bool_attr(&tag, "hide_code"))
+                .unwrap_or(false);
+            let chrome_less_on_mobile = parse_bool_attr(&tag, "chromeLessOnMobile")
+                .or_else(|| parse_bool_attr(&tag, "chrome_less_on_mobile"))
+                .unwrap_or(false);
+            let caption = parse_tag_attr(&tag, "caption");
+            blocks.push(ParsedBlock::ComponentPreview {
+                name,
+                description,
+                align,
+                hide_code,
+                chrome_less_on_mobile,
+                caption,
+            });
+            i = next_i;
             continue;
         }
 
-        // 2. Self-closing <ComponentSource ... />
-        if trimmed.starts_with("<ComponentSource") && trimmed.ends_with("/>") {
+        // 2. Self-closing <ComponentSource ... /> (single-line or multi-line)
+        if let Some((tag, next_i)) = collect_self_closing_tag(&lines, i, "ComponentSource") {
             flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
-            let name = parse_tag_attr(trimmed, "name").unwrap_or_default();
-            let title = parse_tag_attr(trimmed, "title");
-            blocks.push(ParsedBlock::ComponentSource { name, title });
-            i += 1;
+            let name = parse_tag_attr(&tag, "name").unwrap_or_default();
+            let title = parse_tag_attr(&tag, "title").unwrap_or_default();
+            let collapsible = parse_bool_attr(&tag, "collapsible").unwrap_or(true);
+            let language =
+                parse_tag_attr(&tag, "language").unwrap_or_else(|| "rust".to_string());
+            blocks.push(ParsedBlock::ComponentSource {
+                name,
+                title,
+                collapsible,
+                language,
+            });
+            i = next_i;
             continue;
         }
 
         // 3. <Callout ...>...</Callout>
-        if trimmed.starts_with("<Callout")
+        if starts_with_tag(trimmed, "Callout")
             && !trimmed.ends_with("/>")
             && trimmed.contains('>')
         {
             flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
             let open_end = trimmed.find('>').unwrap();
             let open_tag = &trimmed[..=open_end];
-            let kind = parse_tag_attr(open_tag, "type")
+            let kind = parse_tag_attr(open_tag, "variant")
+                .or_else(|| parse_tag_attr(open_tag, "type"))
                 .or_else(|| parse_tag_attr(open_tag, "kind"))
                 .unwrap_or_else(|| "note".to_string());
+            let title = parse_tag_attr(open_tag, "title");
             let after_open = &trimmed[open_end + 1..];
 
             let mut inner = String::new();
@@ -634,11 +970,42 @@ fn parse_blocks(
                 &mut dummy_toc,
                 &mut dummy_kw,
             );
-            blocks.push(ParsedBlock::Callout { kind, html });
+            blocks.push(ParsedBlock::Callout { kind, title, html });
             continue;
         }
 
-        // 4. <Steps>...</Steps>
+        // 4. <CodeTabs>...</CodeTabs>
+        if trimmed == "<CodeTabs>" || trimmed.starts_with("<CodeTabs ") {
+            flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
+            i += 1;
+            let mut inner = String::new();
+            let mut inner_fence: Option<(char, usize)> = None;
+            let mut depth = 1usize;
+            while i < lines.len() {
+                let cur = lines[i];
+                let cur_trimmed = cur.trim();
+                if inner_fence.is_none() {
+                    if cur_trimmed == "<CodeTabs>" || cur_trimmed.starts_with("<CodeTabs ") {
+                        depth += 1;
+                    } else if cur_trimmed == "</CodeTabs>" {
+                        depth -= 1;
+                        if depth == 0 {
+                            i += 1;
+                            break;
+                        }
+                    }
+                }
+                update_fence_state(cur, &mut inner_fence);
+                inner.push_str(cur);
+                inner.push('\n');
+                i += 1;
+            }
+            let tabs = parse_code_tabs(&inner, slug_counts, toc, heading_keywords);
+            blocks.push(ParsedBlock::CodeTabs { tabs });
+            continue;
+        }
+
+        // 5. <Steps>...</Steps>
         if trimmed == "<Steps>" || trimmed.starts_with("<Steps ") {
             flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
             i += 1;
@@ -664,7 +1031,8 @@ fn parse_blocks(
                 inner.push('\n');
                 i += 1;
             }
-            let inner_blocks = parse_blocks(&inner, slug_counts, toc, heading_keywords);
+            let inner_blocks =
+                parse_blocks_inner(&inner, true, slug_counts, toc, heading_keywords);
             blocks.push(ParsedBlock::Steps(inner_blocks));
             continue;
         }
@@ -676,6 +1044,123 @@ fn parse_blocks(
 
     flush_md_buffer(&mut md_buf, &mut blocks, slug_counts, toc, heading_keywords);
     blocks
+}
+
+fn parse_code_tabs(
+    inner: &str,
+    slug_counts: &mut HashMap<String, usize>,
+    toc: &mut Vec<TocEntryData>,
+    heading_keywords: &mut Vec<String>,
+) -> Vec<CodeTabData> {
+    let lines: Vec<&str> = inner.lines().collect();
+    let mut labels: HashMap<String, String> = HashMap::new();
+    let mut tabs: Vec<CodeTabData> = Vec::new();
+    let mut in_fence: Option<(char, usize)> = None;
+    let mut i = 0;
+
+    while i < lines.len() {
+        let line = lines[i];
+        let trimmed = line.trim();
+
+        if in_fence.is_some() {
+            update_fence_state(line, &mut in_fence);
+            i += 1;
+            continue;
+        }
+        if fence_delimiter(line.trim_start()).is_some() {
+            update_fence_state(line, &mut in_fence);
+            i += 1;
+            continue;
+        }
+
+        // Collect all <TabsTrigger value="...">Label</TabsTrigger> on this line
+        if trimmed.contains("<TabsTrigger") {
+            let mut cursor = trimmed;
+            while let Some(start_pos) = cursor.find("<TabsTrigger") {
+                let slice = &cursor[start_pos..];
+                if let Some(open_end) = slice.find('>') {
+                    let open_tag = &slice[..=open_end];
+                    let after = &slice[open_end + 1..];
+                    if let Some(close_pos) = after.find("</TabsTrigger>") {
+                        if let Some(val) = parse_tag_attr(open_tag, "value") {
+                            let label = after[..close_pos].trim().to_string();
+                            labels.insert(val, label);
+                        }
+                        cursor = &after[close_pos + "</TabsTrigger>".len()..];
+                        continue;
+                    }
+                }
+                break;
+            }
+            i += 1;
+            continue;
+        }
+
+        // Collect <TabsContent value="...">...</TabsContent>
+        if starts_with_tag(trimmed, "TabsContent")
+            && !trimmed.ends_with("/>")
+            && trimmed.contains('>')
+        {
+            let open_end = trimmed.find('>').unwrap();
+            let open_tag = &trimmed[..=open_end];
+            let value = parse_tag_attr(open_tag, "value").unwrap_or_default();
+            let after_open = &trimmed[open_end + 1..];
+
+            let mut content_buf = String::new();
+            if let Some(close_pos) = after_open.find("</TabsContent>") {
+                content_buf.push_str(&after_open[..close_pos]);
+                i += 1;
+            } else {
+                if !after_open.is_empty() {
+                    content_buf.push_str(after_open);
+                    content_buf.push('\n');
+                }
+                i += 1;
+                let mut inner_fence: Option<(char, usize)> = None;
+                let mut depth = 1usize;
+                while i < lines.len() {
+                    let cur = lines[i];
+                    let cur_trimmed = cur.trim();
+                    if inner_fence.is_none() {
+                        if starts_with_tag(cur_trimmed, "TabsContent")
+                            && !cur_trimmed.ends_with("/>")
+                        {
+                            depth += 1;
+                        } else if let Some(close_pos) = cur.find("</TabsContent>") {
+                            depth -= 1;
+                            if depth == 0 {
+                                let before = &cur[..close_pos];
+                                if !before.trim().is_empty() {
+                                    content_buf.push_str(before);
+                                    content_buf.push('\n');
+                                }
+                                i += 1;
+                                break;
+                            }
+                        }
+                    }
+                    update_fence_state(cur, &mut inner_fence);
+                    content_buf.push_str(cur);
+                    content_buf.push('\n');
+                    i += 1;
+                }
+            }
+
+            let label = labels.get(&value).cloned().unwrap_or_else(|| value.clone());
+            let blocks =
+                parse_blocks_inner(&content_buf, false, slug_counts, toc, heading_keywords);
+            tabs.push(CodeTabData {
+                value,
+                label,
+                blocks,
+            });
+            continue;
+        }
+
+        i += 1;
+    }
+
+    tabs
 }
 
 fn expand_clean_markdown(
@@ -708,8 +1193,68 @@ fn expand_clean_markdown(
             continue;
         }
 
-        if trimmed.starts_with("<ComponentPreview") && trimmed.ends_with("/>") {
-            let name = parse_tag_attr(trimmed, "name").unwrap_or_default();
+        // Strip <CodeTabs>, </CodeTabs>, <TabsContent ...>, </TabsContent>
+        if trimmed == "<CodeTabs>"
+            || trimmed.starts_with("<CodeTabs ")
+            || trimmed == "</CodeTabs>"
+            || (starts_with_tag(trimmed, "TabsContent") && trimmed.contains('>'))
+            || trimmed == "</TabsContent>"
+        {
+            i += 1;
+            continue;
+        }
+
+        // Strip entire <TabsList>...</TabsList>
+        if trimmed == "<TabsList>" || trimmed.starts_with("<TabsList ") {
+            if trimmed.contains("</TabsList>") {
+                i += 1;
+                continue;
+            }
+            i += 1;
+            while i < lines.len() {
+                if lines[i].contains("</TabsList>") {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            continue;
+        }
+
+        // Convert <Step>...</Step> to ### ...
+        if starts_with_tag(trimmed, "Step") && !trimmed.ends_with("/>") && trimmed.contains('>') {
+            let open_end = trimmed.find('>').unwrap();
+            let after_open = &trimmed[open_end + 1..];
+            let mut step_text = String::new();
+            if let Some(close_pos) = after_open.find("</Step>") {
+                step_text.push_str(&after_open[..close_pos]);
+                i += 1;
+            } else {
+                if !after_open.is_empty() {
+                    step_text.push_str(after_open);
+                    step_text.push(' ');
+                }
+                i += 1;
+                while i < lines.len() {
+                    let cur = lines[i];
+                    if let Some(close_pos) = cur.find("</Step>") {
+                        step_text.push_str(&cur[..close_pos]);
+                        i += 1;
+                        break;
+                    }
+                    step_text.push_str(cur.trim());
+                    step_text.push(' ');
+                    i += 1;
+                }
+            }
+            out.push_str("### ");
+            out.push_str(step_text.trim());
+            out.push('\n');
+            continue;
+        }
+
+        if let Some((tag, next_i)) = collect_self_closing_tag(&lines, i, "ComponentPreview") {
+            let name = parse_tag_attr(&tag, "name").unwrap_or_default();
             if let Some(bundle) = demos.get(&name) {
                 out.push_str("```rust\n");
                 out.push_str(bundle.raw.trim_end());
@@ -717,12 +1262,12 @@ fn expand_clean_markdown(
             } else {
                 out.push_str(&format!("<!-- ComponentPreview: {name} -->\n"));
             }
-            i += 1;
+            i = next_i;
             continue;
         }
 
-        if trimmed.starts_with("<ComponentSource") && trimmed.ends_with("/>") {
-            let name = parse_tag_attr(trimmed, "name").unwrap_or_default();
+        if let Some((tag, next_i)) = collect_self_closing_tag(&lines, i, "ComponentSource") {
+            let name = parse_tag_attr(&tag, "name").unwrap_or_default();
             if let Some(bundle) = component_sources.get(&name) {
                 out.push_str("```rust\n");
                 out.push_str(bundle.raw.trim_end());
@@ -730,19 +1275,21 @@ fn expand_clean_markdown(
             } else {
                 out.push_str(&format!("<!-- ComponentSource: {name} -->\n"));
             }
-            i += 1;
+            i = next_i;
             continue;
         }
 
-        if trimmed.starts_with("<Callout")
+        if starts_with_tag(trimmed, "Callout")
             && !trimmed.ends_with("/>")
             && trimmed.contains('>')
         {
             let open_end = trimmed.find('>').unwrap();
             let open_tag = &trimmed[..=open_end];
-            let kind = parse_tag_attr(open_tag, "type")
+            let kind = parse_tag_attr(open_tag, "variant")
+                .or_else(|| parse_tag_attr(open_tag, "type"))
                 .or_else(|| parse_tag_attr(open_tag, "kind"))
                 .unwrap_or_else(|| "note".to_string());
+            let title = parse_tag_attr(open_tag, "title");
             let after_open = &trimmed[open_end + 1..];
 
             let mut inner = String::new();
@@ -777,7 +1324,11 @@ fn expand_clean_markdown(
             }
 
             let label = kind.to_ascii_uppercase();
-            out.push_str(&format!("> [!{label}]\n"));
+            if let Some(t) = title {
+                out.push_str(&format!("> [!{label}] {t}\n"));
+            } else {
+                out.push_str(&format!("> [!{label}]\n"));
+            }
             for inner_line in inner.trim().lines() {
                 if inner_line.trim().is_empty() {
                     out.push_str(">\n");
@@ -855,8 +1406,10 @@ fn compile_markdown_segment(
             match event {
                 Event::Text(t) => code_buffer.push_str(&t),
                 Event::End(TagEnd::CodeBlock) => {
-                    let highlighted = highlight_code(lang, &code_buffer);
-                    let lang_attr = html_escape(lang);
+                    let meta = parse_fence_info(lang);
+                    let highlighted =
+                        highlight_code_lines(&meta.lang, &code_buffer, &meta.highlighted_lines);
+                    let lang_attr = html_escape(&meta.lang);
                     let html = format!(
                         r#"<pre class="code-block" data-lang="{lang_attr}"><code>{highlighted}</code></pre>"#
                     );
@@ -880,31 +1433,28 @@ fn compile_markdown_segment(
                         HeadingLevel::H5 => 5,
                         HeadingLevel::H6 => 6,
                     };
-                    let mut final_id = orig_id.map(|s| s.into_string());
+                    let base_slug = orig_id
+                        .map(|s| s.into_string())
+                        .unwrap_or_else(|| slugify(&heading_text));
+                    let unique_slug = allocate_slug(slug_counts, base_slug);
                     if matches!(level, HeadingLevel::H2 | HeadingLevel::H3) {
-                        let base_slug = final_id.take().unwrap_or_else(|| slugify(&heading_text));
-                        let count = slug_counts.entry(base_slug.clone()).or_insert(0);
-                        *count += 1;
-                        let unique_slug = if *count == 1 {
-                            base_slug
-                        } else {
-                            format!("{base_slug}-{count}")
-                        };
                         heading_keywords.push(heading_text.trim().to_string());
                         toc.push(TocEntryData {
                             id: unique_slug.clone(),
                             text: heading_text.trim().to_string(),
                             level: level_num,
                         });
-                        final_id = Some(unique_slug);
                     }
+                    let mut inner_html = String::new();
+                    pulldown_cmark::html::push_html(&mut inner_html, heading_events.drain(..));
+                    let anchor_html = format_heading_anchor(&unique_slug, &inner_html);
                     events_out.push(Event::Start(Tag::Heading {
                         level,
-                        id: final_id.map(CowStr::from),
+                        id: Some(CowStr::from(unique_slug)),
                         classes,
                         attrs,
                     }));
-                    events_out.extend(heading_events.drain(..));
+                    events_out.push(Event::Html(anchor_html.into()));
                     events_out.push(Event::End(TagEnd::Heading(level)));
                     heading_text.clear();
                 }
@@ -936,6 +1486,17 @@ fn compile_markdown_segment(
                 in_code_block = Some(lang.trim().to_string());
                 code_buffer.clear();
             }
+            Event::Start(Tag::Table(alignments)) => {
+                events_out.push(Event::Html(
+                    r#"<div class="typeset-scroll no-scrollbar scroll-fade-x *:[table]:w-full">"#
+                        .into(),
+                ));
+                events_out.push(Event::Start(Tag::Table(alignments)));
+            }
+            Event::End(TagEnd::Table) => {
+                events_out.push(Event::End(TagEnd::Table));
+                events_out.push(Event::Html("</div>".into()));
+            }
             other => events_out.push(other),
         }
     }
@@ -953,19 +1514,61 @@ fn emit_blocks(out: &mut String, blocks: &[ParsedBlock], indent: usize) {
             ParsedBlock::Html(html) => {
                 out.push_str(&format!("{pad}    DocBlock::Html({html:?}),\n"));
             }
-            ParsedBlock::ComponentPreview { name, description } => {
+            ParsedBlock::CodeBlock {
+                lang,
+                title,
+                show_line_numbers,
+                collapsible,
+                raw,
+                highlighted,
+            } => {
                 out.push_str(&format!(
-                    "{pad}    DocBlock::ComponentPreview {{ name: {name:?}, description: {description:?} }},\n"
+                    "{pad}    DocBlock::CodeBlock {{ lang: {lang:?}, title: {title:?}, show_line_numbers: {show_line_numbers}, collapsible: {collapsible}, raw: {raw:?}, highlighted: {highlighted:?} }},\n"
                 ));
             }
-            ParsedBlock::ComponentSource { name, title } => {
+            ParsedBlock::CodeTabs { tabs } => {
+                out.push_str(&format!("{pad}    DocBlock::CodeTabs {{ tabs: &[\n"));
+                for tab in tabs {
+                    out.push_str(&format!("{pad}        CodeTab {{\n"));
+                    out.push_str(&format!("{pad}            value: {:?},\n", tab.value));
+                    out.push_str(&format!("{pad}            label: {:?},\n", tab.label));
+                    out.push_str(&format!("{pad}            blocks: "));
+                    emit_blocks(out, &tab.blocks, indent + 12);
+                    out.push_str(",\n");
+                    out.push_str(&format!("{pad}        }},\n"));
+                }
+                out.push_str(&format!("{pad}    ] }},\n"));
+            }
+            ParsedBlock::StepHeading { id, html } => {
                 out.push_str(&format!(
-                    "{pad}    DocBlock::ComponentSource {{ name: {name:?}, title: {title:?} }},\n"
+                    "{pad}    DocBlock::StepHeading {{ id: {id:?}, html: {html:?} }},\n"
                 ));
             }
-            ParsedBlock::Callout { kind, html } => {
+            ParsedBlock::ComponentPreview {
+                name,
+                description,
+                align,
+                hide_code,
+                chrome_less_on_mobile,
+                caption,
+            } => {
                 out.push_str(&format!(
-                    "{pad}    DocBlock::Callout {{ kind: {kind:?}, html: {html:?} }},\n"
+                    "{pad}    DocBlock::ComponentPreview {{ name: {name:?}, description: {description:?}, align: {align:?}, hide_code: {hide_code}, chrome_less_on_mobile: {chrome_less_on_mobile}, caption: {caption:?} }},\n"
+                ));
+            }
+            ParsedBlock::ComponentSource {
+                name,
+                title,
+                collapsible,
+                language,
+            } => {
+                out.push_str(&format!(
+                    "{pad}    DocBlock::ComponentSource {{ name: {name:?}, title: {title:?}, collapsible: {collapsible}, language: {language:?} }},\n"
+                ));
+            }
+            ParsedBlock::Callout { kind, title, html } => {
+                out.push_str(&format!(
+                    "{pad}    DocBlock::Callout {{ kind: {kind:?}, title: {title:?}, html: {html:?} }},\n"
                 ));
             }
             ParsedBlock::Steps(inner) => {
@@ -978,9 +1581,36 @@ fn emit_blocks(out: &mut String, blocks: &[ParsedBlock], indent: usize) {
     out.push_str(&format!("{pad}]"));
 }
 
+fn build_components_index_markdown(docs: &[CompiledDoc]) -> String {
+    let mut components: Vec<&CompiledDoc> = docs.iter().filter(|d| d.is_component).collect();
+    components.sort_by(|a, b| a.title.cmp(&b.title).then_with(|| a.slug.cmp(&b.slug)));
+
+    let mut out = String::new();
+    out.push_str("# Components\n\n");
+    out.push_str(
+        "> Here you can find all the components available in the library. We are working on adding more components.\n\n",
+    );
+    for doc in components {
+        let desc = doc.description.trim();
+        if desc.is_empty() {
+            out.push_str(&format!(
+                "- [{}](https://shadcn-dioxus.com{})\n",
+                doc.title, doc.path
+            ));
+        } else {
+            out.push_str(&format!(
+                "- [{}](https://shadcn-dioxus.com{}): {}\n",
+                doc.title, doc.path, desc
+            ));
+        }
+    }
+    out
+}
+
 fn write_docs_gen(
     out_path: &Path,
     version: &str,
+    components_index_md: &str,
     docs: &[CompiledDoc],
     demos: &BTreeMap<String, SourceBundle>,
     component_sources: &BTreeMap<String, SourceBundle>,
@@ -990,6 +1620,9 @@ fn write_docs_gen(
 
     out.push_str(&format!(
         "pub const SHADCN_DIOXUS_VERSION: &str = {version:?};\n\n"
+    ));
+    out.push_str(&format!(
+        "pub const COMPONENTS_INDEX_RAW_MD: &str = {components_index_md:?};\n\n"
     ));
 
     out.push_str("static ALL_DOCS: &[DocPage] = &[\n");
@@ -1140,7 +1773,7 @@ fn read_parent_crate_version(manifest_dir: &Path) -> String {
     );
 }
 
-fn write_public_outputs(public_dir: &Path, docs: &[CompiledDoc]) {
+fn write_public_outputs(public_dir: &Path, docs: &[CompiledDoc], components_index_md: &str) {
     let _ = fs::create_dir_all(public_dir);
 
     for doc in docs {
@@ -1151,6 +1784,14 @@ fn write_public_outputs(public_dir: &Path, docs: &[CompiledDoc]) {
         fs::write(&target_file, &doc.raw_md)
             .unwrap_or_else(|e| panic!("write {}: {e}", target_file.display()));
     }
+
+    // public/docs/components.md
+    let components_index_file = public_dir.join("docs").join("components.md");
+    if let Some(parent) = components_index_file.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    fs::write(&components_index_file, components_index_md)
+        .unwrap_or_else(|e| panic!("write {}: {e}", components_index_file.display()));
 
     // public/llms.txt
     let mut llms = String::new();
@@ -1253,11 +1894,39 @@ fn html_escape(s: &str) -> String {
 }
 
 fn push_span(out: &mut String, cls: &str, text: &str) {
-    out.push_str("<span class=\"");
-    out.push_str(cls);
-    out.push_str("\">");
-    out.push_str(&html_escape(text));
-    out.push_str("</span>");
+    for (idx, part) in text.split('\n').enumerate() {
+        if idx > 0 {
+            out.push('\n');
+        }
+        if !part.is_empty() {
+            out.push_str("<span class=\"");
+            out.push_str(cls);
+            out.push_str("\">");
+            out.push_str(&html_escape(part));
+            out.push_str("</span>");
+        }
+    }
+}
+
+fn wrap_highlighted_lines(highlighted: &str, highlighted_lines: &HashSet<usize>) -> String {
+    let trimmed = highlighted.strip_suffix('\n').unwrap_or(highlighted);
+    let mut out = String::with_capacity(trimmed.len() + 256);
+    for (idx, line) in trimmed.split('\n').enumerate() {
+        let line_no = idx + 1;
+        if highlighted_lines.contains(&line_no) {
+            out.push_str("<span data-line=\"\" data-highlighted-line=\"\">");
+        } else {
+            out.push_str("<span data-line=\"\">");
+        }
+        out.push_str(line);
+        out.push_str("</span>\n");
+    }
+    out
+}
+
+fn highlight_code_lines(lang: &str, code: &str, highlighted_lines: &HashSet<usize>) -> String {
+    let highlighted = highlight_code(lang, code);
+    wrap_highlighted_lines(&highlighted, highlighted_lines)
 }
 
 fn highlight_code(lang: &str, code: &str) -> String {

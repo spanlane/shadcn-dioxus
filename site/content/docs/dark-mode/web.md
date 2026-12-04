@@ -11,7 +11,7 @@ To prevent a flash of unstyled content (FOUC) on initial load, apply the `.dark`
 
 ### Add the pre-paint script to `index.html`
 
-```html
+```html title="index.html" showLineNumbers
 <script>
   (function () {
     try {
@@ -27,7 +27,7 @@ To prevent a flash of unstyled content (FOUC) on initial load, apply the `.dark`
 
 ### Sync the theme in a WASM `use_effect`
 
-```rust
+```rust title="src/components/theme_toggle.rs" showLineNumbers
 use dioxus::prelude::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

@@ -9,7 +9,7 @@ Register custom namespaces under the `registries` key in `components.json` to in
 
 ## Configuration
 
-```json
+```json title="components.json" showLineNumbers
 {
   "registries": {
     "@acme": "https://registry.acme.dev/r/{name}.json"

@@ -9,19 +9,36 @@ order: 230
 
 ## Installation
 
-<Steps>
+<CodeTabs>
 
-### Run the CLI
+<TabsList>
+  <TabsTrigger value="cli">Command</TabsTrigger>
+  <TabsTrigger value="manual">Manual</TabsTrigger>
+</TabsList>
+
+<TabsContent value="cli">
 
 ```bash
 shadcn-dioxus add navigation-menu
 ```
 
-### Or copy the component source
+</TabsContent>
 
-<ComponentSource name="navigation-menu" title="src/components/ui/navigation-menu.rs" />
+<TabsContent value="manual">
+
+<Steps>
+
+<Step>Copy and paste the following code into your project.</Step>
+
+<ComponentSource name="navigation-menu" title="src/components/ui/navigation_menu.rs" />
+
+<Step>Update the import paths to match your project setup.</Step>
 
 </Steps>
+
+</TabsContent>
+
+</CodeTabs>
 
 ## Usage
 
