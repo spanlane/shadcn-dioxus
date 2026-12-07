@@ -118,7 +118,7 @@ pub fn MobileNav(
                                     "Charts"
                                 }
                                 Link {
-                                    to: Route::ExamplesIndex {},
+                                    to: Route::ExamplePage { slug: "dashboard".to_string() },
                                     onclick: move |_| open.set(false),
                                     class: "flex items-center gap-2 text-2xl font-medium",
                                     "Examples"

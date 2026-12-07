@@ -72,6 +72,36 @@ async fn static_routes() -> ServerFnResult<Vec<String>> {
 
 #[component]
 fn App() -> Element {
+    #[allow(unused_mut)]
+    let mut active_theme_sig: Signal<Option<String>> = use_signal(|| None);
+    use_context_provider(|| {
+        shadcn_dioxus_site::components::active_theme::ActiveThemeContext(active_theme_sig)
+    });
+
+    #[cfg(target_arch = "wasm32")]
+    {
+        use std::cell::Cell;
+        use std::rc::Rc;
+
+        let hydrated = use_hook(|| Rc::new(Cell::new(false)));
+        use_effect(move || {
+            if hydrated.replace(true) {
+                return;
+            }
+            if let Some(window) = web_sys::window() {
+                if let Ok(Some(storage)) = window.local_storage() {
+                    if let Ok(Some(saved)) = storage.get_item(
+                        shadcn_dioxus_site::components::active_theme::ACTIVE_THEME_STORAGE_KEY,
+                    ) {
+                        if !saved.is_empty() && saved != "neutral" {
+                            active_theme_sig.set(Some(saved));
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     rsx! {
         document::Link {
             rel: "icon",

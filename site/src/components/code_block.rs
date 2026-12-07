@@ -35,7 +35,7 @@ pub fn CodeBlock(
             figure {
                 "data-rehype-pretty-code-figure": "",
                 div {
-                    class: "flex items-center gap-2 border-b border-border/50 px-3 py-1",
+                    class: "flex h-10 items-center gap-2 border-b border-border/50 px-3",
                     div {
                         class: "flex size-4 items-center justify-center rounded-[1px] bg-foreground opacity-70",
                         Terminal { class: "size-3 text-code", "aria-hidden": "true" }

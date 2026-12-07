@@ -1,69 +1,44 @@
 use dioxus::prelude::*;
+use monoxus::MonoxusConfig;
+use monoxus::foundation::overlay::PortalHost;
+use shadcn_dioxus::{ButtonSize, ButtonVariant, button_variants};
 
-use crate::components::PageHead;
+use crate::components::{
+    ActiveTheme, Announcement, ExamplesNav, PageActions, PageHead, PageHeader,
+    PageHeaderDescription, PageHeaderHeading, PageNav, ThemeSelector,
+};
 use crate::examples::{
-    AuthenticationExample, DashboardExample, EXAMPLES, PlaygroundExample, RtlExample, TasksExample,
+    AuthenticationExample, DashboardExample, PlaygroundExample, RtlExample, TasksExample,
     find_example,
 };
 use crate::routes::Route;
 
-/// Top navigation tab bar switching across all 5 full-page example showcases.
-#[component]
-pub fn ExamplesNav(active_slug: String) -> Element {
-    rsx! {
-        nav {
-            aria_label: "Examples navigation",
-            class: "flex items-center gap-1 overflow-x-auto border-b border-border pb-3",
-            for item in EXAMPLES {
-                {
-                    let is_active = item.slug == active_slug;
-                    let link_class = if is_active {
-                        "inline-flex shrink-0 items-center gap-2 rounded-full bg-muted px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors"
-                    } else {
-                        "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                    };
-                    rsx! {
-                        Link {
-                            key: "{item.slug}",
-                            to: Route::ExamplePage { slug: item.slug.to_string() },
-                            class: "{link_class}",
-                            "data-active": if is_active { "true" } else { "false" },
-                            span { "{item.label}" }
-                            if item.is_new {
-                                span {
-                                    class: "inline-flex items-center gap-1 text-[11px] font-medium text-primary",
-                                    span {
-                                        class: "size-1.5 rounded-full bg-primary",
-                                        "aria-hidden": "true",
-                                    }
-                                    span { "New" }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Default `/examples` route rendering the `"dashboard"` showcase.
+/// Redirects `/examples` to `/examples/dashboard` on client navigation.
 #[component]
 pub fn ExamplesIndex() -> Element {
-    rsx! {
-        ExamplePage { slug: "dashboard".to_string() }
-    }
+    let navigator = use_navigator();
+
+    use_effect(move || {
+        navigator.replace(Route::ExamplePage {
+            slug: "dashboard".to_string(),
+        });
+    });
+
+    rsx! {}
 }
 
 /// Interactive full-page showcase route at `/examples/:slug`.
 #[component]
 pub fn ExamplePage(slug: String) -> Element {
     let meta = find_example(&slug);
-    let canonical = if slug == "dashboard" {
-        "/examples".to_string()
-    } else {
-        format!("/examples/{}", meta.slug)
-    };
+    let canonical = format!("/examples/{}", meta.slug);
+    let primary_cta_class = button_variants(
+        ButtonVariant::Default,
+        ButtonSize::Default,
+        Some("h-[35px]"),
+    );
+    let secondary_cta_class =
+        button_variants(ButtonVariant::Secondary, ButtonSize::Default, None);
 
     rsx! {
         PageHead {
@@ -71,39 +46,64 @@ pub fn ExamplePage(slug: String) -> Element {
             description: meta.description.to_string(),
             canonical_path: Some(canonical),
         }
+        ActiveTheme {}
         div {
-            class: "container-wrapper py-8",
-            div {
-                class: "container",
-                div {
-                    class: "min-w-0 space-y-6",
-                    header {
-                        class: "space-y-2",
-                        h1 {
-                            class: "text-3xl font-semibold tracking-tight text-foreground sm:text-4xl",
-                            "Examples"
-                        }
-                        p {
-                            class: "max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base",
-                            "Full-page interactive applications built with copy-own shadcn-dioxus primitives, pure-Rust DataTable, SVG charts, and RTL direction support."
-                        }
-                    }
-
-                    ExamplesNav { active_slug: meta.slug.to_string() }
-
-                    section {
-                        aria_label: "{meta.title} showcase",
-                        class: "min-w-0",
-                        match meta.slug {
-                            "tasks" => rsx! { TasksExample {} },
-                            "playground" => rsx! { PlaygroundExample {} },
-                            "authentication" => rsx! { AuthenticationExample {} },
-                            "rtl" => rsx! { RtlExample {} },
-                            _ => rsx! { DashboardExample {} },
-                        }
-                    }
-                    {()}
+            class: "flex flex-1 flex-col",
+            PageHeader {
+                Announcement {}
+                PageHeaderHeading {
+                    class: "max-w-4xl",
+                    "The Foundation for your Design System"
                 }
+                PageHeaderDescription {
+                    "A set of beautifully designed Dioxus components that you can customize, extend, and build on. Start here then make it your own. Open Source. Open Code."
+                }
+                PageActions {
+                    class: "style-luma",
+                    Link {
+                        to: Route::DocPageView {
+                            slug: vec!["installation".to_string()],
+                        },
+                        class: "{primary_cta_class}",
+                        "data-slot": "button",
+                        "Get Started"
+                    }
+                    Link {
+                        to: Route::ComponentsIndex {},
+                        class: "{secondary_cta_class}",
+                        "data-slot": "button",
+                        "View Components"
+                    }
+                }
+            }
+            PageNav {
+                id: "examples",
+                class: "flex",
+                ExamplesNav { class: "flex-1 overflow-hidden" }
+                ThemeSelector { class: "mr-4 hidden md:flex" }
+            }
+            div {
+                class: "container-wrapper flex flex-1 flex-col section-soft pb-6",
+                div {
+                    class: "container flex flex-1 scroll-mt-20 flex-col theme-container",
+                    div {
+                        class: "flex flex-col overflow-hidden rounded-lg border bg-background bg-clip-padding has-[[data-slot=rtl-components]]:overflow-visible has-[[data-slot=rtl-components]]:border-0 has-[[data-slot=rtl-components]]:bg-transparent md:flex-1 xl:rounded-xl",
+                        MonoxusConfig {
+                            default_portal_to: Some(PortalHost::named("examples-theme-portal")),
+                            match meta.slug {
+                                "tasks" => rsx! { TasksExample {} },
+                                "playground" => rsx! { PlaygroundExample {} },
+                                "authentication" => rsx! { AuthenticationExample {} },
+                                "rtl" => rsx! { RtlExample {} },
+                                _ => rsx! { DashboardExample {} },
+                            }
+                        }
+                    }
+                }
+            }
+            div {
+                id: "examples-theme-portal",
+                class: "theme-container",
             }
         }
     }

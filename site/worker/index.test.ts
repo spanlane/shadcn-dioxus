@@ -38,6 +38,11 @@ const DEFAULT_ROUTES: Record<string, MockRoute> = {
 			status: 200,
 			headers: { "Content-Type": "text/plain; charset=utf-8" },
 		}),
+	"/examples/dashboard": () =>
+		new Response("<!doctype html><html><body>Dashboard Example</body></html>", {
+			status: 200,
+			headers: { "Content-Type": "text/html; charset=utf-8" },
+		}),
 	"/r/index.json": () =>
 		new Response('{"items":[]}', {
 			status: 200,
@@ -51,6 +56,34 @@ test("GET /docs returns 308 redirect to /docs/installation", async () => {
 	assert.equal(res.status, 308);
 	assert.equal(res.headers.get("Location"), "/docs/installation");
 	assert.deepEqual(seenUrls, []);
+});
+
+test("GET /examples and /examples/ return 308 redirect to /examples/dashboard preserving query strings", async () => {
+	const { env, seenUrls } = createMockEnv(DEFAULT_ROUTES);
+
+	const res1 = await worker.fetch(new Request("https://shadcn-dioxus.workers.dev/examples"), env);
+	assert.equal(res1.status, 308);
+	assert.equal(res1.headers.get("Location"), "/examples/dashboard");
+
+	const res2 = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/examples/?theme=blue"),
+		env,
+	);
+	assert.equal(res2.status, 308);
+	assert.equal(res2.headers.get("Location"), "/examples/dashboard?theme=blue");
+
+	assert.deepEqual(seenUrls, []);
+});
+
+test("GET /examples/dashboard is not redirected and passes through to ASSETS", async () => {
+	const { env, seenUrls } = createMockEnv(DEFAULT_ROUTES);
+	const res = await worker.fetch(
+		new Request("https://shadcn-dioxus.workers.dev/examples/dashboard"),
+		env,
+	);
+	assert.equal(res.status, 200);
+	assert.match(await res.text(), /Dashboard Example/);
+	assert.deepEqual(seenUrls, ["/examples/dashboard"]);
 });
 
 test("OPTIONS /r/index.json returns 204 with CORS headers without hitting ASSETS", async () => {

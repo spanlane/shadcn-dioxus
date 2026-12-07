@@ -178,7 +178,15 @@ fn main() {
         section_rank(&a.section)
             .cmp(&section_rank(&b.section))
             .then_with(|| a.section.cmp(&b.section))
-            .then_with(|| a.order.cmp(&b.order))
+            .then_with(|| {
+                if a.is_component && b.is_component {
+                    a.title
+                        .to_ascii_lowercase()
+                        .cmp(&b.title.to_ascii_lowercase())
+                } else {
+                    a.order.cmp(&b.order)
+                }
+            })
             .then_with(|| a.slug.cmp(&b.slug))
     });
 

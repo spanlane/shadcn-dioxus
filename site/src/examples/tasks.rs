@@ -234,7 +234,7 @@ pub fn TasksExample() -> Element {
 
     rsx! {
         div {
-            class: "space-y-5 rounded-xl border border-border bg-background p-4 shadow-xs sm:p-6",
+            class: "flex h-full flex-1 flex-col gap-6 p-4 sm:p-6 md:p-8",
             "data-example": "tasks",
 
             div {

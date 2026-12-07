@@ -283,7 +283,6 @@ pub fn ChartsCategory(chart_type: String) -> Element {
                     _ => render_area_cards(),
                 }
             }
-            {()}
                 }
             }
         }

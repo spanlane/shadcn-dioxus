@@ -46,6 +46,8 @@ web-sys = { version = "0.3", features = [
     "KeyboardEvent",
     "Location",
     "MediaQueryList",
+    "MutationObserver",
+    "MutationObserverInit",
     "Navigator",
     "Node",
     "NodeList",
@@ -83,3 +85,45 @@ panic = "abort"
 [patch.crates-io]
 ui-sdk = { path = "../../ui-sdk" }
 monoxus = { path = "../../monoxus" }
+const-array-vec = { path = "../../../dioxus-fork/packages/const-array-vec" }
+const-serialize = { path = "../../../dioxus-fork/packages/const-serialize" }
+const-serialize-macro = { path = "../../../dioxus-fork/packages/const-serialize-macro" }
+dioxus = { path = "../../../dioxus-fork/packages/dioxus" }
+dioxus-asset-resolver = { path = "../../../dioxus-fork/packages/asset-resolver" }
+dioxus-cli-config = { path = "../../../dioxus-fork/packages/cli-config" }
+dioxus-config-macro = { path = "../../../dioxus-fork/packages/config-macro" }
+dioxus-config-macros = { path = "../../../dioxus-fork/packages/config-macros" }
+dioxus-core = { path = "../../../dioxus-fork/packages/core" }
+dioxus-devtools = { path = "../../../dioxus-fork/packages/devtools" }
+dioxus-devtools-types = { path = "../../../dioxus-fork/packages/devtools-types" }
+dioxus-document = { path = "../../../dioxus-fork/packages/document" }
+dioxus-fullstack = { path = "../../../dioxus-fork/packages/fullstack" }
+dioxus-fullstack-core = { path = "../../../dioxus-fork/packages/fullstack-core" }
+dioxus-fullstack-macro = { path = "../../../dioxus-fork/packages/fullstack-macro" }
+dioxus-history = { path = "../../../dioxus-fork/packages/history" }
+dioxus-hooks = { path = "../../../dioxus-fork/packages/hooks" }
+dioxus-html = { path = "../../../dioxus-fork/packages/html" }
+dioxus-html-internal-macro = { path = "../../../dioxus-fork/packages/html-internal-macro" }
+dioxus-interpreter-js = { path = "../../../dioxus-fork/packages/interpreter" }
+dioxus-liveview = { path = "../../../dioxus-fork/packages/liveview" }
+dioxus-logger = { path = "../../../dioxus-fork/packages/logger" }
+dioxus-router = { path = "../../../dioxus-fork/packages/router" }
+dioxus-router-macro = { path = "../../../dioxus-fork/packages/router-macro" }
+dioxus-rsx = { path = "../../../dioxus-fork/packages/rsx" }
+dioxus-server = { path = "../../../dioxus-fork/packages/fullstack-server" }
+dioxus-signals = { path = "../../../dioxus-fork/packages/signals" }
+dioxus-ssr = { path = "../../../dioxus-fork/packages/ssr" }
+dioxus-stores = { path = "../../../dioxus-fork/packages/stores" }
+dioxus-stores-macro = { path = "../../../dioxus-fork/packages/stores-macro" }
+dioxus-vdom = { path = "../../../dioxus-fork/packages/vdom" }
+dioxus-vdom-macro = { path = "../../../dioxus-fork/packages/vdom-macro" }
+dioxus-vdom-template = { path = "../../../dioxus-fork/packages/vdom-template" }
+dioxus-web = { path = "../../../dioxus-fork/packages/web" }
+dx-env = { path = "../../../dioxus-fork/packages/dx-env" }
+generational-box = { path = "../../../dioxus-fork/packages/generational-box" }
+lazy-js-bundle = { path = "../../../dioxus-fork/packages/lazy-js-bundle" }
+manganis = { path = "../../../dioxus-fork/packages/manganis/manganis" }
+manganis-core = { path = "../../../dioxus-fork/packages/manganis/manganis-core" }
+manganis-macro = { path = "../../../dioxus-fork/packages/manganis/manganis-macro" }
+subsecond = { path = "../../../dioxus-fork/packages/subsecond/subsecond" }
+subsecond-types = { path = "../../../dioxus-fork/packages/subsecond/subsecond-types" }

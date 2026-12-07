@@ -81,7 +81,7 @@ pub fn PlaygroundExample() -> Element {
 
     rsx! {
         div {
-            class: "space-y-6 rounded-xl border border-border bg-background p-4 shadow-xs sm:p-6",
+            class: "flex flex-1 flex-col space-y-6 p-4 sm:p-6",
             "data-example": "playground",
 
             // Header bar

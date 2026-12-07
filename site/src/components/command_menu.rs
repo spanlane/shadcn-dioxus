@@ -68,7 +68,7 @@ const PAGE_ITEMS: &[PageNavItem] = &[
     },
     PageNavItem {
         label: "Examples",
-        path: "/examples",
+        path: "/examples/dashboard",
         keywords: &["nav", "navigation", "page", "examples", "demos", "showcase"],
     },
     PageNavItem {

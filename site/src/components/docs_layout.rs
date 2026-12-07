@@ -22,8 +22,6 @@ pub fn AppLayout() -> Element {
                 Outlet::<Route> {}
             }
             SiteFooter {}
-            // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
-            {()}
         }
     }
 }
@@ -43,8 +41,6 @@ pub fn DocsLayout() -> Element {
                     Outlet::<Route> {}
                 }
             }
-            // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
-            {()}
         }
     }
 }

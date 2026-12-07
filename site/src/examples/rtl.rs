@@ -27,7 +27,8 @@ pub fn RtlExample() -> Element {
             dir: Some(Direction::Rtl),
             div {
                 dir: "rtl",
-                class: "space-y-6 rounded-xl border border-border bg-background p-4 shadow-xs sm:p-6",
+                class: "space-y-6 p-1 sm:p-2",
+                "data-slot": "rtl-components",
                 "data-example": "rtl",
 
                 // Top Breadcrumb & directional header

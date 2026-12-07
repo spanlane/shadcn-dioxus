@@ -32,6 +32,12 @@ pub struct ScrollAreaProps {
     pub dir: Option<ScrollAreaDirection>,
     #[props(default = 600)]
     pub scroll_hide_delay: u64,
+    #[props(default = ScrollAreaOrientation::Vertical)]
+    pub orientation: ScrollAreaOrientation,
+    #[props(default, into)]
+    pub scrollbar_x_class: Option<String>,
+    #[props(default, into)]
+    pub scrollbar_y_class: Option<String>,
     #[props(default)]
     pub child: Option<Callback<Vec<Attribute>, Element>>,
     #[props(extends = GlobalAttributes)]
@@ -40,8 +46,17 @@ pub struct ScrollAreaProps {
     pub children: Element,
 }
 
+const fn scroll_area_axes(orientation: ScrollAreaOrientation) -> (bool, bool) {
+    match orientation {
+        ScrollAreaOrientation::Vertical => (true, false),
+        ScrollAreaOrientation::Horizontal => (false, true),
+        ScrollAreaOrientation::Both => (true, true),
+    }
+}
+
 /// Custom-styled scrollable container wrapping `monoxus::scroll_area::ScrollAreaRoot`,
-/// `ScrollAreaViewport`, a default vertical [`ScrollBar`], and `ScrollAreaCorner`.
+/// `ScrollAreaViewport`, conditional vertical/horizontal [`ScrollBar`]s (vertical by default),
+/// and `ScrollAreaCorner`.
 #[component]
 pub fn ScrollArea(props: ScrollAreaProps) -> Element {
     let merged_class = crate::utils::cn2(SCROLL_AREA_BASE_CLASS, props.class.as_deref());
@@ -50,6 +65,7 @@ pub fn ScrollArea(props: ScrollAreaProps) -> Element {
         vec![Attribute::new("data-slot", "scroll-area", None, false)],
         props.attributes,
     );
+    let (show_vertical, show_horizontal) = scroll_area_axes(props.orientation);
 
     rsx! {
         monoxus::scroll_area::ScrollAreaRoot {
@@ -71,7 +87,18 @@ pub fn ScrollArea(props: ScrollAreaProps) -> Element {
                 )],
                 {props.children}
             }
-            ScrollBar {}
+            if show_vertical {
+                ScrollBar {
+                    orientation: ScrollAreaOrientation::Vertical,
+                    class: props.scrollbar_y_class,
+                }
+            }
+            if show_horizontal {
+                ScrollBar {
+                    orientation: ScrollAreaOrientation::Horizontal,
+                    class: props.scrollbar_x_class,
+                }
+            }
             monoxus::scroll_area::ScrollAreaCorner {}
         }
     }
@@ -223,6 +250,218 @@ mod tests {
                 .iter()
                 .any(|(k, v)| k == "data-orientation" && v == "vertical"),
             "expected default data-orientation=vertical, got: {bar_attrs:?}"
+        );
+    }
+
+    #[test]
+    fn scroll_area_axes_mapping() {
+        assert_eq!(
+            scroll_area_axes(ScrollAreaOrientation::Vertical),
+            (true, false)
+        );
+        assert_eq!(
+            scroll_area_axes(ScrollAreaOrientation::Horizontal),
+            (false, true)
+        );
+        assert_eq!(scroll_area_axes(ScrollAreaOrientation::Both), (true, true));
+    }
+
+    #[test]
+    fn scroll_area_orientation_sets_expected_monoxus_scrollbar_flags() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        #[component]
+        fn ScrollAreaContextProbe(flags: Rc<RefCell<(bool, bool)>>) -> Element {
+            let ctx = use_context::<monoxus::scroll_area::ScrollAreaContext>();
+            *flags.borrow_mut() = (
+                ctx.runtime.scrollbar_x_enabled(),
+                ctx.runtime.scrollbar_y_enabled(),
+            );
+            rsx! { div { "probe" } }
+        }
+
+        fn collect_class_attrs(mutations: &dioxus::core::Mutations) -> Vec<String> {
+            mutations
+                .edits
+                .iter()
+                .filter_map(|edit| match edit {
+                    dioxus::core::Mutation::SetAttribute {
+                        name,
+                        value: dioxus::core::AttributeValue::Text(val),
+                        ..
+                    } if name == "class" => Some(val.clone()),
+                    _ => None,
+                })
+                .collect()
+        }
+
+        // Default orientation (omitted -> Vertical): x=false, y=true, only scrollbar_y_class forwarded.
+        {
+            let flags = Rc::new(RefCell::new((false, false)));
+            let mut dom = VirtualDom::new_with_props(
+                |flags: Rc<RefCell<(bool, bool)>>| {
+                    rsx! {
+                        ScrollArea {
+                            r#type: ScrollAreaType::Always,
+                            scrollbar_x_class: "custom-x-bar",
+                            scrollbar_y_class: "custom-y-bar",
+                            ScrollAreaContextProbe { flags }
+                        }
+                    }
+                },
+                flags.clone(),
+            );
+            let mut mutations = dioxus::core::Mutations::default();
+            dom.rebuild(&mut mutations);
+            dom.render_immediate(&mut mutations);
+            dom.render_immediate(&mut mutations);
+
+            assert_eq!(
+                *flags.borrow(),
+                (false, true),
+                "default ScrollArea should enable only vertical scrollbar"
+            );
+            let classes = collect_class_attrs(&mutations);
+            assert!(
+                classes
+                    .iter()
+                    .any(|c| c.contains("cn-scroll-area-scrollbar") && c.contains("custom-y-bar")),
+                "expected vertical scrollbar to receive scrollbar_y_class, got: {classes:?}"
+            );
+            assert!(
+                !classes.iter().any(|c| c.contains("custom-x-bar")),
+                "did not expect horizontal scrollbar class when orientation is Vertical, got: {classes:?}"
+            );
+        }
+
+        // Horizontal orientation: x=true, y=false, only scrollbar_x_class forwarded.
+        {
+            let flags = Rc::new(RefCell::new((false, false)));
+            let mut dom = VirtualDom::new_with_props(
+                |flags: Rc<RefCell<(bool, bool)>>| {
+                    rsx! {
+                        ScrollArea {
+                            r#type: ScrollAreaType::Always,
+                            orientation: ScrollAreaOrientation::Horizontal,
+                            scrollbar_x_class: "custom-x-bar",
+                            scrollbar_y_class: "custom-y-bar",
+                            ScrollAreaContextProbe { flags }
+                        }
+                    }
+                },
+                flags.clone(),
+            );
+            let mut mutations = dioxus::core::Mutations::default();
+            dom.rebuild(&mut mutations);
+            dom.render_immediate(&mut mutations);
+            dom.render_immediate(&mut mutations);
+
+            assert_eq!(
+                *flags.borrow(),
+                (true, false),
+                "Horizontal ScrollArea should enable only horizontal scrollbar"
+            );
+            let classes = collect_class_attrs(&mutations);
+            assert!(
+                classes
+                    .iter()
+                    .any(|c| c.contains("cn-scroll-area-scrollbar") && c.contains("custom-x-bar")),
+                "expected horizontal scrollbar to receive scrollbar_x_class, got: {classes:?}"
+            );
+            assert!(
+                !classes.iter().any(|c| c.contains("custom-y-bar")),
+                "did not expect vertical scrollbar class when orientation is Horizontal, got: {classes:?}"
+            );
+        }
+
+        // Both orientation: x=true, y=true, both scrollbar_x_class and scrollbar_y_class forwarded.
+        {
+            let flags = Rc::new(RefCell::new((false, false)));
+            let mut dom = VirtualDom::new_with_props(
+                |flags: Rc<RefCell<(bool, bool)>>| {
+                    rsx! {
+                        ScrollArea {
+                            r#type: ScrollAreaType::Always,
+                            orientation: ScrollAreaOrientation::Both,
+                            scrollbar_x_class: "custom-x-bar",
+                            scrollbar_y_class: "custom-y-bar",
+                            ScrollAreaContextProbe { flags }
+                        }
+                    }
+                },
+                flags.clone(),
+            );
+            let mut mutations = dioxus::core::Mutations::default();
+            dom.rebuild(&mut mutations);
+            dom.render_immediate(&mut mutations);
+            dom.render_immediate(&mut mutations);
+
+            assert_eq!(
+                *flags.borrow(),
+                (true, true),
+                "Both ScrollArea should enable both horizontal and vertical scrollbars"
+            );
+            let classes = collect_class_attrs(&mutations);
+            assert!(
+                classes
+                    .iter()
+                    .any(|c| c.contains("cn-scroll-area-scrollbar") && c.contains("custom-x-bar")),
+                "expected horizontal scrollbar to receive scrollbar_x_class, got: {classes:?}"
+            );
+            assert!(
+                classes
+                    .iter()
+                    .any(|c| c.contains("cn-scroll-area-scrollbar") && c.contains("custom-y-bar")),
+                "expected vertical scrollbar to receive scrollbar_y_class, got: {classes:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn scrollbar_horizontal_emits_horizontal_data_orientation() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let captured_bar: Rc<RefCell<Vec<(String, String)>>> = Rc::new(RefCell::new(Vec::new()));
+
+        let mut dom = VirtualDom::new_with_props(
+            |bar_cap: Rc<RefCell<Vec<(String, String)>>>| {
+                rsx! {
+                    monoxus::scroll_area::ScrollAreaRoot {
+                        r#type: ScrollAreaType::Always,
+                        ScrollBar {
+                            orientation: ScrollAreaOrientation::Horizontal,
+                            force_mount: true,
+                            child: Callback::new(move |attrs: Vec<Attribute>| {
+                                let mut out = bar_cap.borrow_mut();
+                                for attr in &attrs {
+                                    if let dioxus::core::AttributeValue::Text(val) = &attr.value {
+                                        out.push((attr.name.to_string(), val.clone()));
+                                    }
+                                }
+                                rsx! { div { ..attrs } }
+                            }),
+                        }
+                    }
+                }
+            },
+            captured_bar.clone(),
+        );
+        dom.rebuild_in_place();
+
+        let bar_attrs = captured_bar.borrow();
+        assert!(
+            bar_attrs
+                .iter()
+                .any(|(k, v)| k == "data-slot" && v == "scroll-area-scrollbar"),
+            "expected data-slot=scroll-area-scrollbar, got: {bar_attrs:?}"
+        );
+        assert!(
+            bar_attrs
+                .iter()
+                .any(|(k, v)| k == "data-orientation" && v == "horizontal"),
+            "expected data-orientation=horizontal, got: {bar_attrs:?}"
         );
     }
 }

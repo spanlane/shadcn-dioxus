@@ -17,8 +17,6 @@ pub fn Preview(name: String) -> Element {
             class: "flex min-h-screen w-full items-center justify-center bg-background p-6 text-foreground",
             "data-preview-name": "{name}",
             {render_demo(&name)}
-            // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
-            {()}
         }
     }
 }

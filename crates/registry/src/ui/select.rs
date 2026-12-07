@@ -6,7 +6,7 @@ use monoxus::foundation::overlay::{
     DismissBehavior, PlacementAlign, PlacementSide, PortalHost, StickyStrategy,
 };
 use monoxus::foundation::shared::{Direction, EscapeKeyDownEvent, PointerDownOutsideEvent};
-use monoxus::select::SelectItemData;
+pub use monoxus::select::SelectItemData;
 
 pub use monoxus::select::SelectMode;
 

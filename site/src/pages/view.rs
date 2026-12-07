@@ -106,7 +106,6 @@ pub fn View(style: String, name: String) -> Element {
             div {
                 class: "flex min-h-screen w-full items-center justify-center p-6",
                 {render_demo(&name)}
-                {()}
             }
         }
     } else {
@@ -146,8 +145,6 @@ pub fn View(style: String, name: String) -> Element {
             "data-view-style": "{validated_style}",
             "data-view-name": "{name}",
             {content}
-            // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
-            {()}
         }
     }
 }

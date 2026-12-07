@@ -197,7 +197,6 @@ pub fn all_static_routes() -> Vec<String> {
         "/charts/radar",
         "/charts/radial",
         "/charts/tooltip",
-        "/examples",
         "/examples/dashboard",
         "/examples/tasks",
         "/examples/playground",
@@ -352,6 +351,10 @@ mod tests {
             !routes.iter().any(|r| r == "/docs"),
             "/docs redirects at edge and must be excluded from static_routes"
         );
+        assert!(
+            !routes.iter().any(|r| r == "/examples"),
+            "/examples redirects at edge and must be excluded from static_routes"
+        );
 
         for expected in [
             "/blocks",
@@ -368,7 +371,6 @@ mod tests {
             "/charts/radar",
             "/charts/radial",
             "/charts/tooltip",
-            "/examples",
             "/examples/dashboard",
             "/examples/tasks",
             "/examples/playground",
@@ -462,6 +464,29 @@ mod tests {
             assert!(
                 doc_by_path(path).is_some(),
                 "PAGES_NEW entry {path} must resolve to an existing doc"
+            );
+        }
+    }
+
+    #[test]
+    fn component_docs_are_sorted_alphabetically_by_title() {
+        let titles: Vec<String> = component_docs()
+            .map(|doc| doc.title.to_ascii_lowercase())
+            .collect();
+        assert!(
+            !titles.is_empty(),
+            "expected component_docs() to be non-empty"
+        );
+        assert_eq!(
+            titles[0], "accordion",
+            "expected first component doc to start with accordion"
+        );
+        for pair in titles.windows(2) {
+            assert!(
+                pair[0] < pair[1],
+                "component_docs() must be strictly sorted alphabetically by lowercase title: {:?} before {:?}",
+                pair[0],
+                pair[1]
             );
         }
     }

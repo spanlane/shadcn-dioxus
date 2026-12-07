@@ -6,16 +6,21 @@
 //! All SVG geometry uses `style="color: var(--color-{key}, var(--chart-{n}))"`
 //! paired with `fill="currentColor"` / `stroke="currentColor"` so both browser
 //! SVG engines and Blitz `usvg 0.50.0` resolve CSS variables and `.dark` theme
-//! overrides consistently. Interactive hit targets are rendered as
-//! percentage-aligned transparent HTML `<button type="button">` overlays for
+//! overrides consistently. Pointer hover and scrub hit-testing runs through a
+//! childless `chart-pointer-layer` overlay reading `evt.element_coordinates()`
+//! in 1:1 CSS pixel space, paired with pixel-positioned `pointer-events: none`
+//! keyboard-accessible `chart-hit-target` `<button type="button">` elements for
 //! dual-host mouse, click, and keyboard `Tab` tooltip support.
 
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dioxus::prelude::*;
 
 use crate::utils::{cn, cn2};
+
+static NEXT_CHART_ID: AtomicUsize = AtomicUsize::new(1);
 
 // ---------------------------------------------------------------------------
 // Configuration & Data Types
@@ -277,9 +282,89 @@ pub struct ChartContext {
     pub active_x_pct: Signal<f64>,
     /// Vertical tooltip anchor percentage (`0.0..=100.0`).
     pub active_y_pct: Signal<f64>,
+    /// Measured chart canvas size `(width, height)` in CSS pixels.
+    pub canvas_size: Signal<(f64, f64)>,
+    /// Active plot area bounds `(plot_x, plot_y, plot_w, plot_h)` in CSS pixels.
+    pub plot_bounds: Signal<(f64, f64, f64, f64)>,
+    /// Horizontal tooltip anchor coordinate in CSS pixels.
+    pub active_x_px: Signal<f64>,
+    /// Vertical tooltip anchor coordinate in CSS pixels.
+    pub active_y_px: Signal<f64>,
+    /// Whether [`ChartTooltip`] uses pixel-space positioning (`true`) or legacy
+    /// percentage positioning (`false`).
+    pub use_pixel_coords: Signal<bool>,
 }
 
 impl ChartContext {
+    /// Updates the measured chart canvas dimensions in CSS pixels when changed
+    /// by at least `0.5px`.
+    pub fn set_canvas_size(&mut self, width: f64, height: f64) {
+        if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+            return;
+        }
+        let (cur_w, cur_h) = *self.canvas_size.peek();
+        if (cur_w - width).abs() >= 0.5 || (cur_h - height).abs() >= 0.5 {
+            self.canvas_size.set((width, height));
+        }
+    }
+
+    /// Updates the active plot area bounds `(plot_x, plot_y, plot_w, plot_h)` in
+    /// CSS pixels when any component changes by at least `0.5px`.
+    pub fn set_plot_bounds(&mut self, plot_x: f64, plot_y: f64, plot_w: f64, plot_h: f64) {
+        if !plot_x.is_finite()
+            || !plot_y.is_finite()
+            || !plot_w.is_finite()
+            || !plot_h.is_finite()
+            || plot_w <= 0.0
+            || plot_h <= 0.0
+        {
+            return;
+        }
+        let (cur_x, cur_y, cur_w, cur_h) = *self.plot_bounds.peek();
+        if (cur_x - plot_x).abs() >= 0.5
+            || (cur_y - plot_y).abs() >= 0.5
+            || (cur_w - plot_w).abs() >= 0.5
+            || (cur_h - plot_h).abs() >= 0.5
+        {
+            self.plot_bounds.set((plot_x, plot_y, plot_w, plot_h));
+        }
+    }
+
+    /// Activates a datum using CSS pixel coordinates relative to the chart
+    /// canvas and updates legacy percentage anchors for backward compatibility.
+    pub fn set_active_px(
+        &mut self,
+        index: usize,
+        x_px: f64,
+        y_px: f64,
+        plot: (f64, f64, f64, f64),
+    ) {
+        let x_safe = if x_px.is_finite() { x_px } else { 0.0 };
+        let y_safe = if y_px.is_finite() { y_px } else { 0.0 };
+        let (cw, ch) = *self.canvas_size.peek();
+        let x_pct = if cw.is_finite() && cw > 0.0 {
+            (x_safe / cw * 100.0).clamp(0.0, 100.0)
+        } else {
+            50.0
+        };
+        let y_pct = if ch.is_finite() && ch > 0.0 {
+            (y_safe / ch * 100.0).clamp(0.0, 100.0)
+        } else {
+            20.0
+        };
+
+        self.active_index.set(Some(index));
+        self.active_x_px.set(x_safe);
+        self.active_y_px.set(y_safe);
+        let plot_changed = *self.plot_bounds.peek() != plot;
+        if plot_changed {
+            self.plot_bounds.set(plot);
+        }
+        self.use_pixel_coords.set(true);
+        self.active_x_pct.set(x_pct);
+        self.active_y_pct.set(y_pct);
+    }
+
     /// Activates a datum at `(x_pct, y_pct)` with an optional series focus.
     pub fn set_active(
         &mut self,
@@ -292,6 +377,7 @@ impl ChartContext {
         self.active_series.set(series);
         self.active_x_pct.set(x_pct.clamp(0.0, 100.0));
         self.active_y_pct.set(y_pct.clamp(0.0, 100.0));
+        self.use_pixel_coords.set(false);
     }
 
     /// Clears the active datum selection if it matches `index` (or unconditionally
@@ -974,6 +1060,302 @@ pub fn compute_radial_bars(
         .collect()
 }
 
+/// Computed pixel layout metrics for cartesian charts (`BarChart`, `LineChart`,
+/// and `AreaChart`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CartesianLayout {
+    pub width: f64,
+    pub height: f64,
+    pub plot_x: f64,
+    pub plot_y: f64,
+    pub plot_w: f64,
+    pub plot_h: f64,
+}
+
+impl CartesianLayout {
+    /// Computes clamped cartesian canvas and plot bounds from measured pixel
+    /// dimensions and axis visibility flags.
+    #[must_use]
+    pub fn compute(width: f64, height: f64, show_x_axis: bool, show_y_axis: bool) -> Self {
+        let w = if width.is_finite() {
+            width.max(120.0)
+        } else {
+            120.0
+        };
+        let h = if height.is_finite() {
+            height.max(80.0)
+        } else {
+            80.0
+        };
+        let left = if show_y_axis { 48.0 } else { 12.0 };
+        let right = 12.0;
+        let top = 12.0;
+        let bottom = if show_x_axis { 28.0 } else { 10.0 };
+        let plot_w = (w - left - right).max(16.0);
+        let plot_h = (h - top - bottom).max(16.0);
+        Self {
+            width: w,
+            height: h,
+            plot_x: left,
+            plot_y: top,
+            plot_w,
+            plot_h,
+        }
+    }
+}
+
+/// Computes contiguous horizontal hit-testing bands `[start, end]` across the
+/// plot area by bisecting midpoints between adjacent datum X coordinates.
+#[must_use]
+pub fn compute_cartesian_hit_bands(xs: &[f64], plot_x: f64, plot_w: f64) -> Vec<(f64, f64)> {
+    let n = xs.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let plot_end = plot_x + plot_w;
+    if n == 1 {
+        return vec![(plot_x, plot_end)];
+    }
+    let mut bands = Vec::with_capacity(n);
+    for i in 0..n {
+        let start = if i == 0 {
+            plot_x
+        } else {
+            (xs[i - 1] + xs[i]) * 0.5
+        };
+        let end = if i + 1 == n {
+            plot_end
+        } else {
+            (xs[i] + xs[i + 1]) * 0.5
+        };
+        bands.push((start, end));
+    }
+    bands
+}
+
+/// Resolves the hovered datum index for a pointer position `(rel_x, rel_y)`
+/// within a [`CartesianLayout`], returning `None` outside the plot bounds.
+#[must_use]
+pub fn resolve_cartesian_hover_index(
+    rel_x: f64,
+    rel_y: f64,
+    layout: &CartesianLayout,
+    xs: &[f64],
+) -> Option<usize> {
+    if xs.is_empty()
+        || !rel_x.is_finite()
+        || !rel_y.is_finite()
+        || rel_x < layout.plot_x
+        || rel_x > layout.plot_x + layout.plot_w
+        || rel_y < layout.plot_y
+        || rel_y > layout.plot_y + layout.plot_h
+    {
+        return None;
+    }
+
+    let bands = compute_cartesian_hit_bands(xs, layout.plot_x, layout.plot_w);
+    for (idx, &(start, end)) in bands.iter().enumerate() {
+        let lo = start.min(end);
+        let hi = start.max(end);
+        if rel_x >= lo && rel_x <= hi {
+            return Some(idx);
+        }
+    }
+
+    xs.iter()
+        .enumerate()
+        .filter(|(_, x)| x.is_finite())
+        .min_by(|(_, a), (_, b)| {
+            let da = (*a - rel_x).abs();
+            let db = (*b - rel_x).abs();
+            da.total_cmp(&db)
+        })
+        .map(|(idx, _)| idx)
+}
+
+/// Selects non-overlapping X-axis tick indices given tick X coordinates,
+/// labels, and minimum inter-label gap in CSS pixels.
+#[must_use]
+pub fn compute_visible_x_tick_indices(
+    xs: &[f64],
+    labels: &[&str],
+    min_tick_gap: f64,
+) -> Vec<usize> {
+    let n = xs.len().min(labels.len());
+    if n == 0 {
+        return Vec::new();
+    }
+    let gap = if min_tick_gap.is_finite() {
+        min_tick_gap.max(0.0)
+    } else {
+        0.0
+    };
+    let estimate_width =
+        |label: &str| -> f64 { ((label.chars().count().max(1) as f64) * 6.5).max(18.0) };
+
+    let mut visible = Vec::with_capacity(n);
+    visible.push(0);
+    let mut last_idx = 0usize;
+    let mut last_w = estimate_width(labels[0]);
+
+    for (i, (&x, &label)) in xs.iter().zip(labels.iter()).enumerate().skip(1) {
+        let cur_w = estimate_width(label);
+        if (x - xs[last_idx]).abs() >= (last_w + cur_w) * 0.5 + gap {
+            visible.push(i);
+            last_idx = i;
+            last_w = cur_w;
+        }
+    }
+
+    visible
+}
+
+/// Computes the CSS pixel `(tx, ty)` translation for a floating tooltip box so
+/// it flips away from the right/bottom edges of `plot` and clamps within
+/// `(plot_x, plot_y)`.
+#[must_use]
+pub fn compute_tooltip_translation(
+    anchor_x: f64,
+    anchor_y: f64,
+    tooltip_w: f64,
+    tooltip_h: f64,
+    plot: (f64, f64, f64, f64),
+    offset: f64,
+) -> (f64, f64) {
+    let (px, py, pw, ph) = plot;
+    let pos_x = anchor_x + offset;
+    let tx = if pos_x + tooltip_w > px + pw {
+        (anchor_x - tooltip_w - offset).max(px)
+    } else {
+        pos_x.max(px)
+    };
+    let pos_y = anchor_y + offset;
+    let ty = if pos_y + tooltip_h > py + ph {
+        (anchor_y - tooltip_h - offset).max(py)
+    } else {
+        pos_y.max(py)
+    };
+    (tx, ty)
+}
+
+/// Resolves the hovered datum index for a pointer position `(rel_x, rel_y)`
+/// over a pie or donut chart using polar distance and clockwise angle from
+/// 12 o'clock (matching [`compute_pie_slices`]).
+#[must_use]
+pub fn resolve_pie_hit(
+    rel_x: f64,
+    rel_y: f64,
+    cx: f64,
+    cy: f64,
+    inner_r: f64,
+    outer_r: f64,
+    slices: &[PieSliceGeometry],
+) -> Option<usize> {
+    if slices.is_empty()
+        || !rel_x.is_finite()
+        || !rel_y.is_finite()
+        || !cx.is_finite()
+        || !cy.is_finite()
+        || !outer_r.is_finite()
+        || outer_r <= 0.0
+    {
+        return None;
+    }
+    let min_r = if inner_r.is_finite() {
+        inner_r.max(0.0)
+    } else {
+        0.0
+    };
+    let dx = rel_x - cx;
+    let dy = rel_y - cy;
+    let d = dx.hypot(dy);
+    if d < min_r || d > outer_r {
+        return None;
+    }
+
+    let angle_deg = (dy.atan2(dx).to_degrees() + 90.0).rem_euclid(360.0);
+    if let Some(slice) = slices
+        .iter()
+        .find(|s| angle_deg >= s.start_angle && angle_deg <= s.end_angle)
+    {
+        return Some(slice.datum_index);
+    }
+
+    if let Some(last) = slices.last() {
+        if last.end_angle >= 359.98 && angle_deg > last.end_angle {
+            return Some(last.datum_index);
+        }
+    }
+
+    None
+}
+
+/// Resolves the hovered spoke index for a pointer position `(rel_x, rel_y)`
+/// over a radar chart, matching clockwise spoke angles starting at 12 o'clock.
+#[must_use]
+pub fn resolve_radar_spoke_hit(
+    rel_x: f64,
+    rel_y: f64,
+    cx: f64,
+    cy: f64,
+    outer_r: f64,
+    count: usize,
+) -> Option<usize> {
+    if count == 0
+        || !rel_x.is_finite()
+        || !rel_y.is_finite()
+        || !cx.is_finite()
+        || !cy.is_finite()
+        || !outer_r.is_finite()
+        || outer_r <= 0.0
+    {
+        return None;
+    }
+    let dx = rel_x - cx;
+    let dy = rel_y - cy;
+    let d = dx.hypot(dy);
+    if d > outer_r + 8.0 {
+        return None;
+    }
+    let angle_from_top = (dy.atan2(dx).to_degrees() + 90.0).rem_euclid(360.0);
+    let step = 360.0 / (count as f64);
+    Some(((angle_from_top / step).round() as usize) % count)
+}
+
+/// Resolves the hovered datum index for a pointer position `(rel_x, rel_y)`
+/// over concentric radial bars by selecting the nearest ring within
+/// `stroke_width * 0.65` of its radius.
+#[must_use]
+pub fn resolve_radial_ring_hit(
+    rel_x: f64,
+    rel_y: f64,
+    cx: f64,
+    cy: f64,
+    bars: &[RadialBarGeometry],
+    stroke_width: f64,
+) -> Option<usize> {
+    if bars.is_empty()
+        || !rel_x.is_finite()
+        || !rel_y.is_finite()
+        || !cx.is_finite()
+        || !cy.is_finite()
+        || !stroke_width.is_finite()
+        || stroke_width <= 0.0
+    {
+        return None;
+    }
+    let d = (rel_x - cx).hypot(rel_y - cy);
+    let tolerance = stroke_width * 0.65;
+
+    bars.iter()
+        .filter_map(|bar| {
+            let delta = (d - bar.radius).abs();
+            (delta <= tolerance).then_some((bar.datum_index, delta))
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(datum_index, _)| datum_index)
+}
+
 fn resolve_series_keys(
     data: &[ChartDatum],
     config: Option<&ChartConfig>,
@@ -1000,8 +1382,14 @@ fn resolve_series_keys(
 
 fn sync_context_data(ctx: Option<ChartContext>, data: &[ChartDatum]) {
     if let Some(mut ctx) = ctx {
-        if !data.is_empty() && *ctx.data.peek() != data {
+        let data_changed = *ctx.data.peek() != data;
+        if data_changed {
             ctx.data.set(data.to_vec());
+        }
+        let out_of_bounds = ctx.active_index.peek().is_some_and(|idx| idx >= data.len());
+        if out_of_bounds {
+            ctx.active_index.set(None);
+            ctx.active_series.set(None);
         }
     }
 }
@@ -1059,39 +1447,74 @@ pub struct ChartContainerProps {
 /// CSS variables, and scopes `.dark` theme overrides via [`ChartStyle`].
 #[component]
 pub fn ChartContainer(props: ChartContainerProps) -> Element {
+    let auto_id = use_hook(|| format!("chart-{}", NEXT_CHART_ID.fetch_add(1, Ordering::Relaxed)));
+
     let mut config_sig = use_signal(|| props.config.clone());
-    if *config_sig.peek() != props.config {
+    let config_changed = *config_sig.peek() != props.config;
+    if config_changed {
         config_sig.set(props.config.clone());
     }
 
     let mut data_sig = use_signal(|| props.data.clone());
-    if !props.data.is_empty() && *data_sig.peek() != props.data {
-        data_sig.set(props.data.clone());
-    }
-
-    let active_index = use_signal(|| Option::<usize>::None);
-    let active_series = use_signal(|| Option::<String>::None);
+    let mut prev_props_data = use_signal(|| props.data.clone());
+    let mut active_index = use_signal(|| Option::<usize>::None);
+    let mut active_series = use_signal(|| Option::<String>::None);
     let active_x_pct = use_signal(|| 50.0_f64);
     let active_y_pct = use_signal(|| 20.0_f64);
+    let canvas_size = use_signal(|| (600.0_f64, 300.0_f64));
+    let plot_bounds = use_signal(|| (48.0_f64, 12.0_f64, 540.0_f64, 256.0_f64));
+    let active_x_px = use_signal(|| 0.0_f64);
+    let active_y_px = use_signal(|| 0.0_f64);
+    let use_pixel_coords = use_signal(|| false);
 
-    use_context_provider(|| ChartContext {
+    let props_data_changed = *prev_props_data.peek() != props.data;
+    if props_data_changed {
+        prev_props_data.set(props.data.clone());
+        let data_changed = *data_sig.peek() != props.data;
+        if data_changed {
+            data_sig.set(props.data.clone());
+        }
+    } else if !props.data.is_empty() {
+        let data_changed = *data_sig.peek() != props.data;
+        if data_changed {
+            data_sig.set(props.data.clone());
+        }
+    }
+    let current_len = data_sig.peek().len();
+    let active_out_of_bounds = active_index.peek().is_some_and(|idx| idx >= current_len);
+    if active_out_of_bounds {
+        active_index.set(None);
+        active_series.set(None);
+    }
+
+    let mut ctx = use_context_provider(|| ChartContext {
         config: config_sig,
         data: data_sig,
         active_index,
         active_series,
         active_x_pct,
         active_y_pct,
+        canvas_size,
+        plot_bounds,
+        active_x_px,
+        active_y_px,
+        use_pixel_coords,
     });
 
-    let chart_id = format!(
-        "chart-{}",
-        sanitize_css_ident(props.id.as_deref().unwrap_or("default"))
-    );
+    let chart_id = match props.id.as_deref() {
+        Some(id) => format!("chart-{}", sanitize_css_ident(id)),
+        None => auto_id,
+    };
     let merged_class = cn2(
         "relative flex aspect-video w-full flex-col justify-center text-xs",
         props.class.as_deref(),
     );
-    let inline_style = build_chart_inline_style(&props.config, props.style.as_deref());
+    let base_inline = build_chart_inline_style(&props.config, props.style.as_deref());
+    let inline_style = if base_inline.is_empty() {
+        "position: relative;".to_owned()
+    } else {
+        format!("position: relative; {base_inline}")
+    };
 
     rsx! {
         div {
@@ -1099,6 +1522,15 @@ pub fn ChartContainer(props: ChartContainerProps) -> Element {
             "data-chart": "{chart_id}",
             class: "{merged_class}",
             style: "{inline_style}",
+            onkeydown: move |evt: KeyboardEvent| {
+                if evt.key() == Key::Named(NamedKey::Escape) {
+                    let has_active =
+                        ctx.active_index.peek().is_some() || ctx.active_series.peek().is_some();
+                    if has_active {
+                        ctx.clear_active(None);
+                    }
+                }
+            },
             ..props.attributes,
             ChartStyle {
                 id: chart_id.clone(),
@@ -1159,6 +1591,7 @@ pub struct ChartTooltipProps {
 /// and pointer/focus anchor percentages.
 #[component]
 pub fn ChartTooltip(props: ChartTooltipProps) -> Element {
+    let mut tooltip_size = use_signal(|| (150.0_f64, 84.0_f64));
     let Some(ctx) = try_use_chart() else {
         return rsx! {};
     };
@@ -1166,17 +1599,54 @@ pub fn ChartTooltip(props: ChartTooltipProps) -> Element {
         return rsx! {};
     };
 
-    let x_pct = (ctx.active_x_pct)().clamp(14.0, 86.0);
-    let y_pct = (ctx.active_y_pct)().clamp(10.0, 85.0);
-    let pos_style = format!(
-        "position: absolute; left: {x_pct:.1}%; top: {y_pct:.1}%; transform: translate(-50%, -105%); pointer-events: none; z-index: 20;"
-    );
+    let (pos_style, wrapper_class) = if (ctx.use_pixel_coords)() {
+        let (tw, th) = tooltip_size();
+        let (tx, ty) = compute_tooltip_translation(
+            (ctx.active_x_px)(),
+            (ctx.active_y_px)(),
+            tw,
+            th,
+            (ctx.plot_bounds)(),
+            12.0,
+        );
+        (
+            format!(
+                "position: absolute; top: 0; left: 0; transform: translate({tx:.1}px, {ty:.1}px); transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; z-index: 30;"
+            ),
+            "pointer-events-none absolute z-30",
+        )
+    } else {
+        let x_pct = (ctx.active_x_pct)().clamp(14.0, 86.0);
+        let y_pct = (ctx.active_y_pct)().clamp(10.0, 85.0);
+        (
+            format!(
+                "position: absolute; left: {x_pct:.1}%; top: {y_pct:.1}%; transform: translate(-50%, -105%); pointer-events: none; z-index: 20;"
+            ),
+            "pointer-events-none absolute z-20",
+        )
+    };
 
     rsx! {
         div {
             "data-slot": "chart-tooltip",
-            class: "pointer-events-none absolute z-20",
+            class: "{wrapper_class}",
             style: "{pos_style}",
+            onresize: move |evt: ResizeEvent| {
+                if let Ok(size) = evt.data().get_border_box_size() {
+                    if size.width.is_finite()
+                        && size.height.is_finite()
+                        && size.width > 0.0
+                        && size.height > 0.0
+                    {
+                        let (cur_w, cur_h) = *tooltip_size.peek();
+                        if (cur_w - size.width).abs() >= 0.5
+                            || (cur_h - size.height).abs() >= 0.5
+                        {
+                            tooltip_size.set((size.width, size.height));
+                        }
+                    }
+                }
+            },
             if let Some(children) = props.children {
                 {children}
             } else {
@@ -1404,7 +1874,7 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
         ChartLegendAlign::Bottom => "pt-3",
     };
     let merged_class = cn([
-        "flex flex-wrap items-center justify-center gap-4",
+        "flex shrink-0 flex-wrap items-center justify-center gap-4",
         align_cls,
         props.class.as_deref().unwrap_or(""),
     ]);
@@ -1490,6 +1960,35 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
 // 1. BarChart
 // ---------------------------------------------------------------------------
 
+/// Builds an SVG `<path d="...">` for a vertical bar rectangle with only its
+/// top-left and top-right corners rounded by `r` (clamped to `w * 0.5` and `h`).
+#[must_use]
+pub fn build_top_rounded_bar_path(x: f64, y: f64, w: f64, h: f64, r: f64) -> String {
+    if !x.is_finite() || !y.is_finite() || !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0
+    {
+        return String::new();
+    }
+    let radius = if r.is_finite() {
+        r.max(0.0).min(w * 0.5).min(h)
+    } else {
+        0.0
+    };
+    let x_right = x + w;
+    let y_bottom = y + h;
+    if radius <= 0.001 {
+        format!(
+            "M {x:.2} {y_bottom:.2} L {x:.2} {y:.2} L {x_right:.2} {y:.2} L {x_right:.2} {y_bottom:.2} Z"
+        )
+    } else {
+        let x_left_arc = x + radius;
+        let x_right_arc = x_right - radius;
+        let y_arc = y + radius;
+        format!(
+            "M {x:.2} {y_bottom:.2} L {x:.2} {y_arc:.2} A {radius:.2} {radius:.2} 0 0 1 {x_left_arc:.2} {y:.2} L {x_right_arc:.2} {y:.2} A {radius:.2} {radius:.2} 0 0 1 {x_right:.2} {y_arc:.2} L {x_right:.2} {y_bottom:.2} Z"
+        )
+    }
+}
+
 /// Properties for [`BarChart`].
 #[derive(Props, Clone, PartialEq)]
 pub struct BarChartProps {
@@ -1501,18 +2000,24 @@ pub struct BarChartProps {
     /// Renders stacked vertical bars when `true`, or grouped bars when `false`.
     #[props(default)]
     pub stacked: bool,
-    /// Corner radius applied to bar rectangles in viewBox units.
+    /// Corner radius applied to top corners of bar rectangles in CSS pixels.
     #[props(default = 4.0)]
     pub bar_radius: f64,
     /// Renders horizontal cartesian grid lines when `true`.
     #[props(default = true)]
     pub show_grid: bool,
+    /// Renders dashed horizontal grid lines when `true`, or solid lines when `false`.
+    #[props(default = false)]
+    pub grid_dashed: bool,
     /// Renders X-axis category labels when `true`.
     #[props(default = true)]
     pub show_x_axis: bool,
     /// Renders Y-axis tick labels when `true`.
     #[props(default = true)]
     pub show_y_axis: bool,
+    /// Minimum horizontal pixel gap between rendered X-axis tick labels.
+    #[props(default = 32.0)]
+    pub min_tick_gap: f64,
     /// Additional CSS classes merged onto the chart wrapper.
     #[props(default, into)]
     pub class: Option<String>,
@@ -1524,18 +2029,23 @@ pub struct BarChartProps {
 /// Dual-host pure RSX SVG bar chart supporting grouped and stacked modes.
 #[component]
 pub fn BarChart(props: BarChartProps) -> Element {
-    const W: f64 = 600.0;
-    const H: f64 = 300.0;
-    const PLOT_X: f64 = 48.0;
-    const PLOT_Y: f64 = 16.0;
-    const PLOT_W: f64 = 536.0;
-    const PLOT_H: f64 = 244.0;
-
+    let mut size = use_signal(|| (600.0_f64, 300.0_f64));
     let ctx = try_use_chart();
     sync_context_data(ctx, &props.data);
     let config = ctx.map(|c| (c.config)());
     let active_series = ctx.and_then(|c| (c.active_series)());
+    let active_index = ctx.and_then(|c| (c.active_index)());
     let series_keys = resolve_series_keys(&props.data, config.as_ref(), &props.series);
+
+    let (raw_w, raw_h) = size();
+    let layout = CartesianLayout::compute(raw_w, raw_h, props.show_x_axis, props.show_y_axis);
+    let w = layout.width;
+    let h = layout.height;
+    let plot_x = layout.plot_x;
+    let plot_y = layout.plot_y;
+    let plot_w = layout.plot_w;
+    let plot_h = layout.plot_h;
+    let plot = (plot_x, plot_y, plot_w, plot_h);
 
     let max_raw = if props.stacked {
         props
@@ -1561,46 +2071,113 @@ pub fn BarChart(props: BarChartProps) -> Element {
     let bars = compute_bar_rects(
         &props.data,
         &series_keys,
-        PLOT_X,
-        PLOT_Y,
-        PLOT_W,
-        PLOT_H,
+        plot_x,
+        plot_y,
+        plot_w,
+        plot_h,
         max_val,
         props.stacked,
     );
 
-    let n_groups = props.data.len().max(1) as f64;
-    let group_step = PLOT_W / n_groups;
-    let wrapper_class = cn2("relative w-full h-full", props.class.as_deref());
+    let count = props.data.len();
+    let group_w = plot_w / (count.max(1) as f64);
+    let xs: Vec<f64> = (0..count)
+        .map(|i| plot_x + (i as f64 + 0.5) * group_w)
+        .collect();
+    let x_labels: Vec<&str> = props.data.iter().map(|d| d.label.as_str()).collect();
+    let visible_x_ticks = compute_visible_x_tick_indices(&xs, &x_labels, props.min_tick_gap);
+    let hit_bands = compute_cartesian_hit_bands(&xs, plot_x, plot_w);
+
+    let top_stacked_series: Vec<Option<usize>> = if props.stacked {
+        (0..count)
+            .map(|d_idx| {
+                bars.iter()
+                    .filter(|b| b.datum_index == d_idx && b.height > 0.0)
+                    .map(|b| b.series_index)
+                    .max()
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
     let rx = props.bar_radius.max(0.0);
-    let plot_x_end = PLOT_X + PLOT_W;
-    let y_label_x = PLOT_X - 8.0;
+    let plot_x_end = plot_x + plot_w;
+    let baseline_y = plot_y + plot_h;
+    let y_label_x = plot_x - 8.0;
+    let x_label_y = baseline_y + 18.0;
+    let view_box = format!("0 0 {w:.0} {h:.0}");
+    let show_x_axis = props.show_x_axis;
+    let show_y_axis = props.show_y_axis;
+    let xs_move = xs.clone();
+    let xs_click = xs.clone();
 
     rsx! {
         div {
             "data-slot": "chart-bar",
             class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%;",
+            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onresize: move |evt: ResizeEvent| {
+                let measured = evt
+                    .data()
+                    .get_content_box_size()
+                    .ok()
+                    .filter(|s| {
+                        s.width.is_finite()
+                            && s.height.is_finite()
+                            && s.width > 0.0
+                            && s.height > 0.0
+                    })
+                    .or_else(|| {
+                        evt.data().get_border_box_size().ok().filter(|s| {
+                            s.width.is_finite()
+                                && s.height.is_finite()
+                                && s.width > 0.0
+                                && s.height > 0.0
+                        })
+                    });
+                if let Some(box_size) = measured {
+                    let nw = box_size.width;
+                    let nh = box_size.height;
+                    let (cur_w, cur_h) = *size.peek();
+                    if (cur_w - nw).abs() >= 0.5 || (cur_h - nh).abs() >= 0.5 {
+                        size.set((nw, nh));
+                        if let Some(mut c) = ctx {
+                            c.set_canvas_size(nw, nh);
+                            let next_layout =
+                                CartesianLayout::compute(nw, nh, show_x_axis, show_y_axis);
+                            c.set_plot_bounds(
+                                next_layout.plot_x,
+                                next_layout.plot_y,
+                                next_layout.plot_w,
+                                next_layout.plot_h,
+                            );
+                        }
+                    }
+                }
+            },
             ..props.attributes,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
-                view_box: "0 0 600 300",
-                class: "h-full w-full block",
+                view_box: "{view_box}",
+                class: "block h-full w-full",
+                style: "width: 100%; height: 100%; display: block; pointer-events: none;",
                 if props.show_grid {
                     g {
                         for (idx, tick) in ticks.iter().enumerate() {
                             {
-                                let y = PLOT_Y + PLOT_H - (*tick / max_val) * PLOT_H;
+                                let y = baseline_y - (*tick / max_val) * plot_h;
                                 rsx! {
                                     line {
                                         key: "grid-{idx}",
-                                        x1: "{PLOT_X:.2}",
+                                        x1: "{plot_x:.2}",
                                         y1: "{y:.2}",
                                         x2: "{plot_x_end:.2}",
                                         y2: "{y:.2}",
                                         stroke: "currentColor",
                                         stroke_width: "1",
-                                        "stroke-dasharray": "3 3",
+                                        "stroke-dasharray": props.grid_dashed.then_some("3 3"),
                                         style: "color: var(--border);",
                                     }
                                 }
@@ -1612,7 +2189,7 @@ pub fn BarChart(props: BarChartProps) -> Element {
                     g {
                         for (idx, tick) in ticks.iter().enumerate() {
                             {
-                                let y = PLOT_Y + PLOT_H - (*tick / max_val) * PLOT_H;
+                                let y = baseline_y - (*tick / max_val) * plot_h;
                                 let label = format_chart_number(*tick);
                                 rsx! {
                                     text {
@@ -1631,33 +2208,64 @@ pub fn BarChart(props: BarChartProps) -> Element {
                         }
                     }
                 }
+                if let Some(active_idx) = active_index.filter(|&i| i < count) {
+                    rect {
+                        "data-slot": "chart-bar-cursor",
+                        x: format!("{:.2}", plot_x + (active_idx as f64) * group_w),
+                        y: "{plot_y:.2}",
+                        width: "{group_w:.2}",
+                        height: "{plot_h:.2}",
+                        fill: "currentColor",
+                        "fill-opacity": "0.4",
+                        style: "color: var(--muted);",
+                    }
+                }
                 g {
                     for bar in bars.iter() {
                         {
-                            let color_style =
-                                chart_series_color_style(&bar.series_key, bar.series_index);
-                            let opacity = if active_series
-                                .as_deref()
-                                .is_some_and(|s| s != bar.series_key.as_str())
-                            {
-                                "0.25"
+                            let bar_r = if props.stacked {
+                                if top_stacked_series
+                                    .get(bar.datum_index)
+                                    .copied()
+                                    .flatten()
+                                    == Some(bar.series_index)
+                                {
+                                    rx
+                                } else {
+                                    0.0
+                                }
                             } else {
-                                "1"
+                                rx
                             };
-                            let (bx, by, bw, bh) = (bar.x, bar.y, bar.width, bar.height);
-                            let (d_idx, s_idx) = (bar.datum_index, bar.series_index);
-                            rsx! {
-                                rect {
-                                    key: "bar-{d_idx}-{s_idx}",
-                                    x: "{bx:.2}",
-                                    y: "{by:.2}",
-                                    width: "{bw:.2}",
-                                    height: "{bh:.2}",
-                                    rx: "{rx:.2}",
-                                    ry: "{rx:.2}",
-                                    fill: "currentColor",
-                                    "fill-opacity": "{opacity}",
-                                    style: "{color_style}",
+                            let bar_path = build_top_rounded_bar_path(
+                                bar.x,
+                                bar.y,
+                                bar.width,
+                                bar.height,
+                                bar_r,
+                            );
+                            if bar_path.is_empty() {
+                                rsx! {}
+                            } else {
+                                let color_style =
+                                    chart_series_color_style(&bar.series_key, bar.series_index);
+                                let opacity = if active_series
+                                    .as_deref()
+                                    .is_some_and(|s| s != bar.series_key.as_str())
+                                {
+                                    "0.25"
+                                } else {
+                                    "1"
+                                };
+                                let (d_idx, s_idx) = (bar.datum_index, bar.series_index);
+                                rsx! {
+                                    path {
+                                        key: "bar-{d_idx}-{s_idx}",
+                                        d: "{bar_path}",
+                                        fill: "currentColor",
+                                        "fill-opacity": "{opacity}",
+                                        style: "{color_style}",
+                                    }
                                 }
                             }
                         }
@@ -1665,22 +2273,26 @@ pub fn BarChart(props: BarChartProps) -> Element {
                 }
                 if props.show_x_axis {
                     g {
-                        for (idx, datum) in props.data.iter().enumerate() {
+                        for &idx in visible_x_ticks.iter() {
                             {
-                                let cx = PLOT_X + (idx as f64 + 0.5) * group_step;
-                                let y = PLOT_Y + PLOT_H + 18.0;
-                                rsx! {
-                                    text {
-                                        key: "xtick-{idx}",
-                                        x: "{cx:.2}",
-                                        y: "{y:.2}",
-                                        "text-anchor": "middle",
-                                        "dominant-baseline": "middle",
-                                        "font-size": "11",
-                                        fill: "currentColor",
-                                        style: "color: var(--muted-foreground);",
-                                        "{datum.label}"
+                                if let (Some(datum), Some(&cx)) =
+                                    (props.data.get(idx), xs.get(idx))
+                                {
+                                    rsx! {
+                                        text {
+                                            key: "xtick-{idx}",
+                                            x: "{cx:.2}",
+                                            y: "{x_label_y:.2}",
+                                            "text-anchor": "middle",
+                                            "dominant-baseline": "middle",
+                                            "font-size": "11",
+                                            fill: "currentColor",
+                                            style: "color: var(--muted-foreground);",
+                                            "{datum.label}"
+                                        }
                                     }
+                                } else {
+                                    rsx! {}
                                 }
                             }
                         }
@@ -1689,24 +2301,29 @@ pub fn BarChart(props: BarChartProps) -> Element {
             }
             for (idx, datum) in props.data.iter().enumerate() {
                 {
-                    let left_pct = ((PLOT_X + (idx as f64) * group_step) / W) * 100.0;
-                    let width_pct = (group_step / W) * 100.0;
-                    let top_pct = (PLOT_Y / H) * 100.0;
-                    let height_pct = (PLOT_H / H) * 100.0;
-                    let anchor_x_pct = left_pct + width_pct * 0.5;
+                    let (band_start, band_end) = hit_bands
+                        .get(idx)
+                        .copied()
+                        .unwrap_or((plot_x, plot_x_end));
+                    let left_px = band_start;
+                    let width_px = (band_end - band_start).max(1.0);
+                    let anchor_x = xs.get(idx).copied().unwrap_or(plot_x + plot_w * 0.5);
                     let peak = if props.stacked {
-                        series_keys.iter().map(|k| datum.value_for(k).max(0.0)).sum::<f64>()
+                        series_keys
+                            .iter()
+                            .map(|k| datum.value_for(k).max(0.0))
+                            .sum::<f64>()
                     } else {
                         series_keys
                             .iter()
                             .map(|k| datum.value_for(k).max(0.0))
                             .fold(0.0_f64, f64::max)
                     };
-                    let anchor_y_pct =
-                        ((PLOT_Y + PLOT_H - (peak / max_val) * PLOT_H) / H) * 100.0;
+                    let anchor_y = (baseline_y - (peak / max_val) * plot_h)
+                        .clamp(plot_y, baseline_y);
                     let aria_label = format_datum_aria_label(datum, config.as_ref());
                     let btn_style = format!(
-                        "position: absolute; left: {left_pct:.2}%; top: {top_pct:.2}%; width: {width_pct:.2}%; height: {height_pct:.2}%; background: transparent; border: 0; padding: 0;"
+                        "position: absolute; left: {left_px:.2}px; top: {plot_y:.2}px; width: {width_px:.2}px; height: {plot_h:.2}px; z-index: 5; pointer-events: none; background: transparent; border: 0; padding: 0;"
                     );
 
                     rsx! {
@@ -1716,21 +2333,11 @@ pub fn BarChart(props: BarChartProps) -> Element {
                             "data-slot": "chart-hit-target",
                             "data-index": "{idx}",
                             "aria-label": "{aria_label}",
-                            class: "absolute cursor-pointer rounded-xs bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
+                            class: "pointer-events-none absolute rounded-xs bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
                             style: "{btn_style}",
-                            onmouseenter: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
-                                }
-                            },
-                            onmouseleave: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.clear_active(Some(idx));
-                                }
-                            },
                             onfocus: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                             onblur: move |_| {
@@ -1740,12 +2347,48 @@ pub fn BarChart(props: BarChartProps) -> Element {
                             },
                             onclick: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                         }
                     }
                 }
+            }
+            div {
+                "data-slot": "chart-pointer-layer",
+                style: "position: absolute; inset: 0; z-index: 10; cursor: default;",
+                onmousemove: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        match resolve_cartesian_hover_index(coords.x, coords.y, &layout, &xs_move) {
+                            Some(idx) => {
+                                c.set_active_px(idx, xs_move[idx], coords.y, plot);
+                            }
+                            None => {
+                                if c.active_index.peek().is_some() {
+                                    c.clear_active(None);
+                                }
+                            }
+                        }
+                    }
+                },
+                onmouseleave: move |_| {
+                    if let Some(mut c) = ctx {
+                        if c.active_index.peek().is_some() {
+                            c.clear_active(None);
+                        }
+                    }
+                },
+                onclick: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        if let Some(idx) =
+                            resolve_cartesian_hover_index(coords.x, coords.y, &layout, &xs_click)
+                        {
+                            c.set_active_px(idx, xs_click[idx], coords.y, plot);
+                        }
+                    }
+                },
             }
         }
     }
@@ -1772,13 +2415,22 @@ pub struct LineChartProps {
     /// Renders horizontal cartesian grid lines when `true`.
     #[props(default = true)]
     pub show_grid: bool,
+    /// Renders dashed horizontal grid lines when `true`, or solid lines when `false`.
+    #[props(default = false)]
+    pub grid_dashed: bool,
     /// Renders X-axis category labels when `true`.
     #[props(default = true)]
     pub show_x_axis: bool,
     /// Renders Y-axis tick labels when `true`.
     #[props(default = true)]
     pub show_y_axis: bool,
-    /// Line stroke thickness in viewBox units.
+    /// Minimum horizontal pixel gap between rendered X-axis tick labels.
+    #[props(default = 32.0)]
+    pub min_tick_gap: f64,
+    /// Renders a vertical hover cursor line at the active datum when `true`.
+    #[props(default = true)]
+    pub show_cursor: bool,
+    /// Line stroke thickness in CSS pixels.
     #[props(default = 2.0)]
     pub stroke_width: f64,
     /// Additional CSS classes merged onto the chart wrapper.
@@ -1793,19 +2445,32 @@ pub struct LineChartProps {
 /// and interactive vertex dots.
 #[component]
 pub fn LineChart(props: LineChartProps) -> Element {
-    const W: f64 = 600.0;
-    const H: f64 = 300.0;
-    const PLOT_X: f64 = 48.0;
-    const PLOT_Y: f64 = 16.0;
-    const PLOT_W: f64 = 536.0;
-    const PLOT_H: f64 = 244.0;
+    struct LineSeriesGeometry {
+        index: usize,
+        key: String,
+        path: String,
+        pts: Vec<(f64, f64)>,
+    }
 
+    let mut size = use_signal(|| (600.0_f64, 300.0_f64));
     let ctx = try_use_chart();
     sync_context_data(ctx, &props.data);
     let config = ctx.map(|c| (c.config)());
     let active_series = ctx.and_then(|c| (c.active_series)());
     let active_index = ctx.and_then(|c| (c.active_index)());
     let series_keys = resolve_series_keys(&props.data, config.as_ref(), &props.series);
+
+    let (raw_w, raw_h) = size();
+    let layout = CartesianLayout::compute(raw_w, raw_h, props.show_x_axis, props.show_y_axis);
+    let w = layout.width;
+    let h = layout.height;
+    let plot_x = layout.plot_x;
+    let plot_y = layout.plot_y;
+    let plot_w = layout.plot_w;
+    let plot_h = layout.plot_h;
+    let plot = (plot_x, plot_y, plot_w, plot_h);
+    let plot_x_end = plot_x + plot_w;
+    let baseline_y = plot_y + plot_h;
 
     let max_raw = props
         .data
@@ -1816,15 +2481,20 @@ pub fn LineChart(props: LineChartProps) -> Element {
     let max_val = ticks.last().copied().unwrap_or(1.0).max(1.0);
 
     let count = props.data.len();
-    let x_for_idx = |idx: usize| -> f64 {
-        if count <= 1 {
-            PLOT_X + PLOT_W * 0.5
-        } else {
-            PLOT_X + (idx as f64 / (count - 1) as f64) * PLOT_W
-        }
-    };
+    let xs: Vec<f64> = (0..count)
+        .map(|i| {
+            if count <= 1 {
+                plot_x + plot_w * 0.5
+            } else {
+                plot_x + (i as f64 / (count - 1) as f64) * plot_w
+            }
+        })
+        .collect();
+    let x_labels: Vec<&str> = props.data.iter().map(|d| d.label.as_str()).collect();
+    let visible_x_ticks = compute_visible_x_tick_indices(&xs, &x_labels, props.min_tick_gap);
+    let hit_bands = compute_cartesian_hit_bands(&xs, plot_x, plot_w);
 
-    let series_paths: Vec<(usize, String, String, Vec<(f64, f64)>)> = series_keys
+    let series_paths: Vec<LineSeriesGeometry> = series_keys
         .iter()
         .enumerate()
         .map(|(s_idx, key)| {
@@ -1833,53 +2503,101 @@ pub fn LineChart(props: LineChartProps) -> Element {
                 .iter()
                 .enumerate()
                 .map(|(d_idx, datum)| {
-                    let x = x_for_idx(d_idx);
-                    let y = PLOT_Y + PLOT_H - (datum.value_for(key).max(0.0) / max_val) * PLOT_H;
+                    let x = xs[d_idx];
+                    let y = baseline_y - (datum.value_for(key).max(0.0) / max_val) * plot_h;
                     (x, y)
                 })
                 .collect();
             let path = build_polyline_path(&pts, props.smooth);
-            (s_idx, key.clone(), path, pts)
+            LineSeriesGeometry {
+                index: s_idx,
+                key: key.clone(),
+                path,
+                pts,
+            }
         })
         .collect();
 
-    let wrapper_class = cn2("relative w-full h-full", props.class.as_deref());
-    let hit_col_w = if count <= 1 {
-        PLOT_W
-    } else {
-        PLOT_W / (count as f64)
-    };
-    let plot_x_end = PLOT_X + PLOT_W;
-    let plot_y_end = PLOT_Y + PLOT_H;
-    let y_label_x = PLOT_X - 8.0;
+    let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
+    let y_label_x = plot_x - 8.0;
+    let x_label_y = baseline_y + 18.0;
     let sw = props.stroke_width;
-    let active_cursor_x = active_index.filter(|&i| i < count).map(&x_for_idx);
+    let view_box = format!("0 0 {w:.0} {h:.0}");
+    let active_cursor_x = if props.show_cursor {
+        active_index.and_then(|i| xs.get(i).copied())
+    } else {
+        None
+    };
+    let show_x_axis = props.show_x_axis;
+    let show_y_axis = props.show_y_axis;
+    let xs_move = xs.clone();
+    let xs_click = xs.clone();
 
     rsx! {
         div {
             "data-slot": "chart-line",
             class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%;",
+            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onresize: move |evt: ResizeEvent| {
+                let measured = evt
+                    .data()
+                    .get_content_box_size()
+                    .ok()
+                    .filter(|s| {
+                        s.width.is_finite()
+                            && s.height.is_finite()
+                            && s.width > 0.0
+                            && s.height > 0.0
+                    })
+                    .or_else(|| {
+                        evt.data().get_border_box_size().ok().filter(|s| {
+                            s.width.is_finite()
+                                && s.height.is_finite()
+                                && s.width > 0.0
+                                && s.height > 0.0
+                        })
+                    });
+                if let Some(box_size) = measured {
+                    let nw = box_size.width;
+                    let nh = box_size.height;
+                    let (cur_w, cur_h) = *size.peek();
+                    if (cur_w - nw).abs() >= 0.5 || (cur_h - nh).abs() >= 0.5 {
+                        size.set((nw, nh));
+                        if let Some(mut c) = ctx {
+                            c.set_canvas_size(nw, nh);
+                            let next_layout =
+                                CartesianLayout::compute(nw, nh, show_x_axis, show_y_axis);
+                            c.set_plot_bounds(
+                                next_layout.plot_x,
+                                next_layout.plot_y,
+                                next_layout.plot_w,
+                                next_layout.plot_h,
+                            );
+                        }
+                    }
+                }
+            },
             ..props.attributes,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
-                view_box: "0 0 600 300",
-                class: "h-full w-full block",
+                view_box: "{view_box}",
+                class: "block h-full w-full",
+                style: "width: 100%; height: 100%; display: block; pointer-events: none;",
                 if props.show_grid {
                     g {
                         for (idx, tick) in ticks.iter().enumerate() {
                             {
-                                let y = PLOT_Y + PLOT_H - (*tick / max_val) * PLOT_H;
+                                let y = baseline_y - (*tick / max_val) * plot_h;
                                 rsx! {
                                     line {
                                         key: "grid-{idx}",
-                                        x1: "{PLOT_X:.2}",
+                                        x1: "{plot_x:.2}",
                                         y1: "{y:.2}",
                                         x2: "{plot_x_end:.2}",
                                         y2: "{y:.2}",
                                         stroke: "currentColor",
                                         stroke_width: "1",
-                                        "stroke-dasharray": "3 3",
+                                        "stroke-dasharray": props.grid_dashed.then_some("3 3"),
                                         style: "color: var(--border);",
                                     }
                                 }
@@ -1891,7 +2609,7 @@ pub fn LineChart(props: LineChartProps) -> Element {
                     g {
                         for (idx, tick) in ticks.iter().enumerate() {
                             {
-                                let y = PLOT_Y + PLOT_H - (*tick / max_val) * PLOT_H;
+                                let y = baseline_y - (*tick / max_val) * plot_h;
                                 let label = format_chart_number(*tick);
                                 rsx! {
                                     text {
@@ -1913,30 +2631,32 @@ pub fn LineChart(props: LineChartProps) -> Element {
                 if let Some(cx) = active_cursor_x {
                     line {
                         x1: "{cx:.2}",
-                        y1: "{PLOT_Y:.2}",
+                        y1: "{plot_y:.2}",
                         x2: "{cx:.2}",
-                        y2: "{plot_y_end:.2}",
+                        y2: "{baseline_y:.2}",
                         stroke: "currentColor",
                         stroke_width: "1",
                         style: "color: var(--border);",
                     }
                 }
-                for (s_idx, key, path, pts) in series_paths.iter() {
+                for series in series_paths.iter() {
                     {
-                        let color_style = chart_series_color_style(key, *s_idx);
+                        let color_style = chart_series_color_style(&series.key, series.index);
                         let opacity = if active_series
                             .as_deref()
-                            .is_some_and(|s| s != key.as_str())
+                            .is_some_and(|s| s != series.key.as_str())
                         {
                             "0.25"
                         } else {
                             "1"
                         };
+                        let key = series.key.as_str();
+                        let path_d = series.path.as_str();
                         rsx! {
                             g { key: "line-series-{key}",
-                                if !path.is_empty() {
+                                if !path_d.is_empty() {
                                     path {
-                                        d: "{path}",
+                                        d: "{path_d}",
                                         fill: "none",
                                         stroke: "currentColor",
                                         stroke_width: "{sw:.2}",
@@ -1947,18 +2667,21 @@ pub fn LineChart(props: LineChartProps) -> Element {
                                     }
                                 }
                                 if props.show_dots {
-                                    for (d_idx, (px, py)) in pts.iter().enumerate() {
+                                    for (d_idx, (px, py)) in series.pts.iter().enumerate() {
                                         {
-                                            let r = if active_index == Some(d_idx) { 5.0 } else { 3.5 };
-                                            rsx! {
-                                                circle {
-                                                    key: "dot-{key}-{d_idx}",
-                                                    cx: "{px:.2}",
-                                                    cy: "{py:.2}",
-                                                    r: "{r:.2}",
-                                                    fill: "currentColor",
-                                                    "fill-opacity": "{opacity}",
-                                                    style: "{color_style}",
+                                            if active_index == Some(d_idx) {
+                                                rsx! {}
+                                            } else {
+                                                rsx! {
+                                                    circle {
+                                                        key: "dot-{key}-{d_idx}",
+                                                        cx: "{px:.2}",
+                                                        cy: "{py:.2}",
+                                                        r: "3.5",
+                                                        fill: "currentColor",
+                                                        "fill-opacity": "{opacity}",
+                                                        style: "{color_style}",
+                                                    }
                                                 }
                                             }
                                         }
@@ -1968,24 +2691,79 @@ pub fn LineChart(props: LineChartProps) -> Element {
                         }
                     }
                 }
+                if let Some(a_idx) = active_index {
+                    g {
+                        for series in series_paths.iter() {
+                            {
+                                if let Some(&(ax, ay)) = series.pts.get(a_idx) {
+                                    let color_style =
+                                        chart_series_color_style(&series.key, series.index);
+                                    let opacity = if active_series
+                                        .as_deref()
+                                        .is_some_and(|s| s != series.key.as_str())
+                                    {
+                                        "0.25"
+                                    } else {
+                                        "1"
+                                    };
+                                    let key = series.key.as_str();
+                                    rsx! {
+                                        g {
+                                            key: "line-active-dot-{key}",
+                                            circle {
+                                                cx: "{ax:.2}",
+                                                cy: "{ay:.2}",
+                                                r: "6",
+                                                fill: "currentColor",
+                                                "fill-opacity": "{opacity}",
+                                                style: "color: var(--background);",
+                                            }
+                                            circle {
+                                                cx: "{ax:.2}",
+                                                cy: "{ay:.2}",
+                                                r: "4",
+                                                fill: "currentColor",
+                                                "fill-opacity": "{opacity}",
+                                                style: "{color_style}",
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    rsx! {}
+                                }
+                            }
+                        }
+                    }
+                }
                 if props.show_x_axis {
                     g {
-                        for (idx, datum) in props.data.iter().enumerate() {
+                        for &idx in visible_x_ticks.iter() {
                             {
-                                let cx = x_for_idx(idx);
-                                let y = PLOT_Y + PLOT_H + 18.0;
-                                rsx! {
-                                    text {
-                                        key: "xtick-{idx}",
-                                        x: "{cx:.2}",
-                                        y: "{y:.2}",
-                                        "text-anchor": "middle",
-                                        "dominant-baseline": "middle",
-                                        "font-size": "11",
-                                        fill: "currentColor",
-                                        style: "color: var(--muted-foreground);",
-                                        "{datum.label}"
+                                if let (Some(datum), Some(&cx)) =
+                                    (props.data.get(idx), xs.get(idx))
+                                {
+                                    let anchor = if count > 1 && idx == 0 && !props.show_y_axis {
+                                        "start"
+                                    } else if count > 1 && idx + 1 == count {
+                                        "end"
+                                    } else {
+                                        "middle"
+                                    };
+                                    rsx! {
+                                        text {
+                                            key: "xtick-{idx}",
+                                            x: "{cx:.2}",
+                                            y: "{x_label_y:.2}",
+                                            "text-anchor": "{anchor}",
+                                            "dominant-baseline": "middle",
+                                            "font-size": "11",
+                                            fill: "currentColor",
+                                            style: "color: var(--muted-foreground);",
+                                            "{datum.label}"
+                                        }
                                     }
+                                } else {
+                                    rsx! {}
                                 }
                             }
                         }
@@ -1994,23 +2772,22 @@ pub fn LineChart(props: LineChartProps) -> Element {
             }
             for (idx, datum) in props.data.iter().enumerate() {
                 {
-                    let cx = x_for_idx(idx);
-                    let left_px = (cx - hit_col_w * 0.5).max(PLOT_X);
-                    let right_px = (cx + hit_col_w * 0.5).min(PLOT_X + PLOT_W);
-                    let left_pct = (left_px / W) * 100.0;
-                    let width_pct = ((right_px - left_px).max(12.0) / W) * 100.0;
-                    let top_pct = (PLOT_Y / H) * 100.0;
-                    let height_pct = (PLOT_H / H) * 100.0;
-                    let anchor_x_pct = (cx / W) * 100.0;
+                    let (band_start, band_end) = hit_bands
+                        .get(idx)
+                        .copied()
+                        .unwrap_or((plot_x, plot_x_end));
+                    let left_px = band_start;
+                    let width_px = (band_end - band_start).max(1.0);
+                    let anchor_x = xs.get(idx).copied().unwrap_or(plot_x + plot_w * 0.5);
                     let peak = series_keys
                         .iter()
                         .map(|k| datum.value_for(k).max(0.0))
                         .fold(0.0_f64, f64::max);
-                    let anchor_y_pct =
-                        ((PLOT_Y + PLOT_H - (peak / max_val) * PLOT_H) / H) * 100.0;
+                    let anchor_y = (baseline_y - (peak / max_val) * plot_h)
+                        .clamp(plot_y, baseline_y);
                     let aria_label = format_datum_aria_label(datum, config.as_ref());
                     let btn_style = format!(
-                        "position: absolute; left: {left_pct:.2}%; top: {top_pct:.2}%; width: {width_pct:.2}%; height: {height_pct:.2}%; background: transparent; border: 0; padding: 0;"
+                        "position: absolute; left: {left_px:.2}px; top: {plot_y:.2}px; width: {width_px:.2}px; height: {plot_h:.2}px; z-index: 5; pointer-events: none; background: transparent; border: 0; padding: 0;"
                     );
 
                     rsx! {
@@ -2020,21 +2797,11 @@ pub fn LineChart(props: LineChartProps) -> Element {
                             "data-slot": "chart-hit-target",
                             "data-index": "{idx}",
                             "aria-label": "{aria_label}",
-                            class: "absolute cursor-pointer rounded-xs bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
+                            class: "pointer-events-none absolute rounded-xs bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
                             style: "{btn_style}",
-                            onmouseenter: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
-                                }
-                            },
-                            onmouseleave: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.clear_active(Some(idx));
-                                }
-                            },
                             onfocus: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                             onblur: move |_| {
@@ -2044,12 +2811,48 @@ pub fn LineChart(props: LineChartProps) -> Element {
                             },
                             onclick: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                         }
                     }
                 }
+            }
+            div {
+                "data-slot": "chart-pointer-layer",
+                style: "position: absolute; inset: 0; z-index: 10; cursor: default;",
+                onmousemove: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        match resolve_cartesian_hover_index(coords.x, coords.y, &layout, &xs_move) {
+                            Some(idx) => {
+                                c.set_active_px(idx, xs_move[idx], coords.y, plot);
+                            }
+                            None => {
+                                if c.active_index.peek().is_some() {
+                                    c.clear_active(None);
+                                }
+                            }
+                        }
+                    }
+                },
+                onmouseleave: move |_| {
+                    if let Some(mut c) = ctx {
+                        if c.active_index.peek().is_some() {
+                            c.clear_active(None);
+                        }
+                    }
+                },
+                onclick: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        if let Some(idx) =
+                            resolve_cartesian_hover_index(coords.x, coords.y, &layout, &xs_click)
+                        {
+                            c.set_active_px(idx, xs_click[idx], coords.y, plot);
+                        }
+                    }
+                },
             }
         }
     }
@@ -2076,16 +2879,28 @@ pub struct AreaChartProps {
     /// Renders horizontal cartesian grid lines when `true`.
     #[props(default = true)]
     pub show_grid: bool,
+    /// Renders dashed horizontal grid lines when `true`, or solid lines when `false`.
+    #[props(default = false)]
+    pub grid_dashed: bool,
     /// Renders X-axis category labels when `true`.
     #[props(default = true)]
     pub show_x_axis: bool,
     /// Renders Y-axis tick labels when `true`.
     #[props(default = true)]
     pub show_y_axis: bool,
-    /// Opacity applied to the shaded area fill (`0.0..=1.0`).
+    /// Minimum horizontal pixel gap between rendered X-axis tick labels.
+    #[props(default = 32.0)]
+    pub min_tick_gap: f64,
+    /// Applies a vertical linear gradient fill to each series area when `true`.
+    #[props(default = true)]
+    pub gradient: bool,
+    /// Renders a vertical hover cursor line at the active datum when `true`.
+    #[props(default = true)]
+    pub show_cursor: bool,
+    /// Opacity applied to the shaded area fill when `gradient` is `false` (`0.0..=1.0`).
     #[props(default = 0.25)]
     pub fill_opacity: f64,
-    /// Top stroke thickness in viewBox units.
+    /// Top stroke thickness in CSS pixels.
     #[props(default = 2.0)]
     pub stroke_width: f64,
     /// Additional CSS classes merged onto the chart wrapper.
@@ -2099,20 +2914,34 @@ pub struct AreaChartProps {
 /// Dual-host pure RSX SVG area chart supporting stacked and smooth variants.
 #[component]
 pub fn AreaChart(props: AreaChartProps) -> Element {
-    const W: f64 = 600.0;
-    const H: f64 = 300.0;
-    const PLOT_X: f64 = 48.0;
-    const PLOT_Y: f64 = 16.0;
-    const PLOT_W: f64 = 536.0;
-    const PLOT_H: f64 = 244.0;
-    const BASELINE_Y: f64 = PLOT_Y + PLOT_H;
+    struct AreaSeriesGeometry {
+        index: usize,
+        key: String,
+        area_d: String,
+        stroke_d: String,
+        top_pts: Vec<(f64, f64)>,
+    }
 
+    let chart_id = use_hook(|| format!("area-{}", NEXT_CHART_ID.fetch_add(1, Ordering::Relaxed)));
+    let mut size = use_signal(|| (600.0_f64, 300.0_f64));
     let ctx = try_use_chart();
     sync_context_data(ctx, &props.data);
     let config = ctx.map(|c| (c.config)());
     let active_series = ctx.and_then(|c| (c.active_series)());
     let active_index = ctx.and_then(|c| (c.active_index)());
     let series_keys = resolve_series_keys(&props.data, config.as_ref(), &props.series);
+
+    let (raw_w, raw_h) = size();
+    let layout = CartesianLayout::compute(raw_w, raw_h, props.show_x_axis, props.show_y_axis);
+    let w = layout.width;
+    let h = layout.height;
+    let plot_x = layout.plot_x;
+    let plot_y = layout.plot_y;
+    let plot_w = layout.plot_w;
+    let plot_h = layout.plot_h;
+    let plot = (plot_x, plot_y, plot_w, plot_h);
+    let plot_x_end = plot_x + plot_w;
+    let baseline_y = plot_y + plot_h;
 
     let max_raw = if props.stacked {
         props
@@ -2136,76 +2965,164 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
     let max_val = ticks.last().copied().unwrap_or(1.0).max(1.0);
 
     let count = props.data.len();
-    let x_for_idx = |idx: usize| -> f64 {
-        if count <= 1 {
-            PLOT_X + PLOT_W * 0.5
-        } else {
-            PLOT_X + (idx as f64 / (count - 1) as f64) * PLOT_W
-        }
-    };
+    let xs: Vec<f64> = (0..count)
+        .map(|i| {
+            if count <= 1 {
+                plot_x + plot_w * 0.5
+            } else {
+                plot_x + (i as f64 / (count - 1) as f64) * plot_w
+            }
+        })
+        .collect();
+    let x_labels: Vec<&str> = props.data.iter().map(|d| d.label.as_str()).collect();
+    let visible_x_ticks = compute_visible_x_tick_indices(&xs, &x_labels, props.min_tick_gap);
+    let hit_bands = compute_cartesian_hit_bands(&xs, plot_x, plot_w);
 
     let mut cumulative = vec![0.0_f64; count];
-    let mut series_areas: Vec<(usize, String, String, String)> =
-        Vec::with_capacity(series_keys.len());
+    let mut series_areas: Vec<AreaSeriesGeometry> = Vec::with_capacity(series_keys.len());
 
     for (s_idx, key) in series_keys.iter().enumerate() {
         let mut top_pts = Vec::with_capacity(count);
         let mut bottom_pts = Vec::with_capacity(count);
         for (d_idx, datum) in props.data.iter().enumerate() {
-            let x = x_for_idx(d_idx);
+            let x = xs[d_idx];
             let val = datum.value_for(key).max(0.0);
             let base_val = if props.stacked { cumulative[d_idx] } else { 0.0 };
             let top_val = base_val + val;
             if props.stacked {
                 cumulative[d_idx] = top_val;
             }
-            let y_bottom = BASELINE_Y - (base_val / max_val) * PLOT_H;
-            let y_top = BASELINE_Y - (top_val / max_val) * PLOT_H;
+            let y_bottom = baseline_y - (base_val / max_val) * plot_h;
+            let y_top = baseline_y - (top_val / max_val) * plot_h;
             bottom_pts.push((x, y_bottom));
             top_pts.push((x, y_top));
         }
         let area_d = build_area_path(&top_pts, &bottom_pts, props.smooth);
         let stroke_d = build_polyline_path(&top_pts, props.smooth);
-        series_areas.push((s_idx, key.clone(), area_d, stroke_d));
+        series_areas.push(AreaSeriesGeometry {
+            index: s_idx,
+            key: key.clone(),
+            area_d,
+            stroke_d,
+            top_pts,
+        });
     }
 
-    let wrapper_class = cn2("relative w-full h-full", props.class.as_deref());
-    let hit_col_w = if count <= 1 {
-        PLOT_W
-    } else {
-        PLOT_W / (count as f64)
-    };
+    let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
     let base_fill_opacity = props.fill_opacity.clamp(0.0, 1.0);
-    let plot_x_end = PLOT_X + PLOT_W;
-    let y_label_x = PLOT_X - 8.0;
+    let y_label_x = plot_x - 8.0;
+    let x_label_y = baseline_y + 18.0;
     let sw = props.stroke_width;
-    let active_cursor_x = active_index.filter(|&i| i < count).map(&x_for_idx);
+    let view_box = format!("0 0 {w:.0} {h:.0}");
+    let active_cursor_x = if props.show_cursor {
+        active_index.and_then(|i| xs.get(i).copied())
+    } else {
+        None
+    };
+    let show_x_axis = props.show_x_axis;
+    let show_y_axis = props.show_y_axis;
+    let xs_move = xs.clone();
+    let xs_click = xs.clone();
 
     rsx! {
         div {
             "data-slot": "chart-area",
             class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%;",
+            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onresize: move |evt: ResizeEvent| {
+                let measured = evt
+                    .data()
+                    .get_content_box_size()
+                    .ok()
+                    .filter(|s| {
+                        s.width.is_finite()
+                            && s.height.is_finite()
+                            && s.width > 0.0
+                            && s.height > 0.0
+                    })
+                    .or_else(|| {
+                        evt.data().get_border_box_size().ok().filter(|s| {
+                            s.width.is_finite()
+                                && s.height.is_finite()
+                                && s.width > 0.0
+                                && s.height > 0.0
+                        })
+                    });
+                if let Some(box_size) = measured {
+                    let nw = box_size.width;
+                    let nh = box_size.height;
+                    let (cur_w, cur_h) = *size.peek();
+                    if (cur_w - nw).abs() >= 0.5 || (cur_h - nh).abs() >= 0.5 {
+                        size.set((nw, nh));
+                        if let Some(mut c) = ctx {
+                            c.set_canvas_size(nw, nh);
+                            let next_layout =
+                                CartesianLayout::compute(nw, nh, show_x_axis, show_y_axis);
+                            c.set_plot_bounds(
+                                next_layout.plot_x,
+                                next_layout.plot_y,
+                                next_layout.plot_w,
+                                next_layout.plot_h,
+                            );
+                        }
+                    }
+                }
+            },
             ..props.attributes,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
-                view_box: "0 0 600 300",
-                class: "h-full w-full block",
+                view_box: "{view_box}",
+                class: "block h-full w-full",
+                style: "width: 100%; height: 100%; display: block; pointer-events: none;",
+                if props.gradient {
+                    defs {
+                        for (s_idx, key) in series_keys.iter().enumerate() {
+                            {
+                                let grad_id =
+                                    format!("fill-{chart_id}-{}", sanitize_css_ident(key));
+                                let color = chart_series_color_var(key, s_idx);
+                                let stop_style = format!("color: {color};");
+                                rsx! {
+                                    linearGradient {
+                                        key: "grad-{grad_id}",
+                                        id: "{grad_id}",
+                                        x1: "0",
+                                        y1: "0",
+                                        x2: "0",
+                                        y2: "1",
+                                        stop {
+                                            offset: "5%",
+                                            style: "{stop_style}",
+                                            "stop-color": "currentColor",
+                                            "stop-opacity": "0.8",
+                                        }
+                                        stop {
+                                            offset: "95%",
+                                            style: "{stop_style}",
+                                            "stop-color": "currentColor",
+                                            "stop-opacity": "0.1",
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if props.show_grid {
                     g {
                         for (idx, tick) in ticks.iter().enumerate() {
                             {
-                                let y = BASELINE_Y - (*tick / max_val) * PLOT_H;
+                                let y = baseline_y - (*tick / max_val) * plot_h;
                                 rsx! {
                                     line {
                                         key: "grid-{idx}",
-                                        x1: "{PLOT_X:.2}",
+                                        x1: "{plot_x:.2}",
                                         y1: "{y:.2}",
                                         x2: "{plot_x_end:.2}",
                                         y2: "{y:.2}",
                                         stroke: "currentColor",
                                         stroke_width: "1",
-                                        "stroke-dasharray": "3 3",
+                                        "stroke-dasharray": props.grid_dashed.then_some("3 3"),
                                         style: "color: var(--border);",
                                     }
                                 }
@@ -2217,7 +3134,7 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
                     g {
                         for (idx, tick) in ticks.iter().enumerate() {
                             {
-                                let y = BASELINE_Y - (*tick / max_val) * PLOT_H;
+                                let y = baseline_y - (*tick / max_val) * plot_h;
                                 let label = format_chart_number(*tick);
                                 rsx! {
                                     text {
@@ -2236,16 +3153,33 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
                         }
                     }
                 }
-                for (s_idx, key, area_d, stroke_d) in series_areas.iter() {
+                for series in series_areas.iter() {
                     {
-                        let color_style = chart_series_color_style(key, *s_idx);
+                        let key = series.key.as_str();
+                        let area_d = series.area_d.as_str();
+                        let stroke_d = series.stroke_d.as_str();
+                        let color_style = chart_series_color_style(key, series.index);
                         let dimmed = active_series
                             .as_deref()
-                            .is_some_and(|s| s != key.as_str());
-                        let fill_op = if dimmed {
-                            base_fill_opacity * 0.25
+                            .is_some_and(|s| s != key);
+                        let area_fill = if props.gradient {
+                            format!("url(#fill-{chart_id}-{})", sanitize_css_ident(key))
                         } else {
-                            base_fill_opacity
+                            "currentColor".to_owned()
+                        };
+                        let fill_op = if props.gradient {
+                            if dimmed {
+                                "0.25".to_owned()
+                            } else {
+                                "1".to_owned()
+                            }
+                        } else {
+                            let op = if dimmed {
+                                base_fill_opacity * 0.25
+                            } else {
+                                base_fill_opacity
+                            };
+                            format!("{op:.2}")
                         };
                         let stroke_op = if dimmed { "0.25" } else { "1" };
 
@@ -2254,8 +3188,8 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
                                 if !area_d.is_empty() {
                                     path {
                                         d: "{area_d}",
-                                        fill: "currentColor",
-                                        "fill-opacity": "{fill_op:.2}",
+                                        fill: "{area_fill}",
+                                        "fill-opacity": "{fill_op}",
                                         stroke: "none",
                                         style: "{color_style}",
                                     }
@@ -2279,32 +3213,87 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
                 if let Some(cx) = active_cursor_x {
                     line {
                         x1: "{cx:.2}",
-                        y1: "{PLOT_Y:.2}",
+                        y1: "{plot_y:.2}",
                         x2: "{cx:.2}",
-                        y2: "{BASELINE_Y:.2}",
+                        y2: "{baseline_y:.2}",
                         stroke: "currentColor",
                         stroke_width: "1",
                         style: "color: var(--border);",
                     }
                 }
+                if let Some(a_idx) = active_index {
+                    g {
+                        for series in series_areas.iter() {
+                            {
+                                if let Some(&(ax, ay)) = series.top_pts.get(a_idx) {
+                                    let key = series.key.as_str();
+                                    let color_style =
+                                        chart_series_color_style(key, series.index);
+                                    let opacity = if active_series
+                                        .as_deref()
+                                        .is_some_and(|s| s != key)
+                                    {
+                                        "0.25"
+                                    } else {
+                                        "1"
+                                    };
+                                    rsx! {
+                                        g {
+                                            key: "area-active-dot-{key}",
+                                            circle {
+                                                cx: "{ax:.2}",
+                                                cy: "{ay:.2}",
+                                                r: "5.5",
+                                                fill: "currentColor",
+                                                "fill-opacity": "{opacity}",
+                                                style: "color: var(--background);",
+                                            }
+                                            circle {
+                                                cx: "{ax:.2}",
+                                                cy: "{ay:.2}",
+                                                r: "3.5",
+                                                fill: "currentColor",
+                                                "fill-opacity": "{opacity}",
+                                                style: "{color_style}",
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    rsx! {}
+                                }
+                            }
+                        }
+                    }
+                }
                 if props.show_x_axis {
                     g {
-                        for (idx, datum) in props.data.iter().enumerate() {
+                        for &idx in visible_x_ticks.iter() {
                             {
-                                let cx = x_for_idx(idx);
-                                let y = BASELINE_Y + 18.0;
-                                rsx! {
-                                    text {
-                                        key: "xtick-{idx}",
-                                        x: "{cx:.2}",
-                                        y: "{y:.2}",
-                                        "text-anchor": "middle",
-                                        "dominant-baseline": "middle",
-                                        "font-size": "11",
-                                        fill: "currentColor",
-                                        style: "color: var(--muted-foreground);",
-                                        "{datum.label}"
+                                if let (Some(datum), Some(&cx)) =
+                                    (props.data.get(idx), xs.get(idx))
+                                {
+                                    let anchor = if count > 1 && idx == 0 && !props.show_y_axis {
+                                        "start"
+                                    } else if count > 1 && idx + 1 == count {
+                                        "end"
+                                    } else {
+                                        "middle"
+                                    };
+                                    rsx! {
+                                        text {
+                                            key: "xtick-{idx}",
+                                            x: "{cx:.2}",
+                                            y: "{x_label_y:.2}",
+                                            "text-anchor": "{anchor}",
+                                            "dominant-baseline": "middle",
+                                            "font-size": "11",
+                                            fill: "currentColor",
+                                            style: "color: var(--muted-foreground);",
+                                            "{datum.label}"
+                                        }
                                     }
+                                } else {
+                                    rsx! {}
                                 }
                             }
                         }
@@ -2313,27 +3302,29 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
             }
             for (idx, datum) in props.data.iter().enumerate() {
                 {
-                    let cx = x_for_idx(idx);
-                    let left_px = (cx - hit_col_w * 0.5).max(PLOT_X);
-                    let right_px = (cx + hit_col_w * 0.5).min(PLOT_X + PLOT_W);
-                    let left_pct = (left_px / W) * 100.0;
-                    let width_pct = ((right_px - left_px).max(12.0) / W) * 100.0;
-                    let top_pct = (PLOT_Y / H) * 100.0;
-                    let height_pct = (PLOT_H / H) * 100.0;
-                    let anchor_x_pct = (cx / W) * 100.0;
+                    let (band_start, band_end) = hit_bands
+                        .get(idx)
+                        .copied()
+                        .unwrap_or((plot_x, plot_x_end));
+                    let left_px = band_start;
+                    let width_px = (band_end - band_start).max(1.0);
+                    let anchor_x = xs.get(idx).copied().unwrap_or(plot_x + plot_w * 0.5);
                     let peak = if props.stacked {
-                        series_keys.iter().map(|k| datum.value_for(k).max(0.0)).sum::<f64>()
+                        series_keys
+                            .iter()
+                            .map(|k| datum.value_for(k).max(0.0))
+                            .sum::<f64>()
                     } else {
                         series_keys
                             .iter()
                             .map(|k| datum.value_for(k).max(0.0))
                             .fold(0.0_f64, f64::max)
                     };
-                    let anchor_y_pct =
-                        ((BASELINE_Y - (peak / max_val) * PLOT_H) / H) * 100.0;
+                    let anchor_y = (baseline_y - (peak / max_val) * plot_h)
+                        .clamp(plot_y, baseline_y);
                     let aria_label = format_datum_aria_label(datum, config.as_ref());
                     let btn_style = format!(
-                        "position: absolute; left: {left_pct:.2}%; top: {top_pct:.2}%; width: {width_pct:.2}%; height: {height_pct:.2}%; background: transparent; border: 0; padding: 0;"
+                        "position: absolute; left: {left_px:.2}px; top: {plot_y:.2}px; width: {width_px:.2}px; height: {plot_h:.2}px; z-index: 5; pointer-events: none; background: transparent; border: 0; padding: 0;"
                     );
 
                     rsx! {
@@ -2343,21 +3334,11 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
                             "data-slot": "chart-hit-target",
                             "data-index": "{idx}",
                             "aria-label": "{aria_label}",
-                            class: "absolute cursor-pointer rounded-xs bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
+                            class: "pointer-events-none absolute rounded-xs bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
                             style: "{btn_style}",
-                            onmouseenter: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
-                                }
-                            },
-                            onmouseleave: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.clear_active(Some(idx));
-                                }
-                            },
                             onfocus: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                             onblur: move |_| {
@@ -2367,12 +3348,48 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
                             },
                             onclick: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                         }
                     }
                 }
+            }
+            div {
+                "data-slot": "chart-pointer-layer",
+                style: "position: absolute; inset: 0; z-index: 10; cursor: default;",
+                onmousemove: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        match resolve_cartesian_hover_index(coords.x, coords.y, &layout, &xs_move) {
+                            Some(idx) => {
+                                c.set_active_px(idx, xs_move[idx], coords.y, plot);
+                            }
+                            None => {
+                                if c.active_index.peek().is_some() {
+                                    c.clear_active(None);
+                                }
+                            }
+                        }
+                    }
+                },
+                onmouseleave: move |_| {
+                    if let Some(mut c) = ctx {
+                        if c.active_index.peek().is_some() {
+                            c.clear_active(None);
+                        }
+                    }
+                },
+                onclick: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        if let Some(idx) =
+                            resolve_cartesian_hover_index(coords.x, coords.y, &layout, &xs_click)
+                        {
+                            c.set_active_px(idx, xs_click[idx], coords.y, plot);
+                        }
+                    }
+                },
             }
         }
     }
@@ -2407,39 +3424,98 @@ pub struct PieChartProps {
     pub attributes: Vec<Attribute>,
 }
 
-/// Dual-host pure RSX SVG pie and donut chart with centroid hit targets.
+/// Dual-host pure RSX SVG pie and donut chart with full-geometry polar hover
+/// and keyboard centroid fallback.
 #[component]
 pub fn PieChart(props: PieChartProps) -> Element {
-    const W: f64 = 320.0;
-    const H: f64 = 260.0;
-    const CX: f64 = 160.0;
-    const CY: f64 = 130.0;
-
+    let mut size = use_signal(|| (320.0_f64, 260.0_f64));
     let ctx = try_use_chart();
     sync_context_data(ctx, &props.data);
     let config = ctx.map(|c| (c.config)());
     let active_series = ctx.and_then(|c| (c.active_series)());
 
+    let (raw_w, raw_h) = size();
+    let w = if raw_w.is_finite() {
+        raw_w.max(120.0)
+    } else {
+        320.0
+    };
+    let h = if raw_h.is_finite() {
+        raw_h.max(80.0)
+    } else {
+        260.0
+    };
+    let cx = w * 0.5;
+    let cy = h * 0.5;
+    let min_dim = w.min(h);
+    let outer_r = (min_dim * 0.42).max(24.0);
+    let inner_ratio = if props.outer_radius.is_finite()
+        && props.outer_radius > 0.0
+        && props.inner_radius.is_finite()
+    {
+        (props.inner_radius.max(0.0) / props.outer_radius).clamp(0.0, 0.9)
+    } else {
+        0.0
+    };
+    let inner_r = outer_r * inner_ratio;
+    let plot = (0.0, 0.0, w, h);
+    let view_box = format!("0 0 {w:.0} {h:.0}");
+
     let slices = compute_pie_slices(
         &props.data,
         props.value_key.as_deref(),
-        CX,
-        CY,
-        props.outer_radius.clamp(16.0, 120.0),
-        props.inner_radius.max(0.0),
+        cx,
+        cy,
+        outer_r,
+        inner_r,
     );
-    let wrapper_class = cn2("relative w-full h-full", props.class.as_deref());
+    let slices_move = slices.clone();
+    let slices_click = slices.clone();
+    let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
 
     rsx! {
         div {
             "data-slot": "chart-pie",
             class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%;",
+            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onresize: move |evt: ResizeEvent| {
+                let measured = evt
+                    .data()
+                    .get_content_box_size()
+                    .ok()
+                    .filter(|s| {
+                        s.width.is_finite()
+                            && s.height.is_finite()
+                            && s.width > 0.0
+                            && s.height > 0.0
+                    })
+                    .or_else(|| {
+                        evt.data().get_border_box_size().ok().filter(|s| {
+                            s.width.is_finite()
+                                && s.height.is_finite()
+                                && s.width > 0.0
+                                && s.height > 0.0
+                        })
+                    });
+                if let Some(box_size) = measured {
+                    let nw = box_size.width;
+                    let nh = box_size.height;
+                    let (cur_w, cur_h) = *size.peek();
+                    if (cur_w - nw).abs() >= 0.5 || (cur_h - nh).abs() >= 0.5 {
+                        size.set((nw, nh));
+                        if let Some(mut c) = ctx {
+                            c.set_canvas_size(nw, nh);
+                            c.set_plot_bounds(0.0, 0.0, nw, nh);
+                        }
+                    }
+                }
+            },
             ..props.attributes,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
-                view_box: "0 0 320 260",
-                class: "h-full w-full block",
+                view_box: "{view_box}",
+                class: "block h-full w-full",
+                style: "width: 100%; height: 100%; display: block; pointer-events: none;",
                 g {
                     for (slice_idx, slice) in slices.iter().enumerate() {
                         {
@@ -2471,14 +3547,14 @@ pub fn PieChart(props: PieChartProps) -> Element {
                             if slice.percentage >= 8.0 {
                                 {
                                     let d_idx = slice.datum_index;
-                                    let cx = slice.centroid_x;
-                                    let cy = slice.centroid_y;
+                                    let lx = slice.centroid_x;
+                                    let ly = slice.centroid_y;
                                     let pct_text = format!("{:.0}%", slice.percentage);
                                     rsx! {
                                         text {
                                             key: "pie-label-{d_idx}",
-                                            x: "{cx:.2}",
-                                            y: "{cy:.2}",
+                                            x: "{lx:.2}",
+                                            y: "{ly:.2}",
                                             "text-anchor": "middle",
                                             "dominant-baseline": "middle",
                                             "font-size": "11",
@@ -2496,20 +3572,18 @@ pub fn PieChart(props: PieChartProps) -> Element {
             for slice in slices.iter() {
                 {
                     let idx = slice.datum_index;
-                    let anchor_x_pct = (slice.centroid_x / W) * 100.0;
-                    let anchor_y_pct = (slice.centroid_y / H) * 100.0;
-                    let left_pct = (anchor_x_pct - 8.0).clamp(0.0, 84.0);
-                    let top_pct = (anchor_y_pct - 8.0).clamp(0.0, 84.0);
+                    let anchor_x = slice.centroid_x;
+                    let anchor_y = slice.centroid_y;
+                    let hit_size = 28.0_f64;
+                    let left_px = (anchor_x - hit_size * 0.5).clamp(0.0, (w - hit_size).max(0.0));
+                    let top_px = (anchor_y - hit_size * 0.5).clamp(0.0, (h - hit_size).max(0.0));
                     let aria_label = props
                         .data
                         .get(idx)
                         .map(|d| format_datum_aria_label(d, config.as_ref()))
                         .unwrap_or_else(|| slice.label.clone());
-                    let series_for_enter = slice.series_key.clone();
-                    let series_for_focus = slice.series_key.clone();
-                    let series_for_click = slice.series_key.clone();
                     let btn_style = format!(
-                        "position: absolute; left: {left_pct:.2}%; top: {top_pct:.2}%; width: 16%; height: 16%; background: transparent; border: 0; padding: 0;"
+                        "position: absolute; left: {left_px:.2}px; top: {top_px:.2}px; width: {hit_size:.2}px; height: {hit_size:.2}px; z-index: 5; pointer-events: none; background: transparent; border: 0; padding: 0;"
                     );
 
                     rsx! {
@@ -2519,31 +3593,11 @@ pub fn PieChart(props: PieChartProps) -> Element {
                             "data-slot": "chart-hit-target",
                             "data-index": "{idx}",
                             "aria-label": "{aria_label}",
-                            class: "absolute cursor-pointer rounded-full bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
+                            class: "pointer-events-none absolute rounded-full bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
                             style: "{btn_style}",
-                            onmouseenter: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.set_active(
-                                        idx,
-                                        Some(series_for_enter.clone()),
-                                        anchor_x_pct,
-                                        anchor_y_pct,
-                                    );
-                                }
-                            },
-                            onmouseleave: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.clear_active(Some(idx));
-                                }
-                            },
                             onfocus: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(
-                                        idx,
-                                        Some(series_for_focus.clone()),
-                                        anchor_x_pct,
-                                        anchor_y_pct,
-                                    );
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                             onblur: move |_| {
@@ -2553,17 +3607,62 @@ pub fn PieChart(props: PieChartProps) -> Element {
                             },
                             onclick: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(
-                                        idx,
-                                        Some(series_for_click.clone()),
-                                        anchor_x_pct,
-                                        anchor_y_pct,
-                                    );
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                         }
                     }
                 }
+            }
+            div {
+                "data-slot": "chart-pointer-layer",
+                style: "position: absolute; inset: 0; z-index: 10; cursor: default;",
+                onmousemove: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        match resolve_pie_hit(
+                            coords.x,
+                            coords.y,
+                            cx,
+                            cy,
+                            inner_r,
+                            outer_r,
+                            &slices_move,
+                        ) {
+                            Some(idx) => {
+                                c.set_active_px(idx, coords.x, coords.y, plot);
+                            }
+                            None => {
+                                if c.active_index.peek().is_some() {
+                                    c.clear_active(None);
+                                }
+                            }
+                        }
+                    }
+                },
+                onmouseleave: move |_| {
+                    if let Some(mut c) = ctx {
+                        if c.active_index.peek().is_some() {
+                            c.clear_active(None);
+                        }
+                    }
+                },
+                onclick: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        if let Some(idx) = resolve_pie_hit(
+                            coords.x,
+                            coords.y,
+                            cx,
+                            cy,
+                            inner_r,
+                            outer_r,
+                            &slices_click,
+                        ) {
+                            c.set_active_px(idx, coords.x, coords.y, plot);
+                        }
+                    }
+                },
             }
         }
     }
@@ -2602,20 +3701,33 @@ pub struct RadarChartProps {
 }
 
 /// Dual-host pure RSX SVG radar chart with concentric polar grid, spokes,
-/// series polygons, and vertex hit targets.
+/// series polygons, full-geometry spoke hover, and keyboard vertex fallback.
 #[component]
 pub fn RadarChart(props: RadarChartProps) -> Element {
-    const W: f64 = 320.0;
-    const H: f64 = 260.0;
-    const CX: f64 = 160.0;
-    const CY: f64 = 130.0;
-    const MAX_R: f64 = 90.0;
-
+    let mut size = use_signal(|| (320.0_f64, 260.0_f64));
     let ctx = try_use_chart();
     sync_context_data(ctx, &props.data);
     let config = ctx.map(|c| (c.config)());
     let active_series = ctx.and_then(|c| (c.active_series)());
     let series_keys = resolve_series_keys(&props.data, config.as_ref(), &props.series);
+
+    let (raw_w, raw_h) = size();
+    let w = if raw_w.is_finite() {
+        raw_w.max(120.0)
+    } else {
+        320.0
+    };
+    let h = if raw_h.is_finite() {
+        raw_h.max(80.0)
+    } else {
+        260.0
+    };
+    let cx = w * 0.5;
+    let cy = h * 0.5;
+    let min_dim = w.min(h);
+    let outer_r = (min_dim * 0.36).max(24.0);
+    let plot = (0.0, 0.0, w, h);
+    let view_box = format!("0 0 {w:.0} {h:.0}");
 
     let sides = props.data.len();
     let max_val = props
@@ -2627,24 +3739,57 @@ pub fn RadarChart(props: RadarChartProps) -> Element {
     let levels = props.grid_levels.clamp(1, 8);
     let angle_step = if sides > 0 { 360.0 / sides as f64 } else { 0.0 };
     let base_fill_op = props.fill_opacity.clamp(0.0, 1.0);
-    let wrapper_class = cn2("relative w-full h-full", props.class.as_deref());
+    let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
 
     rsx! {
         div {
             "data-slot": "chart-radar",
             class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%;",
+            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onresize: move |evt: ResizeEvent| {
+                let measured = evt
+                    .data()
+                    .get_content_box_size()
+                    .ok()
+                    .filter(|s| {
+                        s.width.is_finite()
+                            && s.height.is_finite()
+                            && s.width > 0.0
+                            && s.height > 0.0
+                    })
+                    .or_else(|| {
+                        evt.data().get_border_box_size().ok().filter(|s| {
+                            s.width.is_finite()
+                                && s.height.is_finite()
+                                && s.width > 0.0
+                                && s.height > 0.0
+                        })
+                    });
+                if let Some(box_size) = measured {
+                    let nw = box_size.width;
+                    let nh = box_size.height;
+                    let (cur_w, cur_h) = *size.peek();
+                    if (cur_w - nw).abs() >= 0.5 || (cur_h - nh).abs() >= 0.5 {
+                        size.set((nw, nh));
+                        if let Some(mut c) = ctx {
+                            c.set_canvas_size(nw, nh);
+                            c.set_plot_bounds(0.0, 0.0, nw, nh);
+                        }
+                    }
+                }
+            },
             ..props.attributes,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
-                view_box: "0 0 320 260",
-                class: "h-full w-full block",
+                view_box: "{view_box}",
+                class: "block h-full w-full",
+                style: "width: 100%; height: 100%; display: block; pointer-events: none;",
                 if props.show_grid && sides >= 3 {
                     g {
                         for lvl in 1..=levels {
                             {
-                                let r = MAX_R * (lvl as f64 / levels as f64);
-                                let pts = build_radar_grid_polygon_points(CX, CY, r, sides);
+                                let r = outer_r * (lvl as f64 / levels as f64);
+                                let pts = build_radar_grid_polygon_points(cx, cy, r, sides);
                                 rsx! {
                                     polygon {
                                         key: "radar-ring-{lvl}",
@@ -2659,13 +3804,17 @@ pub fn RadarChart(props: RadarChartProps) -> Element {
                         }
                         for idx in 0..sides {
                             {
-                                let (sx, sy) =
-                                    polar_deg_to_cartesian(CX, CY, MAX_R, (idx as f64) * angle_step);
+                                let (sx, sy) = polar_deg_to_cartesian(
+                                    cx,
+                                    cy,
+                                    outer_r,
+                                    (idx as f64) * angle_step,
+                                );
                                 rsx! {
                                     line {
                                         key: "radar-spoke-{idx}",
-                                        x1: "{CX:.2}",
-                                        y1: "{CY:.2}",
+                                        x1: "{cx:.2}",
+                                        y1: "{cy:.2}",
                                         x2: "{sx:.2}",
                                         y2: "{sy:.2}",
                                         stroke: "currentColor",
@@ -2686,12 +3835,14 @@ pub fn RadarChart(props: RadarChartProps) -> Element {
                                     .iter()
                                     .map(|d| d.value_for(key).max(0.0))
                                     .collect();
-                                let pts = build_radar_polygon_points(CX, CY, MAX_R, &vals, max_val);
+                                let pts =
+                                    build_radar_polygon_points(cx, cy, outer_r, &vals, max_val);
                                 let color_style = chart_series_color_style(key, s_idx);
                                 let dimmed = active_series
                                     .as_deref()
                                     .is_some_and(|s| s != key.as_str());
-                                let fill_op = if dimmed { base_fill_op * 0.25 } else { base_fill_op };
+                                let fill_op =
+                                    if dimmed { base_fill_op * 0.25 } else { base_fill_op };
                                 let stroke_op = if dimmed { "0.25" } else { "1" };
 
                                 rsx! {
@@ -2715,9 +3866,9 @@ pub fn RadarChart(props: RadarChartProps) -> Element {
                         for (idx, datum) in props.data.iter().enumerate() {
                             {
                                 let (lx, ly) = polar_deg_to_cartesian(
-                                    CX,
-                                    CY,
-                                    MAX_R + 18.0,
+                                    cx,
+                                    cy,
+                                    outer_r + 18.0,
                                     (idx as f64) * angle_step,
                                 );
                                 rsx! {
@@ -2741,18 +3892,17 @@ pub fn RadarChart(props: RadarChartProps) -> Element {
             for (idx, datum) in props.data.iter().enumerate() {
                 {
                     let (vx, vy) = polar_deg_to_cartesian(
-                        CX,
-                        CY,
-                        MAX_R * 0.72,
+                        cx,
+                        cy,
+                        outer_r,
                         (idx as f64) * angle_step,
                     );
-                    let anchor_x_pct = (vx / W) * 100.0;
-                    let anchor_y_pct = (vy / H) * 100.0;
-                    let left_pct = (anchor_x_pct - 7.0).clamp(0.0, 86.0);
-                    let top_pct = (anchor_y_pct - 7.0).clamp(0.0, 86.0);
+                    let hit_size = 28.0_f64;
+                    let left_px = (vx - hit_size * 0.5).clamp(0.0, (w - hit_size).max(0.0));
+                    let top_px = (vy - hit_size * 0.5).clamp(0.0, (h - hit_size).max(0.0));
                     let aria_label = format_datum_aria_label(datum, config.as_ref());
                     let btn_style = format!(
-                        "position: absolute; left: {left_pct:.2}%; top: {top_pct:.2}%; width: 14%; height: 14%; background: transparent; border: 0; padding: 0;"
+                        "position: absolute; left: {left_px:.2}px; top: {top_px:.2}px; width: {hit_size:.2}px; height: {hit_size:.2}px; z-index: 5; pointer-events: none; background: transparent; border: 0; padding: 0;"
                     );
 
                     rsx! {
@@ -2762,21 +3912,11 @@ pub fn RadarChart(props: RadarChartProps) -> Element {
                             "data-slot": "chart-hit-target",
                             "data-index": "{idx}",
                             "aria-label": "{aria_label}",
-                            class: "absolute cursor-pointer rounded-full bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
+                            class: "pointer-events-none absolute rounded-full bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
                             style: "{btn_style}",
-                            onmouseenter: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
-                                }
-                            },
-                            onmouseleave: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.clear_active(Some(idx));
-                                }
-                            },
                             onfocus: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
+                                    c.set_active_px(idx, vx, vy, plot);
                                 }
                             },
                             onblur: move |_| {
@@ -2786,12 +3926,60 @@ pub fn RadarChart(props: RadarChartProps) -> Element {
                             },
                             onclick: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(idx, None, anchor_x_pct, anchor_y_pct);
+                                    c.set_active_px(idx, vx, vy, plot);
                                 }
                             },
                         }
                     }
                 }
+            }
+            div {
+                "data-slot": "chart-pointer-layer",
+                style: "position: absolute; inset: 0; z-index: 10; cursor: default;",
+                onmousemove: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        match resolve_radar_spoke_hit(
+                            coords.x,
+                            coords.y,
+                            cx,
+                            cy,
+                            outer_r,
+                            sides,
+                        ) {
+                            Some(idx) => {
+                                c.set_active_px(idx, coords.x, coords.y, plot);
+                            }
+                            None => {
+                                if c.active_index.peek().is_some() {
+                                    c.clear_active(None);
+                                }
+                            }
+                        }
+                    }
+                },
+                onmouseleave: move |_| {
+                    if let Some(mut c) = ctx {
+                        if c.active_index.peek().is_some() {
+                            c.clear_active(None);
+                        }
+                    }
+                },
+                onclick: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        if let Some(idx) = resolve_radar_spoke_hit(
+                            coords.x,
+                            coords.y,
+                            cx,
+                            cy,
+                            outer_r,
+                            sides,
+                        ) {
+                            c.set_active_px(idx, coords.x, coords.y, plot);
+                        }
+                    }
+                },
             }
         }
     }
@@ -2835,42 +4023,104 @@ pub struct RadialChartProps {
     pub attributes: Vec<Attribute>,
 }
 
-/// Dual-host pure RSX SVG concentric radial bar chart.
+/// Dual-host pure RSX SVG concentric radial bar chart with full-geometry ring
+/// hover and keyboard arc-tip fallback.
 #[component]
 pub fn RadialChart(props: RadialChartProps) -> Element {
-    const W: f64 = 320.0;
-    const H: f64 = 260.0;
-    const CX: f64 = 160.0;
-    const CY: f64 = 130.0;
-
+    let mut size = use_signal(|| (320.0_f64, 260.0_f64));
     let ctx = try_use_chart();
     sync_context_data(ctx, &props.data);
     let config = ctx.map(|c| (c.config)());
     let active_series = ctx.and_then(|c| (c.active_series)());
 
+    let (raw_w, raw_h) = size();
+    let w = if raw_w.is_finite() {
+        raw_w.max(120.0)
+    } else {
+        320.0
+    };
+    let h = if raw_h.is_finite() {
+        raw_h.max(80.0)
+    } else {
+        260.0
+    };
+    let cx = w * 0.5;
+    let cy = h * 0.5;
+    let min_dim = w.min(h);
+    let outer_r = (min_dim * 0.42).max(24.0);
+    let inner_ratio = if props.outer_radius.is_finite()
+        && props.outer_radius > 0.0
+        && props.inner_radius.is_finite()
+    {
+        (props.inner_radius.max(0.0) / props.outer_radius).clamp(0.2, 0.85)
+    } else {
+        0.35
+    };
+    let inner_r = (outer_r * inner_ratio)
+        .max(14.0)
+        .min((outer_r - 8.0).max(0.0));
+    let plot = (0.0, 0.0, w, h);
+    let view_box = format!("0 0 {w:.0} {h:.0}");
+
     let bars = compute_radial_bars(
         &props.data,
         props.value_key.as_deref(),
-        CX,
-        CY,
-        props.outer_radius.clamp(24.0, 120.0),
-        props.inner_radius.clamp(12.0, 110.0),
+        cx,
+        cy,
+        outer_r,
+        inner_r,
         props.max_value,
         props.start_angle,
         props.end_angle,
     );
-    let wrapper_class = cn2("relative w-full h-full", props.class.as_deref());
+    let stroke_width = bars.first().map(|b| b.stroke_width).unwrap_or(10.0);
+    let bars_move = bars.clone();
+    let bars_click = bars.clone();
+    let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
 
     rsx! {
         div {
             "data-slot": "chart-radial",
             class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%;",
+            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onresize: move |evt: ResizeEvent| {
+                let measured = evt
+                    .data()
+                    .get_content_box_size()
+                    .ok()
+                    .filter(|s| {
+                        s.width.is_finite()
+                            && s.height.is_finite()
+                            && s.width > 0.0
+                            && s.height > 0.0
+                    })
+                    .or_else(|| {
+                        evt.data().get_border_box_size().ok().filter(|s| {
+                            s.width.is_finite()
+                                && s.height.is_finite()
+                                && s.width > 0.0
+                                && s.height > 0.0
+                        })
+                    });
+                if let Some(box_size) = measured {
+                    let nw = box_size.width;
+                    let nh = box_size.height;
+                    let (cur_w, cur_h) = *size.peek();
+                    if (cur_w - nw).abs() >= 0.5 || (cur_h - nh).abs() >= 0.5 {
+                        size.set((nw, nh));
+                        if let Some(mut c) = ctx {
+                            c.set_canvas_size(nw, nh);
+                            c.set_plot_bounds(0.0, 0.0, nw, nh);
+                        }
+                    }
+                }
+            },
             ..props.attributes,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
-                view_box: "0 0 320 260",
-                class: "h-full w-full block",
+                view_box: "{view_box}",
+                class: "block h-full w-full",
+                style: "width: 100%; height: 100%; display: block; pointer-events: none;",
                 for (ring_idx, bar) in bars.iter().enumerate() {
                     {
                         let color_style = chart_series_color_style(&bar.series_key, ring_idx);
@@ -2917,20 +4167,18 @@ pub fn RadialChart(props: RadialChartProps) -> Element {
             for bar in bars.iter() {
                 {
                     let idx = bar.datum_index;
-                    let anchor_x_pct = (bar.tip_x / W) * 100.0;
-                    let anchor_y_pct = (bar.tip_y / H) * 100.0;
-                    let left_pct = (anchor_x_pct - 7.0).clamp(0.0, 86.0);
-                    let top_pct = (anchor_y_pct - 7.0).clamp(0.0, 86.0);
+                    let anchor_x = bar.tip_x;
+                    let anchor_y = bar.tip_y;
+                    let hit_size = 28.0_f64;
+                    let left_px = (anchor_x - hit_size * 0.5).clamp(0.0, (w - hit_size).max(0.0));
+                    let top_px = (anchor_y - hit_size * 0.5).clamp(0.0, (h - hit_size).max(0.0));
                     let aria_label = props
                         .data
                         .get(idx)
                         .map(|d| format_datum_aria_label(d, config.as_ref()))
                         .unwrap_or_else(|| bar.label.clone());
-                    let series_for_enter = bar.series_key.clone();
-                    let series_for_focus = bar.series_key.clone();
-                    let series_for_click = bar.series_key.clone();
                     let btn_style = format!(
-                        "position: absolute; left: {left_pct:.2}%; top: {top_pct:.2}%; width: 14%; height: 14%; background: transparent; border: 0; padding: 0;"
+                        "position: absolute; left: {left_px:.2}px; top: {top_px:.2}px; width: {hit_size:.2}px; height: {hit_size:.2}px; z-index: 5; pointer-events: none; background: transparent; border: 0; padding: 0;"
                     );
 
                     rsx! {
@@ -2940,31 +4188,11 @@ pub fn RadialChart(props: RadialChartProps) -> Element {
                             "data-slot": "chart-hit-target",
                             "data-index": "{idx}",
                             "aria-label": "{aria_label}",
-                            class: "absolute cursor-pointer rounded-full bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
+                            class: "pointer-events-none absolute rounded-full bg-transparent border-0 p-0 focus-visible:outline-2 focus-visible:outline-ring",
                             style: "{btn_style}",
-                            onmouseenter: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.set_active(
-                                        idx,
-                                        Some(series_for_enter.clone()),
-                                        anchor_x_pct,
-                                        anchor_y_pct,
-                                    );
-                                }
-                            },
-                            onmouseleave: move |_| {
-                                if let Some(mut c) = ctx {
-                                    c.clear_active(Some(idx));
-                                }
-                            },
                             onfocus: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(
-                                        idx,
-                                        Some(series_for_focus.clone()),
-                                        anchor_x_pct,
-                                        anchor_y_pct,
-                                    );
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                             onblur: move |_| {
@@ -2974,17 +4202,60 @@ pub fn RadialChart(props: RadialChartProps) -> Element {
                             },
                             onclick: move |_| {
                                 if let Some(mut c) = ctx {
-                                    c.set_active(
-                                        idx,
-                                        Some(series_for_click.clone()),
-                                        anchor_x_pct,
-                                        anchor_y_pct,
-                                    );
+                                    c.set_active_px(idx, anchor_x, anchor_y, plot);
                                 }
                             },
                         }
                     }
                 }
+            }
+            div {
+                "data-slot": "chart-pointer-layer",
+                style: "position: absolute; inset: 0; z-index: 10; cursor: default;",
+                onmousemove: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        match resolve_radial_ring_hit(
+                            coords.x,
+                            coords.y,
+                            cx,
+                            cy,
+                            &bars_move,
+                            stroke_width,
+                        ) {
+                            Some(idx) => {
+                                c.set_active_px(idx, coords.x, coords.y, plot);
+                            }
+                            None => {
+                                if c.active_index.peek().is_some() {
+                                    c.clear_active(None);
+                                }
+                            }
+                        }
+                    }
+                },
+                onmouseleave: move |_| {
+                    if let Some(mut c) = ctx {
+                        if c.active_index.peek().is_some() {
+                            c.clear_active(None);
+                        }
+                    }
+                },
+                onclick: move |evt: MouseEvent| {
+                    if let Some(mut c) = ctx {
+                        let coords = evt.element_coordinates();
+                        if let Some(idx) = resolve_radial_ring_hit(
+                            coords.x,
+                            coords.y,
+                            cx,
+                            cy,
+                            &bars_click,
+                            stroke_width,
+                        ) {
+                            c.set_active_px(idx, coords.x, coords.y, plot);
+                        }
+                    }
+                },
             }
         }
     }
@@ -3219,5 +4490,227 @@ mod tests {
         let merged_legend = cn(["flex items-center justify-center gap-4", "pt-3"]);
         let legend_tokens: Vec<&str> = merged_legend.split_whitespace().collect();
         assert!(legend_tokens.contains(&"flex"), "got: {merged_legend}");
+    }
+
+    #[test]
+    fn cartesian_layout_adapts_margins_and_wide_aspect_without_letterboxing() {
+        let wide_no_y = CartesianLayout::compute(1200.0, 250.0, true, false);
+        assert_eq!(wide_no_y.width, 1200.0);
+        assert_eq!(wide_no_y.height, 250.0);
+        assert_eq!(wide_no_y.plot_x, 12.0);
+        assert_eq!(wide_no_y.plot_y, 12.0);
+        assert_eq!(wide_no_y.plot_w, 1176.0);
+        assert_eq!(wide_no_y.plot_h, 210.0);
+
+        let wide_with_y = CartesianLayout::compute(1200.0, 250.0, true, true);
+        assert_eq!(wide_with_y.plot_x, 48.0);
+        assert_eq!(wide_with_y.plot_w, 1140.0);
+        assert_eq!(wide_with_y.plot_h, 210.0);
+
+        let no_x = CartesianLayout::compute(1200.0, 250.0, false, false);
+        assert_eq!(no_x.plot_x, 12.0);
+        assert_eq!(no_x.plot_w, 1176.0);
+        assert_eq!(no_x.plot_h, 228.0);
+
+        let clamped = CartesianLayout::compute(f64::NAN, 40.0, true, true);
+        assert_eq!(clamped.width, 120.0);
+        assert_eq!(clamped.height, 80.0);
+        assert!(clamped.plot_w >= 16.0);
+        assert!(clamped.plot_h >= 16.0);
+    }
+
+    #[test]
+    fn cartesian_hit_bands_and_hover_strictly_gate_plot_bounds_with_zero_dead_gaps() {
+        let layout = CartesianLayout::compute(600.0, 300.0, true, true);
+        let count = 5;
+        let xs: Vec<f64> = (0..count)
+            .map(|i| layout.plot_x + (i as f64 / (count - 1) as f64) * layout.plot_w)
+            .collect();
+
+        let bands = compute_cartesian_hit_bands(&xs, layout.plot_x, layout.plot_w);
+        assert_eq!(bands.len(), count);
+        assert!((bands[0].0 - layout.plot_x).abs() < 1e-9);
+        assert!((bands[count - 1].1 - (layout.plot_x + layout.plot_w)).abs() < 1e-9);
+        for pair in bands.windows(2) {
+            assert!(
+                (pair[0].1 - pair[1].0).abs() < 1e-9,
+                "expected zero gap between adjacent bands: {pair:?}"
+            );
+        }
+
+        let mid_x = layout.plot_x + layout.plot_w * 0.5;
+        let mid_y = layout.plot_y + layout.plot_h * 0.5;
+        assert_eq!(
+            resolve_cartesian_hover_index(layout.plot_x - 0.5, mid_y, &layout, &xs),
+            None
+        );
+        assert_eq!(
+            resolve_cartesian_hover_index(
+                layout.plot_x + layout.plot_w + 0.5,
+                mid_y,
+                &layout,
+                &xs
+            ),
+            None
+        );
+        assert_eq!(
+            resolve_cartesian_hover_index(mid_x, layout.plot_y - 0.5, &layout, &xs),
+            None
+        );
+        assert_eq!(
+            resolve_cartesian_hover_index(
+                mid_x,
+                layout.plot_y + layout.plot_h + 0.5,
+                &layout,
+                &xs
+            ),
+            None
+        );
+        assert_eq!(
+            resolve_cartesian_hover_index(f64::NAN, mid_y, &layout, &xs),
+            None
+        );
+
+        let mut seen = vec![false; count];
+        let mut prev_idx = 0usize;
+        let steps = 100usize;
+        for step in 0..=steps {
+            let x = layout.plot_x + (step as f64 / steps as f64) * layout.plot_w;
+            let idx = resolve_cartesian_hover_index(x, mid_y, &layout, &xs)
+                .expect("expected active datum anywhere inside plot bounds");
+            assert!(idx >= prev_idx, "expected non-decreasing index at x={x}");
+            prev_idx = idx;
+            seen[idx] = true;
+        }
+        assert!(seen.into_iter().all(|hit| hit));
+    }
+
+    #[test]
+    fn visible_x_tick_indices_enforces_min_tick_gap() {
+        let labels = [
+            "Apr 01", "Apr 02", "Apr 03", "Apr 04", "Apr 05", "Apr 06", "Apr 07", "Apr 08",
+            "Apr 09", "Apr 10", "Apr 11", "Apr 12", "Apr 13",
+        ];
+        let count = labels.len();
+
+        let narrow_layout = CartesianLayout::compute(280.0, 220.0, true, false);
+        let narrow_xs: Vec<f64> = (0..count)
+            .map(|i| {
+                narrow_layout.plot_x + (i as f64 / (count - 1) as f64) * narrow_layout.plot_w
+            })
+            .collect();
+        let narrow_visible = compute_visible_x_tick_indices(&narrow_xs, &labels, 32.0);
+        assert_eq!(narrow_visible.first().copied(), Some(0));
+        assert!(narrow_visible.len() < count);
+        for pair in narrow_visible.windows(2) {
+            let dx = (narrow_xs[pair[1]] - narrow_xs[pair[0]]).abs();
+            assert!(
+                dx >= 32.0,
+                "expected visible ticks to respect min_tick_gap, got dx={dx}"
+            );
+        }
+
+        let wide_layout = CartesianLayout::compute(1100.0, 220.0, true, false);
+        let wide_xs: Vec<f64> = (0..count)
+            .map(|i| wide_layout.plot_x + (i as f64 / (count - 1) as f64) * wide_layout.plot_w)
+            .collect();
+        let wide_visible = compute_visible_x_tick_indices(&wide_xs, &labels, 32.0);
+        assert_eq!(wide_visible, (0..count).collect::<Vec<_>>());
+        assert!(wide_visible.len() > narrow_visible.len());
+    }
+
+    #[test]
+    fn tooltip_translation_flips_at_right_and_bottom_edges_and_clamps_to_plot() {
+        let plot = (48.0, 12.0, 540.0, 256.0);
+        let (tw, th, offset) = (150.0, 84.0, 12.0);
+
+        let (tx, ty) = compute_tooltip_translation(120.0, 80.0, tw, th, plot, offset);
+        assert_eq!((tx, ty), (132.0, 92.0));
+
+        let (tx_right, ty_right) = compute_tooltip_translation(520.0, 80.0, tw, th, plot, offset);
+        assert_eq!((tx_right, ty_right), (358.0, 92.0));
+
+        let (tx_bottom, ty_bottom) =
+            compute_tooltip_translation(120.0, 230.0, tw, th, plot, offset);
+        assert_eq!((tx_bottom, ty_bottom), (132.0, 134.0));
+
+        let (tx_corner, ty_corner) =
+            compute_tooltip_translation(540.0, 240.0, tw, th, plot, offset);
+        assert_eq!((tx_corner, ty_corner), (378.0, 144.0));
+
+        let tiny_plot = (48.0, 12.0, 120.0, 60.0);
+        let (tx_clamp, ty_clamp) =
+            compute_tooltip_translation(90.0, 40.0, tw, th, tiny_plot, offset);
+        assert_eq!(tx_clamp, tiny_plot.0);
+        assert_eq!(ty_clamp, tiny_plot.1);
+    }
+
+    #[test]
+    fn polar_hit_resolvers_match_pie_radar_and_radial_geometry() {
+        let cx = 160.0;
+        let cy = 130.0;
+
+        // 1. Pie / donut hit resolver
+        let pie_data = vec![
+            ChartDatum::new("A").with_value("a", 25.0),
+            ChartDatum::new("B").with_value("b", 25.0),
+            ChartDatum::new("C").with_value("c", 25.0),
+            ChartDatum::new("D").with_value("d", 25.0),
+        ];
+        let outer_r = 100.0;
+        let inner_r = 45.0;
+        let slices = compute_pie_slices(&pie_data, None, cx, cy, outer_r, inner_r);
+        assert_eq!(slices.len(), 4);
+        assert_eq!(
+            resolve_pie_hit(cx, cy, cx, cy, inner_r, outer_r, &slices),
+            None
+        );
+        assert_eq!(
+            resolve_pie_hit(cx, cy - 30.0, cx, cy, inner_r, outer_r, &slices),
+            None
+        );
+        assert_eq!(
+            resolve_pie_hit(cx, cy - 120.0, cx, cy, inner_r, outer_r, &slices),
+            None
+        );
+        for (expected_idx, deg) in [(0, 45.0), (1, 135.0), (2, 225.0), (3, 315.0)] {
+            let (px, py) = polar_deg_to_cartesian(cx, cy, 72.5, deg);
+            assert_eq!(
+                resolve_pie_hit(px, py, cx, cy, inner_r, outer_r, &slices),
+                Some(expected_idx)
+            );
+        }
+
+        // 2. Radar spoke hit resolver
+        let radar_r = 90.0;
+        assert_eq!(resolve_radar_spoke_hit(cx, cy - 70.0, cx, cy, radar_r, 4), Some(0));
+        assert_eq!(resolve_radar_spoke_hit(cx + 70.0, cy, cx, cy, radar_r, 4), Some(1));
+        assert_eq!(resolve_radar_spoke_hit(cx, cy + 70.0, cx, cy, radar_r, 4), Some(2));
+        assert_eq!(resolve_radar_spoke_hit(cx - 70.0, cy, cx, cy, radar_r, 4), Some(3));
+        let (wx, wy) = polar_deg_to_cartesian(cx, cy, 60.0, 355.0);
+        assert_eq!(resolve_radar_spoke_hit(wx, wy, cx, cy, radar_r, 4), Some(0));
+        assert_eq!(resolve_radar_spoke_hit(cx, cy - 110.0, cx, cy, radar_r, 4), None);
+
+        // 3. Radial ring hit resolver
+        let radial_data = vec![
+            ChartDatum::new("Outer").with_value("outer", 80.0),
+            ChartDatum::new("Inner").with_value("inner", 60.0),
+        ];
+        let rings = compute_radial_bars(&radial_data, None, cx, cy, 100.0, 40.0, None, 0.0, 360.0);
+        assert_eq!(rings.len(), 2);
+        let sw = rings[0].stroke_width;
+        assert_eq!(
+            resolve_radial_ring_hit(cx, cy - rings[0].radius, cx, cy, &rings, sw),
+            Some(0)
+        );
+        assert_eq!(
+            resolve_radial_ring_hit(cx + rings[1].radius, cy, cx, cy, &rings, sw),
+            Some(1)
+        );
+        assert_eq!(resolve_radial_ring_hit(cx, cy, cx, cy, &rings, sw), None);
+        assert_eq!(
+            resolve_radial_ring_hit(cx, cy - 150.0, cx, cy, &rings, sw),
+            None
+        );
     }
 }

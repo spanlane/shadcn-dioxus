@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="style-nova layout-fixed [--header-height:calc(var(--spacing)*14)] lg:[--header-height:calc(var(--spacing)*16)]">
+<html lang="en" class="style-nova layout-full [--header-height:calc(var(--spacing)*14)] lg:[--header-height:calc(var(--spacing)*16)]">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -53,12 +53,12 @@
                 }
 
                 var savedLayout = localStorage.getItem('shadcn-dioxus-layout');
-                if (savedLayout === 'full') {
-                    document.documentElement.classList.remove('layout-fixed');
-                    document.documentElement.classList.add('layout-full');
-                } else {
+                if (savedLayout === 'fixed') {
                     document.documentElement.classList.remove('layout-full');
                     document.documentElement.classList.add('layout-fixed');
+                } else {
+                    document.documentElement.classList.remove('layout-fixed');
+                    document.documentElement.classList.add('layout-full');
                 }
             } catch (_) {}
         })();

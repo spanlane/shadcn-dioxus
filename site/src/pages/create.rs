@@ -877,8 +877,6 @@ pub fn Create() -> Element {
                     }
                 }
             }
-            // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
-            {()}
                     }
                 }
             }

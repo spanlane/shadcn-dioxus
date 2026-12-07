@@ -184,14 +184,14 @@ impl LayoutMode {
 /// Shared context holding the active layout mode signal.
 ///
 /// Stored as `Option<LayoutMode>` so SSR and initial WASM hydration frame 0 both evaluate
-/// identically (`None` -> `LayoutMode::Fixed`) before post-hydration `use_effect` resolves
+/// identically (`None` -> `LayoutMode::Full`) before post-hydration `use_effect` resolves
 /// `localStorage["shadcn-dioxus-layout"]`.
 #[derive(Clone, Copy)]
 pub struct LayoutContext(pub Signal<Option<LayoutMode>>);
 
 impl LayoutContext {
     pub fn mode(&self) -> LayoutMode {
-        (self.0)().unwrap_or(LayoutMode::Fixed)
+        (self.0)().unwrap_or(LayoutMode::Full)
     }
 
     pub fn is_fixed(&self) -> bool {
@@ -332,14 +332,14 @@ fn read_initial_layout() -> LayoutMode {
             if let Ok(Some(storage)) = window.local_storage() {
                 if let Ok(Some(saved)) = storage.get_item(LAYOUT_STORAGE_KEY) {
                     return match saved.as_str() {
-                        "full" => LayoutMode::Full,
-                        _ => LayoutMode::Fixed,
+                        "fixed" => LayoutMode::Fixed,
+                        _ => LayoutMode::Full,
                     };
                 }
             }
         }
     }
-    LayoutMode::Fixed
+    LayoutMode::Full
 }
 
 fn apply_layout_class_to_dom(mode: LayoutMode) {

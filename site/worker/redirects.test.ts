@@ -9,6 +9,8 @@ const url = (path: string) => new URL(path, "https://shadcn-dioxus.workers.dev")
 const EXPECTED: Array<[string, number, string]> = [
 	["/docs", 308, "/docs/installation"],
 	["/docs/", 308, "/docs/installation"],
+	["/examples", 308, "/examples/dashboard"],
+	["/examples/", 308, "/examples/dashboard"],
 ];
 
 for (const [from, status, to] of EXPECTED) {
@@ -26,6 +28,14 @@ test("preserves query strings", () => {
 		location: "/docs/installation?q=button",
 		status: 308,
 	});
+	assert.deepEqual(resolveRedirect(url("/examples?theme=blue")), {
+		location: "/examples/dashboard?theme=blue",
+		status: 308,
+	});
+	assert.deepEqual(resolveRedirect(url("/examples/?tab=tasks")), {
+		location: "/examples/dashboard?tab=tasks",
+		status: 308,
+	});
 });
 
 test("leaves real pages, markdown twins, and registry paths alone", () => {
@@ -34,6 +44,7 @@ test("leaves real pages, markdown twins, and registry paths alone", () => {
 		"/docs/installation",
 		"/docs/components/button",
 		"/docs/installation.md",
+		"/examples/dashboard",
 		"/r/index.json",
 		"/llms.txt",
 		"/search-index.json",
@@ -57,5 +68,6 @@ test("wrangler.jsonc run_worker_first covers every redirect rule, /r/*, /init, a
 
 	for (const rule of REDIRECT_RULES) {
 		assert.ok(covered(rule.from), `${rule.from} is not covered by run_worker_first`);
+		assert.ok(covered(`${rule.from}/`), `${rule.from}/ is not covered by run_worker_first`);
 	}
 });

@@ -108,8 +108,24 @@ pub fn copy_text_to_clipboard(text: &str) {
     }
 }
 
+#[cfg(target_arch = "wasm32")]
+struct MenuColorObserverHandle {
+    observer: web_sys::MutationObserver,
+    _callback: wasm_bindgen::closure::Closure<
+        dyn FnMut(web_sys::js_sys::Array, web_sys::MutationObserver),
+    >,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Drop for MenuColorObserverHandle {
+    fn drop(&mut self) {
+        self.observer.disconnect();
+    }
+}
+
 /// Provides reactive V2 preset state synchronized with URL query parameters, `localStorage`,
-/// `<html>` `style-*` classes, resolved OKLCH CSS custom properties, and dynamic Google Fonts.
+/// `<html>` `style-*` classes, resolved OKLCH CSS custom properties, dynamic Google Fonts,
+/// and `.cn-menu-target` / `cn-menu-translucent` menu color classes.
 ///
 /// Must be mounted inside [`crate::theme::ThemeProvider`].
 #[component]
@@ -121,6 +137,13 @@ pub fn DesignSystemProvider(children: Element) -> Element {
     #[allow(unused_mut, unused_variables)]
     let mut theme = use_theme();
 
+    #[cfg(target_arch = "wasm32")]
+    let menu_color_observer = use_hook(|| {
+        std::rc::Rc::new(std::cell::RefCell::new(None::<MenuColorObserverHandle>))
+    });
+
+    #[cfg(target_arch = "wasm32")]
+    let effect_observer = menu_color_observer.clone();
     use_effect(move || {
         #[cfg(target_arch = "wasm32")]
         {
@@ -136,16 +159,30 @@ pub fn DesignSystemProvider(children: Element) -> Element {
                 hydrated.set(true);
                 if let Some(cfg) = initial_preset {
                     apply_design_system_to_dom(&cfg, effective_dark);
+                    *effect_observer.borrow_mut() = sync_menu_color(&cfg.menu_color);
                     preset_signal.set(Some(cfg));
+                } else {
+                    *effect_observer.borrow_mut() = sync_menu_color("default");
                 }
                 return;
             }
 
             if let Some(cfg) = preset_signal() {
                 apply_design_system_to_dom(&cfg, is_dark);
+                *effect_observer.borrow_mut() = sync_menu_color(&cfg.menu_color);
+            } else {
+                *effect_observer.borrow_mut() = sync_menu_color("default");
             }
         }
     });
+
+    #[cfg(target_arch = "wasm32")]
+    {
+        let cleanup_observer = menu_color_observer.clone();
+        use_drop(move || {
+            let _ = cleanup_observer.borrow_mut().take();
+        });
+    }
 
     use_context_provider(|| DesignSystemContext {
         preset: preset_signal,
@@ -204,6 +241,7 @@ fn clear_design_system_from_dom() {
         if let Some(existing) = document.get_element_by_id(DYNAMIC_FONT_LINK_ID) {
             existing.remove();
         }
+        apply_menu_color_to_dom(false, false);
     }
 }
 
@@ -340,4 +378,122 @@ fn apply_design_system_to_dom(config: &PresetConfig, is_dark: bool) {
             }
         }
     }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn apply_menu_color_to_dom(is_inverted: bool, is_translucent: bool) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Some(document) = window.document() else {
+        return;
+    };
+    let Ok(all_elements) = document.query_selector_all(".cn-menu-target, [data-menu-translucent]")
+    else {
+        return;
+    };
+    let len = all_elements.length();
+    if len == 0 {
+        return;
+    }
+
+    let mut elements = Vec::with_capacity(len as usize);
+    for i in 0..len {
+        let Some(node) = all_elements.get(i) else {
+            continue;
+        };
+        let Ok(el) = node.dyn_into::<web_sys::Element>() else {
+            continue;
+        };
+        let class_list = el.class_list();
+        let needs_dark =
+            class_list.contains("cn-menu-target") && class_list.contains("dark") != is_inverted;
+        let needs_translucent = if is_translucent {
+            !class_list.contains("cn-menu-translucent") || el.has_attribute("data-menu-translucent")
+        } else {
+            class_list.contains("cn-menu-translucent")
+        };
+        if needs_dark || needs_translucent {
+            elements.push(el);
+        }
+    }
+
+    if elements.is_empty() {
+        return;
+    }
+
+    for el in &elements {
+        if let Some(html_el) = el.dyn_ref::<web_sys::HtmlElement>() {
+            let _ = html_el.style().set_property("transition", "none");
+        }
+    }
+
+    for el in &elements {
+        let class_list = el.class_list();
+        if class_list.contains("cn-menu-target") && class_list.contains("dark") != is_inverted {
+            if is_inverted {
+                let _ = class_list.add_1("dark");
+            } else {
+                let _ = class_list.remove_1("dark");
+            }
+        }
+
+        if is_translucent {
+            if !class_list.contains("cn-menu-translucent") {
+                let _ = class_list.add_1("cn-menu-translucent");
+            }
+            if el.has_attribute("data-menu-translucent") {
+                let _ = el.remove_attribute("data-menu-translucent");
+            }
+        } else if class_list.contains("cn-menu-translucent") {
+            let _ = class_list.remove_1("cn-menu-translucent");
+            let _ = el.set_attribute("data-menu-translucent", "");
+        }
+    }
+
+    if let Some(body) = document.body() {
+        let _ = body.offset_height();
+    }
+
+    for el in &elements {
+        if let Some(html_el) = el.dyn_ref::<web_sys::HtmlElement>() {
+            let _ = html_el.style().remove_property("transition");
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn sync_menu_color(menu_color: &str) -> Option<MenuColorObserverHandle> {
+    let is_inverted = matches!(menu_color, "inverted" | "inverted-translucent");
+    let is_translucent = matches!(menu_color, "default-translucent" | "inverted-translucent");
+
+    apply_menu_color_to_dom(is_inverted, is_translucent);
+
+    let window = web_sys::window()?;
+    let document = window.document()?;
+    let body = document.body()?;
+
+    let callback = wasm_bindgen::closure::Closure::wrap(Box::new(
+        move |_records: web_sys::js_sys::Array, _observer: web_sys::MutationObserver| {
+            apply_menu_color_to_dom(is_inverted, is_translucent);
+        },
+    )
+        as Box<dyn FnMut(web_sys::js_sys::Array, web_sys::MutationObserver)>);
+
+    let observer = web_sys::MutationObserver::new(callback.as_ref().unchecked_ref()).ok()?;
+    let init = web_sys::MutationObserverInit::new();
+    init.set_child_list(true);
+    init.set_subtree(true);
+    init.set_attributes(true);
+    let filter = web_sys::js_sys::Array::of1(&JsValue::from_str("class"));
+    init.set_attribute_filter(&filter);
+
+    if observer.observe_with_options(body.as_ref(), &init).is_err() {
+        return None;
+    }
+
+    Some(MenuColorObserverHandle {
+        observer,
+        _callback: callback,
+    })
 }

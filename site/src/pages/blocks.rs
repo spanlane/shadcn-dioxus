@@ -494,8 +494,6 @@ fn BlocksGallery(active_category: Option<String>) -> Element {
                     }
                 }
             }
-            // Workaround for dioxus 0.8.0-alpha.4 markerless hydration anchor bug.
-            {()}
                 }
             }
         }
