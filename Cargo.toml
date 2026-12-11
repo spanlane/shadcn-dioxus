@@ -26,6 +26,7 @@ homepage = "https://github.com/spanlane/shadcn-dioxus"
 documentation = "https://docs.rs/shadcn-dioxus"
 
 [workspace.dependencies]
+chartoxus = "0.1.0"
 dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset"] }
 monoxus = "0.2.3"
 oxidase = "0.4.11"
@@ -90,6 +91,7 @@ blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 blitz-test-harness = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.13" }
+usvg = { version = "0.51.0", default-features = false }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { version = "0.3", features = [
@@ -113,6 +115,8 @@ opt-level = 3
 debug = false
 
 [patch.crates-io]
+chartcore = { path = "../../chart/chartcore" }
+chartoxus = { path = "../../chart/chartoxus" }
 ui-sdk = { path = "../ui-sdk" }
 monoxus = { path = "../monoxus" }
 blitz-shell = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.13" }

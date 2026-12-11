@@ -875,6 +875,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "chartcore"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "chartoxus"
+version = "0.1.0"
+dependencies = [
+ "chartcore",
+ "dioxus",
+]
+
+[[package]]
 name = "clap"
 version = "4.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5272,6 +5287,7 @@ dependencies = [
  "oxidase",
  "shadcn-dioxus-primitives",
  "shadcn-dioxus-registry",
+ "usvg",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -5317,6 +5333,7 @@ dependencies = [
 name = "shadcn-dioxus-registry"
 version = "0.0.1"
 dependencies = [
+ "chartoxus",
  "dioxus",
  "monoxus",
  "oxidase",

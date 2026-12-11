@@ -9,6 +9,7 @@ documentation.workspace = true
 description = "Component registry sources for shadcn-dioxus."
 
 [dependencies]
+chartoxus = { workspace = true }
 dioxus = { workspace = true }
 monoxus = { workspace = true }
 oxidase = { workspace = true }
