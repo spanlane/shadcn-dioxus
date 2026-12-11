@@ -1,9 +1,28 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::{Minus, Plus};
 use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Direction, Drawer, DrawerClose, DrawerContent,
-    DrawerDescription, DrawerDirection, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger,
+    BarChart, Button, ButtonSize, ButtonVariant, ChartConfig, ChartContainer, ChartDatum,
+    Direction, Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerDirection,
+    DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger,
 };
+
+const GOAL_DATA: &[f64] = &[
+    400.0, 300.0, 200.0, 300.0, 200.0, 278.0, 189.0, 239.0, 300.0, 200.0, 278.0, 189.0, 349.0,
+];
+
+fn format_localized_int(value: i32, lang: Language) -> String {
+    let raw = value.to_string();
+    match lang {
+        Language::Ar => raw
+            .chars()
+            .map(|ch| match ch {
+                '0'..='9' => char::from_u32(0x0660 + (ch as u32 - '0' as u32)).unwrap_or(ch),
+                other => other,
+            })
+            .collect(),
+        Language::En | Language::He => raw,
+    }
+}
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -63,6 +82,19 @@ pub fn DrawerRtl() -> Element {
     let trigger_label = t.trigger;
     let submit_label = t.submit;
     let cancel_label = t.cancel;
+    let formatted_goal = format_localized_int(goal(), lang);
+
+    let chart_config = ChartConfig::new().with_series("goal", "Goal", "var(--chart-2)");
+    let mut chart_data: Vec<ChartDatum> = GOAL_DATA
+        .iter()
+        .copied()
+        .map(|value| {
+            ChartDatum::new(format_localized_int(value as i32, lang)).with_value("goal", value)
+        })
+        .collect();
+    if dir == Direction::Rtl {
+        chart_data.reverse();
+    }
 
     rsx! {
         Drawer {
@@ -91,7 +123,7 @@ pub fn DrawerRtl() -> Element {
                     div {
                         class: "p-4 pb-0",
                         div {
-                            class: "flex items-center justify-center gap-2",
+                            class: "flex items-center justify-center space-x-2",
                             Button {
                                 variant: ButtonVariant::Outline,
                                 size: ButtonSize::Icon,
@@ -104,8 +136,8 @@ pub fn DrawerRtl() -> Element {
                             div {
                                 class: "flex-1 text-center",
                                 div {
-                                    class: "text-6xl font-bold tracking-tighter tabular-nums",
-                                    "{goal}"
+                                    class: "text-7xl font-bold tracking-tighter",
+                                    "{formatted_goal}"
                                 }
                                 div {
                                     class: "text-[0.70rem] uppercase text-muted-foreground",
@@ -122,18 +154,25 @@ pub fn DrawerRtl() -> Element {
                                 span { class: "sr-only", "{t.increase}" }
                             }
                         }
+                        div {
+                            class: "mt-3 h-[120px]",
+                            ChartContainer {
+                                id: "drawer-goal-rtl",
+                                config: chart_config,
+                                data: chart_data.clone(),
+                                class: "aspect-auto h-full w-full",
+                                BarChart {
+                                    data: chart_data,
+                                    bar_radius: 0.0,
+                                    show_grid: false,
+                                    show_x_axis: true,
+                                    show_y_axis: false,
+                                }
+                            }
+                        }
                     }
                     DrawerFooter {
-                        DrawerClose {
-                            child: Callback::new(move |attrs: Vec<Attribute>| {
-                                rsx! {
-                                    Button {
-                                        attributes: attrs,
-                                        "{submit_label}"
-                                    }
-                                }
-                            }),
-                        }
+                        Button { "{submit_label}" }
                         DrawerClose {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {

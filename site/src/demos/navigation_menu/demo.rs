@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use dioxus_icons::lucide::{CircleAlert, CircleCheck, CircleDashed};
 use shadcn_dioxus::{
     NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink,
-    NavigationMenuList, NavigationMenuTrigger, navigation_menu_trigger_style,
+    NavigationMenuList, NavigationMenuTrigger, navigation_menu_trigger_style, use_is_mobile,
 };
 
 const COMPONENTS: &[(&str, &str, &str)] = &[
@@ -54,8 +54,10 @@ fn NavListItem(title: &'static str, href: &'static str, description: &'static st
 
 #[component]
 pub fn NavigationMenuDemo() -> Element {
+    let is_mobile = use_is_mobile();
+
     rsx! {
-        NavigationMenu {
+        NavigationMenu { viewport: is_mobile(),
             NavigationMenuList {
                 NavigationMenuItem { value: "getting-started",
                     NavigationMenuTrigger { "Getting started" }

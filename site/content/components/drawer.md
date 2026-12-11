@@ -77,8 +77,8 @@ pub fn Example() -> Element {
             }
             DrawerContent {
                 DrawerHeader {
-                    DrawerTitle { "Move Goal" }
-                    DrawerDescription { "Set your daily activity goal." }
+                    DrawerTitle { "Are you absolutely sure?" }
+                    DrawerDescription { "This action cannot be undone." }
                 }
                 DrawerFooter {
                     Button { "Submit" }

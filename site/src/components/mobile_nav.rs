@@ -71,11 +71,11 @@ pub fn MobileNav(
                 PopoverContent {
                     side: Some(PlacementSide::Bottom),
                     align: Some(PlacementAlign::Start),
-                    align_offset: Some(-24.0),
-                    side_offset: Some(12.0),
+                    align_offset: Some(-16.0),
+                    side_offset: Some(14.0),
                     collision_padding: Some(0.0),
                     scroll_lock: Some(PopoverScrollLockPolicy::enabled()),
-                    class: "no-scrollbar h-(--monoxus-popover-content-available-height) w-(--monoxus-popover-content-available-width) overflow-y-auto rounded-none border-none bg-background/90 p-0 shadow-none backdrop-blur duration-100 outline-hidden",
+                    class: "no-scrollbar z-50 h-(--monoxus-popover-content-available-height) w-(--monoxus-popover-content-available-width) overflow-y-auto rounded-none border-none bg-background/90 p-0 shadow-none backdrop-blur duration-100 outline-hidden data-open:animate-none!",
                     div {
                         class: "flex flex-col gap-12 overflow-auto px-6 py-6",
                         // 1. Menu

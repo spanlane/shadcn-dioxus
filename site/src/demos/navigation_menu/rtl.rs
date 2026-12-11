@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use dioxus_icons::lucide::{CircleAlert, CircleCheck, CircleDashed};
 use shadcn_dioxus::{
     Direction, NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink,
-    NavigationMenuList, NavigationMenuTrigger, navigation_menu_trigger_style,
+    NavigationMenuList, NavigationMenuTrigger, navigation_menu_trigger_style, use_is_mobile,
 };
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
@@ -154,8 +154,10 @@ pub fn NavigationMenuRtl() -> Element {
         ("tooltip", t.tooltip, "/docs/components/tooltip", t.tooltip_desc),
     ];
 
+    let is_mobile = use_is_mobile();
+
     rsx! {
-        NavigationMenu { dir: Some(dir),
+        NavigationMenu { dir: Some(dir), viewport: is_mobile(),
             NavigationMenuList {
                 NavigationMenuItem { value: "getting-started",
                     NavigationMenuTrigger { "{t.getting_started}" }
