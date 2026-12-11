@@ -446,7 +446,7 @@ fn attrs_projections_and_spacer_gap_margin_match_contract() {
     assert_eq!(hidden_spacer.data_message_scroller_spacer(), "");
     assert!(hidden_spacer.is_hidden());
     assert_eq!(hidden_spacer.margin_top_px(), None);
-    assert!(!hidden_spacer.inline_style().contains("margin-top"));
+    assert!(hidden_spacer.inline_style().contains("margin-top: 0px;"));
 
     let active_spacer = MessageScrollerSpacerAttrs::new(120.0, 12.0);
     assert!(!active_spacer.is_hidden());
@@ -471,4 +471,114 @@ fn attrs_projections_and_spacer_gap_margin_match_contract() {
     assert_eq!(inactive_btn.tabindex(), Some(-1));
     assert_eq!(inactive_btn.data_active(), "false");
     assert_eq!(inactive_btn.data_direction(), "start");
+}
+
+#[test]
+fn provider_default_scroll_position_is_inherited_when_root_omits_and_overridden_when_root_sets() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use dioxus::prelude::*;
+
+    fn capture_resolved(
+        provider_pos: Option<DefaultScrollPosition>,
+        root_pos: Option<DefaultScrollPosition>,
+    ) -> Option<DefaultScrollPosition> {
+        let captured: Rc<RefCell<Option<Option<DefaultScrollPosition>>>> =
+            Rc::new(RefCell::new(None));
+        let captured_for_app = Rc::clone(&captured);
+
+        #[derive(Props, Clone)]
+        struct ProbeProps {
+            provider_pos: Option<DefaultScrollPosition>,
+            root_pos: Option<DefaultScrollPosition>,
+            captured: Rc<RefCell<Option<Option<DefaultScrollPosition>>>>,
+        }
+
+        impl PartialEq for ProbeProps {
+            fn eq(&self, other: &Self) -> bool {
+                self.provider_pos == other.provider_pos
+                    && self.root_pos == other.root_pos
+                    && Rc::ptr_eq(&self.captured, &other.captured)
+            }
+        }
+
+        #[component]
+        fn Reader(captured: Rc<RefCell<Option<Option<DefaultScrollPosition>>>>) -> Element {
+            let ctx = use_message_scroller_context();
+            let resolved = ctx.runtime.state.read().default_scroll_position();
+            *captured.borrow_mut() = Some(resolved);
+            rsx! { div {} }
+        }
+
+        #[component]
+        fn App(props: ProbeProps) -> Element {
+            let inner = if let Some(pos) = props.root_pos {
+                rsx! {
+                    MessageScrollerRoot {
+                        default_scroll_position: Some(pos),
+                        Reader { captured: props.captured.clone() }
+                    }
+                }
+            } else {
+                // Omit `default_scroll_position` completely so `#[props(default)]` (= None) applies.
+                rsx! {
+                    MessageScrollerRoot {
+                        Reader { captured: props.captured.clone() }
+                    }
+                }
+            };
+
+            rsx! {
+                MessageScrollerProvider {
+                    default_scroll_position: props.provider_pos,
+                    {inner}
+                }
+            }
+        }
+
+        let mut vdom = VirtualDom::new_with_props(
+            App,
+            ProbeProps {
+                provider_pos,
+                root_pos,
+                captured: captured_for_app,
+            },
+        );
+        vdom.rebuild_in_place();
+
+        captured
+            .borrow()
+            .expect("Reader component should have captured resolved default_scroll_position")
+    }
+
+    // Provider sets Start, Root omits -> inherits Start.
+    assert_eq!(
+        capture_resolved(Some(DefaultScrollPosition::Start), None),
+        Some(DefaultScrollPosition::Start)
+    );
+
+    // Provider sets Start, Root explicitly sets End -> Root overrides to End.
+    assert_eq!(
+        capture_resolved(
+            Some(DefaultScrollPosition::Start),
+            Some(DefaultScrollPosition::End),
+        ),
+        Some(DefaultScrollPosition::End)
+    );
+
+    // Provider sets Start, Root explicitly sets LastAnchor -> Root overrides to LastAnchor.
+    assert_eq!(
+        capture_resolved(
+            Some(DefaultScrollPosition::Start),
+            Some(DefaultScrollPosition::LastAnchor),
+        ),
+        Some(DefaultScrollPosition::LastAnchor)
+    );
+
+    // Neither Provider nor Root sets it -> falls back to End.
+    assert_eq!(
+        capture_resolved(None, None),
+        Some(DefaultScrollPosition::End)
+    );
 }

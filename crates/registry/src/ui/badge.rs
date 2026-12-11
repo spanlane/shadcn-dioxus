@@ -66,8 +66,8 @@ fn badge_class(
     let base = badge_variants(variant, None);
     cn([
         base.as_str(),
-        if icon_start { "pl-1.5" } else { "" },
-        if icon_end { "pr-1.5" } else { "" },
+        if icon_start { "ps-1.5" } else { "" },
+        if icon_end { "pe-1.5" } else { "" },
         class.unwrap_or(""),
     ])
 }
@@ -78,10 +78,10 @@ pub struct BadgeProps {
     /// Visual style variant.
     #[props(default)]
     pub variant: BadgeVariant,
-    /// Blitz `has-data-[icon=inline-start]` mitigation: applies `pl-1.5` and `data-icon-start="true"`.
+    /// Blitz `has-data-[icon=inline-start]` mitigation: applies `ps-1.5` and `data-icon-start="true"`.
     #[props(default)]
     pub icon_start: bool,
-    /// Blitz `has-data-[icon=inline-end]` mitigation: applies `pr-1.5` and `data-icon-end="true"`.
+    /// Blitz `has-data-[icon=inline-end]` mitigation: applies `pe-1.5` and `data-icon-end="true"`.
     #[props(default)]
     pub icon_end: bool,
     /// Optional polymorphic render callback receiving merged attributes instead of rendering `<span>`.
@@ -149,7 +149,10 @@ mod tests {
         ] {
             let classes = badge_variants(variant, None);
             let tokens: Vec<&str> = classes.split_whitespace().collect();
-            assert!(tokens.contains(&"inline-flex"), "missing base class: {classes}");
+            assert!(
+                tokens.contains(&"inline-flex"),
+                "missing base class: {classes}"
+            );
             for expected in variant.variant_class().split_whitespace() {
                 assert!(
                     tokens.contains(&expected),
@@ -163,12 +166,15 @@ mod tests {
     fn badge_mitigation_and_caller_override_classes() {
         let with_icons = badge_class(BadgeVariant::Outline, true, true, None);
         let tokens: Vec<&str> = with_icons.split_whitespace().collect();
-        assert!(tokens.contains(&"pl-1.5"), "got: {with_icons}");
-        assert!(tokens.contains(&"pr-1.5"), "got: {with_icons}");
+        assert!(tokens.contains(&"ps-1.5"), "got: {with_icons}");
+        assert!(tokens.contains(&"pe-1.5"), "got: {with_icons}");
 
-        let overridden = badge_class(BadgeVariant::Outline, true, false, Some("pl-3"));
+        let overridden = badge_class(BadgeVariant::Outline, true, false, Some("ps-3"));
         let tokens: Vec<&str> = overridden.split_whitespace().collect();
-        assert!(tokens.contains(&"pl-3"), "got: {overridden}");
-        assert!(!tokens.contains(&"pl-1.5"), "caller pl-3 should win: {overridden}");
+        assert!(tokens.contains(&"ps-3"), "got: {overridden}");
+        assert!(
+            !tokens.contains(&"ps-1.5"),
+            "caller ps-3 should win: {overridden}"
+        );
     }
 }

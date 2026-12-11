@@ -4,7 +4,7 @@
 use blitz_dom::Document;
 use blitz_test_harness::Harness;
 use blitz_traits::SmolStr;
-use blitz_traits::events::{BlitzKeyEvent, KeyState, UiEvent};
+use blitz_traits::events::{BlitzKeyEvent, KeyState, UiEvent, UiEventData};
 use dioxus::prelude::keyboard_types::{Code, Key, Location, Modifiers};
 use dioxus::prelude::*;
 use dioxus_native_dom::DioxusDocument;
@@ -52,7 +52,10 @@ fn drain_polls(harness: &mut Harness<DioxusDocument>) {
         }
     }
     let time = harness.time();
-    harness.doc.inner_mut().resolve(time);
+    let mut doc = harness.doc.inner_mut();
+    let ts = (doc.time_origin() + std::time::Duration::from_secs_f64(time.max(0.0)))
+        .max(doc.frame_time());
+    doc.resolve_frame(ts);
 }
 
 fn advance_frame(harness: &mut Harness<DioxusDocument>, dt_seconds: f64) {
@@ -69,21 +72,21 @@ fn advance_frame(harness: &mut Harness<DioxusDocument>, dt_seconds: f64) {
 
 fn click_selector(harness: &mut Harness<DioxusDocument>, selector: &str) {
     let (cx, cy) = harness.center_of(selector);
-    harness.dispatch(UiEvent::PointerDown(
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerDown(
         blitz_test_harness::mouse_pointer_event(cx, cy),
-    ));
-    harness.dispatch(UiEvent::PointerUp(
+    )));
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerUp(
         blitz_test_harness::mouse_pointer_event(cx, cy),
-    ));
+    )));
     drain_polls(harness);
     advance_frame(harness, 0.016);
 }
 
 fn pointer_down_selector(harness: &mut Harness<DioxusDocument>, selector: &str) {
     let (cx, cy) = harness.center_of(selector);
-    harness.dispatch(UiEvent::PointerDown(
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerDown(
         blitz_test_harness::mouse_pointer_event(cx, cy),
-    ));
+    )));
     drain_polls(harness);
     advance_frame(harness, 0.016);
 }
@@ -124,8 +127,8 @@ fn send_key_and_pump(harness: &mut Harness<DioxusDocument>, key: Key, code: Code
         state: KeyState::Released,
         text: None,
     };
-    harness.dispatch(UiEvent::KeyDown(down_event));
-    harness.dispatch(UiEvent::KeyUp(up_event));
+    harness.dispatch(UiEvent::untimed(UiEventData::KeyDown(down_event)));
+    harness.dispatch(UiEvent::untimed(UiEventData::KeyUp(up_event)));
     drain_polls(harness);
     advance_frame(harness, 0.016);
 }

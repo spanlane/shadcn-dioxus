@@ -19,7 +19,7 @@ const MESSAGE_SCROLLER_VIEWPORT_CLASS: &str = "cn-message-scroller-viewport size
 const MESSAGE_SCROLLER_CONTENT_CLASS: &str =
     "cn-message-scroller-content flex h-max min-h-full flex-col";
 const MESSAGE_SCROLLER_ITEM_CLASS: &str = "cn-message-scroller-item min-w-0 shrink-0 [contain-intrinsic-size:auto_10rem] [content-visibility:auto]";
-const MESSAGE_SCROLLER_BUTTON_CLASS: &str = "cn-message-scroller-button absolute left-1/2 -translate-x-1/2 border-border bg-background text-foreground transition-[translate,scale,opacity] duration-200 hover:bg-muted hover:text-foreground data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0 data-[active=false]:duration-400 data-[active=false]:ease-[cubic-bezier(0.7,0,0.84,0)] data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100 data-[active=true]:ease-[cubic-bezier(0.23,1,0.32,1)] data-[direction=end]:bottom-4 data-[direction=end]:data-[active=false]:translate-y-full data-[direction=start]:top-4 data-[direction=start]:data-[active=false]:-translate-y-full rtl:translate-x-1/2 data-[direction=start]:[&_svg]:rotate-180";
+const MESSAGE_SCROLLER_BUTTON_CLASS: &str = "cn-message-scroller-button absolute start-1/2 -translate-x-1/2 border-border bg-background text-foreground transition-[translate,scale,opacity] duration-200 hover:bg-muted hover:text-foreground data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0 data-[active=false]:duration-400 data-[active=false]:ease-[cubic-bezier(0.7,0,0.84,0)] data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100 data-[active=true]:ease-[cubic-bezier(0.23,1,0.32,1)] data-[direction=end]:bottom-4 data-[direction=end]:data-[active=false]:translate-y-full data-[direction=start]:top-4 data-[direction=start]:data-[active=false]:-translate-y-full rtl:translate-x-1/2 data-[direction=start]:[&_svg]:rotate-180";
 
 fn message_scroller_class(class: Option<&str>) -> String {
     cn2(MESSAGE_SCROLLER_CLASS, class)
@@ -86,7 +86,7 @@ pub struct MessageScrollerProps {
     pub style: Option<String>,
     #[props(default, into)]
     pub auto_scroll: Option<bool>,
-    #[props(default = Some(DefaultScrollPosition::End))]
+    #[props(default)]
     pub default_scroll_position: Option<DefaultScrollPosition>,
     #[props(default)]
     pub scroll_edge_threshold: Option<f64>,
@@ -425,8 +425,36 @@ mod tests {
         let button = message_scroller_button_class(Some("tracking-wide"));
         let button_tokens: Vec<&str> = button.split_whitespace().collect();
         assert!(button_tokens.contains(&"absolute"));
-        assert!(button_tokens.contains(&"left-1/2"));
+        assert!(button_tokens.contains(&"start-1/2"));
         assert!(button_tokens.contains(&"-translate-x-1/2"));
         assert!(button_tokens.contains(&"tracking-wide"));
+    }
+
+    #[test]
+    fn message_scroller_default_scroll_position_defaults_to_none_so_provider_wins() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                MessageScrollerProvider {
+                    default_scroll_position: Some(DefaultScrollPosition::Start),
+                    MessageScroller {
+                        MessageScrollerViewport {
+                            MessageScrollerContent {
+                                MessageScrollerItem { "First" }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+        assert!(
+            !mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute { name, .. }
+                    if name == "data-pending-scroll"
+            )),
+            "omitting default_scroll_position on MessageScroller must inherit Start from Provider (no data-pending-scroll)"
+        );
     }
 }

@@ -16,24 +16,24 @@ pub fn table_row_class(expanded: bool, class: Option<&str>) -> String {
     ])
 }
 
-/// Computes the class list for [`TableHead`], adding `"pr-0"` when `has_checkbox` is `true`
+/// Computes the class list for [`TableHead`], adding `"pe-0"` when `has_checkbox` is `true`
 /// for Blitz native parity where `:has([role=checkbox])` is unsupported.
 #[must_use]
 pub fn table_head_class(has_checkbox: bool, class: Option<&str>) -> String {
     cn([
         "cn-table-head",
-        if has_checkbox { "pr-0" } else { "" },
+        if has_checkbox { "pe-0" } else { "" },
         class.unwrap_or_default(),
     ])
 }
 
-/// Computes the class list for [`TableCell`], adding `"pr-0"` when `has_checkbox` is `true`
+/// Computes the class list for [`TableCell`], adding `"pe-0"` when `has_checkbox` is `true`
 /// for Blitz native parity where `:has([role=checkbox])` is unsupported.
 #[must_use]
 pub fn table_cell_class(has_checkbox: bool, class: Option<&str>) -> String {
     cn([
         "cn-table-cell",
-        if has_checkbox { "pr-0" } else { "" },
+        if has_checkbox { "pe-0" } else { "" },
         class.unwrap_or_default(),
     ])
 }
@@ -219,7 +219,7 @@ pub fn TableRow(props: TableRowProps) -> Element {
 #[derive(Props, Clone, PartialEq)]
 pub struct TableHeadProps {
     /// Explicit Blitz `:has()` fallback when the header cell contains a selection checkbox.
-    /// Emits `"pr-0"`.
+    /// Emits `"pe-0"`.
     #[props(default)]
     pub has_checkbox: bool,
     /// Additional CSS classes merged onto `<th>`.
@@ -255,7 +255,7 @@ pub fn TableHead(props: TableHeadProps) -> Element {
 #[derive(Props, Clone, PartialEq)]
 pub struct TableCellProps {
     /// Explicit Blitz `:has()` fallback when the data cell contains a selection checkbox.
-    /// Emits `"pr-0"`.
+    /// Emits `"pe-0"`.
     #[props(default)]
     pub has_checkbox: bool,
     /// Additional CSS classes merged onto `<td>`.
@@ -342,17 +342,17 @@ mod tests {
     #[test]
     fn table_head_and_cell_apply_checkbox_padding_fallback() {
         let head_default = table_head_class(false, None);
-        assert!(!head_default.split_whitespace().any(|t| t == "pr-0"));
+        assert!(!head_default.split_whitespace().any(|t| t == "pe-0"));
 
         let head_checkbox = table_head_class(true, None);
-        assert!(head_checkbox.split_whitespace().any(|t| t == "pr-0"));
+        assert!(head_checkbox.split_whitespace().any(|t| t == "pe-0"));
 
         let cell_default = table_cell_class(false, None);
-        assert!(!cell_default.split_whitespace().any(|t| t == "pr-0"));
+        assert!(!cell_default.split_whitespace().any(|t| t == "pe-0"));
 
-        let cell_checkbox = table_cell_class(true, Some("text-right"));
+        let cell_checkbox = table_cell_class(true, Some("text-end"));
         let tokens: Vec<&str> = cell_checkbox.split_whitespace().collect();
-        assert!(tokens.contains(&"pr-0"));
-        assert!(tokens.contains(&"text-right"));
+        assert!(tokens.contains(&"pe-0"));
+        assert!(tokens.contains(&"text-end"));
     }
 }

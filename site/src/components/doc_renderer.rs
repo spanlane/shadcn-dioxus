@@ -1,10 +1,14 @@
 use dioxus::prelude::*;
+use shadcn_dioxus::cn;
 
 use crate::components::callout::Callout;
 use crate::components::code_block::{CodeBlock, CodeTabs};
 use crate::components::component_preview::ComponentPreview;
 use crate::components::component_source::ComponentSource;
 use crate::docs_data::DocBlock;
+
+const BASE_STEPS_CLASS: &str =
+    "steps mb-12 [counter-reset:step] md:ms-4 md:border-s md:ps-8 [&>h3]:step";
 
 /// Recursively renders compiled [`DocBlock`] slices emitted by `site/build.rs`.
 #[component]
@@ -18,6 +22,20 @@ pub fn DocRenderer(blocks: &'static [DocBlock]) -> Element {
                         style: "display: contents;",
                         dangerous_inner_html: "{html}",
                     }
+                },
+                DocBlock::Paragraph(html) => rsx! {
+                    p {
+                        key: "p-{idx}",
+                        dangerous_inner_html: "{html}",
+                    }
+                },
+                DocBlock::Heading { level, id, html } => match level {
+                    1 => rsx! { h1 { key: "h1-{idx}-{id}", id: "{id}", dangerous_inner_html: "{html}" } },
+                    2 => rsx! { h2 { key: "h2-{idx}-{id}", id: "{id}", dangerous_inner_html: "{html}" } },
+                    3 => rsx! { h3 { key: "h3-{idx}-{id}", id: "{id}", dangerous_inner_html: "{html}" } },
+                    4 => rsx! { h4 { key: "h4-{idx}-{id}", id: "{id}", dangerous_inner_html: "{html}" } },
+                    5 => rsx! { h5 { key: "h5-{idx}-{id}", id: "{id}", dangerous_inner_html: "{html}" } },
+                    _ => rsx! { h6 { key: "h6-{idx}-{id}", id: "{id}", dangerous_inner_html: "{html}" } },
                 },
                 DocBlock::CodeBlock {
                     lang,
@@ -57,6 +75,10 @@ pub fn DocRenderer(blocks: &'static [DocBlock]) -> Element {
                     hide_code,
                     chrome_less_on_mobile,
                     caption,
+                    preview_class,
+                    class,
+                    direction,
+                    preview_type,
                 } => rsx! {
                     ComponentPreview {
                         key: "preview-{idx}-{name}",
@@ -66,39 +88,63 @@ pub fn DocRenderer(blocks: &'static [DocBlock]) -> Element {
                         hide_code: *hide_code,
                         chrome_less_on_mobile: *chrome_less_on_mobile,
                         caption: caption.map(str::to_string),
+                        preview_class: preview_class.map(str::to_string),
+                        class: class.map(str::to_string),
+                        direction: (*direction).to_string(),
+                        preview_type: (*preview_type).to_string(),
                     }
                 },
                 DocBlock::ComponentSource {
                     name,
+                    src,
                     title,
                     collapsible,
                     language,
+                    max_lines,
+                    class,
                 } => rsx! {
                     ComponentSource {
                         key: "source-{idx}-{name}",
                         name: (*name).to_string(),
+                        src: src.map(str::to_string),
                         title: (*title).to_string(),
                         collapsible: *collapsible,
                         language: (*language).to_string(),
+                        max_lines: *max_lines,
+                        class: class.map(str::to_string),
                     }
                 },
-                DocBlock::Callout { kind, title, html } => rsx! {
+                DocBlock::Callout {
+                    kind,
+                    title,
+                    class,
+                    icon,
+                    blocks: inner,
+                } => rsx! {
                     Callout {
                         key: "callout-{idx}-{kind}",
                         kind: (*kind).to_string(),
                         title: title.map(str::to_string),
-                        html: (*html).to_string(),
+                        class: class.map(str::to_string),
+                        icon: icon.map(str::to_string),
+                        blocks: *inner,
                     }
                 },
-                DocBlock::Steps(inner) => rsx! {
-                    div {
-                        key: "steps-{idx}",
-                        class: "steps mb-12 [counter-reset:step] md:ms-4 md:border-s md:ps-8 [&>h3]:step",
-                        DocRenderer {
-                            blocks: *inner,
+                DocBlock::Steps {
+                    class,
+                    blocks: inner,
+                } => {
+                    let steps_class = cn([BASE_STEPS_CLASS, class.unwrap_or("")]);
+                    rsx! {
+                        div {
+                            key: "steps-{idx}",
+                            class: "{steps_class}",
+                            DocRenderer {
+                                blocks: *inner,
+                            }
                         }
                     }
-                },
+                }
             }
         }
     }

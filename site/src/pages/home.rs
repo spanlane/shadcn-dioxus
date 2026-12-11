@@ -7,6 +7,7 @@ use crate::components::{
     Announcement, CardsDemo, PageActions, PageHead, PageHeader, PageHeaderDescription,
     PageHeaderHeading,
 };
+use crate::design_system::ExtraStyleSheet;
 use crate::routes::Route;
 
 /// Landing page for shadcn-dioxus.
@@ -26,6 +27,8 @@ pub fn Home() -> Element {
             description: "Beautifully designed, accessible UI components for Dioxus built with Monoxus primitives and Tailwind CSS v4. Copy, paste, and own your component code.".to_string(),
             canonical_path: Some("/".to_string()),
         }
+        ExtraStyleSheet { style: "luma".to_string() }
+        ExtraStyleSheet { style: "rhea".to_string() }
         div {
             class: "flex flex-1 flex-col",
             PageHeader {

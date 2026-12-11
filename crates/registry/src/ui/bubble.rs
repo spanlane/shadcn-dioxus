@@ -200,7 +200,7 @@ pub struct BubbleContentProps {
 #[component]
 pub fn BubbleContent(props: BubbleContentProps) -> Element {
     let merged_class = cn([
-        "cn-bubble-content w-fit max-w-full min-w-0 overflow-hidden wrap-break-word [button]:text-left [button,a]:transition-colors",
+        "cn-bubble-content w-fit max-w-full min-w-0 overflow-hidden wrap-break-word [button]:text-start [button,a]:transition-colors",
         props.class.as_deref().unwrap_or(""),
     ]);
 

@@ -5,7 +5,7 @@ use monoxus::foundation::compose::merge_props;
 
 pub use monoxus::separator::SeparatorOrientation;
 
-const SEPARATOR_BASE_CLASS: &str = "shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch";
+const SEPARATOR_BASE_CLASS: &str = "cn-separator shrink-0 data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch";
 
 /// Properties for [`Separator`].
 #[derive(Clone, PartialEq, Props)]
@@ -86,7 +86,9 @@ mod tests {
             "expected default decorative Separator to emit role=none, got: {attrs:?}"
         );
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-slot" && v == "separator"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-slot" && v == "separator"),
             "expected data-slot=separator, got: {attrs:?}"
         );
         assert!(
@@ -94,6 +96,20 @@ mod tests {
                 .iter()
                 .any(|(k, v)| k == "data-orientation" && v == "horizontal"),
             "expected data-orientation=horizontal, got: {attrs:?}"
+        );
+        let class_val = attrs
+            .iter()
+            .find(|(k, _)| k == "class")
+            .map(|(_, v)| v.as_str())
+            .unwrap_or("");
+        let tokens: Vec<&str> = class_val.split_whitespace().collect();
+        assert!(
+            tokens.contains(&"cn-separator"),
+            "expected separator style class in: {class_val}"
+        );
+        assert!(
+            !tokens.contains(&"bg-border"),
+            "Separator must rely on @layer base style so button-group separator wins: {class_val}"
         );
     }
 }

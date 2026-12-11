@@ -7,12 +7,12 @@ pub type ToolbarOrientation = monoxus::foundation::shared::Orientation;
 pub type ToolbarDirection = monoxus::foundation::shared::Direction;
 pub use monoxus::toolbar::ToolbarToggleGroupMode;
 
-const TOOLBAR_BASE_CLASS: &str = "flex w-fit items-center gap-1 rounded-md border border-border bg-background p-1 shadow-xs data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch";
-const TOOLBAR_BUTTON_BASE_CLASS: &str = "inline-flex h-8 items-center justify-center gap-1.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap text-foreground transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
-const TOOLBAR_LINK_BASE_CLASS: &str = "inline-flex h-8 items-center justify-center gap-1.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground underline-offset-4 transition-colors outline-none hover:bg-accent hover:text-accent-foreground hover:underline focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
-const TOOLBAR_SEPARATOR_BASE_CLASS: &str = "shrink-0 bg-border data-[orientation=vertical]:mx-1 data-[orientation=vertical]:h-5 data-[orientation=vertical]:w-px data-[orientation=horizontal]:my-1 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full";
-const TOOLBAR_TOGGLE_GROUP_BASE_CLASS: &str = "inline-flex items-center gap-1 data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch";
-const TOOLBAR_TOGGLE_ITEM_BASE_CLASS: &str = "inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-sm px-2 text-sm font-medium whitespace-nowrap text-foreground transition-colors outline-none hover:bg-muted hover:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+const TOOLBAR_BASE_CLASS: &str = "cn-toolbar flex w-fit items-center data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch";
+const TOOLBAR_BUTTON_BASE_CLASS: &str = "cn-toolbar-button inline-flex items-center justify-center whitespace-nowrap outline-none disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+const TOOLBAR_LINK_BASE_CLASS: &str = "cn-toolbar-link inline-flex items-center justify-center whitespace-nowrap outline-none [&_svg]:pointer-events-none [&_svg]:shrink-0";
+const TOOLBAR_SEPARATOR_BASE_CLASS: &str = "cn-toolbar-separator shrink-0";
+const TOOLBAR_TOGGLE_GROUP_BASE_CLASS: &str = "cn-toolbar-toggle-group inline-flex items-center data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch";
+const TOOLBAR_TOGGLE_ITEM_BASE_CLASS: &str = "cn-toolbar-toggle-item inline-flex items-center justify-center whitespace-nowrap outline-none disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 /// Properties for [`Toolbar`].
 #[derive(Clone, PartialEq, Props)]
@@ -401,13 +401,27 @@ mod tests {
             .unwrap_or("");
         let tokens: Vec<&str> = class_val.split_whitespace().collect();
         assert!(
-            tokens.contains(&"border-border"),
-            "missing `border-border` in: {class_val}"
+            tokens.contains(&"cn-toolbar"),
+            "missing toolbar style class in: {class_val}"
         );
         assert!(
             tokens.contains(&"tracking-wide"),
             "missing custom token `tracking-wide` in: {class_val}"
         );
+
+        for (const_val, expected_cn) in [
+            (TOOLBAR_BASE_CLASS, "cn-toolbar"),
+            (TOOLBAR_BUTTON_BASE_CLASS, "cn-toolbar-button"),
+            (TOOLBAR_LINK_BASE_CLASS, "cn-toolbar-link"),
+            (TOOLBAR_SEPARATOR_BASE_CLASS, "cn-toolbar-separator"),
+            (TOOLBAR_TOGGLE_GROUP_BASE_CLASS, "cn-toolbar-toggle-group"),
+            (TOOLBAR_TOGGLE_ITEM_BASE_CLASS, "cn-toolbar-toggle-item"),
+        ] {
+            assert!(
+                const_val.split_whitespace().any(|t| t == expected_cn),
+                "missing `{expected_cn}` in: {const_val}"
+            );
+        }
     }
 
     #[test]

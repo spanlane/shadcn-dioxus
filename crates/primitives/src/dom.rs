@@ -102,7 +102,7 @@ pub(crate) fn scroll_element_to(id: &str, top: f64, _smooth: bool) {
     }
 }
 
-#[cfg(target_arch = "wasm32")]
+#[cfg(any(target_arch = "wasm32", feature = "native"))]
 fn parse_css_px(raw: &str) -> Option<f64> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("normal") {
@@ -153,7 +153,7 @@ pub(crate) fn measure_content_block_padding_and_gap(content_id: &str) -> (f64, f
 }
 
 /// Measures `(padding_start, padding_end, row_gap)` in pixels for `content_id` on Blitz Native
-/// using `BorderBox` vs `ContentBox` insets where available.
+/// using `BorderBox` vs `ContentBox` insets and computed `row-gap` where available.
 #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
 pub(crate) fn measure_content_block_padding_and_gap(content_id: &str) -> (f64, f64, f64) {
     let Some(doc) = oxidase::dom::Document::current() else {
@@ -172,7 +172,21 @@ pub(crate) fn measure_content_block_padding_and_gap(content_id: &str) -> (f64, f
 
     let padding_start = (content.y - border.y).max(0.0);
     let padding_end = ((border.y + border.height) - (content.y + content.height)).max(0.0);
-    (padding_start, padding_end, 0.0)
+    let base_rc = doc.base();
+    let row_gap = base_rc
+        .try_borrow()
+        .ok()
+        .and_then(|base| {
+            let node_id = base.get_element_by_id(content_id)?;
+            let raw = base.resolved_style_value(node_id, "row-gap");
+            parse_css_px(&raw).or_else(|| {
+                let fallback = base.resolved_style_value(node_id, "gap");
+                fallback.split_whitespace().next().and_then(parse_css_px)
+            })
+        })
+        .unwrap_or(0.0)
+        .max(0.0);
+    (padding_start, padding_end, row_gap)
 }
 
 /// Fallback measurement on non-`wasm32`, non-`native` hosts without a live layout engine.

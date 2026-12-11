@@ -13,6 +13,7 @@ pub mod docs_layout;
 pub mod docs_toc;
 pub mod examples_nav;
 pub mod icons;
+pub mod language_selector;
 pub mod main_nav;
 pub mod mobile_nav;
 pub mod page_head;
@@ -36,6 +37,10 @@ pub use docs_copy_page::DocsCopyPage;
 pub use docs_layout::{AppLayout, DocPageShell, DocsLayout, DocsPager};
 pub use docs_toc::DocsTableOfContents;
 pub use examples_nav::ExamplesNav;
+pub use language_selector::{
+    LANGUAGE_OPTIONS, Language, LanguageContext, LanguageProvider, LanguageSelector, Translations,
+    use_current_language, use_language_context,
+};
 pub use main_nav::MainNav;
 pub use mobile_nav::MobileNav;
 pub use page_head::PageHead;

@@ -41,11 +41,12 @@ const CONTEXT_MENU_TRIGGER_BASE_CLASS: &str = "cn-context-menu-trigger select-no
 const CONTEXT_MENU_CONTENT_BASE_CLASS: &str = "cn-context-menu-content cn-menu-target cn-menu-translucent z-50 max-h-(--radix-context-menu-content-available-height) origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto";
 const CONTEXT_MENU_ITEM_BASE_CLASS: &str = "cn-context-menu-item group/context-menu-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const CONTEXT_MENU_SUB_TRIGGER_BASE_CLASS: &str = "cn-context-menu-sub-trigger flex cursor-default items-center outline-hidden select-none [&_svg]:pointer-events-none [&_svg]:shrink-0";
-const CONTEXT_MENU_SUB_TRIGGER_ICON_CLASS: &str = "cn-rtl-flip ml-auto";
+const CONTEXT_MENU_SUB_TRIGGER_ICON_CLASS: &str = "cn-rtl-flip ms-auto";
 const CONTEXT_MENU_SUB_CONTENT_BASE_CLASS: &str = "cn-context-menu-sub-content cn-menu-target cn-menu-translucent z-50 origin-(--radix-context-menu-content-transform-origin) overflow-hidden";
 const CONTEXT_MENU_CHECKBOX_ITEM_BASE_CLASS: &str = "cn-context-menu-checkbox-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const CONTEXT_MENU_RADIO_ITEM_BASE_CLASS: &str = "cn-context-menu-radio-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
-const CONTEXT_MENU_ITEM_INDICATOR_CLASS: &str = "cn-context-menu-item-indicator pointer-events-none";
+const CONTEXT_MENU_ITEM_INDICATOR_CLASS: &str =
+    "cn-context-menu-item-indicator pointer-events-none";
 const CONTEXT_MENU_LABEL_BASE_CLASS: &str = "cn-context-menu-label";
 const CONTEXT_MENU_SEPARATOR_BASE_CLASS: &str = "cn-context-menu-separator";
 const CONTEXT_MENU_SHORTCUT_BASE_CLASS: &str = "cn-context-menu-shortcut";
@@ -121,7 +122,12 @@ pub struct ContextMenuTriggerProps {
 pub fn ContextMenuTrigger(props: ContextMenuTriggerProps) -> Element {
     let merged_class = crate::utils::cn2(CONTEXT_MENU_TRIGGER_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "context-menu-trigger", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "context-menu-trigger",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -169,7 +175,12 @@ pub fn ContextMenuGroup(props: ContextMenuGroupProps) -> Element {
         .map(|c| crate::utils::cn([c]))
         .filter(|c| !c.is_empty());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "context-menu-group", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "context-menu-group",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -374,7 +385,12 @@ pub struct ContextMenuContentProps {
 pub fn ContextMenuContent(props: ContextMenuContentProps) -> Element {
     let merged_class = crate::utils::cn2(CONTEXT_MENU_CONTENT_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "context-menu-content", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "context-menu-content",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -382,7 +398,7 @@ pub fn ContextMenuContent(props: ContextMenuContentProps) -> Element {
         monoxus::context_menu::ContextMenuPortal {
             host: props.portal_host,
             disabled: props.portal_disabled,
-            force_mount: props.force_mount,
+            force_mount: props.force_mount || props.keep_mounted,
             monoxus::context_menu::ContextMenuContent {
                 id: props.id,
                 class: merged_class,
@@ -581,6 +597,10 @@ pub struct ContextMenuSubContentProps {
     #[props(default)]
     pub on_key_down: Option<EventHandler<KeyboardEvent>>,
     #[props(default)]
+    pub portal_host: Option<PortalHost>,
+    #[props(default = false)]
+    pub portal_disabled: bool,
+    #[props(default)]
     pub child: Option<Callback<FloatingContentChildProps, Element>>,
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
@@ -604,29 +624,34 @@ pub fn ContextMenuSubContent(props: ContextMenuSubContentProps) -> Element {
     );
 
     rsx! {
-        monoxus::context_menu::ContextMenuSubContent {
-            id: props.id,
-            class: merged_class,
-            style: props.style,
-            custom_anchor: props.custom_anchor,
-            side: props.side,
-            align: props.align,
-            side_offset: props.side_offset,
-            align_offset: props.align_offset,
-            avoid_collisions: props.avoid_collisions,
-            collision_padding: props.collision_padding,
-            arrow_padding: props.arrow_padding,
-            sticky: props.sticky,
-            hide_when_detached: props.hide_when_detached,
-            force_mount: props.force_mount,
-            keep_mounted: props.keep_mounted,
-            escape_key_down_behavior: props.escape_key_down_behavior,
-            loop_focus: props.loop_focus,
-            on_escape_key_down: props.on_escape_key_down,
-            on_key_down: props.on_key_down,
-            child: props.child,
-            attributes: attributes,
-            {props.children}
+        monoxus::context_menu::ContextMenuPortal {
+            host: props.portal_host,
+            disabled: props.portal_disabled,
+            force_mount: props.force_mount || props.keep_mounted,
+            monoxus::context_menu::ContextMenuSubContent {
+                id: props.id,
+                class: merged_class,
+                style: props.style,
+                custom_anchor: props.custom_anchor,
+                side: props.side,
+                align: props.align,
+                side_offset: props.side_offset,
+                align_offset: props.align_offset,
+                avoid_collisions: props.avoid_collisions,
+                collision_padding: props.collision_padding,
+                arrow_padding: props.arrow_padding,
+                sticky: props.sticky,
+                hide_when_detached: props.hide_when_detached,
+                force_mount: props.force_mount,
+                keep_mounted: props.keep_mounted,
+                escape_key_down_behavior: props.escape_key_down_behavior,
+                loop_focus: props.loop_focus,
+                on_escape_key_down: props.on_escape_key_down,
+                on_key_down: props.on_key_down,
+                child: props.child,
+                attributes: attributes,
+                {props.children}
+            }
         }
     }
 }
@@ -669,8 +694,10 @@ pub struct ContextMenuCheckboxItemProps {
 /// Checkable menu item inside [`ContextMenuContent`] with a trailing check indicator.
 #[component]
 pub fn ContextMenuCheckboxItem(props: ContextMenuCheckboxItemProps) -> Element {
-    let merged_class =
-        crate::utils::cn2(CONTEXT_MENU_CHECKBOX_ITEM_BASE_CLASS, props.class.as_deref());
+    let merged_class = crate::utils::cn2(
+        CONTEXT_MENU_CHECKBOX_ITEM_BASE_CLASS,
+        props.class.as_deref(),
+    );
     let mut base_attrs = vec![Attribute::new(
         "data-slot",
         "context-menu-checkbox-item",
@@ -799,7 +826,12 @@ pub struct ContextMenuLabelProps {
 #[component]
 pub fn ContextMenuLabel(props: ContextMenuLabelProps) -> Element {
     let merged_class = crate::utils::cn2(CONTEXT_MENU_LABEL_BASE_CLASS, props.class.as_deref());
-    let mut base_attrs = vec![Attribute::new("data-slot", "context-menu-label", None, false)];
+    let mut base_attrs = vec![Attribute::new(
+        "data-slot",
+        "context-menu-label",
+        None,
+        false,
+    )];
     if props.inset {
         base_attrs.push(Attribute::new("data-inset", "true", None, false));
     }
@@ -835,8 +867,7 @@ pub struct ContextMenuSeparatorProps {
 /// Visual divider between menu sections in [`ContextMenuContent`].
 #[component]
 pub fn ContextMenuSeparator(props: ContextMenuSeparatorProps) -> Element {
-    let merged_class =
-        crate::utils::cn2(CONTEXT_MENU_SEPARATOR_BASE_CLASS, props.class.as_deref());
+    let merged_class = crate::utils::cn2(CONTEXT_MENU_SEPARATOR_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
         vec![Attribute::new(
             "data-slot",
@@ -872,8 +903,7 @@ pub struct ContextMenuShortcutProps {
 /// Right-aligned keyboard shortcut hint inside a [`ContextMenuItem`].
 #[component]
 pub fn ContextMenuShortcut(props: ContextMenuShortcutProps) -> Element {
-    let merged_class =
-        crate::utils::cn2(CONTEXT_MENU_SHORTCUT_BASE_CLASS, props.class.as_deref());
+    let merged_class = crate::utils::cn2(CONTEXT_MENU_SHORTCUT_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
         vec![Attribute::new(
             "data-slot",
@@ -902,7 +932,8 @@ mod tests {
         assert_eq!(ContextMenuItemVariant::Default.as_str(), "default");
         assert_eq!(ContextMenuItemVariant::Destructive.as_str(), "destructive");
 
-        let content_tokens: Vec<&str> = CONTEXT_MENU_CONTENT_BASE_CLASS.split_whitespace().collect();
+        let content_tokens: Vec<&str> =
+            CONTEXT_MENU_CONTENT_BASE_CLASS.split_whitespace().collect();
         assert!(content_tokens.contains(&"cn-menu-target"));
         assert!(content_tokens.contains(&"cn-menu-translucent"));
 
@@ -916,7 +947,7 @@ mod tests {
             .split_whitespace()
             .collect();
         assert!(icon_tokens.contains(&"cn-rtl-flip"));
-        assert!(icon_tokens.contains(&"ml-auto"));
+        assert!(icon_tokens.contains(&"ms-auto"));
     }
 
     #[test]
@@ -1007,9 +1038,7 @@ mod tests {
 
         let inset = inset_attrs.borrow();
         assert!(
-            inset
-                .iter()
-                .any(|(k, v)| k == "data-inset" && v == "true"),
+            inset.iter().any(|(k, v)| k == "data-inset" && v == "true"),
             "expected data-inset=true when inset == true, got: {inset:?}"
         );
         assert!(

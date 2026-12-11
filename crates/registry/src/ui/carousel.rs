@@ -18,7 +18,7 @@ const CAROUSEL_NEXT_CLASS: &str = "cn-carousel-next absolute touch-manipulation"
 
 fn carousel_content_class(orientation: CarouselOrientation, class: Option<&str>) -> String {
     let axis = match orientation {
-        CarouselOrientation::Horizontal => "-ml-4",
+        CarouselOrientation::Horizontal => "-ms-4",
         CarouselOrientation::Vertical => "-mt-4 flex-col",
     };
     crate::utils::cn(["flex", axis, class.unwrap_or_default()])
@@ -26,7 +26,7 @@ fn carousel_content_class(orientation: CarouselOrientation, class: Option<&str>)
 
 fn carousel_item_class(orientation: CarouselOrientation, class: Option<&str>) -> String {
     let padding = match orientation {
-        CarouselOrientation::Horizontal => "pl-4",
+        CarouselOrientation::Horizontal => "ps-4",
         CarouselOrientation::Vertical => "pt-4",
     };
     crate::utils::cn([
@@ -38,7 +38,7 @@ fn carousel_item_class(orientation: CarouselOrientation, class: Option<&str>) ->
 
 fn carousel_previous_class(orientation: CarouselOrientation, class: Option<&str>) -> String {
     let pos = match orientation {
-        CarouselOrientation::Horizontal => "top-1/2 -left-12 -translate-y-1/2",
+        CarouselOrientation::Horizontal => "top-1/2 -start-12 -translate-y-1/2",
         CarouselOrientation::Vertical => "-top-12 left-1/2 -translate-x-1/2 rotate-90",
     };
     crate::utils::cn([CAROUSEL_PREVIOUS_CLASS, pos, class.unwrap_or_default()])
@@ -46,7 +46,7 @@ fn carousel_previous_class(orientation: CarouselOrientation, class: Option<&str>
 
 fn carousel_next_class(orientation: CarouselOrientation, class: Option<&str>) -> String {
     let pos = match orientation {
-        CarouselOrientation::Horizontal => "top-1/2 -right-12 -translate-y-1/2",
+        CarouselOrientation::Horizontal => "top-1/2 -end-12 -translate-y-1/2",
         CarouselOrientation::Vertical => "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
     };
     crate::utils::cn([CAROUSEL_NEXT_CLASS, pos, class.unwrap_or_default()])
@@ -354,10 +354,11 @@ mod tests {
 
     #[test]
     fn carousel_class_helpers_apply_blitz_safe_positioning() {
-        let h_content = carousel_content_class(CarouselOrientation::Horizontal, Some("tracking-wide"));
+        let h_content =
+            carousel_content_class(CarouselOrientation::Horizontal, Some("tracking-wide"));
         let h_content_tokens: Vec<&str> = h_content.split_whitespace().collect();
         assert!(h_content_tokens.contains(&"flex"));
-        assert!(h_content_tokens.contains(&"-ml-4"));
+        assert!(h_content_tokens.contains(&"-ms-4"));
         assert!(h_content_tokens.contains(&"tracking-wide"));
 
         let v_content = carousel_content_class(CarouselOrientation::Vertical, None);
@@ -368,25 +369,26 @@ mod tests {
         let h_item = carousel_item_class(CarouselOrientation::Horizontal, Some("tracking-wide"));
         let h_item_tokens: Vec<&str> = h_item.split_whitespace().collect();
         assert!(h_item_tokens.contains(&"basis-full"));
-        assert!(h_item_tokens.contains(&"pl-4"));
+        assert!(h_item_tokens.contains(&"ps-4"));
         assert!(h_item_tokens.contains(&"tracking-wide"));
 
         let v_item = carousel_item_class(CarouselOrientation::Vertical, None);
         let v_item_tokens: Vec<&str> = v_item.split_whitespace().collect();
         assert!(v_item_tokens.contains(&"pt-4"));
 
-        let h_prev = carousel_previous_class(CarouselOrientation::Horizontal, Some("tracking-wide"));
+        let h_prev =
+            carousel_previous_class(CarouselOrientation::Horizontal, Some("tracking-wide"));
         let h_prev_tokens: Vec<&str> = h_prev.split_whitespace().collect();
         assert!(h_prev_tokens.contains(&"absolute"));
         assert!(h_prev_tokens.contains(&"top-1/2"));
-        assert!(h_prev_tokens.contains(&"-left-12"));
+        assert!(h_prev_tokens.contains(&"-start-12"));
         assert!(h_prev_tokens.contains(&"-translate-y-1/2"));
         assert!(h_prev_tokens.contains(&"tracking-wide"));
 
         let h_next = carousel_next_class(CarouselOrientation::Horizontal, None);
         let h_next_tokens: Vec<&str> = h_next.split_whitespace().collect();
         assert!(h_next_tokens.contains(&"top-1/2"));
-        assert!(h_next_tokens.contains(&"-right-12"));
+        assert!(h_next_tokens.contains(&"-end-12"));
         assert!(h_next_tokens.contains(&"-translate-y-1/2"));
 
         let v_prev = carousel_previous_class(CarouselOrientation::Vertical, None);

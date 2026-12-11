@@ -5,7 +5,7 @@ use monoxus::foundation::compose::merge_props;
 
 pub use monoxus::button::ButtonType;
 
-const BUTTON_BASE_CLASS: &str = "cn-button group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+const BUTTON_BASE_CLASS: &str = "cn-button group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 data-[pending]:pointer-events-none data-[pending]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
 /// Visual style variants for [`Button`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,6 +30,17 @@ impl ButtonVariant {
             Self::Ghost => "ghost",
             Self::Destructive => "destructive",
             Self::Link => "link",
+        }
+    }
+
+    const fn index(self) -> usize {
+        match self {
+            Self::Default => 0,
+            Self::Outline => 1,
+            Self::Secondary => 2,
+            Self::Ghost => 3,
+            Self::Destructive => 4,
+            Self::Link => 5,
         }
     }
 
@@ -77,6 +88,19 @@ impl ButtonSize {
         }
     }
 
+    const fn index(self) -> usize {
+        match self {
+            Self::Default => 0,
+            Self::Xs => 1,
+            Self::Sm => 2,
+            Self::Lg => 3,
+            Self::Icon => 4,
+            Self::IconXs => 5,
+            Self::IconSm => 6,
+            Self::IconLg => 7,
+        }
+    }
+
     /// Returns the `.cn-*` style marker token for this size.
     #[must_use]
     pub const fn cn_class(self) -> &'static str {
@@ -93,16 +117,21 @@ impl ButtonSize {
     }
 }
 
+fn cached_button_base(variant: ButtonVariant, size: ButtonSize) -> &'static str {
+    static CACHE: [std::sync::OnceLock<String>; 48] = [const { std::sync::OnceLock::new() }; 48];
+    let idx = variant.index() * 8 + size.index();
+    CACHE[idx]
+        .get_or_init(|| {
+            crate::utils::cn([BUTTON_BASE_CLASS, variant.cn_class(), size.cn_class()])
+        })
+        .as_str()
+}
+
 /// Computes the merged Tailwind class list for a button given its variant, size,
 /// and optional caller class override.
 #[must_use]
 pub fn button_variants(variant: ButtonVariant, size: ButtonSize, class: Option<&str>) -> String {
-    crate::utils::cn([
-        BUTTON_BASE_CLASS,
-        variant.cn_class(),
-        size.cn_class(),
-        class.unwrap_or_default(),
-    ])
+    crate::utils::cn2(cached_button_base(variant, size), class)
 }
 
 /// Properties for [`Button`].
@@ -209,9 +238,25 @@ mod tests {
 
     #[test]
     fn button_variants_composes_base_variant_size_and_override() {
-        let default_classes = button_variants(ButtonVariant::default(), ButtonSize::default(), None);
+        let default_classes =
+            button_variants(ButtonVariant::default(), ButtonSize::default(), None);
         let default_tokens: Vec<&str> = default_classes.split_whitespace().collect();
         assert!(default_tokens.contains(&"inline-flex"));
+        for required in [
+            "disabled:pointer-events-none",
+            "disabled:opacity-50",
+            "aria-disabled:pointer-events-none",
+            "aria-disabled:opacity-50",
+            "data-disabled:pointer-events-none",
+            "data-disabled:opacity-50",
+            "data-[pending]:pointer-events-none",
+            "data-[pending]:opacity-50",
+        ] {
+            assert!(
+                default_tokens.contains(&required),
+                "missing required disabled/pending token `{required}` in: {default_classes}"
+            );
+        }
         for token in ButtonVariant::Default
             .cn_class()
             .split_whitespace()
@@ -240,5 +285,9 @@ mod tests {
             );
         }
         assert!(custom_tokens.contains(&"tracking-wide"));
+        assert_eq!(
+            button_variants(ButtonVariant::Default, ButtonSize::Default, Some("   ")),
+            default_classes
+        );
     }
 }

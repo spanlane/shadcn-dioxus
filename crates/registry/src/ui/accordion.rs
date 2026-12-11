@@ -13,7 +13,7 @@ const ACCORDION_TRIGGER_BASE_CLASS: &str = "cn-accordion-trigger group/accordion
 const ACCORDION_TRIGGER_DOWN_ICON_CLASS: &str = "cn-accordion-trigger-icon pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden";
 const ACCORDION_TRIGGER_UP_ICON_CLASS: &str = "cn-accordion-trigger-icon pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline";
 const ACCORDION_CONTENT_BASE_CLASS: &str = "cn-accordion-content overflow-hidden";
-const ACCORDION_CONTENT_INNER_BASE_CLASS: &str = "cn-accordion-content-inner h-(--radix-accordion-content-height) [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4";
+const ACCORDION_CONTENT_INNER_BASE_CLASS: &str = "cn-accordion-content-inner [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4";
 
 /// Properties for [`Accordion`].
 #[derive(Clone, PartialEq, Props)]
@@ -157,7 +157,12 @@ pub struct AccordionTriggerProps {
 pub fn AccordionTrigger(props: AccordionTriggerProps) -> Element {
     let merged_class = crate::utils::cn2(ACCORDION_TRIGGER_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "accordion-trigger", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "accordion-trigger",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -211,7 +216,12 @@ pub fn AccordionContent(props: AccordionContentProps) -> Element {
     let outer_class = crate::utils::cn([ACCORDION_CONTENT_BASE_CLASS]);
     let inner_class = crate::utils::cn2(ACCORDION_CONTENT_INNER_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "accordion-content", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "accordion-content",
+            None,
+            false,
+        )],
         props.attributes,
     );
 

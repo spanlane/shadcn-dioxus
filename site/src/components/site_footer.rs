@@ -26,7 +26,7 @@ pub fn SiteFooter() -> Element {
                         }
                         ", and the source code on "
                         a {
-                            href: "https://github.com/techton7/shadcn-dioxus",
+                            href: "https://github.com/spanlane/shadcn-dioxus",
                             target: "_blank",
                             rel: "noreferrer",
                             class: "font-medium underline underline-offset-4",

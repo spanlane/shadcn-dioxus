@@ -4,8 +4,28 @@ use dioxus::prelude::*;
 use monoxus::foundation::compose::merge_props;
 
 const PROGRESS_BASE_CLASS: &str =
-    "cn-progress relative flex w-full items-center overflow-x-hidden";
+    "cn-progress relative flex w-full items-center overflow-x-hidden rtl:rotate-180";
 const PROGRESS_INDICATOR_CLASS: &str = "cn-progress-indicator size-full flex-1 transition-all";
+const PROGRESS_INDETERMINATE_INDICATOR_CLASS: &str =
+    "cn-progress-indicator h-full w-2/5 rounded-full animate-pulse transition-all";
+
+#[must_use]
+fn progress_indicator_class(is_indeterminate: bool) -> String {
+    let base = if is_indeterminate {
+        PROGRESS_INDETERMINATE_INDICATOR_CLASS
+    } else {
+        PROGRESS_INDICATOR_CLASS
+    };
+    crate::utils::cn2(base, None)
+}
+
+#[must_use]
+fn progress_indicator_style(value: Option<f64>, min: f64, max: f64) -> Option<String> {
+    value.map(|_| {
+        let pct = compute_progress_percent(value, min, max);
+        format!("transform: translateX(-{}%);", 100.0 - pct)
+    })
+}
 
 #[must_use]
 fn compute_progress_percent(value: Option<f64>, min: f64, max: f64) -> f64 {
@@ -47,10 +67,10 @@ pub struct ProgressProps {
 /// Styled progress indicator wrapping `monoxus::progress::ProgressRoot`.
 #[component]
 pub fn Progress(props: ProgressProps) -> Element {
-    let pct = compute_progress_percent(props.value, props.min, props.max);
-    let indicator_style = format!("transform: translateX(-{}%);", 100.0 - pct);
+    let is_indeterminate = props.value.is_none();
+    let indicator_style = progress_indicator_style(props.value, props.min, props.max);
     let merged_class = crate::utils::cn2(PROGRESS_BASE_CLASS, props.class.as_deref());
-    let indicator_class = crate::utils::cn2(PROGRESS_INDICATOR_CLASS, None);
+    let indicator_class = progress_indicator_class(is_indeterminate);
     let attributes = merge_props(
         vec![Attribute::new("data-slot", "progress", None, false)],
         props.attributes,
@@ -130,13 +150,13 @@ mod tests {
 
         let attrs = captured.borrow();
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-slot" && v == "progress"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-slot" && v == "progress"),
             "expected data-slot=progress, got: {attrs:?}"
         );
         assert!(
-            attrs
-                .iter()
-                .any(|(k, v)| k == "role" && v == "progressbar"),
+            attrs.iter().any(|(k, v)| k == "role" && v == "progressbar"),
             "expected role=progressbar, got: {attrs:?}"
         );
         let class_val = attrs
@@ -150,8 +170,46 @@ mod tests {
             "missing `overflow-x-hidden` in: {class_val}"
         );
         assert!(
+            tokens.contains(&"rtl:rotate-180"),
+            "missing component-owned `rtl:rotate-180` in: {class_val}"
+        );
+        assert!(
             tokens.contains(&"tracking-wide"),
             "missing custom token `tracking-wide` in: {class_val}"
+        );
+    }
+
+    #[test]
+    fn progress_indeterminate_and_rtl_classes_are_component_owned() {
+        let indet_class = progress_indicator_class(true);
+        let indet_tokens: Vec<&str> = indet_class.split_whitespace().collect();
+        assert!(
+            indet_tokens.contains(&"animate-pulse"),
+            "expected animate-pulse for indeterminate indicator: {indet_class}"
+        );
+        assert!(
+            indet_tokens.contains(&"w-2/5"),
+            "expected visible partial width for indeterminate indicator: {indet_class}"
+        );
+        assert_eq!(progress_indicator_style(None, 0.0, 100.0), None);
+
+        let det_class = progress_indicator_class(false);
+        let det_tokens: Vec<&str> = det_class.split_whitespace().collect();
+        assert!(det_tokens.contains(&"size-full"), "got: {det_class}");
+        assert!(!det_tokens.contains(&"animate-pulse"), "got: {det_class}");
+        assert_eq!(
+            progress_indicator_style(Some(66.0), 0.0, 100.0).as_deref(),
+            Some("transform: translateX(-34%);")
+        );
+
+        let dedup_rtl = crate::utils::cn2(PROGRESS_BASE_CLASS, Some("rtl:rotate-180"));
+        assert_eq!(
+            dedup_rtl
+                .split_whitespace()
+                .filter(|&t| t == "rtl:rotate-180")
+                .count(),
+            1,
+            "rtl:rotate-180 must deduplicate when caller also passes it: {dedup_rtl}"
         );
     }
 
@@ -159,7 +217,10 @@ mod tests {
     fn progress_default_mounts_indicator_in_virtual_dom() {
         let mut dom = VirtualDom::new(|| {
             rsx! {
-                Progress { value: Some(42.0) }
+                div {
+                    Progress { value: Some(42.0) }
+                    Progress { value: None }
+                }
             }
         });
         dom.rebuild_in_place();

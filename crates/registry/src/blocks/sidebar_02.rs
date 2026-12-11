@@ -187,7 +187,7 @@ pub fn Sidebar02() -> Element {
                                                     class: "flex w-full items-center gap-2 text-left",
                                                     span { "{title}" }
                                                     ChevronRight {
-                                                        class: "ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90",
+                                                        class: "ml-auto size-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90",
                                                     }
                                                 }
                                             }

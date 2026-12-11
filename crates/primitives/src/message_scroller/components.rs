@@ -81,7 +81,7 @@ pub struct MessageScrollerRootProps {
     pub style: Option<String>,
     #[props(default, into)]
     pub auto_scroll: Option<bool>,
-    #[props(default = Some(DefaultScrollPosition::End))]
+    #[props(default)]
     pub default_scroll_position: Option<DefaultScrollPosition>,
     #[props(default)]
     pub scroll_edge_threshold: Option<f64>,

@@ -168,7 +168,7 @@ impl MessageScrollerSpacerAttrs {
                 self.height_px, margin_top
             ),
             None => format!(
-                "height: {}px; flex-shrink: 0; pointer-events: none;",
+                "height: {}px; margin-top: 0px; flex-shrink: 0; pointer-events: none;",
                 self.height_px
             ),
         }

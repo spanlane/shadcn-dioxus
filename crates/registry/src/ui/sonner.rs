@@ -7,15 +7,19 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 use monoxus::foundation::compose::{merge_props, push_attr_opt};
-use monoxus::toast::{TOAST_STORE, ToastComputedStyle, ToastStackLayout};
+use monoxus::toast::{
+    ToastComputedStyle, ToastStackLayout, normalize_toaster_id, toast_dom_id, toast_store_signal,
+    use_toast_store,
+};
 
 use crate::icons::{CircleCheck, Info, Loader2, OctagonX, TriangleAlert, X};
 use crate::utils::cn2;
 
+pub use monoxus::foundation::overlay::PortalHost;
 pub use monoxus::toast::{
-    ToastActionData, ToastActionEvent, ToastConfig, ToastDirection, ToastId, ToastItem,
-    ToastOffset, ToastOptions, ToastPhase, ToastPosition, ToastRuntime, ToastType, toast,
-    use_toast_runtime,
+    ScopedToaster, ToastActionData, ToastActionEvent, ToastConfig, ToastDirection, ToastId,
+    ToastItem, ToastOffset, ToastOptions, ToastPhase, ToastPosition, ToastRuntime, ToastType,
+    ToastUpdate, toast, use_toast_runtime, use_toast_runtime_for,
 };
 
 /// Color theme mode for [`Toaster`].
@@ -104,6 +108,15 @@ pub struct ToasterProps {
     /// Additional inline CSS styles appended onto the toaster viewport.
     #[props(default, into)]
     pub style: Option<String>,
+    /// Optional toaster isolation identifier (`None` uses the default global `TOAST_STORE`).
+    #[props(default, into)]
+    pub toaster_id: Option<String>,
+    /// Optional portal mount host override for [`monoxus::toast::ToastPortal`].
+    #[props(default)]
+    pub portal_host: Option<PortalHost>,
+    /// Disables portal teleportation when `true` (renders inline).
+    #[props(default = false)]
+    pub portal_disabled: bool,
     /// Additional HTML attributes forwarded onto the toaster viewport.
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
@@ -112,6 +125,7 @@ pub struct ToasterProps {
 #[derive(Props, Clone, PartialEq)]
 struct SonnerToastCardProps {
     id: ToastId,
+    toaster_id: Option<String>,
     toast_type: ToastType,
     phase: ToastPhase,
     index: usize,
@@ -131,8 +145,9 @@ struct SonnerToastCardProps {
 
 #[component]
 fn SonnerToastCard(props: SonnerToastCardProps) -> Element {
-    let dom_id = format!("monoxus-toast-{}", props.id.0);
+    let dom_id = toast_dom_id(props.toaster_id.as_deref(), props.id);
     let toast_id = props.id;
+    let toaster_id_for_measure = props.toaster_id.clone();
     let initial_gen = use_hook(|| props.content_generation);
     let mut tracked_gen = use_signal(|| props.content_generation);
 
@@ -146,21 +161,23 @@ fn SonnerToastCard(props: SonnerToastCardProps) -> Element {
             return;
         }
         let dom_id_async = dom_id.clone();
+        let tid_async = toaster_id_for_measure.clone();
         spawn(async move {
             let _ = oxidase::frame::next_frame().await;
             if let Some(height) = oxidase::dom::Document::current()
                 .and_then(|doc| doc.measure_auto_height(&dom_id_async))
                 .filter(|h| h.is_finite() && *h > 0.0)
             {
+                let mut store_sig = toast_store_signal(tid_async.as_deref());
                 let should_write = {
-                    let store = TOAST_STORE.peek();
+                    let store = store_sig.peek();
                     store.toasts.iter().any(|t| t.id == toast_id)
                         && store
                             .toast_height(toast_id)
                             .is_none_or(|old| (old - height).abs() > 0.5)
                 };
                 if should_write {
-                    TOAST_STORE.write().set_toast_height(toast_id, height);
+                    store_sig.write().set_toast_height(toast_id, height);
                 }
             }
         });
@@ -222,10 +239,12 @@ fn SonnerToastCard(props: SonnerToastCardProps) -> Element {
     rsx! {
         monoxus::toast::ToastRoot {
             id: props.id,
+            toaster_id: props.toaster_id,
             toast_type: props.toast_type,
             phase: props.phase,
             dismissible: props.dismissible,
             position: Some(props.position),
+            content_generation: props.content_generation,
             class: card_class,
             style: card_style,
             attributes: attrs,
@@ -273,10 +292,184 @@ fn compose_viewport_style(extra: Option<&str>) -> String {
     }
 }
 
+#[derive(Props, Clone, PartialEq)]
+struct SonnerViewportsProps {
+    toaster_id: Option<String>,
+    portal_host: Option<PortalHost>,
+    portal_disabled: bool,
+    theme: SonnerTheme,
+    rich_colors: bool,
+    invert: bool,
+    icons: Option<SonnerIcons>,
+    viewport_class: String,
+    viewport_style: String,
+    viewport_attrs: Vec<Attribute>,
+    toast_class: Option<String>,
+}
+
+#[component]
+fn SonnerViewports(props: SonnerViewportsProps) -> Element {
+    let store_sig = use_toast_store(props.toaster_id.as_deref());
+    let store = store_sig.read();
+    let is_expanded = store.expanded;
+    let default_position = store.config.position;
+    let visible_limit = store.config.visible_toasts;
+    let close_button_default = store.config.close_button;
+    let close_button_aria_label = store.config.close_button_aria_label.clone();
+    let gap = store.config.gap;
+
+    let mut positions = store.active_positions();
+    if !positions.contains(&default_position) {
+        positions.insert(0, default_position);
+    }
+
+    let rendered_viewports: Vec<(ToastPosition, Element)> = positions
+        .into_iter()
+        .map(|pos| {
+            let visible_items = store.visible_items_for_position(pos);
+            let heights: Vec<f64> = visible_items
+                .iter()
+                .map(|(item, _)| store.toast_height(item.id).unwrap_or(0.0))
+                .collect();
+            let computed_styles = ToastStackLayout::compute(&heights, gap, is_expanded);
+
+            let rendered_cards = rsx! {
+                for (idx, (item, _)) in visible_items.into_iter().enumerate() {
+                    {
+                        let item_id = item.id;
+                        let is_visible = idx < visible_limit;
+                        let dismissible = item.meta.dismissible != Some(false)
+                            && item.toast_type != ToastType::Loading;
+                        let item_position = item.meta.position.unwrap_or(pos);
+                        let show_close = item.meta.dismissible != Some(false)
+                            && item.meta.close_button.unwrap_or(
+                                close_button_default && item.toast_type != ToastType::Loading,
+                            );
+                        let status_icon =
+                            render_status_icon(item.toast_type, props.icons.as_ref());
+                        let close_icon = props
+                            .icons
+                            .as_ref()
+                            .and_then(|i| i.close.clone())
+                            .unwrap_or_else(|| rsx! { X { class: "size-3" } });
+
+                        rsx! {
+                            SonnerToastCard {
+                                key: "{item_id.0}",
+                                id: item_id,
+                                toaster_id: props.toaster_id.clone(),
+                                toast_type: item.toast_type,
+                                phase: item.phase,
+                                index: idx,
+                                visible: is_visible,
+                                expanded: is_expanded,
+                                dismissible: dismissible,
+                                position: item_position,
+                                test_id: item.meta.test_id.clone(),
+                                computed_style: computed_styles.get(idx).copied(),
+                                content_generation: item.content_generation,
+                                rich_colors: props.rich_colors,
+                                invert: props.invert,
+                                theme: props.theme,
+                                toast_class: props.toast_class.clone(),
+                                if let Some(ref custom_render) = item.meta.custom_renderer {
+                                    {custom_render(item_id)}
+                                } else {
+                                    if let Some(icon_el) = status_icon {
+                                        div {
+                                            "data-icon": "",
+                                            {icon_el}
+                                        }
+                                    }
+                                    div {
+                                        "data-content": "",
+                                        monoxus::toast::ToastTitle {
+                                            "{item.title}"
+                                        }
+                                        if let Some(ref desc) = item.description {
+                                            monoxus::toast::ToastDescription {
+                                                "{desc}"
+                                            }
+                                        }
+                                    }
+                                    if let Some(ref action) = item.meta.action {
+                                        monoxus::toast::ToastAction {
+                                            alt_text: action.alt_text.clone(),
+                                            toast_id: Some(item_id),
+                                            toaster_id: props.toaster_id.clone(),
+                                            on_click: action.on_click.map(|cb| {
+                                                EventHandler::new(move |evt: MouseEvent| {
+                                                    let action_evt = ToastActionEvent::new();
+                                                    cb.call(action_evt.clone());
+                                                    if action_evt.is_default_prevented() {
+                                                        evt.prevent_default();
+                                                    }
+                                                })
+                                            }),
+                                            "{action.label}"
+                                        }
+                                    }
+                                    if let Some(ref cancel) = item.meta.cancel {
+                                        monoxus::toast::ToastAction {
+                                            alt_text: cancel.alt_text.clone(),
+                                            toast_id: Some(item_id),
+                                            toaster_id: props.toaster_id.clone(),
+                                            on_click: cancel.on_click.map(|cb| {
+                                                EventHandler::new(move |evt: MouseEvent| {
+                                                    let action_evt = ToastActionEvent::new();
+                                                    cb.call(action_evt.clone());
+                                                    if action_evt.is_default_prevented() {
+                                                        evt.prevent_default();
+                                                    }
+                                                })
+                                            }),
+                                            cancel: true,
+                                            "{cancel.label}"
+                                        }
+                                    }
+                                    if show_close {
+                                        monoxus::toast::ToastClose {
+                                            toast_id: Some(item_id),
+                                            toaster_id: props.toaster_id.clone(),
+                                            aria_label: Some(close_button_aria_label.clone()),
+                                            {close_icon}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            (pos, rendered_cards)
+        })
+        .collect();
+
+    rsx! {
+        monoxus::toast::ToastPortal {
+            host: props.portal_host,
+            disabled: props.portal_disabled,
+            toaster_id: props.toaster_id.clone(),
+            for (pos, rendered_cards) in rendered_viewports {
+                monoxus::toast::ToastViewport {
+                    key: "{pos.as_str()}",
+                    toaster_id: props.toaster_id.clone(),
+                    position: Some(pos),
+                    class: props.viewport_class.clone(),
+                    style: props.viewport_style.clone(),
+                    attributes: props.viewport_attrs.clone(),
+                    children: Some(rendered_cards),
+                }
+            }
+        }
+    }
+}
+
 /// Drop-in Sonner notification toaster rendering stacked toasts with shadcn
 /// design tokens, status icons, rich colors, and Blitz-safe transitions.
 #[component]
 pub fn Toaster(props: ToasterProps) -> Element {
+    let resolved_toaster_id = normalize_toaster_id(props.toaster_id.as_deref());
     let mut config = ToastConfig::default();
     config.position = props.position;
     config.expand = props.expand;
@@ -312,135 +505,24 @@ pub fn Toaster(props: ToasterProps) -> Element {
     }
     let viewport_attrs = merge_props(base_viewport_attrs, props.attributes);
 
-    let store = TOAST_STORE.read();
-    let is_expanded = store.expanded;
-    let effective_position = props.position;
-    let visible_limit = props.visible_toasts;
-    let close_button_default = props.close_button;
-    let close_button_aria_label = store.config.close_button_aria_label.clone();
-
-    let visible_items = store.visible_items();
-    let heights: Vec<f64> = visible_items
-        .iter()
-        .map(|(item, _)| store.toast_height(item.id).unwrap_or(0.0))
-        .collect();
-    let computed_styles = ToastStackLayout::compute(&heights, props.gap, is_expanded);
-
-    let rendered_cards = rsx! {
-        for (idx, (item, _)) in visible_items.into_iter().enumerate() {
-            {
-                let item_id = item.id;
-                let is_visible = idx < visible_limit;
-                let dismissible = item.meta.dismissible != Some(false)
-                    && item.toast_type != ToastType::Loading;
-                let item_position = item.meta.position.unwrap_or(effective_position);
-                let show_close = item.meta.dismissible != Some(false)
-                    && item.meta.close_button.unwrap_or(
-                        close_button_default && item.toast_type != ToastType::Loading,
-                    );
-                let status_icon = render_status_icon(item.toast_type, props.icons.as_ref());
-                let close_icon = props
-                    .icons
-                    .as_ref()
-                    .and_then(|i| i.close.clone())
-                    .unwrap_or_else(|| rsx! { X { class: "size-3" } });
-
-                rsx! {
-                    SonnerToastCard {
-                        key: "{item_id.0}",
-                        id: item_id,
-                        toast_type: item.toast_type,
-                        phase: item.phase,
-                        index: idx,
-                        visible: is_visible,
-                        expanded: is_expanded,
-                        dismissible: dismissible,
-                        position: item_position,
-                        test_id: item.meta.test_id.clone(),
-                        computed_style: computed_styles.get(idx).copied(),
-                        content_generation: item.content_generation,
-                        rich_colors: props.rich_colors,
-                        invert: props.invert,
-                        theme: props.theme,
-                        toast_class: props.toast_class.clone(),
-                        if let Some(ref custom_render) = item.meta.custom_renderer {
-                            {custom_render(item_id)}
-                        } else {
-                            if let Some(icon_el) = status_icon {
-                                div {
-                                    "data-icon": "",
-                                    {icon_el}
-                                }
-                            }
-                            div {
-                                "data-content": "",
-                                monoxus::toast::ToastTitle {
-                                    "{item.title}"
-                                }
-                                if let Some(ref desc) = item.description {
-                                    monoxus::toast::ToastDescription {
-                                        "{desc}"
-                                    }
-                                }
-                            }
-                            if let Some(ref action) = item.meta.action {
-                                monoxus::toast::ToastAction {
-                                    alt_text: action.alt_text.clone(),
-                                    toast_id: Some(item_id),
-                                    on_click: action.on_click.map(|cb| {
-                                        EventHandler::new(move |evt: MouseEvent| {
-                                            let action_evt = ToastActionEvent::new();
-                                            cb.call(action_evt.clone());
-                                            if action_evt.is_default_prevented() {
-                                                evt.prevent_default();
-                                            }
-                                        })
-                                    }),
-                                    "{action.label}"
-                                }
-                            }
-                            if let Some(ref cancel) = item.meta.cancel {
-                                monoxus::toast::ToastAction {
-                                    alt_text: cancel.alt_text.clone(),
-                                    toast_id: Some(item_id),
-                                    on_click: cancel.on_click.map(|cb| {
-                                        EventHandler::new(move |evt: MouseEvent| {
-                                            let action_evt = ToastActionEvent::new();
-                                            cb.call(action_evt.clone());
-                                            if action_evt.is_default_prevented() {
-                                                evt.prevent_default();
-                                            }
-                                        })
-                                    }),
-                                    cancel: true,
-                                    "{cancel.label}"
-                                }
-                            }
-                            if show_close {
-                                monoxus::toast::ToastClose {
-                                    toast_id: Some(item_id),
-                                    aria_label: Some(close_button_aria_label.clone()),
-                                    {close_icon}
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    };
-
     rsx! {
         monoxus::toast::ToastProvider {
+            toaster_id: resolved_toaster_id.clone(),
             config: Some(config),
             close_button: Some(props.close_button),
             expand: Some(props.expand),
-            monoxus::toast::ToastViewport {
-                position: Some(effective_position),
-                class: viewport_class,
-                style: viewport_style,
-                attributes: viewport_attrs,
-                children: Some(rendered_cards),
+            SonnerViewports {
+                toaster_id: resolved_toaster_id,
+                portal_host: props.portal_host,
+                portal_disabled: props.portal_disabled,
+                theme: props.theme,
+                rich_colors: props.rich_colors,
+                invert: props.invert,
+                icons: props.icons,
+                viewport_class: viewport_class,
+                viewport_style: viewport_style,
+                viewport_attrs: viewport_attrs,
+                toast_class: props.toast_class,
             }
         }
     }
@@ -498,5 +580,72 @@ mod tests {
     fn toaster_mounts_in_virtual_dom() {
         let mut dom = VirtualDom::new(ToasterMountScenario);
         dom.rebuild_in_place();
+    }
+
+    #[test]
+    fn sonner_groups_toasts_by_position_and_respects_dynamic_set_position() {
+        const TID: &str = "sonner-multi-pos-test";
+        let scoped = toast::for_toaster(TID);
+
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                Toaster {
+                    toaster_id: TID,
+                    portal_disabled: true,
+                    position: ToastPosition::BottomRight,
+                }
+            }
+        });
+        let mut init_muts = dioxus::core::Mutations::default();
+        dom.rebuild(&mut init_muts);
+
+        dom.in_scope(ScopeId::APP, || {
+            let _ = scoped.success("Bottom right toast", None);
+            let _ = scoped.info(
+                "Top left toast",
+                Some(ToastOptions {
+                    position: Some(ToastPosition::TopLeft),
+                    ..Default::default()
+                }),
+            );
+        });
+        let mut multi_muts = dioxus::core::Mutations::default();
+        dom.render_immediate(&mut multi_muts);
+
+        let positions: Vec<String> = multi_muts
+            .edits
+            .iter()
+            .filter_map(|edit| match edit {
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-position" => Some(val.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            positions.iter().any(|p| p == "top-left"),
+            "expected a top-left viewport/toast in mutations: {positions:?}"
+        );
+
+        // Dynamic `set_position` updates default viewport position without remounting Toaster.
+        dom.in_scope(ScopeId::APP, || {
+            scoped.dismiss(None);
+            scoped.set_position(ToastPosition::TopCenter);
+        });
+        let mut dyn_muts = dioxus::core::Mutations::default();
+        dom.render_immediate(&mut dyn_muts);
+        assert!(
+            dyn_muts.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-position" && val == "top-center"
+            )),
+            "expected dynamic set_position(TopCenter) to update viewport data-position"
+        );
     }
 }

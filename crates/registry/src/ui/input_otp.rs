@@ -11,11 +11,12 @@ pub use monoxus::pin_input::{
 
 const INPUT_OTP_BASE_CLASS: &str =
     "cn-input-otp flex items-center has-disabled:opacity-50 data-disabled:opacity-50";
+const INPUT_OTP_INPUT_BASE_CLASS: &str = "cn-input-otp-input disabled:cursor-not-allowed";
 const INPUT_OTP_GROUP_BASE_CLASS: &str = "cn-input-otp-group flex items-center";
 const INPUT_OTP_GROUP_INVALID_CLASS: &str =
     "border-destructive ring-destructive/20 dark:ring-destructive/40 ring-3";
 const INPUT_OTP_SLOT_BASE_CLASS: &str =
-    "cn-input-otp-slot relative flex items-center justify-center data-[active=true]:z-10";
+    "cn-input-otp-slot pointer-events-none relative flex items-center justify-center data-[active=true]:z-10";
 const INPUT_OTP_CARET_CLASS: &str =
     "cn-input-otp-caret pointer-events-none absolute inset-0 flex items-center justify-center";
 const INPUT_OTP_CARET_LINE_CLASS: &str =
@@ -98,11 +99,10 @@ pub struct InputOTPProps {
 /// Accessible one-time passcode input root wrapping `monoxus::pin_input::PinInputRoot`.
 #[component]
 pub fn InputOTP(props: InputOTPProps) -> Element {
-    let merged_class = crate::utils::cn([
-        INPUT_OTP_BASE_CLASS,
-        props.container_class.as_deref().unwrap_or_default(),
-        props.class.as_deref().unwrap_or_default(),
-    ]);
+    let merged_container_class =
+        crate::utils::cn2(INPUT_OTP_BASE_CLASS, props.container_class.as_deref());
+    let merged_input_class =
+        crate::utils::cn2(INPUT_OTP_INPUT_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
         vec![Attribute::new("data-slot", "input-otp", None, false)],
         props.attributes,
@@ -112,7 +112,8 @@ pub fn InputOTP(props: InputOTPProps) -> Element {
         monoxus::pin_input::PinInputRoot {
             id: props.id,
             input_id: props.input_id,
-            class: merged_class,
+            class: merged_container_class,
+            input_class: merged_input_class,
             style: props.style,
             value: props.value,
             default_value: props.default_value,
@@ -165,8 +166,8 @@ pub struct InputOTPGroupProps {
 /// Visual grouping container for [`InputOTPSlot`] items.
 #[component]
 pub fn InputOTPGroup(props: InputOTPGroupProps) -> Element {
-    let is_invalid = monoxus::pin_input::try_use_pin_input_context()
-        .is_some_and(|ctx| (ctx.runtime.invalid)());
+    let is_invalid =
+        monoxus::pin_input::try_use_pin_input_context().is_some_and(|ctx| (ctx.runtime.invalid)());
     let merged_class = crate::utils::cn([
         INPUT_OTP_GROUP_BASE_CLASS,
         if is_invalid {
@@ -287,7 +288,12 @@ pub fn InputOTPSeparator(props: InputOTPSeparatorProps) -> Element {
     if let Some(id) = props.id {
         base.push(Attribute::new("id", id, None, false));
     }
-    base.push(Attribute::new("data-slot", "input-otp-separator", None, false));
+    base.push(Attribute::new(
+        "data-slot",
+        "input-otp-separator",
+        None,
+        false,
+    ));
     base.push(Attribute::new("role", "separator", None, false));
     let user = collect_user_attrs(Some(merged_class), props.style, props.attributes);
     let merged = merge_props(base, user);
@@ -348,16 +354,84 @@ mod tests {
 
         let attrs = captured.borrow();
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-slot" && v == "input-otp-slot"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-slot" && v == "input-otp-slot"),
             "expected data-slot=input-otp-slot, got: {attrs:?}"
         );
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-active" && v == "false"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-active" && v == "false"),
             "expected data-active=false when unfocused, got: {attrs:?}"
         );
         assert!(
-            attrs.iter().any(|(k, v)| k == "aria-invalid" && v == "true"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "aria-invalid" && v == "true"),
             "expected aria-invalid=true when invalid, got: {attrs:?}"
+        );
+        let slot_class = attrs
+            .iter()
+            .find(|(k, _)| k == "class")
+            .map(|(_, v)| v.as_str())
+            .unwrap_or("");
+        let slot_tokens: Vec<&str> = slot_class.split_whitespace().collect();
+        assert!(
+            slot_tokens.contains(&"pointer-events-none"),
+            "expected pointer-events-none on InputOTPSlot so clicks reach overlaid <input>, got: {slot_class}"
+        );
+        assert!(
+            slot_tokens.contains(&"data-[active=true]:z-10"),
+            "expected data-[active=true]:z-10 on InputOTPSlot, got: {slot_class}"
+        );
+    }
+
+    #[test]
+    fn input_otp_forwards_input_class_to_inner_input_and_container_class_to_root() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                InputOTP {
+                    max_length: 4,
+                    class: "custom-otp-input",
+                    container_class: "custom-otp-container",
+                    InputOTPGroup {
+                        InputOTPSlot { index: 0 }
+                    }
+                }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        let class_attrs: Vec<String> = mutations
+            .edits
+            .iter()
+            .filter_map(|edit| match edit {
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "class" => Some(val.clone()),
+                _ => None,
+            })
+            .collect();
+
+        assert!(
+            class_attrs.iter().any(|c| {
+                let toks: Vec<&str> = c.split_whitespace().collect();
+                toks.contains(&"disabled:cursor-not-allowed")
+                    && toks.contains(&"custom-otp-input")
+                    && !toks.contains(&"custom-otp-container")
+            }),
+            "expected disabled:cursor-not-allowed + custom-otp-input on <input>, got: {class_attrs:?}"
+        );
+        assert!(
+            class_attrs.iter().any(|c| {
+                let toks: Vec<&str> = c.split_whitespace().collect();
+                toks.contains(&"custom-otp-container") && !toks.contains(&"custom-otp-input")
+            }),
+            "expected custom-otp-container on root container, got: {class_attrs:?}"
         );
     }
 }

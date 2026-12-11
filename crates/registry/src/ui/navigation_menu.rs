@@ -20,11 +20,13 @@ const NAVIGATION_MENU_LIST_BASE_CLASS: &str =
 const NAVIGATION_MENU_ITEM_BASE_CLASS: &str = "cn-navigation-menu-item relative";
 const NAVIGATION_MENU_TRIGGER_BASE_CLASS: &str = "cn-navigation-menu-trigger group/navigation-menu-trigger inline-flex h-9 w-max items-center justify-center outline-none disabled:pointer-events-none";
 const NAVIGATION_MENU_TRIGGER_ICON_CLASS: &str = "cn-navigation-menu-trigger-icon";
-const NAVIGATION_MENU_CONTENT_BASE_CLASS: &str = "cn-navigation-menu-content top-0 left-0 w-full group-data-[viewport=false]/navigation-menu:top-full group-data-[viewport=false]/navigation-menu:mt-1.5 group-data-[viewport=false]/navigation-menu:overflow-hidden **:data-[slot=navigation-menu-link]:focus:ring-0 **:data-[slot=navigation-menu-link]:focus:outline-none md:absolute md:w-auto";
-const NAVIGATION_MENU_VIEWPORT_WRAPPER_CLASS: &str = "cn-navigation-menu-viewport-wrapper absolute top-full left-0 isolate z-50 flex justify-center";
-const NAVIGATION_MENU_VIEWPORT_BASE_CLASS: &str = "cn-navigation-menu-viewport origin-top-center relative mt-1.5 h-(--radix-navigation-menu-viewport-height) w-full overflow-hidden md:w-(--radix-navigation-menu-viewport-width)";
+const NAVIGATION_MENU_CONTENT_BASE_CLASS: &str = "cn-navigation-menu-content top-0 start-0 w-full group-data-[viewport=false]/navigation-menu:top-full group-data-[viewport=false]/navigation-menu:z-50 group-data-[viewport=false]/navigation-menu:mt-1.5 group-data-[viewport=false]/navigation-menu:overflow-hidden **:data-[slot=navigation-menu-link]:focus:ring-0 **:data-[slot=navigation-menu-link]:focus:outline-none md:absolute md:w-auto";
+const NAVIGATION_MENU_VIEWPORT_WRAPPER_CLASS: &str =
+    "cn-navigation-menu-viewport-wrapper absolute top-full start-0 isolate z-50 flex justify-center";
+const NAVIGATION_MENU_VIEWPORT_BASE_CLASS: &str = "cn-navigation-menu-viewport origin-top relative mt-1.5 h-(--radix-navigation-menu-viewport-height) w-full overflow-hidden transition-[width,height,transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none data-starting-style:transform-[scale(0.9)] data-starting-style:opacity-0 data-ending-style:transform-[scale(0.9)] data-ending-style:opacity-0 md:w-(--radix-navigation-menu-viewport-width)";
 const NAVIGATION_MENU_LINK_BASE_CLASS: &str = "cn-navigation-menu-link";
-const NAVIGATION_MENU_INDICATOR_BASE_CLASS: &str = "cn-navigation-menu-indicator top-full z-1 flex h-1.5 items-end justify-center overflow-hidden";
+const NAVIGATION_MENU_INDICATOR_BASE_CLASS: &str =
+    "cn-navigation-menu-indicator top-full z-1 flex h-1.5 items-end justify-center overflow-hidden";
 const NAVIGATION_MENU_INDICATOR_ARROW_CLASS: &str =
     "cn-navigation-menu-indicator-arrow relative top-[60%] h-2 w-2 rotate-45";
 
@@ -274,6 +276,7 @@ pub fn NavigationMenuTrigger(props: NavigationMenuTriggerProps) -> Element {
             " "
             crate::icons::ChevronDown {
                 class: NAVIGATION_MENU_TRIGGER_ICON_CLASS,
+                "aria-hidden": "true",
             }
         }
     }
@@ -490,10 +493,8 @@ pub struct NavigationMenuIndicatorProps {
 /// Visual diamond pointer highlighting the active [`NavigationMenuTrigger`].
 #[component]
 pub fn NavigationMenuIndicator(props: NavigationMenuIndicatorProps) -> Element {
-    let merged_class = crate::utils::cn2(
-        NAVIGATION_MENU_INDICATOR_BASE_CLASS,
-        props.class.as_deref(),
-    );
+    let merged_class =
+        crate::utils::cn2(NAVIGATION_MENU_INDICATOR_BASE_CLASS, props.class.as_deref());
     let arrow_class = crate::utils::cn2(NAVIGATION_MENU_INDICATOR_ARROW_CLASS, None);
     let attributes = merge_props(
         vec![Attribute::new(
@@ -531,6 +532,74 @@ mod tests {
         assert!(tokens.contains(&"items-center"), "got: {style}");
         assert!(tokens.contains(&"justify-center"), "got: {style}");
         assert!(tokens.contains(&"w-max"), "got: {style}");
+
+        let content_tokens: Vec<&str> = NAVIGATION_MENU_CONTENT_BASE_CLASS
+            .split_whitespace()
+            .collect();
+        assert!(
+            content_tokens.contains(&"group-data-[viewport=false]/navigation-menu:z-50"),
+            "NavigationMenuContent must layer viewport=false panels at z-50"
+        );
+
+        let viewport_tokens: Vec<&str> = NAVIGATION_MENU_VIEWPORT_BASE_CLASS
+            .split_whitespace()
+            .collect();
+        assert!(
+            viewport_tokens.contains(&"origin-top"),
+            "NavigationMenuViewport must use valid Tailwind v4 origin-top"
+        );
+        assert!(
+            !viewport_tokens.contains(&"origin-top-center"),
+            "NavigationMenuViewport must not emit invalid origin-top-center"
+        );
+        assert!(
+            viewport_tokens.contains(&"transition-[width,height,transform,opacity]"),
+            "NavigationMenuViewport must transition width/height/transform/opacity"
+        );
+        assert!(
+            viewport_tokens.contains(&"data-instant:transition-none"),
+            "NavigationMenuViewport must suppress Frame-0 morph via data-instant:transition-none"
+        );
+        assert!(
+            viewport_tokens.contains(&"data-starting-style:transform-[scale(0.9)]")
+                && viewport_tokens.contains(&"data-starting-style:opacity-0")
+                && viewport_tokens.contains(&"data-ending-style:transform-[scale(0.9)]")
+                && viewport_tokens.contains(&"data-ending-style:opacity-0"),
+            "NavigationMenuViewport must define starting/ending scale+opacity transition tokens"
+        );
+    }
+
+    #[test]
+    fn navigation_menu_trigger_chevron_emits_aria_hidden_true() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                NavigationMenu {
+                    NavigationMenuList {
+                        NavigationMenuItem {
+                            value: "docs",
+                            NavigationMenuTrigger { "Docs" }
+                        }
+                    }
+                }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        let has_aria_hidden_true = mutations.edits.iter().any(|edit| {
+            matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "aria-hidden" && val == "true"
+            )
+        });
+        assert!(
+            has_aria_hidden_true,
+            "NavigationMenuTrigger ChevronDown must emit aria-hidden=\"true\""
+        );
     }
 
     #[test]

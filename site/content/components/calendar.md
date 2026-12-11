@@ -1,11 +1,11 @@
 ---
 title: Calendar
-description: A date field component that allows users to enter and edit date values.
+description: A calendar component that allows users to select a date or a range of dates.
 section: Components
 order: 270
 ---
 
-<ComponentPreview name="calendar-demo" description="Interactive single-date calendar with deterministic month placeholder and caption controls." />
+<ComponentPreview name="calendar-demo" previewClassName="h-96" />
 
 ## Installation
 
@@ -26,7 +26,17 @@ shadcn-dioxus add calendar
 
 <TabsContent value="manual">
 
-<Steps>
+<Steps className="mb-0 pt-2">
+
+<Step>Install the following dependencies:</Step>
+
+```bash
+cargo add monoxus
+```
+
+<Step>Add the `Button` component to your project.</Step>
+
+`Calendar` uses `Button` styles for its month navigation controls. Make sure `button` is installed in your project.
 
 <Step>Copy and paste the following code into your project.</Step>
 
@@ -42,28 +52,113 @@ shadcn-dioxus add calendar
 
 ## Usage
 
-Pass an explicit `default_placeholder` (such as `CalendarDate::new(2026, 4, 15)`) when rendering under SSG or SSR so server and client hydration share the same initial month (tracked upstream in `monoxus` `01M8KSFY`).
-
-```rust
+```rust showLineNumbers
 use dioxus::prelude::*;
-use shadcn_dioxus::{Calendar, CalendarCaptionLayout, CalendarDate};
+use shadcn_dioxus::{Calendar, CalendarDate};
 
 #[component]
 pub fn Example() -> Element {
-    let mut selected = use_signal(|| CalendarDate::new(2026, 4, 15));
+    let today = CalendarDate::from_ymd_clamped(2026, 4, 15);
+    let mut selected = use_signal(|| Some(today));
 
     rsx! {
         Calendar {
-            class: "rounded-md border shadow-sm",
-            default_placeholder: CalendarDate::new(2026, 4, 15),
-            caption_layout: CalendarCaptionLayout::Label,
-            value: selected(),
+            class: "rounded-lg border",
+            today: Some(today),
+            default_placeholder: Some(today),
+            value: Some(selected()),
             on_value_change: move |next| selected.set(next),
         }
     }
 }
 ```
 
+When rendering under SSR or static site generation, pass an explicit `today` and `default_placeholder` when you want deterministic initial month rendering, or omit `today` to sync to the client's local date after hydration without mismatch.
+
+## Date Picker
+
+You can combine `Calendar` with a popover and trigger to build a date picker. See the [Date Picker](/docs/components/date-picker) and [Range Calendar](/docs/components/range-calendar) pages for dedicated examples.
+
+## Basic
+
+A minimal single-date calendar styled with `rounded-lg border`.
+
+<ComponentPreview name="calendar-basic" previewClassName="h-96" />
+
+## Range Calendar
+
+Use `RangeCalendar` with `number_of_months: 2` for multi-month date range selection.
+
+<ComponentPreview name="calendar-range" previewClassName="h-[36rem] md:h-96" />
+
+## Month and Year Selector
+
+Set `caption_layout: CalendarCaptionLayout::Dropdown` to display interactive month and year dropdown controls.
+
+<ComponentPreview name="calendar-dropdown" previewClassName="h-96" />
+
+## Presets
+
+Pair `Calendar` with quick-select preset buttons by controlling both `value` and `placeholder`.
+
+<ComponentPreview name="calendar-presets" previewClassName="h-[600px]" />
+
+## Date and Time Picker
+
+Combine `Calendar` inside a `Card` with time inputs in `CardFooter`.
+
+<ComponentPreview name="calendar-date-time" previewClassName="h-[600px]" />
+
+## Booked Dates
+
+Pass `is_date_unavailable` to mark unavailable or already-booked dates with line-through styling while preventing selection.
+
+<ComponentPreview name="calendar-booked-dates" previewClassName="h-96" />
+
+## Custom Cell Size
+
+Customize cell dimensions with the `--cell-size` CSS variable and use `render_children` to display custom day content such as nightly pricing.
+
+<ComponentPreview name="calendar-custom-cell-size" previewClassName="h-[520px]" />
+
+```rust showLineNumbers
+Calendar {
+    class: "rounded-lg border [--cell-size:--spacing(11)] md:[--cell-size:--spacing(12)]",
+}
+```
+
+## RTL
+
+To enable right-to-left support across your application, see the [RTL configuration guide](/docs/rtl). Pass `dir: Some(Direction::Rtl)` alongside a localized `CalendarLocale` to mirror navigation and translate month and weekday headings.
+
+<ComponentPreview name="calendar-rtl" direction="rtl" previewClassName="h-96" />
+
+## API Reference
+
+### Calendar
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `mode` | `CalendarMode` (`Single`, `Multiple`) | `CalendarMode::Single` |
+| `caption_layout` | `CalendarCaptionLayout` (`Label`, `Dropdown`, `DropdownMonths`, `DropdownYears`) | `CalendarCaptionLayout::Label` |
+| `button_variant` | `ButtonVariant` | `ButtonVariant::Ghost` |
+| `value` | `Option<Option<CalendarDate>>` | `None` |
+| `default_value` | `Option<CalendarDate>` | `None` |
+| `on_value_change` | `Option<EventHandler<Option<CalendarDate>>>` | `None` |
+| `placeholder` | `Option<CalendarDate>` | `None` |
+| `default_placeholder` | `Option<CalendarDate>` | `None` |
+| `today` | `Option<CalendarDate>` | `None` |
+| `on_placeholder_change` | `Option<EventHandler<CalendarDate>>` | `None` |
+| `number_of_months` | `usize` | `1` |
+| `fixed_weeks` | `bool` | `false` |
+| `locale` | `Option<CalendarLocale>` | `None` |
+| `dir` | `Option<Direction>` | `None` |
+| `is_date_disabled` | `Option<Callback<CalendarDate, bool>>` | `None` |
+| `is_date_unavailable` | `Option<Callback<CalendarDate, bool>>` | `None` |
+| `render_children` | `Option<Callback<CalendarSnapshot, Element>>` | `None` |
+
 ## Accessibility
 
-`Calendar` wraps `monoxus::calendar` primitives with WAI-ARIA `grid`, `row`, and `gridcell` semantics, `aria-selected`, `aria-disabled`, and roving keyboard navigation (`ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `PageUp`, `PageDown`, `Home`, `End`, `Enter`, and `Space`). Selected day buttons emit presence attributes (`data-selected=""`, `data-today=""`, `data-outside-month=""`, `data-disabled=""`, `data-unavailable=""`) matched via Tailwind presence variants for consistent dual-host styling across Web and Blitz Native.
+- Exposes WAI-ARIA `grid`, `row`, and `gridcell` semantics with `aria-selected` and `aria-disabled` states.
+- Supports full keyboard navigation with `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `PageUp`, `PageDown`, `Home`, `End`, `Enter`, and `Space`.
+- Automatically adapts navigation direction and weekday column order in RTL layouts.

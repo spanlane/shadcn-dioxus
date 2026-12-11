@@ -14,9 +14,11 @@
 
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dioxus::prelude::*;
+use monoxus::foundation::compose::merge_props;
 
 use crate::utils::{cn, cn2};
 
@@ -293,9 +295,52 @@ pub struct ChartContext {
     /// Whether [`ChartTooltip`] uses pixel-space positioning (`true`) or legacy
     /// percentage positioning (`false`).
     pub use_pixel_coords: Signal<bool>,
+    /// Measured `(offset_x, offset_y)` of the inner chart plot wrapper relative to
+    /// [`ChartContainer`] in CSS pixels (e.g. accounting for `ChartLegend { align: Top }`).
+    pub plot_offset: Signal<(f64, f64)>,
+    container_handle: CopyValue<Option<Rc<MountedData>>>,
+    plot_handle: CopyValue<Option<Rc<MountedData>>>,
 }
 
 impl ChartContext {
+    /// Updates the measured inner plot wrapper offset `(offset_x, offset_y)`
+    /// relative to [`ChartContainer`] when changed by at least `0.5px`.
+    pub fn set_plot_offset(&mut self, offset_x: f64, offset_y: f64) {
+        if !offset_x.is_finite() || !offset_y.is_finite() {
+            return;
+        }
+        let ox = offset_x.max(0.0);
+        let oy = offset_y.max(0.0);
+        let current = self.plot_offset.try_peek().ok().map(|cur| *cur);
+        if let Some((cur_x, cur_y)) = current
+            && ((cur_x - ox).abs() >= 0.5 || (cur_y - oy).abs() >= 0.5)
+        {
+            let _ = self.plot_offset.try_write().map(|mut slot| *slot = (ox, oy));
+        }
+    }
+
+    /// Synchronizes [`Self::plot_offset`] by comparing the live client rects of the
+    /// mounted [`ChartContainer`] and inner chart plot wrapper.
+    pub fn sync_plot_offset(mut self) {
+        let container_h = self
+            .container_handle
+            .try_peek()
+            .ok()
+            .and_then(|g| g.clone());
+        let plot_h = self.plot_handle.try_peek().ok().and_then(|g| g.clone());
+        let (Some(ch), Some(ph)) = (container_h, plot_h) else {
+            return;
+        };
+        spawn(async move {
+            if let (Ok(c_rect), Ok(p_rect)) =
+                (ch.get_client_rect().await, ph.get_client_rect().await)
+            {
+                let dx = p_rect.origin.x - c_rect.origin.x;
+                let dy = p_rect.origin.y - c_rect.origin.y;
+                self.set_plot_offset(dx, dy);
+            }
+        });
+    }
     /// Updates the measured chart canvas dimensions in CSS pixels when changed
     /// by at least `0.5px`.
     pub fn set_canvas_size(&mut self, width: f64, height: f64) {
@@ -353,6 +398,7 @@ impl ChartContext {
             20.0
         };
 
+        let was_inactive = self.active_index.peek().is_none();
         self.active_index.set(Some(index));
         self.active_x_px.set(x_safe);
         self.active_y_px.set(y_safe);
@@ -363,21 +409,22 @@ impl ChartContext {
         self.use_pixel_coords.set(true);
         self.active_x_pct.set(x_pct);
         self.active_y_pct.set(y_pct);
+        if was_inactive {
+            self.sync_plot_offset();
+        }
     }
 
     /// Activates a datum at `(x_pct, y_pct)` with an optional series focus.
-    pub fn set_active(
-        &mut self,
-        index: usize,
-        series: Option<String>,
-        x_pct: f64,
-        y_pct: f64,
-    ) {
+    pub fn set_active(&mut self, index: usize, series: Option<String>, x_pct: f64, y_pct: f64) {
+        let was_inactive = self.active_index.peek().is_none();
         self.active_index.set(Some(index));
         self.active_series.set(series);
         self.active_x_pct.set(x_pct.clamp(0.0, 100.0));
         self.active_y_pct.set(y_pct.clamp(0.0, 100.0));
         self.use_pixel_coords.set(false);
+        if was_inactive {
+            self.sync_plot_offset();
+        }
     }
 
     /// Clears the active datum selection if it matches `index` (or unconditionally
@@ -394,13 +441,7 @@ impl ChartContext {
     }
 
     /// Toggles the active datum on click/keyboard activation.
-    pub fn toggle_active(
-        &mut self,
-        index: usize,
-        series: Option<String>,
-        x_pct: f64,
-        y_pct: f64,
-    ) {
+    pub fn toggle_active(&mut self, index: usize, series: Option<String>, x_pct: f64, y_pct: f64) {
         if *self.active_index.peek() == Some(index) && *self.active_series.peek() == series {
             self.active_index.set(None);
             self.active_series.set(None);
@@ -486,10 +527,7 @@ pub fn build_chart_style_css(chart_id: &str, config: &ChartConfig) -> String {
 
     for (key, color) in colored {
         let safe_key = sanitize_css_ident(key);
-        light_rules.push_str(&format!(
-            "  --color-{safe_key}: {};\n",
-            color.light_color()
-        ));
+        light_rules.push_str(&format!("  --color-{safe_key}: {};\n", color.light_color()));
         match color {
             ChartColor::Static(val) => {
                 dark_rules.push_str(&format!("  --color-{safe_key}: {val};\n"));
@@ -1037,8 +1075,13 @@ pub fn compute_radial_bars(
             let radius = outer_r - (ring_idx as f64 + 0.5) * band_span;
             let ratio = (value / resolved_max).clamp(0.0, 1.0);
             let value_end = start_angle + total_sweep * ratio;
-            let track_path =
-                build_radial_arc_stroke_path(cx, cy, radius, start_angle, start_angle + total_sweep);
+            let track_path = build_radial_arc_stroke_path(
+                cx,
+                cy,
+                radius,
+                start_angle,
+                start_angle + total_sweep,
+            );
             let value_path = build_radial_arc_stroke_path(cx, cy, radius, start_angle, value_end);
             let hit_angle = start_angle + total_sweep * (ratio * 0.5).max(0.15);
             let (tip_x, tip_y) = polar_deg_to_cartesian(cx, cy, radius, hit_angle);
@@ -1443,6 +1486,65 @@ pub struct ChartContainerProps {
     pub children: Element,
 }
 
+fn chart_container_class(class: Option<&str>) -> String {
+    cn2(
+        "cn-chart relative flex aspect-video w-full flex-col justify-center text-xs",
+        class,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn compute_tooltip_style(
+    use_pixel_coords: bool,
+    active_x_px: f64,
+    active_y_px: f64,
+    active_x_pct: f64,
+    active_y_pct: f64,
+    tooltip_size: (f64, f64),
+    plot_bounds: (f64, f64, f64, f64),
+    canvas_size: (f64, f64),
+    plot_offset: (f64, f64),
+) -> (String, &'static str) {
+    let (ox, oy) = plot_offset;
+    let ox = if ox.is_finite() { ox.max(0.0) } else { 0.0 };
+    let oy = if oy.is_finite() { oy.max(0.0) } else { 0.0 };
+
+    if use_pixel_coords {
+        let (tw, th) = tooltip_size;
+        let (tx, ty) =
+            compute_tooltip_translation(active_x_px, active_y_px, tw, th, plot_bounds, 12.0);
+        let abs_x = ox + tx;
+        let abs_y = oy + ty;
+        (
+            format!(
+                "position: absolute; top: 0; left: 0; transform: translate({abs_x:.1}px, {abs_y:.1}px); transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; z-index: 30;"
+            ),
+            "pointer-events-none absolute z-30",
+        )
+    } else {
+        let x_pct = active_x_pct.clamp(14.0, 86.0);
+        let y_pct = active_y_pct.clamp(10.0, 85.0);
+        let (cw, ch) = canvas_size;
+        if (ox >= 0.5 || oy >= 0.5) && cw.is_finite() && ch.is_finite() && cw > 0.0 && ch > 0.0 {
+            let left_px = ox + (x_pct / 100.0) * cw;
+            let top_px = oy + (y_pct / 100.0) * ch;
+            (
+                format!(
+                    "position: absolute; left: {left_px:.1}px; top: {top_px:.1}px; transform: translate(-50%, -105%); pointer-events: none; z-index: 20;"
+                ),
+                "pointer-events-none absolute z-20",
+            )
+        } else {
+            (
+                format!(
+                    "position: absolute; left: {x_pct:.1}%; top: {y_pct:.1}%; transform: translate(-50%, -105%); pointer-events: none; z-index: 20;"
+                ),
+                "pointer-events-none absolute z-20",
+            )
+        }
+    }
+}
+
 /// Root chart container that provides [`ChartContext`], injects `--color-{key}`
 /// CSS variables, and scopes `.dark` theme overrides via [`ChartStyle`].
 #[component]
@@ -1466,6 +1568,9 @@ pub fn ChartContainer(props: ChartContainerProps) -> Element {
     let active_x_px = use_signal(|| 0.0_f64);
     let active_y_px = use_signal(|| 0.0_f64);
     let use_pixel_coords = use_signal(|| false);
+    let plot_offset = use_signal(|| (0.0_f64, 0.0_f64));
+    let container_handle = use_hook(|| CopyValue::new(None));
+    let plot_handle = use_hook(|| CopyValue::new(None));
 
     let props_data_changed = *prev_props_data.peek() != props.data;
     if props_data_changed {
@@ -1499,29 +1604,41 @@ pub fn ChartContainer(props: ChartContainerProps) -> Element {
         active_x_px,
         active_y_px,
         use_pixel_coords,
+        plot_offset,
+        container_handle,
+        plot_handle,
     });
 
     let chart_id = match props.id.as_deref() {
         Some(id) => format!("chart-{}", sanitize_css_ident(id)),
         None => auto_id,
     };
-    let merged_class = cn2(
-        "relative flex aspect-video w-full flex-col justify-center text-xs",
-        props.class.as_deref(),
-    );
+    let merged_class = chart_container_class(props.class.as_deref());
     let base_inline = build_chart_inline_style(&props.config, props.style.as_deref());
     let inline_style = if base_inline.is_empty() {
         "position: relative;".to_owned()
     } else {
         format!("position: relative; {base_inline}")
     };
+    let merged = merge_props(
+        vec![
+            Attribute::new("data-slot", "chart", None, false),
+            Attribute::new("data-chart", chart_id.clone(), None, false),
+            Attribute::new("class", merged_class, None, false),
+            Attribute::new("style", inline_style, None, false),
+        ],
+        props.attributes,
+    );
 
     rsx! {
         div {
-            "data-slot": "chart",
-            "data-chart": "{chart_id}",
-            class: "{merged_class}",
-            style: "{inline_style}",
+            onmounted: move |evt: MountedEvent| {
+                ctx.container_handle.set(Some(evt.data()));
+                ctx.sync_plot_offset();
+            },
+            onresize: move |_| {
+                ctx.sync_plot_offset();
+            },
             onkeydown: move |evt: KeyboardEvent| {
                 if evt.key() == Key::Named(NamedKey::Escape) {
                     let has_active =
@@ -1531,7 +1648,7 @@ pub fn ChartContainer(props: ChartContainerProps) -> Element {
                     }
                 }
             },
-            ..props.attributes,
+            ..merged,
             ChartStyle {
                 id: chart_id.clone(),
                 config: props.config.clone(),
@@ -1599,32 +1716,17 @@ pub fn ChartTooltip(props: ChartTooltipProps) -> Element {
         return rsx! {};
     };
 
-    let (pos_style, wrapper_class) = if (ctx.use_pixel_coords)() {
-        let (tw, th) = tooltip_size();
-        let (tx, ty) = compute_tooltip_translation(
-            (ctx.active_x_px)(),
-            (ctx.active_y_px)(),
-            tw,
-            th,
-            (ctx.plot_bounds)(),
-            12.0,
-        );
-        (
-            format!(
-                "position: absolute; top: 0; left: 0; transform: translate({tx:.1}px, {ty:.1}px); transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; z-index: 30;"
-            ),
-            "pointer-events-none absolute z-30",
-        )
-    } else {
-        let x_pct = (ctx.active_x_pct)().clamp(14.0, 86.0);
-        let y_pct = (ctx.active_y_pct)().clamp(10.0, 85.0);
-        (
-            format!(
-                "position: absolute; left: {x_pct:.1}%; top: {y_pct:.1}%; transform: translate(-50%, -105%); pointer-events: none; z-index: 20;"
-            ),
-            "pointer-events-none absolute z-20",
-        )
-    };
+    let (pos_style, wrapper_class) = compute_tooltip_style(
+        (ctx.use_pixel_coords)(),
+        (ctx.active_x_px)(),
+        (ctx.active_y_px)(),
+        (ctx.active_x_pct)(),
+        (ctx.active_y_pct)(),
+        tooltip_size(),
+        (ctx.plot_bounds)(),
+        (ctx.canvas_size)(),
+        (ctx.plot_offset)(),
+    );
 
     rsx! {
         div {
@@ -1722,19 +1824,24 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
         return rsx! {};
     }
 
-    let merged_class = cn2("cn-chart-tooltip grid min-w-32 items-start", props.class.as_deref());
+    let merged_class = cn2(
+        "cn-chart-tooltip grid min-w-32 items-start",
+        props.class.as_deref(),
+    );
     let label_cls = cn2("font-medium", props.label_class.as_deref());
-    let header_label = props
-        .label
-        .clone()
-        .unwrap_or_else(|| datum.label.clone());
+    let header_label = props.label.clone().unwrap_or_else(|| datum.label.clone());
     let nest_label = datum.values.len() == 1 && props.indicator != ChartTooltipIndicator::Dot;
+    let merged = merge_props(
+        vec![
+            Attribute::new("data-slot", "chart-tooltip-content", None, false),
+            Attribute::new("class", merged_class, None, false),
+        ],
+        props.attributes,
+    );
 
     rsx! {
         div {
-            "data-slot": "chart-tooltip-content",
-            class: "{merged_class}",
-            ..props.attributes,
+            ..merged,
             if !props.hide_label && !nest_label && !header_label.is_empty() {
                 div { class: "{label_cls}", "{header_label}" }
             }
@@ -1870,7 +1977,7 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
 
     let active_series = (ctx.active_series)();
     let align_cls = match props.align {
-        ChartLegendAlign::Top => "pb-3",
+        ChartLegendAlign::Top => "order-first pb-3",
         ChartLegendAlign::Bottom => "pt-3",
     };
     let merged_class = cn([
@@ -1878,12 +1985,23 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
         align_cls,
         props.class.as_deref().unwrap_or(""),
     ]);
+    let merged = merge_props(
+        vec![
+            Attribute::new("data-slot", "chart-legend", None, false),
+            Attribute::new("class", merged_class, None, false),
+        ],
+        props.attributes,
+    );
+    let align = props.align;
 
     rsx! {
         div {
-            "data-slot": "chart-legend",
-            class: "{merged_class}",
-            ..props.attributes,
+            onresize: move |_| {
+                if align == ChartLegendAlign::Top {
+                    ctx.sync_plot_offset();
+                }
+            },
+            ..merged,
             for (idx, key) in keys.into_iter().enumerate() {
                 {
                     let label = config
@@ -2102,6 +2220,19 @@ pub fn BarChart(props: BarChartProps) -> Element {
     };
 
     let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
+    let wrapper_attrs = merge_props(
+        vec![
+            Attribute::new("data-slot", "chart-bar", None, false),
+            Attribute::new("class", wrapper_class, None, false),
+            Attribute::new(
+                "style",
+                "position: relative; width: 100%; height: 100%; min-height: 0;",
+                None,
+                false,
+            ),
+        ],
+        props.attributes,
+    );
     let rx = props.bar_radius.max(0.0);
     let plot_x_end = plot_x + plot_w;
     let baseline_y = plot_y + plot_h;
@@ -2115,9 +2246,12 @@ pub fn BarChart(props: BarChartProps) -> Element {
 
     rsx! {
         div {
-            "data-slot": "chart-bar",
-            class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onmounted: move |evt: MountedEvent| {
+                if let Some(mut c) = ctx {
+                    c.plot_handle.set(Some(evt.data()));
+                    c.sync_plot_offset();
+                }
+            },
             onresize: move |evt: ResizeEvent| {
                 let measured = evt
                     .data()
@@ -2156,8 +2290,11 @@ pub fn BarChart(props: BarChartProps) -> Element {
                         }
                     }
                 }
+                if let Some(c) = ctx {
+                    c.sync_plot_offset();
+                }
             },
-            ..props.attributes,
+            ..wrapper_attrs,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
                 view_box: "{view_box}",
@@ -2519,6 +2656,19 @@ pub fn LineChart(props: LineChartProps) -> Element {
         .collect();
 
     let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
+    let wrapper_attrs = merge_props(
+        vec![
+            Attribute::new("data-slot", "chart-line", None, false),
+            Attribute::new("class", wrapper_class, None, false),
+            Attribute::new(
+                "style",
+                "position: relative; width: 100%; height: 100%; min-height: 0;",
+                None,
+                false,
+            ),
+        ],
+        props.attributes,
+    );
     let y_label_x = plot_x - 8.0;
     let x_label_y = baseline_y + 18.0;
     let sw = props.stroke_width;
@@ -2535,9 +2685,12 @@ pub fn LineChart(props: LineChartProps) -> Element {
 
     rsx! {
         div {
-            "data-slot": "chart-line",
-            class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onmounted: move |evt: MountedEvent| {
+                if let Some(mut c) = ctx {
+                    c.plot_handle.set(Some(evt.data()));
+                    c.sync_plot_offset();
+                }
+            },
             onresize: move |evt: ResizeEvent| {
                 let measured = evt
                     .data()
@@ -2576,8 +2729,11 @@ pub fn LineChart(props: LineChartProps) -> Element {
                         }
                     }
                 }
+                if let Some(c) = ctx {
+                    c.sync_plot_offset();
+                }
             },
-            ..props.attributes,
+            ..wrapper_attrs,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
                 view_box: "{view_box}",
@@ -2987,7 +3143,11 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
         for (d_idx, datum) in props.data.iter().enumerate() {
             let x = xs[d_idx];
             let val = datum.value_for(key).max(0.0);
-            let base_val = if props.stacked { cumulative[d_idx] } else { 0.0 };
+            let base_val = if props.stacked {
+                cumulative[d_idx]
+            } else {
+                0.0
+            };
             let top_val = base_val + val;
             if props.stacked {
                 cumulative[d_idx] = top_val;
@@ -3009,6 +3169,19 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
     }
 
     let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
+    let wrapper_attrs = merge_props(
+        vec![
+            Attribute::new("data-slot", "chart-area", None, false),
+            Attribute::new("class", wrapper_class, None, false),
+            Attribute::new(
+                "style",
+                "position: relative; width: 100%; height: 100%; min-height: 0;",
+                None,
+                false,
+            ),
+        ],
+        props.attributes,
+    );
     let base_fill_opacity = props.fill_opacity.clamp(0.0, 1.0);
     let y_label_x = plot_x - 8.0;
     let x_label_y = baseline_y + 18.0;
@@ -3026,9 +3199,12 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
 
     rsx! {
         div {
-            "data-slot": "chart-area",
-            class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onmounted: move |evt: MountedEvent| {
+                if let Some(mut c) = ctx {
+                    c.plot_handle.set(Some(evt.data()));
+                    c.sync_plot_offset();
+                }
+            },
             onresize: move |evt: ResizeEvent| {
                 let measured = evt
                     .data()
@@ -3067,8 +3243,11 @@ pub fn AreaChart(props: AreaChartProps) -> Element {
                         }
                     }
                 }
+                if let Some(c) = ctx {
+                    c.sync_plot_offset();
+                }
             },
-            ..props.attributes,
+            ..wrapper_attrs,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
                 view_box: "{view_box}",
@@ -3472,12 +3651,28 @@ pub fn PieChart(props: PieChartProps) -> Element {
     let slices_move = slices.clone();
     let slices_click = slices.clone();
     let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
+    let wrapper_attrs = merge_props(
+        vec![
+            Attribute::new("data-slot", "chart-pie", None, false),
+            Attribute::new("class", wrapper_class, None, false),
+            Attribute::new(
+                "style",
+                "position: relative; width: 100%; height: 100%; min-height: 0;",
+                None,
+                false,
+            ),
+        ],
+        props.attributes,
+    );
 
     rsx! {
         div {
-            "data-slot": "chart-pie",
-            class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onmounted: move |evt: MountedEvent| {
+                if let Some(mut c) = ctx {
+                    c.plot_handle.set(Some(evt.data()));
+                    c.sync_plot_offset();
+                }
+            },
             onresize: move |evt: ResizeEvent| {
                 let measured = evt
                     .data()
@@ -3509,8 +3704,11 @@ pub fn PieChart(props: PieChartProps) -> Element {
                         }
                     }
                 }
+                if let Some(c) = ctx {
+                    c.sync_plot_offset();
+                }
             },
-            ..props.attributes,
+            ..wrapper_attrs,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
                 view_box: "{view_box}",
@@ -3740,12 +3938,28 @@ pub fn RadarChart(props: RadarChartProps) -> Element {
     let angle_step = if sides > 0 { 360.0 / sides as f64 } else { 0.0 };
     let base_fill_op = props.fill_opacity.clamp(0.0, 1.0);
     let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
+    let wrapper_attrs = merge_props(
+        vec![
+            Attribute::new("data-slot", "chart-radar", None, false),
+            Attribute::new("class", wrapper_class, None, false),
+            Attribute::new(
+                "style",
+                "position: relative; width: 100%; height: 100%; min-height: 0;",
+                None,
+                false,
+            ),
+        ],
+        props.attributes,
+    );
 
     rsx! {
         div {
-            "data-slot": "chart-radar",
-            class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onmounted: move |evt: MountedEvent| {
+                if let Some(mut c) = ctx {
+                    c.plot_handle.set(Some(evt.data()));
+                    c.sync_plot_offset();
+                }
+            },
             onresize: move |evt: ResizeEvent| {
                 let measured = evt
                     .data()
@@ -3777,8 +3991,11 @@ pub fn RadarChart(props: RadarChartProps) -> Element {
                         }
                     }
                 }
+                if let Some(c) = ctx {
+                    c.sync_plot_offset();
+                }
             },
-            ..props.attributes,
+            ..wrapper_attrs,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
                 view_box: "{view_box}",
@@ -4077,12 +4294,28 @@ pub fn RadialChart(props: RadialChartProps) -> Element {
     let bars_move = bars.clone();
     let bars_click = bars.clone();
     let wrapper_class = cn2("relative flex-1 min-h-0 w-full", props.class.as_deref());
+    let wrapper_attrs = merge_props(
+        vec![
+            Attribute::new("data-slot", "chart-radial", None, false),
+            Attribute::new("class", wrapper_class, None, false),
+            Attribute::new(
+                "style",
+                "position: relative; width: 100%; height: 100%; min-height: 0;",
+                None,
+                false,
+            ),
+        ],
+        props.attributes,
+    );
 
     rsx! {
         div {
-            "data-slot": "chart-radial",
-            class: "{wrapper_class}",
-            style: "position: relative; width: 100%; height: 100%; min-height: 0;",
+            onmounted: move |evt: MountedEvent| {
+                if let Some(mut c) = ctx {
+                    c.plot_handle.set(Some(evt.data()));
+                    c.sync_plot_offset();
+                }
+            },
             onresize: move |evt: ResizeEvent| {
                 let measured = evt
                     .data()
@@ -4114,8 +4347,11 @@ pub fn RadialChart(props: RadialChartProps) -> Element {
                         }
                     }
                 }
+                if let Some(c) = ctx {
+                    c.sync_plot_offset();
+                }
             },
-            ..props.attributes,
+            ..wrapper_attrs,
             svg {
                 xmlns: "http://www.w3.org/2000/svg",
                 view_box: "{view_box}",
@@ -4381,7 +4617,17 @@ mod tests {
             ChartDatum::new("Chrome").with_value("chrome", 275.0),
             ChartDatum::new("Safari").with_value("safari", 200.0),
         ];
-        let rings = compute_radial_bars(&radial_data, None, 160.0, 130.0, 104.0, 44.0, None, 0.0, 360.0);
+        let rings = compute_radial_bars(
+            &radial_data,
+            None,
+            160.0,
+            130.0,
+            104.0,
+            44.0,
+            None,
+            0.0,
+            360.0,
+        );
         assert_eq!(rings.len(), 2);
         assert!(rings[0].radius > rings[1].radius);
         assert!(rings[0].track_path.contains(" A "));
@@ -4482,7 +4728,10 @@ mod tests {
         });
         dom.rebuild_in_place();
 
-        let merged_tooltip = cn2("cn-chart-tooltip grid min-w-32 items-start", Some("tracking-wide"));
+        let merged_tooltip = cn2(
+            "cn-chart-tooltip grid min-w-32 items-start",
+            Some("tracking-wide"),
+        );
         let tokens: Vec<&str> = merged_tooltip.split_whitespace().collect();
         assert!(tokens.contains(&"grid"), "got: {merged_tooltip}");
         assert!(tokens.contains(&"tracking-wide"), "got: {merged_tooltip}");
@@ -4545,12 +4794,7 @@ mod tests {
             None
         );
         assert_eq!(
-            resolve_cartesian_hover_index(
-                layout.plot_x + layout.plot_w + 0.5,
-                mid_y,
-                &layout,
-                &xs
-            ),
+            resolve_cartesian_hover_index(layout.plot_x + layout.plot_w + 0.5, mid_y, &layout, &xs),
             None
         );
         assert_eq!(
@@ -4558,12 +4802,7 @@ mod tests {
             None
         );
         assert_eq!(
-            resolve_cartesian_hover_index(
-                mid_x,
-                layout.plot_y + layout.plot_h + 0.5,
-                &layout,
-                &xs
-            ),
+            resolve_cartesian_hover_index(mid_x, layout.plot_y + layout.plot_h + 0.5, &layout, &xs),
             None
         );
         assert_eq!(
@@ -4595,9 +4834,7 @@ mod tests {
 
         let narrow_layout = CartesianLayout::compute(280.0, 220.0, true, false);
         let narrow_xs: Vec<f64> = (0..count)
-            .map(|i| {
-                narrow_layout.plot_x + (i as f64 / (count - 1) as f64) * narrow_layout.plot_w
-            })
+            .map(|i| narrow_layout.plot_x + (i as f64 / (count - 1) as f64) * narrow_layout.plot_w)
             .collect();
         let narrow_visible = compute_visible_x_tick_indices(&narrow_xs, &labels, 32.0);
         assert_eq!(narrow_visible.first().copied(), Some(0));
@@ -4683,13 +4920,28 @@ mod tests {
 
         // 2. Radar spoke hit resolver
         let radar_r = 90.0;
-        assert_eq!(resolve_radar_spoke_hit(cx, cy - 70.0, cx, cy, radar_r, 4), Some(0));
-        assert_eq!(resolve_radar_spoke_hit(cx + 70.0, cy, cx, cy, radar_r, 4), Some(1));
-        assert_eq!(resolve_radar_spoke_hit(cx, cy + 70.0, cx, cy, radar_r, 4), Some(2));
-        assert_eq!(resolve_radar_spoke_hit(cx - 70.0, cy, cx, cy, radar_r, 4), Some(3));
+        assert_eq!(
+            resolve_radar_spoke_hit(cx, cy - 70.0, cx, cy, radar_r, 4),
+            Some(0)
+        );
+        assert_eq!(
+            resolve_radar_spoke_hit(cx + 70.0, cy, cx, cy, radar_r, 4),
+            Some(1)
+        );
+        assert_eq!(
+            resolve_radar_spoke_hit(cx, cy + 70.0, cx, cy, radar_r, 4),
+            Some(2)
+        );
+        assert_eq!(
+            resolve_radar_spoke_hit(cx - 70.0, cy, cx, cy, radar_r, 4),
+            Some(3)
+        );
         let (wx, wy) = polar_deg_to_cartesian(cx, cy, 60.0, 355.0);
         assert_eq!(resolve_radar_spoke_hit(wx, wy, cx, cy, radar_r, 4), Some(0));
-        assert_eq!(resolve_radar_spoke_hit(cx, cy - 110.0, cx, cy, radar_r, 4), None);
+        assert_eq!(
+            resolve_radar_spoke_hit(cx, cy - 110.0, cx, cy, radar_r, 4),
+            None
+        );
 
         // 3. Radial ring hit resolver
         let radial_data = vec![
@@ -4711,6 +4963,48 @@ mod tests {
         assert_eq!(
             resolve_radial_ring_hit(cx, cy - 150.0, cx, cy, &rings, sw),
             None
+        );
+    }
+
+    #[test]
+    fn chart_container_emits_cn_chart_and_tooltip_accounts_for_plot_offset() {
+        let root_cls = chart_container_class(Some("tracking-wide"));
+        let root_tokens: Vec<&str> = root_cls.split_whitespace().collect();
+        assert!(root_tokens.contains(&"cn-chart"), "got: {root_cls}");
+        assert!(root_tokens.contains(&"tracking-wide"), "got: {root_cls}");
+
+        let plot = (48.0, 12.0, 540.0, 256.0);
+        let (style_with_top_legend, cls) = compute_tooltip_style(
+            true,
+            120.0,
+            80.0,
+            20.0,
+            25.0,
+            (150.0, 84.0),
+            plot,
+            (600.0, 300.0),
+            (0.0, 36.0),
+        );
+        assert!(
+            style_with_top_legend.contains("translate(132.0px, 128.0px)"),
+            "expected Y translation shifted by +36px top legend offset, got: {style_with_top_legend}"
+        );
+        assert!(cls.contains("z-30"), "got: {cls}");
+
+        let (pct_style_with_offset, _) = compute_tooltip_style(
+            false,
+            0.0,
+            0.0,
+            50.0,
+            50.0,
+            (150.0, 84.0),
+            plot,
+            (600.0, 200.0),
+            (0.0, 36.0),
+        );
+        assert!(
+            pct_style_with_offset.contains("left: 300.0px; top: 136.0px;"),
+            "expected percentage fallback shifted by plot_offset, got: {pct_style_with_offset}"
         );
     }
 }

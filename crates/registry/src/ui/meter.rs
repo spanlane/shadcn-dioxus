@@ -4,8 +4,8 @@ use dioxus::prelude::*;
 use monoxus::foundation::compose::{collect_user_attrs, merge_props, push_attr_opt};
 
 const METER_BASE_CLASS: &str =
-    "relative flex h-2 w-full items-center overflow-hidden rounded-full bg-primary/20";
-const METER_INDICATOR_CLASS: &str = "size-full flex-1 bg-primary transition-all";
+    "cn-meter relative flex h-2 w-full items-center overflow-hidden rounded-full bg-primary/20 rtl:rotate-180";
+const METER_INDICATOR_CLASS: &str = "cn-meter-indicator size-full flex-1 bg-primary transition-all";
 
 #[derive(Clone, Copy, PartialEq)]
 struct MeterContext {
@@ -25,9 +25,10 @@ fn compute_meter_percent(value: f64, min: f64, max: f64) -> f64 {
 fn format_meter_indicator_style(percent: Option<f64>, extra: Option<&str>) -> Option<String> {
     let trimmed_extra = extra.map(str::trim).filter(|s| !s.is_empty());
     match (percent, trimmed_extra) {
-        (Some(pct), Some(user_style)) => {
-            Some(format!("transform: translateX(-{}%); {user_style}", 100.0 - pct))
-        }
+        (Some(pct), Some(user_style)) => Some(format!(
+            "transform: translateX(-{}%); {user_style}",
+            100.0 - pct
+        )),
         (Some(pct), None) => Some(format!("transform: translateX(-{}%);", 100.0 - pct)),
         (None, Some(user_style)) => Some(user_style.to_owned()),
         (None, None) => None,
@@ -233,9 +234,7 @@ mod tests {
             "expected role=meter, got: {attrs:?}"
         );
         assert!(
-            attrs
-                .iter()
-                .any(|(k, v)| k == "aria-valuenow" && v == "72"),
+            attrs.iter().any(|(k, v)| k == "aria-valuenow" && v == "72"),
             "expected aria-valuenow=72, got: {attrs:?}"
         );
         let class_val = attrs
@@ -249,8 +248,22 @@ mod tests {
             "missing `overflow-hidden` in: {class_val}"
         );
         assert!(
+            tokens.contains(&"rtl:rotate-180"),
+            "missing component-owned `rtl:rotate-180` in: {class_val}"
+        );
+        assert!(
             tokens.contains(&"tracking-wide"),
             "missing custom token `tracking-wide` in: {class_val}"
+        );
+
+        let dedup_rtl = crate::utils::cn2(METER_BASE_CLASS, Some("rtl:rotate-180"));
+        assert_eq!(
+            dedup_rtl
+                .split_whitespace()
+                .filter(|&t| t == "rtl:rotate-180")
+                .count(),
+            1,
+            "rtl:rotate-180 must deduplicate when caller also passes it: {dedup_rtl}"
         );
     }
 

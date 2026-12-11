@@ -1966,3 +1966,163 @@ fn e2e_init_templates_web_fullstack_and_native() {
     );
     assert!(existing_project.path().join("Dioxus.toml").is_file());
 }
+
+#[test]
+fn e2e_real_registry_manifest_installs_under_src_and_updates_mod_rs() {
+    let workspace_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("crates dir")
+        .parent()
+        .expect("workspace root");
+    let registry_dir = workspace_root.join("crates/registry");
+    let manifest_raw = fs::read_to_string(registry_dir.join("registry.json"))
+        .expect("read crates/registry/registry.json");
+    let manifest: Registry =
+        serde_json::from_str(&manifest_raw).expect("parse crates/registry/registry.json");
+
+    // Guard against regression: only `registry:file` items may carry an explicit `target`
+    // in `crates/registry/registry.json`; all Rust items must defer to `ResolvedPaths`.
+    for item in &manifest.items {
+        for file in item.files.as_deref().unwrap_or(&[]) {
+            if file.item_type == RegistryItemType::RegistryFile {
+                assert!(
+                    file.target.is_some(),
+                    "registry:file item `{}` must keep an explicit target",
+                    item.name
+                );
+            } else {
+                assert!(
+                    file.target.is_none(),
+                    "non-registry:file item `{}` (`{}`) must omit `target`, found {:?}",
+                    item.name,
+                    file.path,
+                    file.target
+                );
+            }
+        }
+    }
+
+    // Materialize xtask-compiled style JSON for real manifest entries (`src/ui/*.rs`, `src/utils.rs`, etc.).
+    let compiled_registry = TempDir::new().unwrap();
+    let styles_dir = compiled_registry.path().join("styles/nova");
+    fs::create_dir_all(&styles_dir).unwrap();
+
+    let selected = ["utils", "icons", "use-mobile", "button", "login-01"];
+    let mut catalog_items = Vec::new();
+    for name in selected {
+        let mut item = manifest
+            .items
+            .iter()
+            .find(|it| it.name == name)
+            .unwrap_or_else(|| panic!("expected `{name}` in crates/registry/registry.json"))
+            .clone();
+        item.schema = Some("https://shadcn-dioxus.com/schema/registry-item.json".to_string());
+        if let Some(files) = &mut item.files {
+            for f in files.iter_mut() {
+                let raw = fs::read_to_string(registry_dir.join(&f.path))
+                    .unwrap_or_else(|e| panic!("failed to read `{}`: {e}", f.path));
+                f.content = Some(raw);
+            }
+        }
+        fs::write(
+            styles_dir.join(format!("{}.json", item.name)),
+            serde_json::to_string_pretty(&item).unwrap(),
+        )
+        .unwrap();
+
+        let mut stripped = item;
+        stripped.schema = None;
+        if let Some(files) = &mut stripped.files {
+            for f in files.iter_mut() {
+                f.content = None;
+            }
+        }
+        catalog_items.push(stripped);
+    }
+
+    let style_catalog = Registry {
+        schema: Some("https://shadcn-dioxus.com/schema/registry.json".to_string()),
+        name: manifest.name.clone(),
+        homepage: manifest.homepage.clone(),
+        include: None,
+        items: catalog_items,
+        pagination: None,
+    };
+    fs::write(
+        styles_dir.join("registry.json"),
+        serde_json::to_string_pretty(&style_catalog).unwrap(),
+    )
+    .unwrap();
+
+    let reg_str = compiled_registry.path().to_string_lossy().into_owned();
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["init", "-y", "--defaults", "--registry", &reg_str],
+        ),
+        "init from real manifest style JSON",
+    );
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &[
+                "add",
+                "button",
+                "use-mobile",
+                "icons",
+                "login-01",
+                "--no-deps-install",
+                "--registry",
+                &reg_str,
+            ],
+        ),
+        "add from real manifest style JSON",
+    );
+
+    // Every Rust artifact must land under `src/` per `ResolvedPaths`.
+    assert!(project.path().join("src/lib/utils.rs").is_file());
+    assert!(project.path().join("src/components/ui/button.rs").is_file());
+    assert!(project.path().join("src/hooks/use_mobile.rs").is_file());
+    assert!(project.path().join("src/components/icons.rs").is_file());
+    assert!(project.path().join("src/components/login_01.rs").is_file());
+
+    // `mod.rs` declarations must be written across the entire parent chain inside `src/`.
+    let lib_mod = fs::read_to_string(project.path().join("src/lib/mod.rs")).unwrap();
+    assert!(lib_mod.contains("pub mod utils;"), "src/lib/mod.rs:\n{lib_mod}");
+
+    let ui_mod = fs::read_to_string(project.path().join("src/components/ui/mod.rs")).unwrap();
+    assert!(
+        ui_mod.contains("pub mod button;"),
+        "src/components/ui/mod.rs:\n{ui_mod}"
+    );
+
+    let components_mod =
+        fs::read_to_string(project.path().join("src/components/mod.rs")).unwrap();
+    assert!(
+        components_mod.contains("pub mod ui;"),
+        "src/components/mod.rs:\n{components_mod}"
+    );
+    assert!(
+        components_mod.contains("pub mod icons;"),
+        "src/components/mod.rs:\n{components_mod}"
+    );
+    assert!(
+        components_mod.contains("pub mod login_01;"),
+        "src/components/mod.rs:\n{components_mod}"
+    );
+
+    let hooks_mod = fs::read_to_string(project.path().join("src/hooks/mod.rs")).unwrap();
+    assert!(
+        hooks_mod.contains("pub mod use_mobile;"),
+        "src/hooks/mod.rs:\n{hooks_mod}"
+    );
+
+    // Regression assertions: zero files outside `src/` and zero `src/src/` double prefixes.
+    assert!(!project.path().join("components").exists());
+    assert!(!project.path().join("lib").exists());
+    assert!(!project.path().join("hooks").exists());
+    assert!(!project.path().join("src/src").exists());
+}

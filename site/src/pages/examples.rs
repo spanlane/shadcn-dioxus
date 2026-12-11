@@ -7,6 +7,7 @@ use crate::components::{
     ActiveTheme, Announcement, ExamplesNav, PageActions, PageHead, PageHeader,
     PageHeaderDescription, PageHeaderHeading, PageNav, ThemeSelector,
 };
+use crate::design_system::{ExtraStyleSheet, normalize_style, use_design_system};
 use crate::examples::{
     AuthenticationExample, DashboardExample, PlaygroundExample, RtlExample, TasksExample,
     find_example,
@@ -40,12 +41,17 @@ pub fn ExamplePage(slug: String) -> Element {
     let secondary_cta_class =
         button_variants(ButtonVariant::Secondary, ButtonSize::Default, None);
 
+    let ds = use_design_system();
+    let active_style = normalize_style(&ds.current().style);
+    let portal_class = format!("style-{active_style} theme-container");
+
     rsx! {
         PageHead {
             title: format!("{} Example — shadcn-dioxus", meta.title),
             description: meta.description.to_string(),
             canonical_path: Some(canonical),
         }
+        ExtraStyleSheet { style: "luma".to_string() }
         ActiveTheme {}
         div {
             class: "flex flex-1 flex-col",
@@ -103,7 +109,7 @@ pub fn ExamplePage(slug: String) -> Element {
             }
             div {
                 id: "examples-theme-portal",
-                class: "theme-container",
+                class: "{portal_class}",
             }
         }
     }

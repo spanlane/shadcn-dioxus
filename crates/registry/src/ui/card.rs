@@ -26,11 +26,10 @@ impl CardSize {
     }
 }
 
-fn card_class(has_cover: bool, has_footer: bool, class: Option<&str>) -> String {
+fn card_class(has_cover: bool, _has_footer: bool, class: Option<&str>) -> String {
     cn([
         "cn-card group/card flex flex-col",
         if has_cover { "pt-0" } else { "" },
-        if has_footer { "pb-0" } else { "" },
         class.unwrap_or(""),
     ])
 }
@@ -61,7 +60,8 @@ pub struct CardProps {
     /// Blitz `has-[>img:first-child]:pt-0` mitigation: applies `pt-0`.
     #[props(default)]
     pub has_cover: bool,
-    /// Blitz `has-data-[slot=card-footer]:pb-0` mitigation: applies `pb-0`.
+    /// Deprecated no-op retained for caller compatibility; native CSS `:has()` in
+    /// per-style `.cn-card` rules now governs card bottom padding.
     #[props(default)]
     pub has_footer: bool,
     /// Additional CSS classes merged via [`cn`].
@@ -299,7 +299,14 @@ mod tests {
         let with_both = card_class(true, true, None);
         let both_tokens: Vec<&str> = with_both.split_whitespace().collect();
         assert!(both_tokens.contains(&"pt-0"), "got: {with_both}");
-        assert!(both_tokens.contains(&"pb-0"), "got: {with_both}");
+        assert!(
+            !both_tokens.contains(&"pb-0"),
+            "has_footer is a no-op so per-style card bottom padding is preserved: {with_both}"
+        );
+
+        let caller_pb = card_class(false, true, Some("pb-0"));
+        let caller_pb_tokens: Vec<&str> = caller_pb.split_whitespace().collect();
+        assert!(caller_pb_tokens.contains(&"pb-0"), "got: {caller_pb}");
 
         let overridden = card_class(true, false, Some("pt-6"));
         let overridden_tokens: Vec<&str> = overridden.split_whitespace().collect();
@@ -319,7 +326,13 @@ mod tests {
 
         let full_header = card_header_class(true, true, None);
         let full_tokens: Vec<&str> = full_header.split_whitespace().collect();
-        assert!(full_tokens.contains(&"grid-cols-[1fr_auto]"), "got: {full_header}");
-        assert!(full_tokens.contains(&"grid-rows-[auto_auto]"), "got: {full_header}");
+        assert!(
+            full_tokens.contains(&"grid-cols-[1fr_auto]"),
+            "got: {full_header}"
+        );
+        assert!(
+            full_tokens.contains(&"grid-rows-[auto_auto]"),
+            "got: {full_header}"
+        );
     }
 }

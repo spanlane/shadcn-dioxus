@@ -15,17 +15,16 @@ const MENUBAR_TRIGGER_BASE_CLASS: &str =
 const MENUBAR_CONTENT_BASE_CLASS: &str = "cn-menubar-content cn-menu-target cn-menu-translucent z-50 origin-(--radix-menubar-content-transform-origin) overflow-hidden";
 const MENUBAR_ITEM_BASE_CLASS: &str = "cn-menubar-item group/menubar-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const MENUBAR_CHECKBOX_ITEM_BASE_CLASS: &str = "cn-menubar-checkbox-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0";
-const MENUBAR_CHECKBOX_INDICATOR_CLASS: &str =
-    "cn-menubar-checkbox-item-indicator pointer-events-none absolute flex items-center justify-center";
+const MENUBAR_CHECKBOX_INDICATOR_CLASS: &str = "cn-menubar-checkbox-item-indicator pointer-events-none absolute flex items-center justify-center";
 const MENUBAR_RADIO_ITEM_BASE_CLASS: &str = "cn-menubar-radio-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const MENUBAR_RADIO_INDICATOR_CLASS: &str =
     "cn-menubar-radio-item-indicator pointer-events-none absolute flex items-center justify-center";
 const MENUBAR_LABEL_BASE_CLASS: &str = "cn-menubar-label";
 const MENUBAR_SEPARATOR_BASE_CLASS: &str = "cn-menubar-separator -mx-1 my-1 h-px";
-const MENUBAR_SHORTCUT_BASE_CLASS: &str = "cn-menubar-shortcut ml-auto";
+const MENUBAR_SHORTCUT_BASE_CLASS: &str = "cn-menubar-shortcut ms-auto";
 const MENUBAR_SUB_TRIGGER_BASE_CLASS: &str =
     "cn-menubar-sub-trigger flex cursor-default items-center outline-none select-none";
-const MENUBAR_SUB_TRIGGER_ICON_CLASS: &str = "cn-rtl-flip ml-auto size-4";
+const MENUBAR_SUB_TRIGGER_ICON_CLASS: &str = "cn-rtl-flip ms-auto size-4";
 const MENUBAR_SUB_CONTENT_BASE_CLASS: &str = "cn-menubar-sub-content cn-menu-target cn-menu-translucent z-50 origin-(--radix-menubar-content-transform-origin) overflow-hidden";
 
 /// Component-prefixed side placement alias for [`MenubarContent`] and [`MenubarSubContent`].
@@ -363,6 +362,8 @@ pub struct MenubarContentProps {
     pub dir: Option<Direction>,
     #[props(default)]
     pub portal_host: Option<PortalHost>,
+    #[props(default = false)]
+    pub portal_disabled: bool,
     #[props(default)]
     pub on_escape_key_down: Option<EventHandler<MenuPreventableEvent>>,
     #[props(default)]
@@ -398,7 +399,8 @@ pub fn MenubarContent(props: MenubarContentProps) -> Element {
     rsx! {
         MenubarPortal {
             host: props.portal_host,
-            force_mount: props.force_mount,
+            disabled: props.portal_disabled,
+            force_mount: props.force_mount || props.keep_mounted,
             monoxus::menubar::MenubarContent {
                 id: props.id,
                 class: merged_class,
@@ -533,8 +535,7 @@ pub struct MenubarCheckboxItemProps {
 /// Checkable menu item inside [`MenubarContent`] with a leading check indicator.
 #[component]
 pub fn MenubarCheckboxItem(props: MenubarCheckboxItemProps) -> Element {
-    let merged_class =
-        crate::utils::cn2(MENUBAR_CHECKBOX_ITEM_BASE_CLASS, props.class.as_deref());
+    let merged_class = crate::utils::cn2(MENUBAR_CHECKBOX_ITEM_BASE_CLASS, props.class.as_deref());
     let indicator_class = crate::utils::cn2(MENUBAR_CHECKBOX_INDICATOR_CLASS, None);
     let mut base = vec![Attribute::new(
         "data-slot",
@@ -703,7 +704,12 @@ pub struct MenubarSeparatorProps {
 pub fn MenubarSeparator(props: MenubarSeparatorProps) -> Element {
     let merged_class = crate::utils::cn2(MENUBAR_SEPARATOR_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "menubar-separator", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "menubar-separator",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -879,6 +885,10 @@ pub struct MenubarSubContentProps {
     #[props(default)]
     pub on_key_down: Option<EventHandler<KeyboardEvent>>,
     #[props(default)]
+    pub portal_host: Option<PortalHost>,
+    #[props(default = false)]
+    pub portal_disabled: bool,
+    #[props(default)]
     pub child: Option<Callback<FloatingContentChildProps, Element>>,
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
@@ -901,29 +911,34 @@ pub fn MenubarSubContent(props: MenubarSubContentProps) -> Element {
     );
 
     rsx! {
-        monoxus::menubar::MenubarSubContent {
-            id: props.id,
-            class: merged_class,
-            style: props.style,
-            custom_anchor: props.custom_anchor,
-            side: props.side,
-            align: props.align,
-            side_offset: props.side_offset,
-            align_offset: props.align_offset,
-            avoid_collisions: props.avoid_collisions,
-            collision_padding: props.collision_padding,
-            arrow_padding: props.arrow_padding,
-            sticky: props.sticky,
-            hide_when_detached: props.hide_when_detached,
-            force_mount: props.force_mount,
-            keep_mounted: props.keep_mounted,
-            escape_key_down_behavior: props.escape_key_down_behavior,
-            loop_focus: props.loop_focus,
-            on_escape_key_down: props.on_escape_key_down,
-            on_key_down: props.on_key_down,
-            child: props.child,
-            attributes: attributes,
-            {props.children}
+        MenubarPortal {
+            host: props.portal_host,
+            disabled: props.portal_disabled,
+            force_mount: props.force_mount || props.keep_mounted,
+            monoxus::menubar::MenubarSubContent {
+                id: props.id,
+                class: merged_class,
+                style: props.style,
+                custom_anchor: props.custom_anchor,
+                side: props.side,
+                align: props.align,
+                side_offset: props.side_offset,
+                align_offset: props.align_offset,
+                avoid_collisions: props.avoid_collisions,
+                collision_padding: props.collision_padding,
+                arrow_padding: props.arrow_padding,
+                sticky: props.sticky,
+                hide_when_detached: props.hide_when_detached,
+                force_mount: props.force_mount,
+                keep_mounted: props.keep_mounted,
+                escape_key_down_behavior: props.escape_key_down_behavior,
+                loop_focus: props.loop_focus,
+                on_escape_key_down: props.on_escape_key_down,
+                on_key_down: props.on_key_down,
+                child: props.child,
+                attributes: attributes,
+                {props.children}
+            }
         }
     }
 }
@@ -944,9 +959,10 @@ mod tests {
         assert!(content_tokens.contains(&"cn-menu-translucent"));
         assert!(content_tokens.contains(&"z-50"));
 
-        let sub_icon_tokens: Vec<&str> = MENUBAR_SUB_TRIGGER_ICON_CLASS.split_whitespace().collect();
+        let sub_icon_tokens: Vec<&str> =
+            MENUBAR_SUB_TRIGGER_ICON_CLASS.split_whitespace().collect();
         assert!(sub_icon_tokens.contains(&"cn-rtl-flip"));
-        assert!(sub_icon_tokens.contains(&"ml-auto"));
+        assert!(sub_icon_tokens.contains(&"ms-auto"));
     }
 
     #[test]

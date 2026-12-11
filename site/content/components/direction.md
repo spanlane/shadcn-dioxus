@@ -1,11 +1,16 @@
 ---
 title: Direction
-description: Provides LTR or RTL text direction context for descendant components.
+description: A provider component and hook that configure LTR or RTL text direction for your application.
 section: Components
 order: 45
 ---
 
-<ComponentPreview name="direction-demo" description="DirectionProvider switching between LTR and RTL reading direction." />
+The `DirectionProvider` component supplies reading direction (`Direction::Ltr` or `Direction::Rtl`) to descendant components. Pair it with the HTML `dir="rtl"` attribute to support right-to-left languages such as Arabic, Hebrew, and Persian. See the [RTL configuration guide](/docs/rtl) for full application setup and logical utility conventions.
+
+<ComponentPreview
+  name="direction-demo"
+  description="Interactive English, Arabic, and Hebrew direction switcher combining HTML dir with DirectionProvider."
+/>
 
 ## Installation
 
@@ -26,7 +31,13 @@ shadcn-dioxus add direction
 
 <TabsContent value="manual">
 
-<Steps>
+<Steps className="mb-0 pt-2">
+
+<Step>Install the following dependencies:</Step>
+
+```bash
+cargo add monoxus
+```
 
 <Step>Copy and paste the following code into your project.</Step>
 
@@ -42,28 +53,61 @@ shadcn-dioxus add direction
 
 ## Usage
 
-```rust
+Set both the HTML `dir="rtl"` attribute (so CSS logical properties and `rtl:*` variants activate) and `DirectionProvider` (so interactive primitives adapt keyboard arrow direction and overlay placement):
+
+```rust showLineNumbers /dir: "rtl"/ /Direction::Rtl/
 use dioxus::prelude::*;
-use shadcn_dioxus::{use_direction, Direction, DirectionProvider};
+use shadcn_dioxus::{Direction, DirectionProvider};
 
 #[component]
-pub fn Example() -> Element {
+pub fn App() -> Element {
     rsx! {
-        DirectionProvider { dir: Direction::Rtl,
-            DirectionReadout {}
+        div {
+            dir: "rtl",
+            lang: "ar",
+            DirectionProvider {
+                dir: Some(Direction::Rtl),
+                // Your application routes and components
+            }
         }
-    }
-}
-
-#[component]
-fn DirectionReadout() -> Element {
-    let dir = use_direction(None);
-    rsx! {
-        span { "{dir:?}" }
     }
 }
 ```
 
+## use_direction
+
+Call `use_direction(None)` inside any descendant of `DirectionProvider` to read the active `Direction`, or pass `Some(Direction::Rtl)` to apply a local override:
+
+```rust showLineNumbers
+use dioxus::prelude::*;
+use shadcn_dioxus::{Direction, use_direction};
+
+#[component]
+pub fn DirectionReadout() -> Element {
+    let dir = use_direction(None);
+    let label = match dir {
+        Direction::Ltr => "Left-to-right (ltr)",
+        Direction::Rtl => "Right-to-left (rtl)",
+    };
+
+    rsx! {
+        span { "Current direction: {label}" }
+    }
+}
+```
+
+## RTL Configuration
+
+For application-wide RTL setup, logical Tailwind utilities (`ps-*`, `pe-*`, `ms-*`, `me-*`, `border-s`, `text-start`), `cn-rtl-flip` icon mirroring, and `components.json` CLI transforms, read the [RTL guide](/docs/rtl).
+
+## API Reference
+
+| Symbol | Signature / Props | Description |
+|---|---|---|
+| `DirectionProvider` | `dir: Option<Direction>`, `direction: Option<Direction>`, `children: Element` | Provides reading direction context to descendants (`direction` takes precedence over `dir`; defaults to `Direction::Ltr`). |
+| `use_direction` | `fn use_direction(override_dir: Option<Direction>) -> Direction` | Returns `override_dir` if provided, otherwise reads the nearest `DirectionProvider` context (falling back to `Direction::Ltr`). |
+| `Direction` | `Direction::Ltr`, `Direction::Rtl` | Enum representing left-to-right and right-to-left reading directions. |
+
 ## Accessibility
 
-`DirectionProvider` wraps `monoxus::foundation::shared::use_direction_context` and accepts either `dir` or `direction` props. Call `use_direction(None)` in descendants to read the active `Direction` (`Ltr` or `Rtl`).
+Pairing HTML `dir="rtl"` with `DirectionProvider` ensures screen readers, bidirectional text layout, CSS logical spacing, floating overlay alignment, and keyboard arrow navigation (such as tabs, sliders, calendars, and menus) all stay consistent across languages.

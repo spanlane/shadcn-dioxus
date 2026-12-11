@@ -28,6 +28,7 @@ pub const ALLOWLISTED_CN_MARKERS: &[&str] = &[
     "cn-rtl-flip",
     "cn-font-heading",
     "cn-logical-sides",
+    "cn-chart",
 ];
 
 /// Parsed `.cn-*` rule map for a single style sheet.
@@ -795,8 +796,8 @@ mod tests {
                 .unwrap_or_else(|e| panic!("failed to load style `{style_name}`: {e}"));
 
             assert!(
-                (415..=425).contains(&map.rules.len()),
-                "style `{style_name}` expected 415..=425 rules, got {}",
+                (419..=431).contains(&map.rules.len()),
+                "style `{style_name}` expected 419..=431 rules, got {}",
                 map.rules.len()
             );
 

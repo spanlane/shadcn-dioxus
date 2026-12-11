@@ -19,21 +19,36 @@ pub fn CodeBlock(
     #[props(default)] title: Option<String>,
     #[props(default = false)] show_line_numbers: bool,
     #[props(default = false)] collapsible: bool,
+    #[props(default, into)] class: Option<String>,
+    #[props(default, into)] figure_class: Option<String>,
     #[props(into)] raw: String,
     #[props(into)] highlighted: String,
 ) -> Element {
     let trimmed = raw.trim();
-    let is_cli_command = matches!(lang.as_str(), "bash" | "sh" | "shell")
+    let is_cli_command = matches!(lang.as_str(), "bash" | "sh" | "zsh" | "shell")
         && title.is_none()
         && trimmed.lines().count() == 1
         && (trimmed.starts_with("shadcn-dioxus ")
             || trimmed.starts_with("cargo ")
-            || trimmed.starts_with("dx "));
+            || trimmed.starts_with("dx ")
+            || trimmed.starts_with("rustup "));
+
+    let merged_figure_class = cn([
+        figure_class.as_deref().unwrap_or(""),
+        if collapsible {
+            ""
+        } else {
+            class.as_deref().unwrap_or("")
+        },
+    ]);
+    let figure_class_attr = (!merged_figure_class.is_empty()).then_some(merged_figure_class);
+    let copy_btn_class = collapsible.then(|| "top-1.5! right-2".to_string());
 
     let figure = if is_cli_command {
         rsx! {
             figure {
                 "data-rehype-pretty-code-figure": "",
+                class: figure_class_attr,
                 div {
                     class: "flex h-10 items-center gap-2 border-b border-border/50 px-3",
                     div {
@@ -47,7 +62,7 @@ pub fn CodeBlock(
                 }
                 CopyButton {
                     value: raw,
-                    class: "top-1.5 right-2",
+                    class: "top-1.5! right-2",
                 }
                 pre {
                     "data-not-typeset": "",
@@ -65,6 +80,8 @@ pub fn CodeBlock(
         rsx! {
             figure {
                 "data-rehype-pretty-code-figure": "",
+                "data-collapsible-code": collapsible.then_some("true"),
+                class: figure_class_attr,
                 if let Some(title_text) = title {
                     figcaption {
                         "data-not-typeset": "",
@@ -80,6 +97,7 @@ pub fn CodeBlock(
                 }
                 CopyButton {
                     value: raw,
+                    class: copy_btn_class,
                 }
                 pre {
                     "data-not-typeset": "",
@@ -98,6 +116,7 @@ pub fn CodeBlock(
     if collapsible {
         rsx! {
             CodeCollapsibleWrapper {
+                class: class,
                 {figure}
             }
         }

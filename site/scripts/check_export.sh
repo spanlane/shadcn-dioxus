@@ -121,8 +121,13 @@ check_single_asset "shadcn-dioxus-site_bg-*.wasm" "hashed WASM binary"
 check_single_asset "shadcn-dioxus-site-*.js" "hashed JS bundle"
 check_single_asset "tailwind-*.css" "hashed Tailwind stylesheet"
 
+STYLE_NAMES=(vega nova maia lyra mira sera luma rhea)
+for style_name in "${STYLE_NAMES[@]}"; do
+  check_single_asset "style-${style_name}-*.css" "hashed ${style_name} style stylesheet"
+done
+
 if [ "$errors" -ne 0 ]; then
   exit 1
 fi
 
-echo "check_export: verified ${#REQUIRED_FILES[@]} required artifacts (${#HTML_ROUTES[@]} pre-rendered HTML routes, $component_count components, 3 unique hashed assets, r/index.json) in '$DIST_DIR'"
+echo "check_export: verified ${#REQUIRED_FILES[@]} required artifacts (${#HTML_ROUTES[@]} pre-rendered HTML routes, $component_count components, 11 unique hashed assets, r/index.json) in '$DIST_DIR'"

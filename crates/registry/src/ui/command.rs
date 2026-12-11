@@ -9,8 +9,7 @@ use crate::ui::dialog::{Dialog, DialogContent, DialogDescription, DialogHeader, 
 use crate::ui::input_group::{InputGroup, InputGroupAddon, InputGroupContext};
 
 const COMMAND_BASE_CLASS: &str = "cn-command flex size-full flex-col overflow-hidden";
-const COMMAND_DIALOG_CLASS: &str =
-    "cn-command-dialog top-1/3 translate-y-0 overflow-hidden p-0";
+const COMMAND_DIALOG_CLASS: &str = "cn-command-dialog top-1/3 translate-y-0 overflow-hidden p-0";
 const COMMAND_INPUT_WRAPPER_CLASS: &str = "cn-command-input-wrapper";
 const COMMAND_INPUT_GROUP_CLASS: &str = "cn-command-input-group";
 const COMMAND_INPUT_ICON_CLASS: &str = "cn-command-input-icon";
@@ -22,7 +21,7 @@ const COMMAND_GROUP_BASE_CLASS: &str = "cn-command-group [&_[data-command-group-
 const COMMAND_SEPARATOR_BASE_CLASS: &str = "cn-command-separator";
 const COMMAND_ITEM_BASE_CLASS: &str = "cn-command-item group/command-item data-disabled:pointer-events-none data-disabled:opacity-50 data-selected:bg-muted data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const COMMAND_ITEM_CHECK_BASE_CLASS: &str =
-    "cn-command-item-indicator ml-auto group-has-data-[slot=command-shortcut]/command-item:hidden";
+    "cn-command-item-indicator ms-auto group-has-data-[slot=command-shortcut]/command-item:hidden";
 const COMMAND_SHORTCUT_BASE_CLASS: &str = "cn-command-shortcut";
 
 /// Properties for [`Command`].
@@ -399,10 +398,8 @@ pub fn CommandGroup(props: CommandGroupProps) -> Element {
             attributes: attributes,
             if let Some(heading) = props.heading {
                 monoxus::command::CommandGroupHeading { "{heading}" }
-                monoxus::command::CommandGroupItems {
-                    {props.children}
-                }
-            } else {
+            }
+            monoxus::command::CommandGroupItems {
                 {props.children}
             }
         }
@@ -718,7 +715,9 @@ mod tests {
         let svg_count = mutations
             .edits
             .iter()
-            .filter(|m| matches!(m, dioxus::core::Mutation::CreateElement { tag, .. } if tag == "svg"))
+            .filter(
+                |m| matches!(m, dioxus::core::Mutation::CreateElement { tag, .. } if tag == "svg"),
+            )
             .count();
         assert_eq!(
             svg_count, 0,
@@ -761,7 +760,9 @@ mod tests {
         let prop_svg_count = prop_mutations
             .edits
             .iter()
-            .filter(|m| matches!(m, dioxus::core::Mutation::CreateElement { tag, .. } if tag == "svg"))
+            .filter(
+                |m| matches!(m, dioxus::core::Mutation::CreateElement { tag, .. } if tag == "svg"),
+            )
             .count();
         assert_eq!(
             prop_svg_count, 1,
@@ -812,7 +813,9 @@ mod tests {
         let attr_svg_count = attr_mutations
             .edits
             .iter()
-            .filter(|m| matches!(m, dioxus::core::Mutation::CreateElement { tag, .. } if tag == "svg"))
+            .filter(
+                |m| matches!(m, dioxus::core::Mutation::CreateElement { tag, .. } if tag == "svg"),
+            )
             .count();
         assert_eq!(
             attr_svg_count, 1,
@@ -828,6 +831,45 @@ mod tests {
                 } if name == "data-checked" && val == "true"
             )),
             "data-checked=\"true\" CommandItem must emit data-checked=\"true\""
+        );
+    }
+
+    #[test]
+    fn command_group_without_heading_still_wraps_children_in_group_items() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                Command {
+                    label: "Palette",
+                    CommandList {
+                        CommandGroup {
+                            CommandItem {
+                                value: "calendar",
+                                "Calendar"
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let mutations = dom.rebuild_to_vec();
+        assert!(
+            mutations.edits.iter().any(|m| matches!(
+                m,
+                dioxus::core::Mutation::SetAttribute { name, .. }
+                    if *name == "data-command-group-items"
+            )),
+            "heading-less CommandGroup must wrap children in monoxus::command::CommandGroupItems"
+        );
+        assert!(
+            mutations.edits.iter().any(|m| matches!(
+                m,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if *name == "role" && val == "group"
+            )),
+            "heading-less CommandGroup must emit role=\"group\" via CommandGroupItems"
         );
     }
 }

@@ -108,8 +108,8 @@ pub struct RadioGroupItemProps {
 
 /// Styled radio item wrapping `monoxus::radio_group::RadioGroupItem`.
 ///
-/// Per `DEC-B2-01`, propagates `aria-invalid="true"` onto the item when the
-/// enclosing [`RadioGroup`] is marked invalid.
+/// Propagates `aria-invalid="true"` onto the item when the enclosing
+/// [`RadioGroup`] is marked invalid.
 #[component]
 pub fn RadioGroupItem(props: RadioGroupItemProps) -> Element {
     let merged_class = crate::utils::cn2(RADIO_GROUP_ITEM_BASE_CLASS, props.class.as_deref());

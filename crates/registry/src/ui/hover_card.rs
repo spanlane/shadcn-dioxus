@@ -15,8 +15,7 @@ pub type HoverCardSide = PlacementSide;
 /// Preferred placement alignment for [`HoverCardContent`].
 pub type HoverCardAlign = PlacementAlign;
 
-const HOVER_CARD_CONTENT_CLASS: &str =
-    "cn-hover-card-content z-50 origin-(--radix-hover-card-content-transform-origin) outline-hidden";
+const HOVER_CARD_CONTENT_CLASS: &str = "cn-hover-card-content z-50 origin-(--radix-hover-card-content-transform-origin) outline-hidden";
 
 fn hover_card_content_class(class: Option<&str>) -> String {
     crate::utils::cn2(HOVER_CARD_CONTENT_CLASS, class)

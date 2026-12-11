@@ -28,12 +28,25 @@ impl NativeSelectSize {
     }
 }
 
+fn extract_dir_attribute(attributes: &[Attribute]) -> Option<String> {
+    attributes.iter().rev().find_map(|attr| {
+        if attr.name == "dir" {
+            match &attr.value {
+                dioxus::core::AttributeValue::Text(val) => Some(val.clone()),
+                _ => None,
+            }
+        } else {
+            None
+        }
+    })
+}
+
 /// Computes the wrapper class list for [`NativeSelect`], emitting an explicit `"opacity-50"`
 /// fallback alongside `"has-[select:disabled]:opacity-50"` when disabled for Blitz native parity.
 #[must_use]
 pub fn native_select_wrapper_class(disabled: bool, class: Option<&str>) -> String {
     cn([
-        "group/native-select relative w-fit has-[select:disabled]:opacity-50",
+        "cn-native-select-wrapper group/native-select relative w-fit has-[select:disabled]:opacity-50",
         if disabled { "opacity-50" } else { "" },
         class.unwrap_or_default(),
     ])
@@ -95,14 +108,23 @@ pub fn NativeSelect(props: NativeSelectProps) -> Element {
     }
 
     let merged = merge_props(base, props.attributes);
+    let wrapper_dir = extract_dir_attribute(&merged);
     let wrapper_class = native_select_wrapper_class(is_disabled, props.class.as_deref());
+    let mut wrapper_attrs = vec![
+        Attribute::new("data-slot", "native-select-wrapper", None, false),
+        Attribute::new("data-size", size_str, None, false),
+        Attribute::new("class", wrapper_class, None, false),
+    ];
+    if is_disabled {
+        wrapper_attrs.push(Attribute::new("data-disabled", "true", None, false));
+    }
+    if let Some(dir) = wrapper_dir {
+        wrapper_attrs.push(Attribute::new("dir", dir, None, false));
+    }
 
     rsx! {
         div {
-            "data-slot": "native-select-wrapper",
-            "data-size": size_str,
-            "data-disabled": is_disabled.then_some("true"),
-            class: wrapper_class,
+            ..wrapper_attrs,
             select {
                 ..merged,
                 {props.children}
@@ -215,5 +237,67 @@ mod tests {
         let tokens: Vec<&str> = merged.split_whitespace().collect();
         assert!(tokens.contains(&"w-full"));
         assert!(!tokens.contains(&"w-fit"));
+    }
+
+    #[test]
+    fn native_select_mirrors_dir_attribute_onto_outer_wrapper() {
+        assert_eq!(extract_dir_attribute(&[]), None);
+        assert_eq!(
+            extract_dir_attribute(&[
+                Attribute::new("dir", "ltr", None, false),
+                Attribute::new("dir", "rtl", None, false),
+            ]),
+            Some(String::from("rtl"))
+        );
+
+        let mut dom_rtl = VirtualDom::new(|| {
+            rsx! {
+                NativeSelect {
+                    "dir": "rtl",
+                    NativeSelectOption { value: "a", "A" }
+                }
+            }
+        });
+        let mut mutations_rtl = dioxus::core::Mutations::default();
+        dom_rtl.rebuild(&mut mutations_rtl);
+
+        let dir_values: Vec<String> = mutations_rtl
+            .edits
+            .iter()
+            .filter_map(|edit| match edit {
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "dir" => Some(val.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            dir_values,
+            vec!["rtl", "rtl"],
+            "expected dir=\"rtl\" on both outer wrapper <div> and inner <select>"
+        );
+
+        let mut dom_default = VirtualDom::new(|| {
+            rsx! {
+                NativeSelect {
+                    NativeSelectOption { value: "a", "A" }
+                }
+            }
+        });
+        let mut mutations_default = dioxus::core::Mutations::default();
+        dom_default.rebuild(&mut mutations_default);
+
+        let has_dir = mutations_default.edits.iter().any(|edit| {
+            matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute { name, .. } if name == "dir"
+            )
+        });
+        assert!(
+            !has_dir,
+            "expected no dir attribute when caller omits dir"
+        );
     }
 }

@@ -9,7 +9,7 @@ use crate::ui::toggle::{ToggleSize, ToggleVariant, toggle_variants};
 pub use monoxus::toggle_group::{ToggleGroupMode, ToggleGroupOrientation};
 
 const TOGGLE_GROUP_BASE_CLASS: &str = "cn-toggle-group group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] data-vertical:flex-col data-vertical:items-stretch";
-const TOGGLE_GROUP_ITEM_BASE_CLASS: &str = "cn-toggle-group-item shrink-0 focus:z-10 focus-visible:z-10 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t";
+const TOGGLE_GROUP_ITEM_BASE_CLASS: &str = "cn-toggle-group-item shrink-0 focus:z-10 focus-visible:z-10 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-s-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-s group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t";
 
 /// Shared styling context provided by [`ToggleGroup`] to descendant [`ToggleGroupItem`]s.
 #[derive(Clone, Copy, PartialEq)]
@@ -32,8 +32,8 @@ const fn toggle_group_gap_class(spacing: u32) -> &'static str {
 }
 
 fn format_toggle_group_style(spacing: u32, extra: Option<&str>) -> String {
-    let gap_css = if spacing == 0 {
-        String::from("--gap: 0; gap: 0px;")
+    let gap_css = if spacing <= 4 {
+        format!("--gap: {spacing};")
     } else {
         let rem = f64::from(spacing) * 0.25;
         format!("--gap: {spacing}; gap: {rem}rem;")
@@ -136,7 +136,12 @@ pub fn ToggleGroup(props: ToggleGroupProps) -> Element {
     let mut slot_attrs = Vec::with_capacity(4);
     slot_attrs.push(Attribute::new("data-slot", "toggle-group", None, false));
     if let Some(variant) = props.variant {
-        slot_attrs.push(Attribute::new("data-variant", variant.as_str(), None, false));
+        slot_attrs.push(Attribute::new(
+            "data-variant",
+            variant.as_str(),
+            None,
+            false,
+        ));
     }
     if let Some(size) = props.size {
         slot_attrs.push(Attribute::new("data-size", size.as_str(), None, false));
@@ -258,15 +263,28 @@ mod tests {
     use super::*;
 
     #[test]
-    fn format_toggle_group_style_emits_css_var_and_blitz_gap_fallback() {
-        assert_eq!(format_toggle_group_style(0, None), "--gap: 0; gap: 0px;");
-        assert_eq!(
-            format_toggle_group_style(2, None),
-            "--gap: 2; gap: 0.5rem;"
-        );
+    fn format_toggle_group_style_omits_inline_gap_for_tailwind_spacings_and_keeps_fallback() {
+        assert_eq!(format_toggle_group_style(0, None), "--gap: 0;");
+        assert_eq!(format_toggle_group_style(2, None), "--gap: 2;");
         assert_eq!(
             format_toggle_group_style(4, Some("opacity: 0.9;")),
-            "--gap: 4; gap: 1rem; opacity: 0.9;"
+            "--gap: 4; opacity: 0.9;"
+        );
+        assert_eq!(
+            format_toggle_group_style(6, None),
+            "--gap: 6; gap: 1.5rem;"
+        );
+
+        let overridden = crate::utils::cn([
+            TOGGLE_GROUP_BASE_CLASS,
+            toggle_group_gap_class(2),
+            "gap-6",
+        ]);
+        let tokens: Vec<&str> = overridden.split_whitespace().collect();
+        assert!(tokens.contains(&"gap-6"), "got: {overridden}");
+        assert!(
+            !tokens.contains(&"gap-2"),
+            "caller gap-6 must override default gap-2: {overridden}"
         );
     }
 

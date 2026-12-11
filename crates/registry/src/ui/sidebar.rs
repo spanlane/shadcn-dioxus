@@ -15,11 +15,10 @@ use wasm_bindgen::{JsCast, closure::Closure};
 use crate::hooks::use_mobile::use_is_mobile;
 use crate::icons::PanelLeft;
 use crate::ui::button::{Button, ButtonSize, ButtonVariant};
+use crate::ui::direction::{Direction, use_direction};
 use crate::ui::input::Input;
 use crate::ui::separator::{Separator, SeparatorOrientation};
-use crate::ui::sheet::{
-    Sheet, SheetContent, SheetDescription, SheetHeader, SheetSide, SheetTitle,
-};
+use crate::ui::sheet::{Sheet, SheetContent, SheetDescription, SheetHeader, SheetSide, SheetTitle};
 use crate::ui::skeleton::Skeleton;
 use crate::ui::tooltip::{
     Tooltip, TooltipAlign, TooltipContent, TooltipProvider, TooltipSide, TooltipTrigger,
@@ -255,10 +254,11 @@ impl SidebarContext {
 
     /// Updates the desktop sidebar open state and persists the cookie on `wasm32`.
     pub fn set_open(&mut self, value: bool) {
+        if self.controlled_open.peek().is_none() {
+            self.internal_open.set(value);
+        }
         if let Some(callback) = *self.on_open_change.read() {
             callback.call(value);
-        } else {
-            self.internal_open.set(value);
         }
         persist_sidebar_cookie(value);
     }
@@ -292,6 +292,33 @@ impl SidebarContext {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+struct SidebarSideContext {
+    side: Signal<SidebarSide>,
+    dir: Signal<Option<Direction>>,
+}
+
+#[must_use]
+fn parse_sidebar_dir(dir: Option<&str>) -> Option<Direction> {
+    match dir.map(str::trim) {
+        Some(v) if v.eq_ignore_ascii_case("rtl") => Some(Direction::Rtl),
+        Some(v) if v.eq_ignore_ascii_case("ltr") => Some(Direction::Ltr),
+        _ => None,
+    }
+}
+
+#[must_use]
+const fn resolve_sidebar_tooltip_side(side: SidebarSide, dir: Direction) -> TooltipSide {
+    match (side, dir) {
+        (SidebarSide::Left, Direction::Ltr) | (SidebarSide::Right, Direction::Rtl) => {
+            TooltipSide::Right
+        }
+        (SidebarSide::Right, Direction::Ltr) | (SidebarSide::Left, Direction::Rtl) => {
+            TooltipSide::Left
+        }
+    }
+}
+
 /// Returns the enclosing [`SidebarContext`] if called inside a [`SidebarProvider`].
 #[must_use]
 pub fn try_use_sidebar() -> Option<SidebarContext> {
@@ -315,9 +342,8 @@ fn persist_sidebar_cookie(open: bool) {
             && let Some(document) = window.document()
             && let Ok(html_doc) = document.dyn_into::<web_sys::HtmlDocument>()
         {
-            let cookie = format!(
-                "{SIDEBAR_COOKIE_NAME}={open}; path=/; max-age={SIDEBAR_COOKIE_MAX_AGE}"
-            );
+            let cookie =
+                format!("{SIDEBAR_COOKIE_NAME}={open}; path=/; max-age={SIDEBAR_COOKIE_MAX_AGE}");
             let _ = html_doc.set_cookie(&cookie);
         }
     }
@@ -460,9 +486,8 @@ pub fn SidebarProvider(props: SidebarProviderProps) -> Element {
         if props.has_inset { "bg-sidebar" } else { "" },
         props.class.as_deref().unwrap_or_default(),
     ]);
-    let base_style = format!(
-        "--sidebar-width: {SIDEBAR_WIDTH}; --sidebar-width-icon: {SIDEBAR_WIDTH_ICON};"
-    );
+    let base_style =
+        format!("--sidebar-width: {SIDEBAR_WIDTH}; --sidebar-width-icon: {SIDEBAR_WIDTH_ICON};");
     let merged_style = merge_inline_style(&base_style, props.style.as_deref());
 
     let base_attrs = vec![
@@ -477,6 +502,7 @@ pub fn SidebarProvider(props: SidebarProviderProps) -> Element {
 
     rsx! {
         TooltipProvider {
+            delay_duration: 0,
             div {
                 onkeydown: move |evt: KeyboardEvent| {
                     #[cfg(not(target_arch = "wasm32"))]
@@ -536,6 +562,19 @@ pub struct SidebarProps {
 #[component]
 pub fn Sidebar(props: SidebarProps) -> Element {
     let mut ctx = use_sidebar();
+    let parsed_dir = parse_sidebar_dir(props.dir.as_deref());
+    let mut side_sig = use_signal(|| props.side);
+    if *side_sig.peek() != props.side {
+        side_sig.set(props.side);
+    }
+    let mut dir_sig = use_signal(|| parsed_dir);
+    if *dir_sig.peek() != parsed_dir {
+        dir_sig.set(parsed_dir);
+    }
+    use_context_provider(|| SidebarSideContext {
+        side: side_sig,
+        dir: dir_sig,
+    });
 
     if props.collapsible == SidebarCollapsible::None {
         let merged_class = cn([
@@ -570,7 +609,7 @@ pub fn Sidebar(props: SidebarProps) -> Element {
         }
         let merged_sheet_attrs = merge_props(sheet_attrs, props.attributes);
         let sheet_class = cn([
-            "w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden",
+            "data-[side=left]:w-(--sidebar-width) data-[side=right]:w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden",
             props.class.as_deref().unwrap_or_default(),
         ]);
 
@@ -1250,7 +1289,7 @@ pub struct SidebarMenuButtonProps {
     /// Optional tooltip label shown when the desktop sidebar is collapsed.
     #[props(default, into)]
     pub tooltip: Option<String>,
-    /// Blitz `:has()` fallback: reserves trailing `pr-8` space when paired with [`SidebarMenuAction`].
+    /// Blitz `:has()` fallback: reserves trailing `pe-8` space when paired with [`SidebarMenuAction`].
     #[props(default = false)]
     pub has_action: bool,
     /// Optional polymorphic render callback receiving merged attributes instead of rendering `<button>`.
@@ -1269,15 +1308,23 @@ pub struct SidebarMenuButtonProps {
 
 /// Primary interactive button inside a [`SidebarMenuItem`].
 ///
-/// Wraps itself in a [`Tooltip`] only when `tooltip` is provided and the sidebar is
-/// collapsed on a desktop viewport.
+/// Keeps its [`Tooltip`] mounted whenever `tooltip` is provided and toggles
+/// `disabled` / `hidden` cleanly across collapsed and expanded states without
+/// remounting the button or dropping focus.
 #[component]
 pub fn SidebarMenuButton(props: SidebarMenuButtonProps) -> Element {
     let ctx = use_sidebar();
+    let side_ctx = try_use_context::<SidebarSideContext>();
+    let sidebar_side = side_ctx
+        .map(|c| *c.side.read())
+        .unwrap_or(SidebarSide::Left);
+    let dir_override = side_ctx.and_then(|c| *c.dir.read());
+    let dir = use_direction(dir_override);
+    let tooltip_side = resolve_sidebar_tooltip_side(sidebar_side, dir);
     let variant_classes = sidebar_menu_button_variants(props.variant, props.size, None);
     let merged_class = cn([
         variant_classes.as_str(),
-        if props.has_action { "pr-8" } else { "" },
+        if props.has_action { "pe-8" } else { "" },
         props.class.as_deref().unwrap_or_default(),
     ]);
 
@@ -1295,17 +1342,16 @@ pub fn SidebarMenuButton(props: SidebarMenuButtonProps) -> Element {
     ];
     let merged = merge_props(base, props.attributes);
 
-    if let Some(tooltip_text) = props.tooltip
-        && ctx.state() == SidebarState::Collapsed
-        && !ctx.is_mobile()
-    {
+    if let Some(tooltip_text) = props.tooltip {
+        let show_tooltip = ctx.state() == SidebarState::Collapsed && !ctx.is_mobile();
         let user_child = props.child;
         let children = props.children;
         return rsx! {
             Tooltip {
+                disabled: !show_tooltip,
                 TooltipTrigger {
                     child: Callback::new(move |trigger_attrs: Vec<Attribute>| {
-                        let combined = merge_props(merged.clone(), trigger_attrs);
+                        let combined = merge_props(trigger_attrs, merged.clone());
                         if let Some(render_child) = user_child {
                             render_child.call(combined)
                         } else {
@@ -1320,8 +1366,9 @@ pub fn SidebarMenuButton(props: SidebarMenuButtonProps) -> Element {
                     }),
                 }
                 TooltipContent {
-                    side: TooltipSide::Right,
+                    side: tooltip_side,
                     align: TooltipAlign::Center,
+                    hidden: !show_tooltip,
                     "{tooltip_text}"
                 }
             }
@@ -1457,7 +1504,10 @@ pub struct SidebarMenuSkeletonProps {
 #[component]
 pub fn SidebarMenuSkeleton(props: SidebarMenuSkeletonProps) -> Element {
     let resolved_width = resolve_skeleton_width(props.width.as_deref(), props.seed);
-    let merged_class = cn2("cn-sidebar-menu-skeleton flex items-center", props.class.as_deref());
+    let merged_class = cn2(
+        "cn-sidebar-menu-skeleton flex items-center",
+        props.class.as_deref(),
+    );
     let merged = merge_props(
         vec![
             Attribute::new("data-slot", "sidebar-menu-skeleton", None, false),
@@ -1848,5 +1898,121 @@ mod tests {
         dom.in_scope(ScopeId::APP, || {
             assert_eq!(ctx.state(), SidebarState::Collapsed);
         });
+    }
+
+    #[test]
+    fn sidebar_uncontrolled_with_on_open_change_updates_internal_state_and_invokes_callback() {
+        #[component]
+        fn CaptureCtx(slot: Rc<RefCell<Option<SidebarContext>>>) -> Element {
+            *slot.borrow_mut() = try_use_sidebar();
+            rsx! {}
+        }
+
+        let ctx_slot: Rc<RefCell<Option<SidebarContext>>> = Rc::new(RefCell::new(None));
+        let callback_log: Rc<RefCell<Vec<bool>>> = Rc::new(RefCell::new(Vec::new()));
+        let cb_log_inner = callback_log.clone();
+
+        let mut dom = VirtualDom::new_with_props(
+            |(slot, log): (
+                Rc<RefCell<Option<SidebarContext>>>,
+                Rc<RefCell<Vec<bool>>>,
+            )| {
+                rsx! {
+                    SidebarProvider {
+                        default_open: true,
+                        on_open_change: move |next: bool| {
+                            log.borrow_mut().push(next);
+                        },
+                        CaptureCtx { slot }
+                    }
+                }
+            },
+            (ctx_slot.clone(), cb_log_inner),
+        );
+        dom.rebuild_in_place();
+
+        let mut ctx = ctx_slot.borrow().expect("SidebarContext available");
+        dom.in_scope(ScopeId::APP, || {
+            assert!(ctx.open());
+            ctx.set_open(false);
+        });
+        dom.render_immediate(&mut dioxus::core::NoOpMutations);
+        dom.in_scope(ScopeId::APP, || {
+            assert!(
+                !ctx.open(),
+                "uncontrolled SidebarProvider must update internal_open even when on_open_change is set"
+            );
+            assert_eq!(ctx.state(), SidebarState::Collapsed);
+        });
+        assert_eq!(*callback_log.borrow(), vec![false]);
+    }
+
+    #[test]
+    fn sidebar_tooltip_side_resolves_for_side_and_direction_and_stays_mounted() {
+        assert_eq!(
+            resolve_sidebar_tooltip_side(SidebarSide::Left, Direction::Ltr),
+            TooltipSide::Right
+        );
+        assert_eq!(
+            resolve_sidebar_tooltip_side(SidebarSide::Right, Direction::Ltr),
+            TooltipSide::Left
+        );
+        assert_eq!(
+            resolve_sidebar_tooltip_side(SidebarSide::Left, Direction::Rtl),
+            TooltipSide::Left
+        );
+        assert_eq!(
+            resolve_sidebar_tooltip_side(SidebarSide::Right, Direction::Rtl),
+            TooltipSide::Right
+        );
+
+        // Verify SidebarMenuButton mounts Tooltip trigger even while expanded (zero remount on collapse).
+        let trigger_attrs: Rc<RefCell<Vec<(String, String)>>> = Rc::new(RefCell::new(Vec::new()));
+        let captured_attrs = trigger_attrs.clone();
+        let mut dom = VirtualDom::new_with_props(
+            |out: Rc<RefCell<Vec<(String, String)>>>| {
+                rsx! {
+                    SidebarProvider {
+                        default_open: true,
+                        Sidebar {
+                            side: SidebarSide::Right,
+                            SidebarMenuButton {
+                                tooltip: "Settings",
+                                child: Callback::new(move |attrs: Vec<Attribute>| {
+                                    let mut guard = out.borrow_mut();
+                                    guard.clear();
+                                    for attr in &attrs {
+                                        if let dioxus::core::AttributeValue::Text(v) = &attr.value {
+                                            guard.push((attr.name.to_string(), v.clone()));
+                                        }
+                                    }
+                                    rsx! { button { ..attrs, "Settings" } }
+                                }),
+                            }
+                        }
+                    }
+                }
+            },
+            captured_attrs,
+        );
+        dom.rebuild_in_place();
+
+        let attrs = trigger_attrs.borrow();
+        assert!(
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-slot" && v == "sidebar-menu-button"),
+            "SidebarMenuButton with tooltip must preserve data-slot=sidebar-menu-button: {attrs:?}"
+        );
+        assert!(
+            !attrs
+                .iter()
+                .any(|(k, v)| k == "data-slot" && v == "tooltip-trigger"),
+            "TooltipTrigger must not overwrite SidebarMenuButton data-slot: {attrs:?}"
+        );
+        assert!(
+            attrs.iter().any(|(k, _)| k == "data-state"),
+            "SidebarMenuButton with tooltip must keep TooltipTrigger mounted while expanded: {attrs:?}"
+        );
     }
 }

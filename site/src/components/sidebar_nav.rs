@@ -1,8 +1,11 @@
+use std::rc::Rc;
+use std::sync::OnceLock;
+
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Sidebar, SidebarCollapsible, SidebarContent, SidebarGroup, SidebarGroupContent,
-    SidebarGroupLabel, SidebarMenu, SidebarMenuButtonSize, SidebarMenuButtonVariant,
-    SidebarMenuItem, sidebar_menu_button_variants,
+    Sidebar, SidebarCollapsible, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
+    SidebarMenu, SidebarMenuButtonSize, SidebarMenuButtonVariant, SidebarMenuItem,
+    sidebar_menu_button_variants,
 };
 
 use crate::docs_data::{NavSection, PAGES_NEW, nav_sections};
@@ -22,6 +25,66 @@ const TOP_LEVEL_SECTIONS: &[(&str, &str)] = &[
 const EXCLUDED_SECTIONS: &[&str] = &["Installation", "Dark Mode", "Changelog"];
 const EXCLUDED_PAGES: &[&str] = &["/docs", "/docs/introduction", "/docs/changelog"];
 
+struct CachedSidebarItem {
+    title: &'static str,
+    path: &'static str,
+    normalized_path: &'static str,
+    is_new: bool,
+    matches_prefix: bool,
+}
+
+impl CachedSidebarItem {
+    fn new(title: &'static str, path: &'static str, matches_prefix: bool) -> Self {
+        let normalized_path = path.trim_end_matches('/');
+        Self {
+            title,
+            path,
+            normalized_path,
+            is_new: PAGES_NEW.contains(&path),
+            matches_prefix,
+        }
+    }
+
+    fn is_active(&self, current_path: &str) -> bool {
+        current_path == self.normalized_path
+            || (self.matches_prefix
+                && current_path
+                    .strip_prefix(self.normalized_path)
+                    .is_some_and(|rest| rest.starts_with('/')))
+    }
+}
+
+struct CachedSidebarSection {
+    title: &'static str,
+    items: Vec<CachedSidebarItem>,
+}
+
+fn cached_menu_btn_class() -> &'static str {
+    static CLASS: OnceLock<String> = OnceLock::new();
+    CLASS
+        .get_or_init(|| {
+            sidebar_menu_button_variants(
+                SidebarMenuButtonVariant::Default,
+                SidebarMenuButtonSize::Default,
+                Some("relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48"),
+            )
+        })
+        .as_str()
+}
+
+fn cached_top_level_items() -> &'static [CachedSidebarItem] {
+    static TOP_LEVEL: OnceLock<Vec<CachedSidebarItem>> = OnceLock::new();
+    TOP_LEVEL
+        .get_or_init(|| {
+            TOP_LEVEL_SECTIONS
+                .iter()
+                .copied()
+                .map(|(title, path)| CachedSidebarItem::new(title, path, true))
+                .collect()
+        })
+        .as_slice()
+}
+
 fn docs_sidebar_section_rank(title: &str) -> u8 {
     match title {
         "Components" => 0,
@@ -31,7 +94,7 @@ fn docs_sidebar_section_rank(title: &str) -> u8 {
     }
 }
 
-fn docs_sidebar_sections(sections: &[NavSection]) -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
+fn build_docs_sidebar_sections(sections: &[NavSection]) -> Vec<CachedSidebarSection> {
     let mut visible: Vec<&NavSection> = sections
         .iter()
         .filter(|section| !EXCLUDED_SECTIONS.contains(&section.title))
@@ -68,9 +131,61 @@ fn docs_sidebar_sections(sections: &[NavSection]) -> Vec<(&'static str, Vec<(&'s
                 }
             }
 
-            (section.title, items)
+            let cached_items = items
+                .into_iter()
+                .map(|(title, path)| {
+                    let normalized = path.trim_end_matches('/');
+                    let matches_prefix =
+                        matches!(normalized, "/docs/installation" | "/docs/dark-mode");
+                    CachedSidebarItem::new(title, path, matches_prefix)
+                })
+                .collect();
+
+            CachedSidebarSection {
+                title: section.title,
+                items: cached_items,
+            }
         })
         .collect()
+}
+
+fn cached_docs_sidebar_sections() -> &'static [CachedSidebarSection] {
+    static SECTIONS: OnceLock<Vec<CachedSidebarSection>> = OnceLock::new();
+    SECTIONS
+        .get_or_init(|| build_docs_sidebar_sections(nav_sections()))
+        .as_slice()
+}
+
+#[component]
+fn DocsSidebarItem(
+    title: &'static str,
+    path: &'static str,
+    is_active: bool,
+    is_new: bool,
+    menu_btn_class: &'static str,
+) -> Element {
+    rsx! {
+        SidebarMenuItem {
+            Link {
+                to: path,
+                class: "{menu_btn_class}",
+                "data-slot": "sidebar-menu-button",
+                "data-sidebar": "menu-button",
+                "data-active": if is_active { "true" } else { "false" },
+                "aria-current": is_active.then_some("page"),
+                span {
+                    class: "absolute inset-0 flex w-(--sidebar-menu-width) bg-transparent",
+                }
+                "{title}"
+                if is_new {
+                    span {
+                        class: "flex size-2 rounded-full bg-blue-500",
+                        title: "New",
+                    }
+                }
+            }
+        }
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -151,6 +266,55 @@ fn get_active_item(container: &web_sys::Element) -> Option<web_sys::Element> {
     active
 }
 
+fn scroll_fade_edges(scroll_top: f64, scroll_height: f64, client_height: f64) -> (bool, bool) {
+    let has_overflow = scroll_height > client_height + 1.0;
+    let fade_top = has_overflow && scroll_top > 1.0;
+    let fade_bottom = has_overflow && (scroll_top + client_height < scroll_height - 1.0);
+    (fade_top, fade_bottom)
+}
+
+fn mounted_scroll_fade_edges(
+    scroll_top: f64,
+    scroll_size_height: f64,
+    client_height: f64,
+) -> (bool, bool) {
+    // On Blitz Native, `MountedData::get_scroll_size()` reports Taffy's overflow height
+    // (`content_height - client_height`), whereas on Web it reports CSSOM `scrollHeight`.
+    #[cfg(feature = "native")]
+    let scroll_height = client_height + scroll_size_height;
+    #[cfg(not(feature = "native"))]
+    let scroll_height = scroll_size_height;
+
+    scroll_fade_edges(scroll_top, scroll_height, client_height)
+}
+
+fn sync_mounted_scroll_fade(
+    mounted: Rc<MountedData>,
+    mut fade_top: Signal<bool>,
+    mut fade_bottom: Signal<bool>,
+) {
+    spawn(async move {
+        let (Ok(scroll_size), Ok(client_rect), Ok(scroll_offset)) = (
+            mounted.get_scroll_size().await,
+            mounted.get_client_rect().await,
+            mounted.get_scroll_offset().await,
+        ) else {
+            return;
+        };
+        let (top, bottom) = mounted_scroll_fade_edges(
+            scroll_offset.y,
+            scroll_size.height,
+            client_rect.height(),
+        );
+        if *fade_top.peek() != top {
+            fade_top.set(top);
+        }
+        if *fade_bottom.peek() != bottom {
+            fade_bottom.set(bottom);
+        }
+    });
+}
+
 /// Sticky left documentation sidebar built on the registry `Sidebar` family.
 #[component]
 pub fn DocsSidebar() -> Element {
@@ -161,6 +325,10 @@ pub fn DocsSidebar() -> Element {
         .unwrap_or(&current_route)
         .trim_end_matches('/')
         .to_string();
+
+    let mut scroll_container: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
+    let mut fade_top = use_signal(|| false);
+    let mut fade_bottom = use_signal(|| false);
 
     #[cfg(target_arch = "wasm32")]
     {
@@ -259,13 +427,9 @@ pub fn DocsSidebar() -> Element {
         });
     }
 
-    let menu_btn_class = sidebar_menu_button_variants(
-        SidebarMenuButtonVariant::Default,
-        SidebarMenuButtonSize::Default,
-        Some("relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48"),
-    );
-
-    let sections = docs_sidebar_sections(nav_sections());
+    let menu_btn_class = cached_menu_btn_class();
+    let top_level_items = cached_top_level_items();
+    let sections = cached_docs_sidebar_sections();
 
     rsx! {
         Sidebar {
@@ -274,9 +438,36 @@ pub fn DocsSidebar() -> Element {
             div {
                 class: "absolute top-12 right-2 bottom-0 hidden h-full w-px bg-[linear-gradient(to_bottom,transparent_0%,var(--border)_10%,var(--border)_90%,transparent_100%)] lg:flex",
             }
-            SidebarContent {
+            div {
+                "data-slot": "sidebar-content",
+                "data-sidebar": "content",
                 "data-docs-sidebar-content": "",
-                class: "w-(--sidebar-menu-width) scroll-fade no-scrollbar overflow-x-hidden pl-2.5",
+                "data-scroll-fade-top": fade_top().then_some("true"),
+                "data-scroll-fade-bottom": fade_bottom().then_some("true"),
+                class: "cn-sidebar-content flex min-h-0 flex-1 flex-col overflow-auto group-data-[collapsible=icon]:overflow-hidden w-(--sidebar-menu-width) scroll-fade no-scrollbar overflow-x-hidden pl-2.5",
+                onmounted: move |evt: MountedEvent| {
+                    let data = evt.data();
+                    scroll_container.set(Some(data.clone()));
+                    sync_mounted_scroll_fade(data, fade_top, fade_bottom);
+                },
+                onresize: move |_| {
+                    if let Some(data) = scroll_container.peek().clone() {
+                        sync_mounted_scroll_fade(data, fade_top, fade_bottom);
+                    }
+                },
+                onscroll: move |evt: ScrollEvent| {
+                    let (top, bottom) = scroll_fade_edges(
+                        evt.scroll_top(),
+                        evt.scroll_height() as f64,
+                        evt.client_height() as f64,
+                    );
+                    if *fade_top.peek() != top {
+                        fade_top.set(top);
+                    }
+                    if *fade_bottom.peek() != bottom {
+                        fade_bottom.set(bottom);
+                    }
+                },
                 SidebarGroup {
                     class: "pt-12",
                     SidebarGroupLabel {
@@ -285,85 +476,37 @@ pub fn DocsSidebar() -> Element {
                     }
                     SidebarGroupContent {
                         SidebarMenu {
-                            for (label, path) in TOP_LEVEL_SECTIONS.iter().copied() {
-                                {
-                                    let is_active = current_path == path
-                                        || current_path
-                                            .strip_prefix(path)
-                                            .is_some_and(|rest| rest.starts_with('/'));
-                                    let is_new = PAGES_NEW.contains(&path);
-                                    rsx! {
-                                        SidebarMenuItem {
-                                            key: "{path}",
-                                            Link {
-                                                to: path,
-                                                class: "{menu_btn_class}",
-                                                "data-slot": "sidebar-menu-button",
-                                                "data-sidebar": "menu-button",
-                                                "data-active": if is_active { "true" } else { "false" },
-                                                "aria-current": is_active.then_some("page"),
-                                                span {
-                                                    class: "absolute inset-0 flex w-(--sidebar-menu-width) bg-transparent",
-                                                }
-                                                "{label}"
-                                                if is_new {
-                                                    span {
-                                                        class: "flex size-2 rounded-full bg-blue-500",
-                                                        title: "New",
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                            for item in top_level_items.iter() {
+                                DocsSidebarItem {
+                                    key: "{item.path}",
+                                    title: item.title,
+                                    path: item.path,
+                                    is_active: item.is_active(&current_path),
+                                    is_new: item.is_new,
+                                    menu_btn_class,
                                 }
                             }
                         }
                     }
                 }
-                for (section_title, items) in sections.iter() {
+                for section in sections.iter() {
                     SidebarGroup {
-                        key: "{section_title}",
+                        key: "{section.title}",
                         SidebarGroupLabel {
                             class: "font-medium text-muted-foreground",
-                            "{section_title}"
+                            "{section.title}"
                         }
                         SidebarGroupContent {
                             SidebarMenu {
                                 class: "gap-0.5",
-                                for (item_title, item_path) in items.iter().copied() {
-                                    {
-                                        let normalized_path = item_path.trim_end_matches('/');
-                                        let is_active = current_path == normalized_path
-                                            || (matches!(
-                                                normalized_path,
-                                                "/docs/installation" | "/docs/dark-mode"
-                                            ) && current_path
-                                                .strip_prefix(normalized_path)
-                                                .is_some_and(|rest| rest.starts_with('/')));
-                                        let is_new = PAGES_NEW.contains(&item_path);
-                                        rsx! {
-                                            SidebarMenuItem {
-                                                key: "{item_path}",
-                                                Link {
-                                                    to: item_path,
-                                                    class: "{menu_btn_class}",
-                                                    "data-slot": "sidebar-menu-button",
-                                                    "data-sidebar": "menu-button",
-                                                    "data-active": if is_active { "true" } else { "false" },
-                                                    "aria-current": is_active.then_some("page"),
-                                                    span {
-                                                        class: "absolute inset-0 flex w-(--sidebar-menu-width) bg-transparent",
-                                                    }
-                                                    "{item_title}"
-                                                    if is_new {
-                                                        span {
-                                                            class: "flex size-2 rounded-full bg-blue-500",
-                                                            title: "New",
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
+                                for item in section.items.iter() {
+                                    DocsSidebarItem {
+                                        key: "{item.path}",
+                                        title: item.title,
+                                        path: item.path,
+                                        is_active: item.is_active(&current_path),
+                                        is_new: item.is_new,
+                                        menu_btn_class,
                                     }
                                 }
                             }
@@ -390,11 +533,55 @@ pub fn SidebarNavList(#[props(default)] on_navigate: Option<EventHandler<()>>) -
         .next()
         .unwrap_or(&current_route)
         .trim_end_matches('/');
-    let sections = nav_sections();
+    let top_level_items = cached_top_level_items();
+    let sections = cached_docs_sidebar_sections();
 
     rsx! {
         nav {
             class: "space-y-6",
+            div {
+                class: "space-y-1.5",
+                h4 {
+                    class: "px-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase",
+                    "Sections"
+                }
+                ul {
+                    class: "space-y-0.5",
+                    for item in top_level_items.iter() {
+                        {
+                            let is_active = item.is_active(current_path);
+                            let link_cls = if is_active {
+                                "flex items-center justify-between rounded-md bg-accent px-2.5 py-1.5 text-sm font-medium text-accent-foreground transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                            } else {
+                                "flex items-center justify-between rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground aria-[current=page]:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                            };
+                            rsx! {
+                                li {
+                                    key: "{item.path}",
+                                    Link {
+                                        to: item.path,
+                                        class: "{link_cls}",
+                                        "aria-current": is_active.then_some("page"),
+                                        "data-active": if is_active { "true" } else { "false" },
+                                        onclick: move |_| {
+                                            if let Some(cb) = on_navigate {
+                                                cb.call(());
+                                            }
+                                        },
+                                        span { "{item.title}" }
+                                        if item.is_new {
+                                            span {
+                                                class: "flex size-2 rounded-full bg-blue-500",
+                                                title: "New",
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             for section in sections.iter() {
                 div {
                     key: "{section.title}",
@@ -407,27 +594,32 @@ pub fn SidebarNavList(#[props(default)] on_navigate: Option<EventHandler<()>>) -
                         class: "space-y-0.5",
                         for item in section.items.iter() {
                             {
-                                let is_active = current_path == item.path.trim_end_matches('/');
+                                let is_active = item.is_active(current_path);
                                 let link_cls = if is_active {
                                     "flex items-center justify-between rounded-md bg-accent px-2.5 py-1.5 text-sm font-medium text-accent-foreground transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                                 } else {
                                     "flex items-center justify-between rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground aria-[current=page]:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                                 };
-                                let path = item.path;
                                 rsx! {
                                     li {
                                         key: "{item.path}",
                                         Link {
-                                            to: path,
+                                            to: item.path,
                                             class: "{link_cls}",
                                             "aria-current": is_active.then_some("page"),
-                                            "data-active": is_active.then_some(""),
+                                            "data-active": if is_active { "true" } else { "false" },
                                             onclick: move |_| {
                                                 if let Some(cb) = on_navigate {
                                                     cb.call(());
                                                 }
                                             },
                                             span { "{item.title}" }
+                                            if item.is_new {
+                                                span {
+                                                    class: "flex size-2 rounded-full bg-blue-500",
+                                                    title: "New",
+                                                }
+                                            }
                                         }
                                     }
                                 }

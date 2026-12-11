@@ -9,10 +9,9 @@ pub use monoxus::avatar::AvatarImageLoadingStatus;
 const AVATAR_BASE_CLASS: &str = "cn-avatar group/avatar relative flex shrink-0 select-none after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten";
 const AVATAR_IMAGE_BASE_CLASS: &str = "cn-avatar-image aspect-square size-full object-cover";
 const AVATAR_FALLBACK_BASE_CLASS: &str = "cn-avatar-fallback flex size-full items-center justify-center text-sm group-data-[size=sm]/avatar:text-xs";
-const AVATAR_BADGE_BASE_CLASS: &str = "cn-avatar-badge absolute right-0 bottom-0 z-10 inline-flex items-center justify-center rounded-full bg-blend-color ring-2 select-none group-data-[size=sm]/avatar:size-2 group-data-[size=sm]/avatar:[&>svg]:hidden group-data-[size=default]/avatar:size-2.5 group-data-[size=default]/avatar:[&>svg]:size-2 group-data-[size=lg]/avatar:size-3 group-data-[size=lg]/avatar:[&>svg]:size-2";
+const AVATAR_BADGE_BASE_CLASS: &str = "cn-avatar-badge absolute end-0 bottom-0 z-10 inline-flex items-center justify-center rounded-full bg-blend-color ring-2 select-none group-data-[size=sm]/avatar:size-2 group-data-[size=sm]/avatar:[&>svg]:hidden group-data-[size=default]/avatar:size-2.5 group-data-[size=default]/avatar:[&>svg]:size-2 group-data-[size=lg]/avatar:size-3 group-data-[size=lg]/avatar:[&>svg]:size-2";
 const AVATAR_GROUP_BASE_CLASS: &str = "cn-avatar-group group/avatar-group flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background";
-const AVATAR_GROUP_COUNT_BASE_CLASS: &str =
-    "cn-avatar-group-count relative flex shrink-0 items-center justify-center ring-2 ring-background";
+const AVATAR_GROUP_COUNT_BASE_CLASS: &str = "cn-avatar-group-count relative flex shrink-0 items-center justify-center ring-2 ring-background";
 
 /// Size variants for [`Avatar`] and [`AvatarGroupCount`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

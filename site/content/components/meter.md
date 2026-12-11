@@ -5,9 +5,20 @@ section: Components
 order: 300
 ---
 
-<ComponentPreview name="meter-demo" description="Interactive scalar meter displaying a bounded numeric value with a clamped fill indicator." />
+<ComponentPreview name="meter-demo" />
 
-> **Note:** `Meter` is a Monoxus-native registry extension (`shadcn-dioxus add meter`) styled with Tailwind v4 semantic tokens so it adapts across all registry styles.
+<Callout variant="note" icon="info" title="Registry Extension">
+`Meter` is a first-class registry component (`shadcn-dioxus add meter`) styled with semantic Tailwind v4 tokens so it adapts automatically across all registry styles and themes.
+</Callout>
+
+## Meter vs Progress
+
+While often visually similar, `Meter` and [`Progress`](/docs/components/progress) serve distinct purposes:
+
+- **Meter**: Displays a scalar measurement within a known range (for example, storage usage, battery level, CPU load, or API quota) where values can fluctuate up or down relative to capacity.
+- **Progress**: Tracks advancement toward completion of an ongoing task (for example, file uploads, installations, or multi-step workflows).
+
+If you are displaying task completion rather than capacity or gauge measurements, use [`Progress`](/docs/components/progress).
 
 ## Installation
 
@@ -28,7 +39,13 @@ shadcn-dioxus add meter
 
 <TabsContent value="manual">
 
-<Steps>
+<Steps className="mb-0 pt-2">
+
+<Step>Install the following dependencies:</Step>
+
+```bash
+cargo add monoxus
+```
 
 <Step>Copy and paste the following code into your project.</Step>
 
@@ -44,31 +61,89 @@ shadcn-dioxus add meter
 
 ## Usage
 
-```rust
+```rust showLineNumbers
 use dioxus::prelude::*;
 use shadcn_dioxus::{Meter, MeterIndicator};
 
 #[component]
 pub fn Example() -> Element {
     rsx! {
-        div { class: "flex flex-col gap-3",
-            // Renders a default styled MeterIndicator automatically
-            Meter { min: 0.0, value: 72.0, max: 100.0 }
-
-            // Or provide a custom MeterIndicator
-            Meter { min: 0.0, value: 85.0, max: 100.0,
-                MeterIndicator { class: "bg-destructive" }
+        div { class: "flex w-full max-w-sm flex-col gap-2",
+            div { class: "flex items-center justify-between text-sm",
+                span { id: "disk-label", "Disk usage" }
+                span { class: "text-muted-foreground", "72%" }
+            }
+            Meter {
+                min: 0.0,
+                value: 72.0,
+                max: 100.0,
+                "aria-labelledby": "disk-label",
+                "aria-valuetext": "72% disk space used",
+                MeterIndicator {}
             }
         }
     }
 }
 ```
 
-## Parts & Props
+When `Meter` has no children, it renders a default `MeterIndicator` automatically. Pass an explicit `MeterIndicator` child whenever you want custom fill colors or styling.
 
-- `Meter`: Wraps `monoxus::meter::MeterRoot` (`data-slot="meter"`). Accepts `min: f64` (default `0.0`), `value: f64` (default `0.0`), `max: f64` (default `100.0`), `id`, `class`, `style`, `child`, `on_mounted`, and `children`. Automatically renders a default `MeterIndicator` when `children` is omitted.
-- `MeterIndicator`: Fill bar (`data-slot="meter-indicator"`) that reads the clamped `0..=100%` percentage from `Meter` context and applies an inline `translateX` transform. Accepts `id`, `class`, `style`, `child`, and `children`.
+## Composition
+
+```text
+Meter
+└── MeterIndicator (auto-rendered when children are omitted)
+```
+
+## With Label and Value Text
+
+Pair a visible label linked via `"aria-labelledby"` with a human-readable `"aria-valuetext"` for non-percentage ranges such as token budgets or memory limits.
+
+<ComponentPreview name="meter-label" />
+
+## Thresholds
+
+Swap the `MeterIndicator` color class dynamically as the measurement crosses warning or critical thresholds.
+
+<ComponentPreview name="meter-thresholds" />
+
+## Custom Colors
+
+Customize the track height and background on `Meter` and the fill color on `MeterIndicator`.
+
+<ComponentPreview name="meter-custom-colors" />
+
+## RTL
+
+To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
+
+<ComponentPreview name="meter-rtl" direction="rtl" />
 
 ## Accessibility
 
-`Meter` forwards raw `min`, `value`, and `max` to `monoxus::meter::MeterRoot`, exposing `role="meter"`, `aria-valuemin`, `aria-valuemax`, and `aria-valuenow`. The visual fill bar clamps out-of-range or non-finite values to `0..=100%` using an inline `translateX` transform for consistent rendering across Web and Blitz Native.
+`Meter` exposes `role="meter"` along with `aria-valuemin`, `aria-valuemax`, and `aria-valuenow` from the `min`, `max`, and `value` props.
+
+- When a visible label is rendered, link its element `id` through `"aria-labelledby"` on `Meter`.
+- When no visible label is present, provide a descriptive `"aria-label"`.
+- Assistive technologies often announce `aria-valuenow` as a percentage; provide `"aria-valuetext"` (such as `"50% (6 hours) remaining"` or `"3000 / 4000 tokens"`) whenever raw numbers or percentages alone are ambiguous.
+
+## API Reference
+
+### Meter
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `min` | `f64` | `0.0` | Lower bound of the meter range (`aria-valuemin`). |
+| `value` | `f64` | `0.0` | Current scalar value (`aria-valuenow`). |
+| `max` | `f64` | `100.0` | Upper bound of the meter range (`aria-valuemax`). |
+| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Polymorphic render callback for rendering a custom root element. |
+| `class` | `Option<String>` | `None` | Additional classes merged onto the meter track. |
+| `style` | `Option<String>` | `None` | Inline styles merged onto the meter track. |
+
+### MeterIndicator
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Polymorphic render callback for rendering a custom indicator element. |
+| `class` | `Option<String>` | `None` | Additional classes merged onto the indicator fill bar. |
+| `style` | `Option<String>` | `None` | Additional inline styles appended to the indicator transform. |

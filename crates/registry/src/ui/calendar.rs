@@ -1,7 +1,7 @@
 //! Calendar date selection components wrapping `monoxus::calendar`.
 
 use dioxus::prelude::*;
-use monoxus::foundation::compose::merge_props;
+use monoxus::foundation::compose::{merge_props, push_event_handler};
 use monoxus::foundation::shared::Direction;
 
 pub use monoxus::calendar::{CalendarCellSnapshot, CalendarMode, CalendarSnapshot};
@@ -11,6 +11,10 @@ pub use monoxus::foundation::date_time::{
 
 use crate::icons::{ChevronLeft, ChevronRight};
 use crate::ui::button::{ButtonSize, ButtonVariant, button_variants};
+use crate::ui::select::{
+    Select, SelectContent, SelectItem, SelectItemData, SelectTrigger, SelectTriggerSize,
+    SelectValue,
+};
 
 const CALENDAR_ROOT_CLASS: &str = "cn-calendar group/calendar bg-background w-fit in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent";
 const CALENDAR_HEADER_CLASS: &str =
@@ -18,16 +22,16 @@ const CALENDAR_HEADER_CLASS: &str =
 const CALENDAR_HEADING_CLASS: &str = "cn-calendar-caption text-sm font-medium select-none";
 const CALENDAR_NAV_BUTTON_EXTRA_CLASS: &str =
     "size-(--cell-size) p-0 select-none aria-disabled:opacity-50";
-const CALENDAR_GRID_CLASS: &str = "w-full border-collapse";
+const CALENDAR_GRID_CLASS: &str = "flex w-full border-collapse flex-col";
 const CALENDAR_GRID_HEAD_CLASS: &str = "block";
 const CALENDAR_GRID_BODY_CLASS: &str = "block";
 const CALENDAR_GRID_ROW_CLASS: &str = "mt-2 flex w-full first:mt-0";
 const CALENDAR_HEAD_CELL_CLASS: &str =
     "flex-1 rounded-(--cell-radius) text-[0.8rem] font-normal text-muted-foreground select-none";
-const CALENDAR_CELL_CLASS: &str =
-    "group/day relative aspect-square h-full w-full flex-1 rounded-(--cell-radius) p-0 text-center select-none";
-const CALENDAR_DAY_CLASS: &str = "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) cursor-pointer items-center justify-center rounded-(--cell-radius) border-0 text-sm leading-none font-normal transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] data-[focused]:relative data-[focused]:z-10 data-[focused]:border-ring data-[focused]:ring-ring/50 data-[focused]:ring-[3px] data-[today]:bg-accent data-[today]:text-accent-foreground data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:hover:bg-primary data-[selected]:hover:text-primary-foreground data-[outside-month]:text-muted-foreground data-[outside-month]:opacity-50 data-[disabled]:pointer-events-none data-[disabled]:text-muted-foreground data-[disabled]:opacity-50 data-[unavailable]:text-destructive-foreground data-[unavailable]:line-through";
-const CALENDAR_SELECT_CLASS: &str = "cn-calendar-dropdown-root cn-calendar-caption-label relative inline-flex items-center rounded-(--cell-radius) bg-background text-sm font-medium outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50";
+const CALENDAR_CELL_CLASS: &str = "group/day relative aspect-square h-full w-full flex-1 rounded-(--cell-radius) p-0 text-center select-none";
+const CALENDAR_DAY_CLASS: &str = "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) cursor-pointer items-center justify-center rounded-(--cell-radius) border-0 text-sm leading-none font-normal transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[today]:not-data-[selected]:bg-accent data-[today]:not-data-[selected]:text-accent-foreground data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:hover:bg-primary data-[selected]:hover:text-primary-foreground data-[outside-month]:text-muted-foreground data-[outside-month]:opacity-50 data-[disabled]:pointer-events-none data-[disabled]:text-muted-foreground data-[disabled]:opacity-50 data-[unavailable]:text-muted-foreground data-[unavailable]:line-through";
+const CALENDAR_SELECT_TRIGGER_CLASS: &str = "cn-calendar-dropdown-root cn-calendar-caption-label h-(--cell-size) gap-1 rounded-(--cell-radius) py-0 ps-2 pe-1.5 text-sm font-medium [&>svg]:size-3.5";
+const CALENDAR_SELECT_CONTENT_CLASS: &str = "max-h-60 min-w-24";
 
 /// Caption layout mode for [`Calendar`] and [`crate::ui::range_calendar::RangeCalendar`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -48,7 +52,11 @@ fn calendar_day_class(class: Option<&str>) -> String {
 }
 
 fn calendar_nav_button_class(variant: ButtonVariant, class: Option<&str>) -> String {
-    let base = button_variants(variant, ButtonSize::Icon, Some(CALENDAR_NAV_BUTTON_EXTRA_CLASS));
+    let base = button_variants(
+        variant,
+        ButtonSize::Icon,
+        Some(CALENDAR_NAV_BUTTON_EXTRA_CLASS),
+    );
     crate::utils::cn2(&base, class)
 }
 
@@ -56,78 +64,129 @@ fn render_default_calendar_body(
     snapshot: CalendarSnapshot,
     caption_layout: CalendarCaptionLayout,
     button_variant: ButtonVariant,
+    month_format: MonthFormat,
+    year_format: YearFormat,
 ) -> Element {
-    let placeholder_year = snapshot.placeholder.year;
-    let placeholder_month = snapshot.placeholder.month;
+    let month_count = snapshot.months.len();
+    let dropdown_month_format = if month_format == MonthFormat::Long {
+        MonthFormat::Short
+    } else {
+        month_format
+    };
 
     rsx! {
         div {
-            class: "flex flex-col gap-4",
-            CalendarHeader {
-                CalendarPrevButton { variant: button_variant }
-                match caption_layout {
-                    CalendarCaptionLayout::Label => rsx! {
-                        CalendarHeading {}
-                    },
-                    CalendarCaptionLayout::Dropdown => rsx! {
-                        div {
-                            class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
-                            CalendarMonthSelect {}
-                            CalendarYearSelect {}
-                        }
-                    },
-                    CalendarCaptionLayout::DropdownMonths => rsx! {
-                        div {
-                            class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
-                            CalendarMonthSelect {}
-                            span {
-                                class: "cn-calendar-caption text-sm font-medium select-none",
-                                "{placeholder_year}"
-                            }
-                        }
-                    },
-                    CalendarCaptionLayout::DropdownYears => rsx! {
-                        div {
-                            class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
-                            span {
-                                class: "cn-calendar-caption text-sm font-medium select-none",
-                                "{CalendarLocale::EnUs.month_label(placeholder_month, MonthFormat::Long)}"
-                            }
-                            CalendarYearSelect {}
-                        }
-                    },
+            class: "relative flex flex-col gap-4 md:flex-row",
+            nav {
+                class: "pointer-events-none absolute inset-x-0 top-0 z-10 flex h-(--cell-size) w-full items-center justify-between gap-1",
+                CalendarPrevButton {
+                    variant: button_variant,
+                    class: "pointer-events-auto",
                 }
-                CalendarNextButton { variant: button_variant }
+                CalendarNextButton {
+                    variant: button_variant,
+                    class: "pointer-events-auto",
+                }
             }
-            div {
-                class: "flex flex-col gap-4 md:flex-row",
-                for (month_idx, month) in snapshot.months.iter().enumerate() {
-                    div {
-                        key: "{month.value}",
-                        class: "flex w-full flex-col gap-4",
-                        CalendarGrid {
-                            month_idx: Some(month_idx),
-                            CalendarGridHead {
-                                CalendarGridRow {
-                                    for (wd_idx, weekday) in snapshot.weekdays.iter().enumerate() {
-                                        CalendarHeadCell {
-                                            key: "{wd_idx}",
-                                            "{weekday}"
-                                        }
+            for (month_idx, month) in snapshot.months.iter().enumerate() {
+                div {
+                    key: "{month.value}",
+                    class: "flex w-full flex-col gap-4",
+                    {
+                        let month_heading = snapshot.locale.heading_label(
+                            &[month.value],
+                            month_format,
+                            year_format,
+                        );
+                        let month_label =
+                            snapshot.locale.month_label(month.value.month, month_format);
+                        let year_label =
+                            snapshot.locale.year_label(month.value.year, year_format);
+                        let caption = match (caption_layout, month_idx) {
+                            (CalendarCaptionLayout::Label, 0) if month_count == 1 => rsx! {
+                                CalendarHeading {}
+                            },
+                            (CalendarCaptionLayout::Label, 0) => rsx! {
+                                CalendarHeading {
+                                    children: Some(rsx! { "{month_heading}" }),
+                                }
+                            },
+                            (CalendarCaptionLayout::Dropdown, 0) => rsx! {
+                                div {
+                                    class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
+                                    CalendarMonthSelect { month_format: dropdown_month_format }
+                                    CalendarYearSelect { year_format: year_format }
+                                }
+                            },
+                            (CalendarCaptionLayout::DropdownMonths, 0) => rsx! {
+                                div {
+                                    class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
+                                    CalendarMonthSelect { month_format: dropdown_month_format }
+                                    span {
+                                        class: "cn-calendar-caption text-sm font-medium select-none",
+                                        "{year_label}"
+                                    }
+                                }
+                            },
+                            (CalendarCaptionLayout::DropdownYears, 0) => rsx! {
+                                div {
+                                    class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
+                                    span {
+                                        class: "cn-calendar-caption text-sm font-medium select-none",
+                                        "{month_label}"
+                                    }
+                                    CalendarYearSelect { year_format: year_format }
+                                }
+                            },
+                            (_, _) => rsx! {
+                                div {
+                                    class: CALENDAR_HEADING_CLASS,
+                                    "data-slot": "calendar-heading",
+                                    "aria-hidden": "true",
+                                    "{month_heading}"
+                                }
+                            },
+                        };
+
+                        if month_idx == 0 {
+                            rsx! {
+                                CalendarHeader {
+                                    class: "justify-center px-(--cell-size)",
+                                    {caption}
+                                }
+                            }
+                        } else {
+                            rsx! {
+                                header {
+                                    "data-slot": "calendar-header",
+                                    class: "relative flex h-(--cell-size) w-full items-center justify-center gap-1 px-(--cell-size)",
+                                    {caption}
+                                }
+                            }
+                        }
+                    }
+                    CalendarGrid {
+                        month_idx: Some(month_idx),
+                        CalendarGridHead {
+                            CalendarGridRow {
+                                for (wd_idx, weekday) in snapshot.weekdays.iter().enumerate() {
+                                    CalendarHeadCell {
+                                        key: "{wd_idx}",
+                                        "{weekday}"
                                     }
                                 }
                             }
-                            CalendarGridBody {
-                                for (week_idx, week) in month.weeks.iter().enumerate() {
-                                    CalendarGridRow {
-                                        key: "{week_idx}",
-                                        for date in week.iter().copied() {
-                                            CalendarCell {
-                                                key: "{date}",
-                                                date: date,
-                                                month: month.value,
-                                                CalendarDay {}
-                                            }
+                        }
+                        CalendarGridBody {
+                            for (week_idx, week) in month.weeks.iter().enumerate() {
+                                CalendarGridRow {
+                                    key: "{week_idx}",
+                                    for date in week.iter().copied() {
+                                        CalendarCell {
+                                            key: "{date}",
+                                            date: date,
+                                            month: month.value,
+                                            CalendarDay {}
                                         }
                                     }
                                 }
@@ -175,6 +234,8 @@ pub struct CalendarProps {
     pub placeholder: Option<CalendarDate>,
     #[props(default)]
     pub default_placeholder: Option<CalendarDate>,
+    #[props(default)]
+    pub today: Option<CalendarDate>,
     #[props(default)]
     pub on_placeholder_change: Option<EventHandler<CalendarDate>>,
     #[props(default)]
@@ -243,12 +304,20 @@ pub fn Calendar(props: CalendarProps) -> Element {
 
     let caption_layout = props.caption_layout;
     let button_variant = props.button_variant;
+    let month_format = props.month_format;
+    let year_format = props.year_format;
     let has_custom_children = props.children.is_some();
     let effective_render_children = match (props.render_children, has_custom_children) {
         (Some(cb), _) => Some(cb),
         (None, true) => None,
         (None, false) => Some(Callback::new(move |snapshot: CalendarSnapshot| {
-            render_default_calendar_body(snapshot, caption_layout, button_variant)
+            render_default_calendar_body(
+                snapshot,
+                caption_layout,
+                button_variant,
+                month_format,
+                year_format,
+            )
         })),
     };
 
@@ -268,6 +337,7 @@ pub fn Calendar(props: CalendarProps) -> Element {
             max_days: props.max_days,
             placeholder: props.placeholder,
             default_placeholder: props.default_placeholder,
+            today: props.today,
             on_placeholder_change: props.on_placeholder_change,
             min_value: props.min_value,
             max_value: props.max_value,
@@ -817,7 +887,7 @@ pub struct CalendarMonthSelectProps {
     pub style: Option<String>,
     #[props(default)]
     pub months: Option<Vec<u8>>,
-    #[props(default)]
+    #[props(default = MonthFormat::Short)]
     pub month_format: MonthFormat,
     #[props(default)]
     pub month_formatter: Option<Callback<u8, String>>,
@@ -837,35 +907,156 @@ pub struct CalendarMonthSelectProps {
     pub children: Option<Element>,
 }
 
-/// Native month dropdown select for [`Calendar`] and [`crate::ui::range_calendar::RangeCalendar`].
+/// Month dropdown select for [`Calendar`] and [`crate::ui::range_calendar::RangeCalendar`].
+///
+/// Renders a styled [`Select`] dropdown by default (consistent and interactive on both Web
+/// and Blitz Native), preserving fallback to `monoxus::calendar::CalendarMonthSelect` when
+/// low-level `<select>` customization props (`child`, `children`, `on_change`) are supplied.
 #[component]
 pub fn CalendarMonthSelect(props: CalendarMonthSelectProps) -> Element {
-    let merged_class = crate::utils::cn2(CALENDAR_SELECT_CLASS, props.class.as_deref());
-    let attributes = merge_props(
-        vec![Attribute::new(
-            "data-slot",
-            "calendar-month-select",
+    let ctx = monoxus::calendar::use_calendar_shared_context();
+
+    if props.child.is_some() || props.children.is_some() || props.on_change.is_some() {
+        let merged_class =
+            crate::utils::cn2(CALENDAR_SELECT_TRIGGER_CLASS, props.class.as_deref());
+        let attributes = merge_props(
+            vec![Attribute::new(
+                "data-slot",
+                "calendar-month-select",
+                None,
+                false,
+            )],
+            props.attributes,
+        );
+
+        return rsx! {
+            monoxus::calendar::CalendarMonthSelect {
+                id: props.id,
+                class: merged_class,
+                style: props.style,
+                months: props.months,
+                month_format: props.month_format,
+                month_formatter: props.month_formatter,
+                disabled: props.disabled,
+                aria_label: props.aria_label,
+                child: props.child,
+                on_change: props.on_change,
+                on_mounted: props.on_mounted,
+                attributes: attributes,
+                children: props.children,
+            }
+        };
+    }
+
+    let attrs =
+        ctx.runtime
+            .month_select_attrs(props.id.clone(), props.aria_label.clone(), props.disabled);
+    let current_month = ctx.runtime.current_month();
+    let locale = ctx.runtime.locale();
+    let dir = ctx.runtime.config.read().dir;
+    let is_disabled = attrs.disabled;
+
+    let options = if let Some(ref fmt_cb) = props.month_formatter {
+        let month_numbers: Vec<u8> = props.months.clone().unwrap_or_else(|| (1..=12).collect());
+        month_numbers
+            .into_iter()
+            .map(|month| monoxus::calendar::CalendarSelectOption {
+                value: month as i32,
+                label: fmt_cb.call(month),
+            })
+            .collect()
+    } else {
+        monoxus::calendar::build_calendar_month_options(
+            props.months.as_deref(),
+            &locale,
+            props.month_format,
+        )
+    };
+
+    let selected_label = monoxus::calendar::resolve_selected_calendar_option(
+        &options,
+        current_month as i32,
+    )
+    .map(|opt| opt.label)
+    .unwrap_or_else(|| {
+        props
+            .month_formatter
+            .as_ref()
+            .map(|cb| cb.call(current_month))
+            .unwrap_or_else(|| locale.month_label(current_month, props.month_format))
+    });
+    let select_items: Vec<SelectItemData> = options
+        .iter()
+        .map(|item| SelectItemData::new(item.value_string(), item.label.clone(), false))
+        .collect();
+    let current_value = current_month.to_string();
+    let mut runtime = ctx.runtime.clone();
+
+    let mut base_attrs = Vec::with_capacity(6);
+    base_attrs.push(Attribute::new(
+        "data-slot",
+        "calendar-month-select",
+        None,
+        false,
+    ));
+    base_attrs.push(Attribute::new("aria-label", attrs.aria_label, None, false));
+    if let Some(val) = attrs.data_calendar_month_select {
+        base_attrs.push(Attribute::new(
+            "data-calendar-month-select",
+            val,
             None,
             false,
-        )],
-        props.attributes,
-    );
+        ));
+    }
+    if let Some(val) = attrs.data_range_calendar_month_select {
+        base_attrs.push(Attribute::new(
+            "data-range-calendar-month-select",
+            val,
+            None,
+            false,
+        ));
+    }
+    push_event_handler(&mut base_attrs, "onmounted", props.on_mounted);
+    let trigger_attrs = merge_props(base_attrs, props.attributes);
+    let merged_class = crate::utils::cn2(CALENDAR_SELECT_TRIGGER_CLASS, props.class.as_deref());
 
     rsx! {
-        monoxus::calendar::CalendarMonthSelect {
-            id: props.id,
-            class: merged_class,
-            style: props.style,
-            months: props.months,
-            month_format: props.month_format,
-            month_formatter: props.month_formatter,
-            disabled: props.disabled,
-            aria_label: props.aria_label,
-            child: props.child,
-            on_change: props.on_change,
-            on_mounted: props.on_mounted,
-            attributes: attributes,
-            children: props.children,
+        Select {
+            value: current_value,
+            items: Some(select_items),
+            disabled: is_disabled,
+            dir: Some(dir),
+            on_value_change: move |next: Option<String>| {
+                if is_disabled {
+                    return;
+                }
+                if let Some(raw) = next
+                    && let Ok(month) = raw.trim().parse::<u8>()
+                    && (1..=12).contains(&month)
+                {
+                    runtime.set_month(month);
+                }
+            },
+            SelectTrigger {
+                id: attrs.id,
+                size: SelectTriggerSize::Sm,
+                disabled: is_disabled,
+                class: merged_class,
+                style: props.style,
+                attributes: trigger_attrs,
+                SelectValue { "{selected_label}" }
+            }
+            SelectContent {
+                class: CALENDAR_SELECT_CONTENT_CLASS,
+                for item in options {
+                    SelectItem {
+                        key: "{item.value}",
+                        value: item.value_string(),
+                        text: item.label.clone(),
+                        "{item.label}"
+                    }
+                }
+            }
         }
     }
 }
@@ -901,35 +1092,152 @@ pub struct CalendarYearSelectProps {
     pub children: Option<Element>,
 }
 
-/// Native year dropdown select for [`Calendar`] and [`crate::ui::range_calendar::RangeCalendar`].
+/// Year dropdown select for [`Calendar`] and [`crate::ui::range_calendar::RangeCalendar`].
+///
+/// Renders a styled [`Select`] dropdown by default (consistent and interactive on both Web
+/// and Blitz Native), preserving fallback to `monoxus::calendar::CalendarYearSelect` when
+/// low-level `<select>` customization props (`child`, `children`, `on_change`) are supplied.
 #[component]
 pub fn CalendarYearSelect(props: CalendarYearSelectProps) -> Element {
-    let merged_class = crate::utils::cn2(CALENDAR_SELECT_CLASS, props.class.as_deref());
-    let attributes = merge_props(
-        vec![Attribute::new(
-            "data-slot",
-            "calendar-year-select",
+    let ctx = monoxus::calendar::use_calendar_shared_context();
+
+    if props.child.is_some() || props.children.is_some() || props.on_change.is_some() {
+        let merged_class =
+            crate::utils::cn2(CALENDAR_SELECT_TRIGGER_CLASS, props.class.as_deref());
+        let attributes = merge_props(
+            vec![Attribute::new(
+                "data-slot",
+                "calendar-year-select",
+                None,
+                false,
+            )],
+            props.attributes,
+        );
+
+        return rsx! {
+            monoxus::calendar::CalendarYearSelect {
+                id: props.id,
+                class: merged_class,
+                style: props.style,
+                years: props.years,
+                year_format: props.year_format,
+                year_formatter: props.year_formatter,
+                disabled: props.disabled,
+                aria_label: props.aria_label,
+                child: props.child,
+                on_change: props.on_change,
+                on_mounted: props.on_mounted,
+                attributes: attributes,
+                children: props.children,
+            }
+        };
+    }
+
+    let attrs =
+        ctx.runtime
+            .year_select_attrs(props.id.clone(), props.aria_label.clone(), props.disabled);
+    let current_year = ctx.runtime.current_year();
+    let locale = ctx.runtime.locale();
+    let dir = ctx.runtime.config.read().dir;
+    let is_disabled = attrs.disabled;
+
+    let year_numbers: Vec<i32> = props
+        .years
+        .clone()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| ctx.runtime.default_years());
+    let options = if let Some(ref fmt_cb) = props.year_formatter {
+        year_numbers
+            .into_iter()
+            .map(|year| monoxus::calendar::CalendarSelectOption {
+                value: year,
+                label: fmt_cb.call(year),
+            })
+            .collect()
+    } else {
+        monoxus::calendar::build_calendar_year_options(&year_numbers, &locale, props.year_format)
+    };
+
+    let selected_label = monoxus::calendar::resolve_selected_calendar_option(&options, current_year)
+        .map(|opt| opt.label)
+        .unwrap_or_else(|| {
+            props
+                .year_formatter
+                .as_ref()
+                .map(|cb| cb.call(current_year))
+                .unwrap_or_else(|| locale.year_label(current_year, props.year_format))
+        });
+    let select_items: Vec<SelectItemData> = options
+        .iter()
+        .map(|item| SelectItemData::new(item.value_string(), item.label.clone(), false))
+        .collect();
+    let current_value = current_year.to_string();
+    let mut runtime = ctx.runtime.clone();
+
+    let mut base_attrs = Vec::with_capacity(6);
+    base_attrs.push(Attribute::new(
+        "data-slot",
+        "calendar-year-select",
+        None,
+        false,
+    ));
+    base_attrs.push(Attribute::new("aria-label", attrs.aria_label, None, false));
+    if let Some(val) = attrs.data_calendar_year_select {
+        base_attrs.push(Attribute::new(
+            "data-calendar-year-select",
+            val,
             None,
             false,
-        )],
-        props.attributes,
-    );
+        ));
+    }
+    if let Some(val) = attrs.data_range_calendar_year_select {
+        base_attrs.push(Attribute::new(
+            "data-range-calendar-year-select",
+            val,
+            None,
+            false,
+        ));
+    }
+    push_event_handler(&mut base_attrs, "onmounted", props.on_mounted);
+    let trigger_attrs = merge_props(base_attrs, props.attributes);
+    let merged_class = crate::utils::cn2(CALENDAR_SELECT_TRIGGER_CLASS, props.class.as_deref());
 
     rsx! {
-        monoxus::calendar::CalendarYearSelect {
-            id: props.id,
-            class: merged_class,
-            style: props.style,
-            years: props.years,
-            year_format: props.year_format,
-            year_formatter: props.year_formatter,
-            disabled: props.disabled,
-            aria_label: props.aria_label,
-            child: props.child,
-            on_change: props.on_change,
-            on_mounted: props.on_mounted,
-            attributes: attributes,
-            children: props.children,
+        Select {
+            value: current_value,
+            items: Some(select_items),
+            disabled: is_disabled,
+            dir: Some(dir),
+            on_value_change: move |next: Option<String>| {
+                if is_disabled {
+                    return;
+                }
+                if let Some(raw) = next
+                    && let Ok(year) = raw.trim().parse::<i32>()
+                {
+                    runtime.set_year(year);
+                }
+            },
+            SelectTrigger {
+                id: attrs.id,
+                size: SelectTriggerSize::Sm,
+                disabled: is_disabled,
+                class: merged_class,
+                style: props.style,
+                attributes: trigger_attrs,
+                SelectValue { "{selected_label}" }
+            }
+            SelectContent {
+                class: CALENDAR_SELECT_CONTENT_CLASS,
+                for item in options {
+                    SelectItem {
+                        key: "{item.value}",
+                        value: item.value_string(),
+                        text: item.label.clone(),
+                        "{item.label}"
+                    }
+                }
+            }
         }
     }
 }
@@ -939,15 +1247,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn calendar_grid_class_uses_flex_col_table_layout() {
+        let tokens: Vec<&str> = CALENDAR_GRID_CLASS.split_whitespace().collect();
+        for expected in ["flex", "w-full", "border-collapse", "flex-col"] {
+            assert!(
+                tokens.contains(&expected),
+                "missing token `{expected}` in: {CALENDAR_GRID_CLASS}"
+            );
+        }
+    }
+
+    #[test]
     fn calendar_day_class_includes_presence_state_selectors() {
         let merged = calendar_day_class(Some("font-semibold"));
         let tokens: Vec<&str> = merged.split_whitespace().collect();
         for expected in [
             "data-[selected]:bg-primary",
-            "data-[today]:bg-accent",
+            "data-[today]:not-data-[selected]:bg-accent",
+            "data-[today]:not-data-[selected]:text-accent-foreground",
             "data-[outside-month]:text-muted-foreground",
             "data-[disabled]:opacity-50",
+            "data-[unavailable]:text-muted-foreground",
             "data-[unavailable]:line-through",
+            "focus-visible:border-ring",
+            "focus-visible:ring-3",
+            "focus-visible:ring-ring/50",
             "font-semibold",
         ] {
             assert!(
@@ -955,6 +1279,72 @@ mod tests {
                 "missing token `{expected}` in: {merged}"
             );
         }
+        for forbidden in [
+            "data-[today]:bg-accent",
+            "data-[today]:text-accent-foreground",
+            "data-[unavailable]:text-destructive-foreground",
+            "data-[focused]:ring-[3px]",
+            "data-[focused]:border-ring",
+        ] {
+            assert!(
+                !tokens.contains(&forbidden),
+                "unexpected token `{forbidden}` in: {merged}"
+            );
+        }
+    }
+
+    #[test]
+    fn calendar_dropdown_renders_custom_select_with_short_month_and_per_month_captions() {
+        let mut dom = VirtualDom::new(|| {
+            let date = CalendarDate::new(2026, 4, 15).unwrap();
+            rsx! {
+                Calendar {
+                    default_placeholder: Some(date),
+                    today: Some(date),
+                    number_of_months: 2,
+                    caption_layout: CalendarCaptionLayout::Dropdown,
+                }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        let texts: Vec<String> = mutations
+            .edits
+            .iter()
+            .filter_map(|edit| match edit {
+                dioxus::core::Mutation::CreateText { value }
+                | dioxus::core::Mutation::SetText { value } => Some(value.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            texts.iter().any(|t| t == "Apr"),
+            "expected dropdown month select to default to short month label `Apr`, got: {texts:?}"
+        );
+        assert!(
+            texts.iter().any(|t| t == "2026"),
+            "expected dropdown year select to render `2026`, got: {texts:?}"
+        );
+        assert!(
+            texts.iter().any(|t| t == "May 2026"),
+            "expected second month caption `May 2026` when number_of_months=2, got: {texts:?}"
+        );
+
+        let has_select_combobox = mutations.edits.iter().any(|edit| {
+            matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "role" && val == "combobox"
+            )
+        });
+        assert!(
+            has_select_combobox,
+            "expected Calendar dropdown to render custom Select combobox triggers"
+        );
     }
 
     #[test]
@@ -966,6 +1356,7 @@ mod tests {
                     Calendar {
                         default_placeholder: Some(placeholder),
                         default_value: Some(placeholder),
+                        today: Some(placeholder),
                     }
                     Calendar {
                         default_placeholder: Some(placeholder),
@@ -975,5 +1366,50 @@ mod tests {
             }
         });
         dom.rebuild_in_place();
+    }
+
+    #[test]
+    fn calendar_dropdown_years_uses_resolved_snapshot_locale_and_forwards_today() {
+        let expected_month = CalendarLocale::KoKr.month_label(4, MonthFormat::Long);
+        assert_ne!(
+            expected_month,
+            CalendarLocale::EnUs.month_label(4, MonthFormat::Long),
+            "test requires a locale whose month label differs from EnUs"
+        );
+
+        let mut dom = VirtualDom::new(|| {
+            let date = CalendarDate::new(2026, 4, 15).unwrap();
+            rsx! {
+                Calendar {
+                    default_placeholder: Some(date),
+                    today: Some(date),
+                    locale: Some(CalendarLocale::KoKr),
+                    caption_layout: CalendarCaptionLayout::DropdownYears,
+                }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        let texts: Vec<String> = mutations
+            .edits
+            .iter()
+            .filter_map(|edit| match edit {
+                dioxus::core::Mutation::CreateText { value }
+                | dioxus::core::Mutation::SetText { value } => Some(value.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            texts.iter().any(|t| t == &expected_month),
+            "expected DropdownYears caption to render localized month `{expected_month}`, got: {texts:?}"
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute { name, .. } if name == "data-today"
+            )),
+            "expected forwarded `today` prop to mark data-today cell"
+        );
     }
 }

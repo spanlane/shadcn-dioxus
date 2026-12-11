@@ -5,7 +5,7 @@ section: Components
 order: 225
 ---
 
-<ComponentPreview name="menubar-demo" description="Desktop-style Menubar with File, Edit, and View menus, shortcuts, and radio/checkbox items." />
+<ComponentPreview name="menubar-demo" />
 
 ## Installation
 
@@ -26,7 +26,13 @@ shadcn-dioxus add menubar
 
 <TabsContent value="manual">
 
-<Steps>
+<Steps className="mb-0 pt-2">
+
+<Step>Install the following dependencies:</Step>
+
+```bash
+cargo add monoxus
+```
 
 <Step>Copy and paste the following code into your project.</Step>
 
@@ -42,10 +48,10 @@ shadcn-dioxus add menubar
 
 ## Usage
 
-```rust
+```rust showLineNumbers
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator,
+    Menubar, MenubarContent, MenubarGroup, MenubarItem, MenubarMenu, MenubarSeparator,
     MenubarShortcut, MenubarTrigger,
 };
 
@@ -56,16 +62,18 @@ pub fn Example() -> Element {
             MenubarMenu { value: "file",
                 MenubarTrigger { "File" }
                 MenubarContent {
-                    MenubarItem {
-                        "New Tab"
-                        MenubarShortcut { "⌘T" }
-                    }
-                    MenubarItem {
-                        "New Window"
-                        MenubarShortcut { "⌘N" }
+                    MenubarGroup {
+                        MenubarItem {
+                            "New Tab"
+                            MenubarShortcut { "⌘T" }
+                        }
+                        MenubarItem { "New Window" }
                     }
                     MenubarSeparator {}
-                    MenubarItem { "Print" }
+                    MenubarGroup {
+                        MenubarItem { "Share" }
+                        MenubarItem { "Print" }
+                    }
                 }
             }
         }
@@ -73,6 +81,89 @@ pub fn Example() -> Element {
 }
 ```
 
+## Composition
+
+Use the following composition to build a `Menubar`:
+
+```text
+Menubar
+├── MenubarMenu
+│   ├── MenubarTrigger
+│   └── MenubarContent
+│       ├── MenubarGroup
+│       │   ├── MenubarLabel
+│       │   ├── MenubarItem
+│       │   └── MenubarItem
+│       ├── MenubarSeparator
+│       ├── MenubarGroup
+│       │   ├── MenubarLabel
+│       │   ├── MenubarCheckboxItem
+│       │   └── MenubarCheckboxItem
+│       ├── MenubarSeparator
+│       ├── MenubarGroup
+│       │   ├── MenubarLabel
+│       │   └── MenubarRadioGroup
+│       │       ├── MenubarRadioItem
+│       │       └── MenubarRadioItem
+│       └── MenubarSub
+│           ├── MenubarSubTrigger
+│           └── MenubarSubContent
+│               └── MenubarGroup
+│                   ├── MenubarLabel
+│                   ├── MenubarItem
+│                   └── MenubarItem
+└── MenubarMenu
+    ├── MenubarTrigger
+    └── MenubarContent
+        └── MenubarGroup
+            ├── MenubarLabel
+            ├── MenubarItem
+            └── MenubarItem
+```
+
+## Checkbox
+
+Use `MenubarCheckboxItem` with `CheckedState` for toggleable options.
+
+<ComponentPreview name="menubar-checkbox" />
+
+## Radio
+
+Use `MenubarRadioGroup` and `MenubarRadioItem` for single-select options.
+
+<ComponentPreview name="menubar-radio" />
+
+## Submenu
+
+Use `MenubarSub`, `MenubarSubTrigger`, and `MenubarSubContent` for nested menus.
+
+<ComponentPreview name="menubar-submenu" />
+
+## With Icons
+
+<ComponentPreview name="menubar-icons" />
+
+## RTL
+
+To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
+
+<ComponentPreview name="menubar-rtl" direction="rtl" />
+
 ## Accessibility
 
-`Menubar` wraps `monoxus::menubar` primitives implementing the WAI-ARIA Menubar pattern (`role="menubar"`, `role="menu"`, `role="menuitem"`, `role="menuitemcheckbox"`, and `role="menuitemradio"`). Supports horizontal roving focus across top-level triggers (`ArrowLeft`, `ArrowRight`), vertical menu navigation (`ArrowDown`, `ArrowUp`), submenu traversal, and `Escape` dismissal. `MenubarContent` and `MenubarSubContent` preserve `FloatingContentChildProps` and omit `data-inset` when `inset` is `false` for dual-host Web and Blitz Native parity.
+`Menubar` implements the WAI-ARIA Menubar pattern (`role="menubar"`, `role="menu"`, `role="menuitem"`, `role="menuitemcheckbox"`, and `role="menuitemradio"`). Top-level triggers support roving horizontal focus with `ArrowLeft` and `ArrowRight`, open panels support vertical navigation with `ArrowDown` and `ArrowUp`, nested submenus open and close directionally according to `dir`, and `Escape` dismisses the active menu and returns focus to its trigger.
+
+## API Reference
+
+| Component | Key Props |
+| --- | --- |
+| `Menubar` | `value`, `default_value`, `on_value_change`, `dir` (`Direction`), `loop_focus` (`true`), `class` |
+| `MenubarMenu` | `value`, `on_open_change_details`, `on_open_change_complete` |
+| `MenubarTrigger` | `disabled`, `child`, `class` |
+| `MenubarContent` | `side` (`MenubarSide`), `align` (`Start`), `side_offset` (`8.0`), `align_offset` (`-4.0`), `dir`, `class` |
+| `MenubarItem` | `inset`, `variant` (`Default` / `Destructive`), `disabled`, `close_on_select`, `on_select`, `class` |
+| `MenubarCheckboxItem` | `checked` (`CheckedState`), `default_checked`, `on_checked_change`, `inset`, `disabled`, `class` |
+| `MenubarRadioGroup` | `value`, `default_value`, `on_value_change`, `class` |
+| `MenubarRadioItem` | `value`, `inset`, `disabled`, `on_select`, `class` |
+| `MenubarSub` / `MenubarSubTrigger` / `MenubarSubContent` | `open`, `default_open`, `on_open_change`, `inset`, `disabled`, `class` |
+| `MenubarGroup` / `MenubarLabel` / `MenubarSeparator` / `MenubarShortcut` | `inset` (label), `class` |

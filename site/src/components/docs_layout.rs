@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{ArrowLeft, ArrowRight};
 use shadcn_dioxus::{ButtonSize, ButtonVariant, SidebarProvider, button_variants};
@@ -45,9 +47,85 @@ pub fn DocsLayout() -> Element {
     }
 }
 
+fn scroll_fade_edges(scroll_top: f64, scroll_height: f64, client_height: f64) -> (bool, bool) {
+    let has_overflow = scroll_height > client_height + 1.0;
+    let fade_top = has_overflow && scroll_top > 1.0;
+    let fade_bottom = has_overflow && (scroll_top + client_height < scroll_height - 1.0);
+    (fade_top, fade_bottom)
+}
+
+fn mounted_scroll_fade_edges(
+    scroll_top: f64,
+    scroll_size_height: f64,
+    client_height: f64,
+) -> (bool, bool) {
+    // On Blitz Native, `MountedData::get_scroll_size()` reports Taffy's overflow height
+    // (`content_height - client_height`), whereas on Web it reports CSSOM `scrollHeight`.
+    #[cfg(feature = "native")]
+    let scroll_height = client_height + scroll_size_height;
+    #[cfg(not(feature = "native"))]
+    let scroll_height = scroll_size_height;
+
+    scroll_fade_edges(scroll_top, scroll_height, client_height)
+}
+
+fn sync_mounted_scroll_fade(
+    mounted: Rc<MountedData>,
+    mut fade_top: Signal<bool>,
+    mut fade_bottom: Signal<bool>,
+) {
+    spawn(async move {
+        let (Ok(scroll_size), Ok(client_rect), Ok(scroll_offset)) = (
+            mounted.get_scroll_size().await,
+            mounted.get_client_rect().await,
+            mounted.get_scroll_offset().await,
+        ) else {
+            return;
+        };
+        let (top, bottom) = mounted_scroll_fade_edges(
+            scroll_offset.y,
+            scroll_size.height,
+            client_rect.height(),
+        );
+        if *fade_top.peek() != top {
+            fade_top.set(top);
+        }
+        if *fade_bottom.peek() != bottom {
+            fade_bottom.set(bottom);
+        }
+    });
+}
+
 /// Page wrapper pairing the bounded center documentation column with the sticky right TOC rail.
 #[component]
 pub fn DocPageShell(toc: Vec<TocEntry>, children: Element) -> Element {
+    let mut toc_container: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
+    let mut toc_fade_top = use_signal(|| false);
+    let mut toc_fade_bottom = use_signal(|| false);
+    let toc_key = toc
+        .iter()
+        .map(|entry| entry.id)
+        .collect::<Vec<_>>()
+        .join("|");
+    let mut tracked_toc_key = use_signal(|| toc_key.clone());
+    if *tracked_toc_key.peek() != toc_key {
+        tracked_toc_key.set(toc_key);
+    }
+
+    use_effect(move || {
+        let _key = tracked_toc_key();
+        if let Some(data) = toc_container() {
+            sync_mounted_scroll_fade(data, toc_fade_top, toc_fade_bottom);
+        } else {
+            if *toc_fade_top.peek() {
+                toc_fade_top.set(false);
+            }
+            if *toc_fade_bottom.peek() {
+                toc_fade_bottom.set(false);
+            }
+        }
+    });
+
     rsx! {
         div {
             "data-slot": "docs",
@@ -65,7 +143,32 @@ pub fn DocPageShell(toc: Vec<TocEntry>, children: Element) -> Element {
                 div { class: "h-(--top-spacing) shrink-0" }
                 if !toc.is_empty() {
                     div {
+                        "data-scroll-fade-top": toc_fade_top().then_some("true"),
+                        "data-scroll-fade-bottom": toc_fade_bottom().then_some("true"),
                         class: "scroll-fade no-scrollbar flex flex-col gap-8 overflow-y-auto px-8",
+                        onmounted: move |evt: MountedEvent| {
+                            let data = evt.data();
+                            toc_container.set(Some(data.clone()));
+                            sync_mounted_scroll_fade(data, toc_fade_top, toc_fade_bottom);
+                        },
+                        onresize: move |_| {
+                            if let Some(data) = toc_container.peek().clone() {
+                                sync_mounted_scroll_fade(data, toc_fade_top, toc_fade_bottom);
+                            }
+                        },
+                        onscroll: move |evt: ScrollEvent| {
+                            let (top, bottom) = scroll_fade_edges(
+                                evt.scroll_top(),
+                                evt.scroll_height() as f64,
+                                evt.client_height() as f64,
+                            );
+                            if *toc_fade_top.peek() != top {
+                                toc_fade_top.set(top);
+                            }
+                            if *toc_fade_bottom.peek() != bottom {
+                                toc_fade_bottom.set(bottom);
+                            }
+                        },
                         DocsTableOfContents { items: toc }
                     }
                 }

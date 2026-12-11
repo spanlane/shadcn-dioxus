@@ -161,20 +161,10 @@ impl MessageScrollerRuntime {
             .or_else(|| p_cfg.and_then(|p| p.auto_scroll))
             .unwrap_or(false);
 
-        let default_scroll_position = match (p_cfg, r_cfg) {
-            (Some(p), Some(r)) => {
-                if p.default_scroll_position.is_some()
-                    && r.default_scroll_position == Some(DefaultScrollPosition::End)
-                {
-                    p.default_scroll_position
-                } else {
-                    r.default_scroll_position
-                }
-            }
-            (None, Some(r)) => r.default_scroll_position,
-            (Some(p), None) => p.default_scroll_position.or(Some(DefaultScrollPosition::End)),
-            (None, None) => Some(DefaultScrollPosition::End),
-        };
+        let default_scroll_position = r_cfg
+            .and_then(|r| r.default_scroll_position)
+            .or_else(|| p_cfg.and_then(|p| p.default_scroll_position))
+            .or(Some(DefaultScrollPosition::End));
 
         let scroll_edge_threshold = r_cfg
             .and_then(|r| r.scroll_edge_threshold)

@@ -21,6 +21,20 @@ const INPUT_GROUP_TEXT_BASE_CLASS: &str =
     "cn-input-group-text flex items-center [&_svg]:pointer-events-none";
 const INPUT_GROUP_INPUT_BASE_CLASS: &str = "cn-input-group-input flex-1";
 const INPUT_GROUP_TEXTAREA_BASE_CLASS: &str = "cn-input-group-textarea flex-1 resize-none";
+const INPUT_GROUP_ROOT_SELECTOR: &str = "[data-slot=\"input-group\"]";
+const INPUT_GROUP_CONTROL_SELECTOR: &str = "[data-slot=\"input-group-control\"]";
+const INPUT_GROUP_FALLBACK_CONTROL_SELECTOR: &str = "input, textarea";
+
+fn should_skip_addon_focus(target: Option<&oxidase::Element>) -> bool {
+    target.is_some_and(|el| el.closest("button").is_some())
+}
+
+fn find_fallback_control(target: Option<&oxidase::Element>) -> Option<oxidase::Element> {
+    let group = target?.closest(INPUT_GROUP_ROOT_SELECTOR)?;
+    group
+        .query_selector(INPUT_GROUP_CONTROL_SELECTOR)
+        .or_else(|| group.query_selector(INPUT_GROUP_FALLBACK_CONTROL_SELECTOR))
+}
 
 /// Shared context provided by [`InputGroup`] so [`InputGroupAddon`] clicks can focus
 /// the mounted [`InputGroupInput`] or [`InputGroupTextarea`] control on both Web and Blitz.
@@ -29,27 +43,60 @@ pub struct InputGroupContext {
     pub control: Signal<Option<Rc<MountedData>>>,
 }
 
+fn cached_input_group_base(
+    has_block_addon: bool,
+    has_textarea: bool,
+    invalid: bool,
+) -> &'static str {
+    static CACHE: [std::sync::OnceLock<String>; 8] = [const { std::sync::OnceLock::new() }; 8];
+    let idx =
+        ((has_block_addon as usize) << 2) | ((has_textarea as usize) << 1) | (invalid as usize);
+    CACHE[idx]
+        .get_or_init(|| {
+            cn([
+                INPUT_GROUP_BASE_CLASS,
+                if has_block_addon {
+                    "h-auto flex-col"
+                } else {
+                    ""
+                },
+                if has_textarea { "h-auto" } else { "" },
+                if invalid {
+                    "border-destructive ring-3 ring-destructive/20 dark:ring-destructive/40"
+                } else {
+                    ""
+                },
+            ])
+        })
+        .as_str()
+}
+
 fn input_group_class(
     has_block_addon: bool,
     has_textarea: bool,
     invalid: bool,
     class: Option<&str>,
 ) -> String {
-    cn([
-        INPUT_GROUP_BASE_CLASS,
-        if has_block_addon {
-            "h-auto flex-col"
-        } else {
-            ""
-        },
-        if has_textarea { "h-auto" } else { "" },
-        if invalid {
-            "border-destructive ring-3 ring-destructive/20 dark:ring-destructive/40"
-        } else {
-            ""
-        },
-        class.unwrap_or_default(),
-    ])
+    let idx =
+        ((has_block_addon as usize) << 2) | ((has_textarea as usize) << 1) | (invalid as usize);
+    let base = cached_input_group_base(has_block_addon, has_textarea, invalid);
+    let Some(extra) = class.map(str::trim).filter(|s| !s.is_empty()) else {
+        return base.to_owned();
+    };
+    thread_local! {
+        static CACHE: std::cell::RefCell<Option<(usize, String, String)>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    CACHE.with(|cache| {
+        if let Some((cached_idx, cached_extra, cached_merged)) = cache.borrow().as_ref() {
+            if *cached_idx == idx && cached_extra == extra {
+                return cached_merged.clone();
+            }
+        }
+        let merged = crate::utils::cn2(base, Some(extra));
+        *cache.borrow_mut() = Some((idx, extra.to_owned(), merged.clone()));
+        merged
+    })
 }
 
 /// Properties for [`InputGroup`].
@@ -136,6 +183,15 @@ impl InputGroupAddonAlign {
         }
     }
 
+    const fn index(self) -> usize {
+        match self {
+            Self::InlineStart => 0,
+            Self::InlineEnd => 1,
+            Self::BlockStart => 2,
+            Self::BlockEnd => 3,
+        }
+    }
+
     /// Returns the alignment classes for this addon position.
     #[must_use]
     pub const fn cn_class(self) -> &'static str {
@@ -152,14 +208,25 @@ impl InputGroupAddonAlign {
     }
 }
 
+fn cached_input_group_addon_base(align: InputGroupAddonAlign, has_button: bool) -> &'static str {
+    static CACHE: [std::sync::OnceLock<String>; 8] = [const { std::sync::OnceLock::new() }; 8];
+    let idx = (align.index() << 1) | (has_button as usize);
+    CACHE[idx]
+        .get_or_init(|| {
+            let button_offset = match (align, has_button) {
+                (InputGroupAddonAlign::InlineStart, true) => "-ms-1",
+                (InputGroupAddonAlign::InlineEnd, true) => "-me-1",
+                _ => "",
+            };
+            cn([INPUT_GROUP_ADDON_BASE_CLASS, align.cn_class(), button_offset])
+        })
+        .as_str()
+}
+
 /// Computes the merged Tailwind class list for [`InputGroupAddon`].
 #[must_use]
 pub fn input_group_addon_variants(align: InputGroupAddonAlign, class: Option<&str>) -> String {
-    cn([
-        INPUT_GROUP_ADDON_BASE_CLASS,
-        align.cn_class(),
-        class.unwrap_or_default(),
-    ])
+    crate::utils::cn2(cached_input_group_addon_base(align, false), class)
 }
 
 fn input_group_addon_class(
@@ -167,13 +234,7 @@ fn input_group_addon_class(
     has_button: bool,
     class: Option<&str>,
 ) -> String {
-    let base = input_group_addon_variants(align, None);
-    let button_offset = match (align, has_button) {
-        (InputGroupAddonAlign::InlineStart, true) => "-ml-1",
-        (InputGroupAddonAlign::InlineEnd, true) => "-mr-1",
-        _ => "",
-    };
-    cn([base.as_str(), button_offset, class.unwrap_or_default()])
+    crate::utils::cn2(cached_input_group_addon_base(align, has_button), class)
 }
 
 /// Properties for [`InputGroupAddon`].
@@ -218,11 +279,14 @@ pub fn InputGroupAddon(props: InputGroupAddonProps) -> Element {
         &mut base,
         "onclick",
         Some(EventHandler::new(move |evt: MouseEvent| {
-            if let Some(ctx) = ctx {
-                if let Some(mounted) = ctx.control.read().clone() {
+            let target = oxidase::dom::mouse_event_target(&evt.data());
+            if !should_skip_addon_focus(target.as_ref()) {
+                if let Some(mounted) = ctx.and_then(|ctx| ctx.control.read().clone()) {
                     spawn(async move {
                         let _ = mounted.set_focus(true).await;
                     });
+                } else if let Some(control) = find_fallback_control(target.as_ref()) {
+                    let _ = control.focus_sync();
                 }
             }
             if let Some(handler) = user_on_click {
@@ -263,6 +327,15 @@ impl InputGroupButtonSize {
         }
     }
 
+    const fn index(self) -> usize {
+        match self {
+            Self::Xs => 0,
+            Self::Sm => 1,
+            Self::IconXs => 2,
+            Self::IconSm => 3,
+        }
+    }
+
     /// Returns the `.cn-*` size marker token for this button size.
     #[must_use]
     pub const fn cn_class(self) -> &'static str {
@@ -275,14 +348,17 @@ impl InputGroupButtonSize {
     }
 }
 
+fn cached_input_group_button_base(size: InputGroupButtonSize) -> &'static str {
+    static CACHE: [std::sync::OnceLock<String>; 4] = [const { std::sync::OnceLock::new() }; 4];
+    CACHE[size.index()]
+        .get_or_init(|| cn([INPUT_GROUP_BUTTON_BASE_CLASS, size.cn_class()]))
+        .as_str()
+}
+
 /// Computes the merged Tailwind class list for [`InputGroupButton`].
 #[must_use]
 pub fn input_group_button_variants(size: InputGroupButtonSize, class: Option<&str>) -> String {
-    cn([
-        INPUT_GROUP_BUTTON_BASE_CLASS,
-        size.cn_class(),
-        class.unwrap_or_default(),
-    ])
+    crate::utils::cn2(cached_input_group_button_base(size), class)
 }
 
 /// Properties for [`InputGroupButton`].
@@ -342,7 +418,12 @@ pub fn InputGroupButton(props: InputGroupButtonProps) -> Element {
     });
 
     let attributes = merge_props(
-        vec![Attribute::new("data-size", props.size.as_str(), None, false)],
+        vec![Attribute::new(
+            "data-size",
+            props.size.as_str(),
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -387,10 +468,7 @@ pub struct InputGroupTextProps {
 /// Static text or icon label rendered inside an [`InputGroupAddon`].
 #[component]
 pub fn InputGroupText(props: InputGroupTextProps) -> Element {
-    let merged_class = cn([
-        INPUT_GROUP_TEXT_BASE_CLASS,
-        props.class.as_deref().unwrap_or_default(),
-    ]);
+    let merged_class = crate::utils::cn2(INPUT_GROUP_TEXT_BASE_CLASS, props.class.as_deref());
     let merged = merge_props(
         vec![Attribute::new("class", merged_class, None, false)],
         props.attributes,
@@ -425,10 +503,7 @@ pub struct InputGroupInputProps {
 #[component]
 pub fn InputGroupInput(props: InputGroupInputProps) -> Element {
     let ctx = try_use_context::<InputGroupContext>();
-    let merged_class = cn([
-        INPUT_GROUP_INPUT_BASE_CLASS,
-        props.class.as_deref().unwrap_or_default(),
-    ]);
+    let merged_class = crate::utils::cn2(INPUT_GROUP_INPUT_BASE_CLASS, props.class.as_deref());
 
     let mut slot_attrs = vec![Attribute::new(
         "data-slot",
@@ -479,10 +554,7 @@ pub struct InputGroupTextareaProps {
 #[component]
 pub fn InputGroupTextarea(props: InputGroupTextareaProps) -> Element {
     let ctx = try_use_context::<InputGroupContext>();
-    let merged_class = cn([
-        INPUT_GROUP_TEXTAREA_BASE_CLASS,
-        props.class.as_deref().unwrap_or_default(),
-    ]);
+    let merged_class = crate::utils::cn2(INPUT_GROUP_TEXTAREA_BASE_CLASS, props.class.as_deref());
 
     let mut slot_attrs = vec![Attribute::new(
         "data-slot",
@@ -518,7 +590,10 @@ mod tests {
 
     #[test]
     fn input_group_enums_and_variant_helpers() {
-        assert_eq!(InputGroupAddonAlign::default(), InputGroupAddonAlign::InlineStart);
+        assert_eq!(
+            InputGroupAddonAlign::default(),
+            InputGroupAddonAlign::InlineStart
+        );
         assert_eq!(InputGroupAddonAlign::InlineStart.as_str(), "inline-start");
         assert_eq!(InputGroupAddonAlign::InlineEnd.as_str(), "inline-end");
         assert_eq!(InputGroupAddonAlign::BlockStart.as_str(), "block-start");
@@ -530,7 +605,8 @@ mod tests {
         assert_eq!(InputGroupButtonSize::IconXs.as_str(), "icon-xs");
         assert_eq!(InputGroupButtonSize::IconSm.as_str(), "icon-sm");
 
-        let block_start = input_group_addon_variants(InputGroupAddonAlign::BlockStart, Some("tracking-wide"));
+        let block_start =
+            input_group_addon_variants(InputGroupAddonAlign::BlockStart, Some("tracking-wide"));
         let tokens: Vec<&str> = block_start.split_whitespace().collect();
         assert!(tokens.contains(&"flex"), "got: {block_start}");
         assert!(tokens.contains(&"order-first"), "got: {block_start}");
@@ -556,13 +632,22 @@ mod tests {
         let tokens: Vec<&str> = block_invalid.split_whitespace().collect();
         assert!(tokens.contains(&"h-auto"), "got: {block_invalid}");
         assert!(tokens.contains(&"flex-col"), "got: {block_invalid}");
-        assert!(tokens.contains(&"border-destructive"), "got: {block_invalid}");
+        assert!(
+            tokens.contains(&"border-destructive"),
+            "got: {block_invalid}"
+        );
 
         let addon_start = input_group_addon_class(InputGroupAddonAlign::InlineStart, true, None);
-        assert!(addon_start.split_whitespace().any(|t| t == "-ml-1"), "got: {addon_start}");
+        assert!(
+            addon_start.split_whitespace().any(|t| t == "-ms-1"),
+            "got: {addon_start}"
+        );
 
         let addon_end = input_group_addon_class(InputGroupAddonAlign::InlineEnd, true, None);
-        assert!(addon_end.split_whitespace().any(|t| t == "-mr-1"), "got: {addon_end}");
+        assert!(
+            addon_end.split_whitespace().any(|t| t == "-me-1"),
+            "got: {addon_end}"
+        );
     }
 
     #[test]
@@ -599,12 +684,39 @@ mod tests {
 
         let attrs = captured.borrow();
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-size" && v == "icon-sm"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-size" && v == "icon-sm"),
             "expected data-size=icon-sm, got: {attrs:?}"
         );
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-variant" && v == "ghost"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-variant" && v == "ghost"),
             "expected default ghost variant, got: {attrs:?}"
         );
+    }
+
+    #[test]
+    fn input_group_addon_focus_helpers_and_custom_control_mount() {
+        assert!(!should_skip_addon_focus(None));
+        assert!(find_fallback_control(None).is_none());
+        assert_eq!(INPUT_GROUP_ROOT_SELECTOR, "[data-slot=\"input-group\"]");
+        assert_eq!(
+            INPUT_GROUP_CONTROL_SELECTOR,
+            "[data-slot=\"input-group-control\"]"
+        );
+
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                InputGroup {
+                    textarea { "data-slot": "input-group-control" }
+                    InputGroupAddon {
+                        button { r#type: "button", "Action" }
+                    }
+                }
+            }
+        });
+        dom.rebuild_in_place();
     }
 }

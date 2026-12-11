@@ -1,11 +1,15 @@
 ---
 title: Chart
-description: Pure-Rust SVG charts with responsive containers, CSS-variable theming, tooltips, and legends for Web and Blitz Native.
+description: Pure-Rust SVG charts with responsive containers, CSS-variable theming, tooltips, and legends.
 section: Components
 order: 360
 ---
 
-<ComponentPreview name="chart-demo" description="Interactive pure-Rust SVG charts with theme-aware series colors, tooltips, and legends." />
+<ComponentPreview name="chart-demo" />
+
+Introducing **Charts** — a pure-Rust SVG charting collection designed to compose cleanly with your existing theme tokens and UI primitives, with zero JavaScript dependencies.
+
+[Browse the Charts Library](/charts).
 
 ## Installation
 
@@ -26,11 +30,33 @@ shadcn-dioxus add chart
 
 <TabsContent value="manual">
 
-<Steps>
+<Steps className="mb-0 pt-2">
 
 <Step>Copy and paste the following code into your project.</Step>
 
 <ComponentSource name="chart" title="src/components/ui/chart.rs" />
+
+<Step>Add the chart color tokens to your CSS file.</Step>
+
+```css title="assets/input.css" showLineNumbers
+@layer base {
+  :root {
+    --chart-1: oklch(0.646 0.222 41.116);
+    --chart-2: oklch(0.6 0.118 184.704);
+    --chart-3: oklch(0.398 0.07 227.392);
+    --chart-4: oklch(0.828 0.189 84.429);
+    --chart-5: oklch(0.769 0.188 70.08);
+  }
+
+  .dark {
+    --chart-1: oklch(0.488 0.243 264.376);
+    --chart-2: oklch(0.696 0.17 162.48);
+    --chart-3: oklch(0.769 0.188 70.08);
+    --chart-4: oklch(0.627 0.265 303.9);
+    --chart-5: oklch(0.645 0.246 16.439);
+  }
+}
+```
 
 <Step>Update the import paths to match your project setup.</Step>
 
@@ -42,9 +68,9 @@ shadcn-dioxus add chart
 
 ## Usage
 
-```rust
+```rust showLineNumbers
 use dioxus::prelude::*;
-use shadcn_dioxus::ui::chart::{
+use shadcn_dioxus::{
     BarChart, ChartConfig, ChartContainer, ChartDatum, ChartLegend, ChartLegendContent,
     ChartTooltip, ChartTooltipContent,
 };
@@ -68,7 +94,7 @@ pub fn Example() -> Element {
     ];
 
     rsx! {
-        ChartContainer { config: config, class: "min-h-[240px] w-full",
+        ChartContainer { config: config, data: data.clone(), class: "min-h-[240px] w-full",
             BarChart { data: data }
             ChartTooltip {
                 ChartTooltipContent {}
@@ -81,28 +107,93 @@ pub fn Example() -> Element {
 }
 ```
 
-## Primitives
+## Your First Chart
 
-All six chart primitives are implemented in pure Rust with SVG geometry and zero JavaScript dependencies, distributed under the `MIT OR Apache-2.0` license:
+Follow these steps to build a bar chart progressively with grid lines, axes, interactive tooltips, and a legend.
 
-- `BarChart` — Grouped or stacked vertical bar charts with computed tick scales (`compute_nice_ticks`, `compute_bar_rects`).
-- `LineChart` — Linear or smooth polyline series (`build_polyline_path`).
-- `AreaChart` — Filled area series with optional stacking (`build_area_path`).
-- `PieChart` — Pie and donut charts with configurable inner radius (`compute_pie_slices`, `build_arc_path`).
-- `RadarChart` — Multi-axis polygon grids and series overlays (`build_radar_grid_polygon_points`, `build_radar_polygon_points`).
-- `RadialChart` — Concentric radial arc gauges (`compute_radial_bars`, `build_radial_arc_stroke_path`).
+<Steps>
 
-## Theming & Blitz Native Architecture
+<Step>Define your dataset and `ChartConfig`</Step>
 
-`ChartContainer` and `ChartStyle` map each series key in `ChartConfig` to a CSS custom property (`--color-{key}`) with automatic fallbacks to the semantic theme tokens `--chart-1` through `--chart-5`. Both `ChartColor::Static` and light/dark `ChartColor::Theme(ChartThemeColors)` pairs are supported.
+Create a `Vec<ChartDatum>` for your categories and a `ChartConfig` mapping each series key to its display label and CSS color token.
 
-Every SVG primitive applies `style="color: var(--color-{key}, var(--chart-{n}))"` alongside `fill="currentColor"` or `stroke="currentColor"`. This pattern ensures that both browser SVG engines and Blitz `usvg` resolve CSS custom properties and `.dark` theme overrides consistently without runtime JavaScript or canvas shims.
+<Callout variant="note">
+Remember to set an explicit height, `min-h-[VALUE]`, or `aspect-*` class on `ChartContainer` so the chart canvas has a stable layout size on initial render.
+</Callout>
 
-## Tooltips & Legends
+<ComponentPreview name="chart-bar" previewClassName="h-80" />
 
-- `ChartTooltip` and `ChartTooltipContent` read the active datum from `ChartContext` (`use_chart` / `try_use_chart`) and support `ChartTooltipIndicator::Dot`, `Line`, and `Dashed`.
-- `ChartLegend` and `ChartLegendContent` render deterministic series swatches from `ChartConfig` with `ChartLegendAlign` positioning.
+<Step>Enable Grid and Axes</Step>
+
+Turn on horizontal grid lines and X/Y axis ticks using `show_grid`, `show_x_axis`, and `show_y_axis` on `BarChart`.
+
+<ComponentPreview name="chart-axis" previewClassName="h-80" />
+
+<Step>Add a Tooltip</Step>
+
+Mount `ChartTooltip` and `ChartTooltipContent` inside `ChartContainer`. Hover or focus any category to inspect formatted series values.
+
+<ComponentPreview name="chart-tooltip" previewClassName="h-80" />
+
+<Step>Add a Legend</Step>
+
+Mount `ChartLegend` and `ChartLegendContent` to display color swatches that highlight series on hover or focus.
+
+<ComponentPreview name="chart-legend" previewClassName="h-80" />
+
+</Steps>
+
+## Chart Primitives
+
+All six chart primitives are implemented in pure Rust with SVG geometry:
+
+- `BarChart` — Grouped or stacked vertical bars with rounded top corners and nice Y-axis tick scales.
+- `LineChart` — Linear or smooth cubic Bezier series with optional vertex dots.
+- `AreaChart` — Shaded multi-series area plots with grouped or stacked baselines.
+- `PieChart` — Pie and donut charts with configurable inner and outer radii.
+- `RadarChart` — Multi-axis polar polygon grids and series overlays.
+- `RadialChart` — Concentric radial arc gauges with optional background tracks.
+
+## Theming
+
+`ChartContainer` maps each series key in `ChartConfig` to a scoped CSS custom property (`--color-{key}`) with automatic fallbacks to `--chart-1` through `--chart-5`. Use `.with_series(...)` for a single CSS color or `.with_theme_series(key, label, light, dark)` for distinct light and dark mode colors.
+
+```rust showLineNumbers
+let config = ChartConfig::new()
+    .with_theme_series("desktop", "Desktop", "#2563eb", "#60a5fa")
+    .with_series("mobile", "Mobile", "var(--chart-2)");
+```
+
+## API Reference
+
+### ChartContainer
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `config` | `ChartConfig` | Required |
+| `data` | `Vec<ChartDatum>` | `vec![]` |
+| `id` | `Option<String>` | Auto-generated |
+| `class` | `Option<String>` | `None` |
+
+### ChartTooltip & ChartTooltipContent
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `indicator` | `ChartTooltipIndicator` (`Dot`, `Line`, `Dashed`) | `ChartTooltipIndicator::Dot` |
+| `hide_label` | `bool` | `false` |
+| `hide_indicator` | `bool` | `false` |
+| `class` | `Option<String>` | `None` |
+
+### ChartLegend & ChartLegendContent
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `align` | `ChartLegendAlign` (`Top`, `Bottom`) | `ChartLegendAlign::Bottom` |
+| `hide_icon` | `bool` | `false` |
+| `class` | `Option<String>` | `None` |
 
 ## Accessibility
 
-Interactive hit targets are rendered as percentage-aligned transparent HTML `<button type="button">` overlays positioned over each datum. This enables hover, click, and keyboard `Tab` focus tooltip interactions uniformly across Web and Blitz Native.
+- Pointer hover and scrub interactions track cursor coordinates cleanly in 1:1 CSS pixel space across the plot area.
+- Each datum also mounts a pixel-positioned keyboard-accessible `<button type="button">` target so keyboard users can `Tab` through data points and trigger tooltips without a pointer device.
+- Legend items support hover, focus, and click series highlighting.

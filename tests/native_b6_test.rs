@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 
 use blitz_dom::{Document, NodeId};
 use blitz_test_harness::Harness;
-use blitz_traits::events::UiEvent;
+use blitz_traits::events::{UiEvent, UiEventData};
 use dioxus::prelude::*;
 use dioxus_native_dom::DioxusDocument;
 use shadcn_dioxus::{
@@ -95,7 +95,10 @@ fn drain_polls(harness: &mut Harness<DioxusDocument>) {
         }
     }
     let time = harness.time();
-    harness.doc.inner_mut().resolve(time);
+    let mut doc = harness.doc.inner_mut();
+    let ts = (doc.time_origin() + std::time::Duration::from_secs_f64(time.max(0.0)))
+        .max(doc.frame_time());
+    doc.resolve_frame(ts);
 }
 
 fn advance_frame(harness: &mut Harness<DioxusDocument>, dt_seconds: f64) {
@@ -118,12 +121,12 @@ fn click_node_id(harness: &mut Harness<DioxusDocument>, node_id: NodeId) {
         let abs = node.absolute_position(0.0, 0.0);
         (abs.x + rect.size.width * 0.5, abs.y + rect.size.height * 0.5)
     };
-    harness.dispatch(UiEvent::PointerDown(
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerDown(
         blitz_test_harness::mouse_pointer_event(cx, cy),
-    ));
-    harness.dispatch(UiEvent::PointerUp(
+    )));
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerUp(
         blitz_test_harness::mouse_pointer_event(cx, cy),
-    ));
+    )));
     drain_polls(harness);
     advance_frame(harness, 0.016);
 }

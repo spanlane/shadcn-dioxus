@@ -3,7 +3,7 @@
 //! # Blitz v0.3.13 Dual-Host CSS Guardrails
 //!
 //! [`SHADCN_BASE_CSS`] is designed to render consistently on both Web browsers
-//! and Blitz (`techton-main-v0.3.13`) native hosts. To preserve dual-host parity,
+//! and Blitz (`spanlane-main-v0.3.13`) native hosts. To preserve dual-host parity,
 //! the base stylesheet and downstream component styles follow these guardrails:
 //!
 //! - **No `@starting-style`**: omitted so enter transitions do not depend on
@@ -46,6 +46,8 @@ mod tests {
             "@custom-variant data-empty",
             "@custom-variant data-horizontal",
             "@custom-variant data-vertical",
+            "@custom-variant data-starting-style",
+            "@custom-variant data-ending-style",
             "@custom-variant style-vega",
             "@custom-variant style-nova",
             "@custom-variant style-lyra",
@@ -73,6 +75,8 @@ mod tests {
             ":not([data-invalid=\"false\"])",
             ":not([data-active=\"false\"])",
             ":not([data-empty=\"false\"])",
+            ":not([data-starting-style=\"false\"])",
+            ":not([data-ending-style=\"false\"])",
         ] {
             assert!(
                 SHADCN_BASE_CSS.contains(false_guard),
@@ -93,7 +97,11 @@ mod tests {
         assert!(SHADCN_BASE_CSS.contains("--radix-accordion-content-height"));
         assert!(SHADCN_BASE_CSS.contains("--monoxus-accordion-content-height"));
         assert!(SHADCN_BASE_CSS.contains("@keyframes caret-blink"));
+        assert!(SHADCN_BASE_CSS.contains("@keyframes tw-shimmer"));
         assert!(SHADCN_BASE_CSS.contains("@utility no-scrollbar"));
+        assert!(SHADCN_BASE_CSS.contains("@utility shimmer"));
+        assert!(SHADCN_BASE_CSS.contains("-webkit-background-clip: text;"));
+        assert!(SHADCN_BASE_CSS.contains("[dir=\"rtl\"] .cn-rtl-flip"));
         assert!(SHADCN_BASE_CSS.contains("@layer base"));
     }
 
@@ -110,7 +118,7 @@ mod tests {
     fn base_css_contains_blitz_safe_sonner_toast_layer() {
         for expected in [
             "[data-sonner-toaster]",
-            "[data-sonner-toaster]:focus,\n[data-sonner-toaster]:focus-visible {\n  outline: none;\n}",
+            "[data-sonner-toaster]:focus,\n  [data-sonner-toaster]:focus-visible {\n    outline: none;\n  }",
             "[data-sonner-toast]",
             "[data-sonner-toast][data-mounted=\"false\"]",
             "[data-sonner-toast][data-mounted=\"true\"]",
@@ -134,5 +142,54 @@ mod tests {
                 "missing Sonner CSS rule: {expected}"
             );
         }
+    }
+
+    #[test]
+    fn all_8_style_sheets_include_checkbox_indeterminate_and_switch_rtl_rules() {
+        assert!(
+            SHADCN_BASE_CSS.contains("@custom-variant data-indeterminate"),
+            "shadcn.css must define @custom-variant data-indeterminate"
+        );
+        for style_css in [
+            include_str!("../styles/style-vega.css"),
+            include_str!("../styles/style-nova.css"),
+            include_str!("../styles/style-lyra.css"),
+            include_str!("../styles/style-maia.css"),
+            include_str!("../styles/style-mira.css"),
+            include_str!("../styles/style-luma.css"),
+            include_str!("../styles/style-sera.css"),
+            include_str!("../styles/style-rhea.css"),
+        ] {
+            assert!(
+                style_css.contains("data-indeterminate:bg-primary"),
+                "every style-*.css .cn-checkbox must include data-indeterminate:bg-primary"
+            );
+            assert!(
+                style_css.contains("rtl:group-data-[size=default]/switch:data-checked:-translate-x-"),
+                "every style-*.css .cn-switch-thumb must include rtl:-translate-x-* for checked state"
+            );
+        }
+    }
+
+    #[test]
+    fn registry_sources_emit_expected_cn_hooks() {
+        assert!(include_str!("ui/native_select.rs").contains("cn-native-select-wrapper"));
+        assert!(include_str!("ui/input_otp.rs").contains("cn-input-otp-input"));
+        let pagination = include_str!("ui/pagination.rs");
+        for hook in [
+            "cn-pagination",
+            "cn-pagination-content",
+            "cn-pagination-link",
+            "cn-pagination-previous-text",
+            "cn-pagination-next-text",
+        ] {
+            assert!(
+                pagination.contains(hook),
+                "pagination.rs missing hook {hook}"
+            );
+        }
+        let meter = include_str!("ui/meter.rs");
+        assert!(meter.contains("cn-meter"));
+        assert!(meter.contains("cn-meter-indicator"));
     }
 }

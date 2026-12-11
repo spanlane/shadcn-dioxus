@@ -20,14 +20,14 @@ const RANGE_CALENDAR_HEADER_CLASS: &str =
 const RANGE_CALENDAR_HEADING_CLASS: &str = "cn-calendar-caption text-sm font-medium select-none";
 const RANGE_CALENDAR_NAV_BUTTON_EXTRA_CLASS: &str =
     "size-(--cell-size) p-0 select-none aria-disabled:opacity-50";
-const RANGE_CALENDAR_GRID_CLASS: &str = "w-full border-collapse";
+const RANGE_CALENDAR_GRID_CLASS: &str = "flex w-full border-collapse flex-col";
 const RANGE_CALENDAR_GRID_HEAD_CLASS: &str = "block";
 const RANGE_CALENDAR_GRID_BODY_CLASS: &str = "block";
 const RANGE_CALENDAR_GRID_ROW_CLASS: &str = "mt-2 flex w-full first:mt-0";
 const RANGE_CALENDAR_HEAD_CELL_CLASS: &str =
     "flex-1 rounded-(--cell-radius) text-[0.8rem] font-normal text-muted-foreground select-none";
-const RANGE_CALENDAR_CELL_CLASS: &str = "group/day relative aspect-square h-full w-full flex-1 rounded-(--cell-radius) p-0 text-center select-none data-[range-start]:rounded-l-(--cell-radius) data-[range-start]:bg-muted data-[range-middle]:rounded-none data-[range-middle]:bg-muted data-[range-end]:rounded-r-(--cell-radius) data-[range-end]:bg-muted";
-const RANGE_CALENDAR_DAY_CLASS: &str = "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) cursor-pointer items-center justify-center rounded-(--cell-radius) border-0 text-sm leading-none font-normal transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] data-[focused]:relative data-[focused]:z-10 data-[focused]:border-ring data-[focused]:ring-ring/50 data-[focused]:ring-[3px] data-[today]:bg-accent data-[today]:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[range-middle]:rounded-none data-[range-middle]:bg-muted data-[range-middle]:text-foreground data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selection-start]:rounded-l-(--cell-radius) data-[selection-start]:bg-primary data-[selection-start]:text-primary-foreground data-[selection-end]:rounded-r-(--cell-radius) data-[selection-end]:bg-primary data-[selection-end]:text-primary-foreground data-[range-start]:rounded-l-(--cell-radius) data-[range-start]:bg-primary data-[range-start]:text-primary-foreground data-[range-end]:rounded-r-(--cell-radius) data-[range-end]:bg-primary data-[range-end]:text-primary-foreground data-[outside-month]:text-muted-foreground data-[outside-month]:opacity-50 data-[disabled]:pointer-events-none data-[disabled]:text-muted-foreground data-[disabled]:opacity-50 data-[unavailable]:text-destructive-foreground data-[unavailable]:line-through";
+const RANGE_CALENDAR_CELL_CLASS: &str = "group/day relative aspect-square h-full w-full flex-1 rounded-(--cell-radius) p-0 text-center select-none data-[range-start]:rounded-s-(--cell-radius) data-[range-start]:bg-muted data-[range-middle]:rounded-none data-[range-middle]:bg-muted data-[range-end]:rounded-e-(--cell-radius) data-[range-end]:bg-muted";
+const RANGE_CALENDAR_DAY_CLASS: &str = "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) cursor-pointer items-center justify-center rounded-(--cell-radius) border-0 text-sm leading-none font-normal transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[today]:not-data-[selected]:bg-accent data-[today]:not-data-[selected]:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[range-middle]:rounded-none data-[range-middle]:bg-muted data-[range-middle]:text-foreground data-[selected]:not-data-[range-middle]:bg-primary data-[selected]:not-data-[range-middle]:text-primary-foreground data-[selected]:not-data-[range-middle]:hover:bg-primary data-[selected]:not-data-[range-middle]:hover:text-primary-foreground data-[selection-start]:rounded-s-(--cell-radius) data-[selection-start]:bg-primary data-[selection-start]:text-primary-foreground data-[selection-end]:rounded-e-(--cell-radius) data-[selection-end]:bg-primary data-[selection-end]:text-primary-foreground data-[range-start]:rounded-s-(--cell-radius) data-[range-start]:bg-primary data-[range-start]:text-primary-foreground data-[range-end]:rounded-e-(--cell-radius) data-[range-end]:bg-primary data-[range-end]:text-primary-foreground data-[outside-month]:text-muted-foreground data-[outside-month]:opacity-50 data-[disabled]:pointer-events-none data-[disabled]:text-muted-foreground data-[disabled]:opacity-50 data-[unavailable]:text-muted-foreground data-[unavailable]:line-through";
 
 fn range_calendar_root_class(class: Option<&str>) -> String {
     crate::utils::cn2(RANGE_CALENDAR_ROOT_CLASS, class)
@@ -50,78 +50,129 @@ fn render_default_range_calendar_body(
     snapshot: RangeCalendarSnapshot,
     caption_layout: CalendarCaptionLayout,
     button_variant: ButtonVariant,
+    month_format: MonthFormat,
+    year_format: YearFormat,
 ) -> Element {
-    let placeholder_year = snapshot.placeholder.year;
-    let placeholder_month = snapshot.placeholder.month;
+    let month_count = snapshot.months.len();
+    let dropdown_month_format = if month_format == MonthFormat::Long {
+        MonthFormat::Short
+    } else {
+        month_format
+    };
 
     rsx! {
         div {
-            class: "flex flex-col gap-4",
-            RangeCalendarHeader {
-                RangeCalendarPrevButton { variant: button_variant }
-                match caption_layout {
-                    CalendarCaptionLayout::Label => rsx! {
-                        RangeCalendarHeading {}
-                    },
-                    CalendarCaptionLayout::Dropdown => rsx! {
-                        div {
-                            class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
-                            CalendarMonthSelect {}
-                            CalendarYearSelect {}
-                        }
-                    },
-                    CalendarCaptionLayout::DropdownMonths => rsx! {
-                        div {
-                            class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
-                            CalendarMonthSelect {}
-                            span {
-                                class: "cn-calendar-caption text-sm font-medium select-none",
-                                "{placeholder_year}"
-                            }
-                        }
-                    },
-                    CalendarCaptionLayout::DropdownYears => rsx! {
-                        div {
-                            class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
-                            span {
-                                class: "cn-calendar-caption text-sm font-medium select-none",
-                                "{CalendarLocale::EnUs.month_label(placeholder_month, MonthFormat::Long)}"
-                            }
-                            CalendarYearSelect {}
-                        }
-                    },
+            class: "relative flex flex-col gap-4 md:flex-row",
+            nav {
+                class: "pointer-events-none absolute inset-x-0 top-0 z-10 flex h-(--cell-size) w-full items-center justify-between gap-1",
+                RangeCalendarPrevButton {
+                    variant: button_variant,
+                    class: "pointer-events-auto",
                 }
-                RangeCalendarNextButton { variant: button_variant }
+                RangeCalendarNextButton {
+                    variant: button_variant,
+                    class: "pointer-events-auto",
+                }
             }
-            div {
-                class: "flex flex-col gap-4 md:flex-row",
-                for (month_idx, month) in snapshot.months.iter().enumerate() {
-                    div {
-                        key: "{month.value}",
-                        class: "flex w-full flex-col gap-4",
-                        RangeCalendarGrid {
-                            month_idx: Some(month_idx),
-                            RangeCalendarGridHead {
-                                RangeCalendarGridRow {
-                                    for (wd_idx, weekday) in snapshot.weekdays.iter().enumerate() {
-                                        RangeCalendarHeadCell {
-                                            key: "{wd_idx}",
-                                            "{weekday}"
-                                        }
+            for (month_idx, month) in snapshot.months.iter().enumerate() {
+                div {
+                    key: "{month.value}",
+                    class: "flex w-full flex-col gap-4",
+                    {
+                        let month_heading = snapshot.locale.heading_label(
+                            &[month.value],
+                            month_format,
+                            year_format,
+                        );
+                        let month_label =
+                            snapshot.locale.month_label(month.value.month, month_format);
+                        let year_label =
+                            snapshot.locale.year_label(month.value.year, year_format);
+                        let caption = match (caption_layout, month_idx) {
+                            (CalendarCaptionLayout::Label, 0) if month_count == 1 => rsx! {
+                                RangeCalendarHeading {}
+                            },
+                            (CalendarCaptionLayout::Label, 0) => rsx! {
+                                RangeCalendarHeading {
+                                    children: Some(rsx! { "{month_heading}" }),
+                                }
+                            },
+                            (CalendarCaptionLayout::Dropdown, 0) => rsx! {
+                                div {
+                                    class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
+                                    CalendarMonthSelect { month_format: dropdown_month_format }
+                                    CalendarYearSelect { year_format: year_format }
+                                }
+                            },
+                            (CalendarCaptionLayout::DropdownMonths, 0) => rsx! {
+                                div {
+                                    class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
+                                    CalendarMonthSelect { month_format: dropdown_month_format }
+                                    span {
+                                        class: "cn-calendar-caption text-sm font-medium select-none",
+                                        "{year_label}"
+                                    }
+                                }
+                            },
+                            (CalendarCaptionLayout::DropdownYears, 0) => rsx! {
+                                div {
+                                    class: "flex h-(--cell-size) items-center justify-center gap-1.5 text-sm font-medium",
+                                    span {
+                                        class: "cn-calendar-caption text-sm font-medium select-none",
+                                        "{month_label}"
+                                    }
+                                    CalendarYearSelect { year_format: year_format }
+                                }
+                            },
+                            (_, _) => rsx! {
+                                div {
+                                    class: RANGE_CALENDAR_HEADING_CLASS,
+                                    "data-slot": "range-calendar-heading",
+                                    "aria-hidden": "true",
+                                    "{month_heading}"
+                                }
+                            },
+                        };
+
+                        if month_idx == 0 {
+                            rsx! {
+                                RangeCalendarHeader {
+                                    class: "justify-center px-(--cell-size)",
+                                    {caption}
+                                }
+                            }
+                        } else {
+                            rsx! {
+                                header {
+                                    "data-slot": "range-calendar-header",
+                                    class: "relative flex h-(--cell-size) w-full items-center justify-center gap-1 px-(--cell-size)",
+                                    {caption}
+                                }
+                            }
+                        }
+                    }
+                    RangeCalendarGrid {
+                        month_idx: Some(month_idx),
+                        RangeCalendarGridHead {
+                            RangeCalendarGridRow {
+                                for (wd_idx, weekday) in snapshot.weekdays.iter().enumerate() {
+                                    RangeCalendarHeadCell {
+                                        key: "{wd_idx}",
+                                        "{weekday}"
                                     }
                                 }
                             }
-                            RangeCalendarGridBody {
-                                for (week_idx, week) in month.weeks.iter().enumerate() {
-                                    RangeCalendarGridRow {
-                                        key: "{week_idx}",
-                                        for date in week.iter().copied() {
-                                            RangeCalendarCell {
-                                                key: "{date}",
-                                                date: date,
-                                                month: month.value,
-                                                RangeCalendarDay {}
-                                            }
+                        }
+                        RangeCalendarGridBody {
+                            for (week_idx, week) in month.weeks.iter().enumerate() {
+                                RangeCalendarGridRow {
+                                    key: "{week_idx}",
+                                    for date in week.iter().copied() {
+                                        RangeCalendarCell {
+                                            key: "{date}",
+                                            date: date,
+                                            month: month.value,
+                                            RangeCalendarDay {}
                                         }
                                     }
                                 }
@@ -173,6 +224,8 @@ pub struct RangeCalendarProps {
     pub placeholder: Option<CalendarDate>,
     #[props(default)]
     pub default_placeholder: Option<CalendarDate>,
+    #[props(default)]
+    pub today: Option<CalendarDate>,
     #[props(default)]
     pub on_placeholder_change: Option<EventHandler<CalendarDate>>,
     #[props(default)]
@@ -241,12 +294,20 @@ pub fn RangeCalendar(props: RangeCalendarProps) -> Element {
 
     let caption_layout = props.caption_layout;
     let button_variant = props.button_variant;
+    let month_format = props.month_format;
+    let year_format = props.year_format;
     let has_custom_children = props.children.is_some();
     let effective_render_children = match (props.render_children, has_custom_children) {
         (Some(cb), _) => Some(cb),
         (None, true) => None,
         (None, false) => Some(Callback::new(move |snapshot: RangeCalendarSnapshot| {
-            render_default_range_calendar_body(snapshot, caption_layout, button_variant)
+            render_default_range_calendar_body(
+                snapshot,
+                caption_layout,
+                button_variant,
+                month_format,
+                year_format,
+            )
         })),
     };
 
@@ -268,6 +329,7 @@ pub fn RangeCalendar(props: RangeCalendarProps) -> Element {
             exclude_disabled: props.exclude_disabled,
             placeholder: props.placeholder,
             default_placeholder: props.default_placeholder,
+            today: props.today,
             on_placeholder_change: props.on_placeholder_change,
             min_value: props.min_value,
             max_value: props.max_value,
@@ -836,6 +898,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn range_calendar_grid_class_uses_flex_col_table_layout() {
+        let tokens: Vec<&str> = RANGE_CALENDAR_GRID_CLASS.split_whitespace().collect();
+        for expected in ["flex", "w-full", "border-collapse", "flex-col"] {
+            assert!(
+                tokens.contains(&expected),
+                "missing token `{expected}` in: {RANGE_CALENDAR_GRID_CLASS}"
+            );
+        }
+    }
+
+    #[test]
     fn range_calendar_day_class_includes_range_presence_selectors() {
         let merged = range_calendar_day_class(Some("font-medium"));
         let tokens: Vec<&str> = merged.split_whitespace().collect();
@@ -843,9 +916,18 @@ mod tests {
             "data-[range-start]:bg-primary",
             "data-[range-end]:bg-primary",
             "data-[range-middle]:bg-muted",
+            "data-[selected]:not-data-[range-middle]:bg-primary",
+            "data-[selected]:not-data-[range-middle]:text-primary-foreground",
+            "data-[today]:not-data-[selected]:bg-accent",
+            "data-[today]:not-data-[selected]:text-accent-foreground",
             "data-[selection-start]:bg-primary",
             "data-[selection-end]:bg-primary",
             "data-[highlighted]:bg-accent",
+            "data-[unavailable]:text-muted-foreground",
+            "data-[unavailable]:line-through",
+            "focus-visible:border-ring",
+            "focus-visible:ring-3",
+            "focus-visible:ring-ring/50",
             "font-medium",
         ] {
             assert!(
@@ -853,6 +935,57 @@ mod tests {
                 "missing token `{expected}` in: {merged}"
             );
         }
+        for forbidden in [
+            "data-[selected]:bg-primary",
+            "data-[selected]:text-primary-foreground",
+            "data-[today]:bg-accent",
+            "data-[today]:text-accent-foreground",
+            "data-[unavailable]:text-destructive-foreground",
+            "data-[focused]:ring-[3px]",
+            "data-[focused]:border-ring",
+        ] {
+            assert!(
+                !tokens.contains(&forbidden),
+                "unexpected token `{forbidden}` in: {merged}"
+            );
+        }
+    }
+
+    #[test]
+    fn range_calendar_multi_month_dropdown_labels_every_month() {
+        let mut dom = VirtualDom::new(|| {
+            let start = CalendarDate::new(2026, 4, 24).unwrap();
+            let end = CalendarDate::new(2026, 5, 6).unwrap();
+            rsx! {
+                RangeCalendar {
+                    default_placeholder: Some(start),
+                    default_value: Some(DateRange::new(Some(start), Some(end))),
+                    today: Some(start),
+                    number_of_months: 2,
+                    caption_layout: CalendarCaptionLayout::Dropdown,
+                }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        let texts: Vec<String> = mutations
+            .edits
+            .iter()
+            .filter_map(|edit| match edit {
+                dioxus::core::Mutation::CreateText { value }
+                | dioxus::core::Mutation::SetText { value } => Some(value.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            texts.iter().any(|t| t == "Apr"),
+            "expected first month dropdown to render short month `Apr`, got: {texts:?}"
+        );
+        assert!(
+            texts.iter().any(|t| t == "May 2026"),
+            "expected second month heading `May 2026`, got: {texts:?}"
+        );
     }
 
     #[test]
@@ -864,10 +997,50 @@ mod tests {
                 RangeCalendar {
                     default_placeholder: Some(start),
                     default_value: Some(DateRange::new(Some(start), Some(end))),
+                    today: Some(start),
                     number_of_months: 2,
                 }
             }
         });
         dom.rebuild_in_place();
+    }
+
+    #[test]
+    fn range_calendar_dropdown_years_uses_resolved_snapshot_locale_and_forwards_today() {
+        let expected_month = CalendarLocale::KoKr.month_label(4, MonthFormat::Long);
+        let mut dom = VirtualDom::new(|| {
+            let date = CalendarDate::new(2026, 4, 15).unwrap();
+            rsx! {
+                RangeCalendar {
+                    default_placeholder: Some(date),
+                    today: Some(date),
+                    locale: Some(CalendarLocale::KoKr),
+                    caption_layout: CalendarCaptionLayout::DropdownYears,
+                }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        let texts: Vec<String> = mutations
+            .edits
+            .iter()
+            .filter_map(|edit| match edit {
+                dioxus::core::Mutation::CreateText { value }
+                | dioxus::core::Mutation::SetText { value } => Some(value.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            texts.iter().any(|t| t == &expected_month),
+            "expected RangeCalendar DropdownYears caption to render localized month `{expected_month}`, got: {texts:?}"
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute { name, .. } if name == "data-today"
+            )),
+            "expected forwarded `today` prop to mark data-today cell"
+        );
     }
 }

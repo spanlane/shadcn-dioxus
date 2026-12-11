@@ -6,6 +6,7 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::rc::Rc;
 
 use dioxus::prelude::*;
 
@@ -162,13 +163,13 @@ pub enum DataTableAlign {
 }
 
 impl DataTableAlign {
-    /// Returns the Tailwind text alignment utility for this alignment.
+    /// Returns the Tailwind logical text alignment utility for this alignment.
     #[must_use]
     pub const fn text_class(self) -> &'static str {
         match self {
-            Self::Left => "text-left",
+            Self::Left => "text-start",
             Self::Center => "text-center",
-            Self::Right => "text-right",
+            Self::Right => "text-end",
         }
     }
 
@@ -225,6 +226,52 @@ impl<T: 'static> From<fn(&T) -> String> for RowIdFn<T> {
     }
 }
 
+/// Reference-counted cell renderer supporting both closures and plain function pointers
+/// for [`DataTableColumn::render_cell`].
+pub struct CellRenderer<T: 'static>(Rc<dyn Fn(&T) -> Element>);
+
+impl<T: 'static> CellRenderer<T> {
+    /// Wraps any `'static` rendering closure or function pointer.
+    #[must_use]
+    pub fn new(renderer: impl Fn(&T) -> Element + 'static) -> Self {
+        Self(Rc::new(renderer))
+    }
+
+    /// Renders the cell for `row`.
+    pub fn call(&self, row: &T) -> Element {
+        (self.0)(row)
+    }
+}
+
+impl<T: 'static> Clone for CellRenderer<T> {
+    fn clone(&self) -> Self {
+        Self(Rc::clone(&self.0))
+    }
+}
+
+impl<T: 'static> PartialEq for CellRenderer<T> {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl<T: 'static> Eq for CellRenderer<T> {}
+
+impl<T: 'static> fmt::Debug for CellRenderer<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("CellRenderer(..)")
+    }
+}
+
+impl<T: 'static, F> From<F> for CellRenderer<T>
+where
+    F: Fn(&T) -> Element + 'static,
+{
+    fn from(renderer: F) -> Self {
+        Self::new(renderer)
+    }
+}
+
 /// Typed column definition for [`DataTable`].
 pub struct DataTableColumn<T: 'static> {
     /// Unique column identifier used for sorting, filtering, and visibility.
@@ -242,7 +289,7 @@ pub struct DataTableColumn<T: 'static> {
     /// Optional typed comparator used when sorting this column.
     pub comparator: Option<fn(&T, &T) -> Ordering>,
     /// Optional custom cell renderer overriding the default plain-text cell.
-    pub render_cell: Option<fn(&T) -> Element>,
+    pub render_cell: Option<CellRenderer<T>>,
 }
 
 impl<T: 'static> Clone for DataTableColumn<T> {
@@ -255,7 +302,7 @@ impl<T: 'static> Clone for DataTableColumn<T> {
             align: self.align,
             accessor_text: self.accessor_text,
             comparator: self.comparator,
-            render_cell: self.render_cell,
+            render_cell: self.render_cell.clone(),
         }
     }
 }
@@ -267,6 +314,7 @@ impl<T: 'static> PartialEq for DataTableColumn<T> {
             && self.sortable == other.sortable
             && self.hideable == other.hideable
             && self.align == other.align
+            && self.render_cell == other.render_cell
     }
 }
 
@@ -335,10 +383,10 @@ impl<T: 'static> DataTableColumn<T> {
         self
     }
 
-    /// Sets a custom cell renderer for this column.
+    /// Sets a custom cell renderer (closure, function pointer, or [`CellRenderer`]) for this column.
     #[must_use]
-    pub fn with_render_cell(mut self, render_cell: fn(&T) -> Element) -> Self {
-        self.render_cell = Some(render_cell);
+    pub fn with_render_cell(mut self, render_cell: impl Into<CellRenderer<T>>) -> Self {
+        self.render_cell = Some(render_cell.into());
         self
     }
 }
@@ -569,7 +617,8 @@ impl DataTableState {
         {
             existing.value = value;
         } else {
-            self.column_filters.push(ColumnFilter::new(column_id, value));
+            self.column_filters
+                .push(ColumnFilter::new(column_id, value));
         }
         self.pagination.page_index = 0;
     }
@@ -678,6 +727,31 @@ pub struct DataTableColumnHeaderProps {
     pub class: Option<String>,
 }
 
+const fn header_button_offset_class(align: DataTableAlign) -> &'static str {
+    match align {
+        DataTableAlign::Left => "-ms-3",
+        DataTableAlign::Center => "",
+        DataTableAlign::Right => "-me-3",
+    }
+}
+
+fn data_table_column_header_button_class(align: DataTableAlign, class: Option<&str>) -> String {
+    cn([
+        header_button_offset_class(align),
+        "h-8",
+        align.justify_class(),
+        class.unwrap_or_default(),
+    ])
+}
+
+const fn data_table_head_aria_sort(sortable: bool, direction: SortDirection) -> Option<&'static str> {
+    if sortable {
+        Some(direction.aria_sort())
+    } else {
+        None
+    }
+}
+
 /// Interactive sortable column header displaying [`ChevronsUpDown`], [`ChevronUp`],
 /// or [`ChevronDown`] indicators.
 #[component]
@@ -697,11 +771,7 @@ pub fn DataTableColumnHeader(props: DataTableColumnHeaderProps) -> Element {
         };
     }
 
-    let button_class = cn([
-        "-ml-3 h-8",
-        props.align.justify_class(),
-        props.class.as_deref().unwrap_or_default(),
-    ]);
+    let button_class = data_table_column_header_button_class(props.align, props.class.as_deref());
     let sort_attr = props.sort_direction.aria_sort();
     let on_toggle_sort = props.on_toggle_sort;
 
@@ -714,7 +784,6 @@ pub fn DataTableColumnHeader(props: DataTableColumnHeaderProps) -> Element {
                 size: ButtonSize::Sm,
                 class: button_class,
                 "data-sort": "{sort_attr}",
-                "aria-sort": "{sort_attr}",
                 on_click: move |_| {
                     if let Some(handler) = on_toggle_sort {
                         handler.call(());
@@ -723,13 +792,13 @@ pub fn DataTableColumnHeader(props: DataTableColumnHeaderProps) -> Element {
                 span { "{props.title}" }
                 match props.sort_direction {
                     SortDirection::Asc => rsx! {
-                        ChevronUp { class: "ml-2 size-4" }
+                        ChevronUp { class: "ms-2 size-4" }
                     },
                     SortDirection::Desc => rsx! {
-                        ChevronDown { class: "ml-2 size-4" }
+                        ChevronDown { class: "ms-2 size-4" }
                     },
                     SortDirection::None => rsx! {
-                        ChevronsUpDown { class: "ml-2 size-4 text-muted-foreground" }
+                        ChevronsUpDown { class: "ms-2 size-4 text-muted-foreground" }
                     },
                 }
             }
@@ -803,10 +872,10 @@ pub fn DataTableToolbar(props: DataTableToolbarProps) -> Element {
                                 Button {
                                     variant: ButtonVariant::Outline,
                                     size: ButtonSize::Sm,
-                                    class: "ml-auto",
+                                    class: "ms-auto",
                                     attributes: trigger_attrs,
                                     "Columns"
-                                    ChevronDown { class: "ml-2 size-4" }
+                                    ChevronDown { class: "ms-2 size-4" }
                                 }
                             }
                         })),
@@ -916,7 +985,7 @@ pub fn DataTablePagination(props: DataTablePaginationProps) -> Element {
                             handler.call(());
                         }
                     },
-                    ChevronLeft { class: "size-4" }
+                    ChevronLeft { class: "cn-rtl-flip size-4" }
                     "Previous"
                 }
                 Button {
@@ -929,7 +998,7 @@ pub fn DataTablePagination(props: DataTablePaginationProps) -> Element {
                         }
                     },
                     "Next"
-                    ChevronRight { class: "size-4" }
+                    ChevronRight { class: "cn-rtl-flip size-4" }
                 }
             }
         }
@@ -1031,8 +1100,8 @@ pub fn DataTable<T: Clone + PartialEq + 'static>(props: DataTableProps<T>) -> El
         })
         .collect();
 
-    let show_toolbar =
-        props.filter_column.is_some() || (props.enable_column_visibility && !toolbar_columns.is_empty());
+    let show_toolbar = props.filter_column.is_some()
+        || (props.enable_column_visibility && !toolbar_columns.is_empty());
 
     let filter_value = props
         .filter_column
@@ -1108,12 +1177,13 @@ pub fn DataTable<T: Clone + PartialEq + 'static>(props: DataTableProps<T>) -> El
                                 {
                                     let col_id = col.id.clone();
                                     let col_sort = snapshot.sorting.direction_for(&col.id);
-                                    let aria_sort = col_sort.aria_sort();
+                                    let aria_sort =
+                                        data_table_head_aria_sort(col.sortable, col_sort);
                                     rsx! {
                                         TableHead {
                                             key: "{col.id}",
                                             class: col.align.text_class(),
-                                            "aria-sort": if col.sortable { aria_sort } else { "none" },
+                                            "aria-sort": aria_sort,
                                             DataTableColumnHeader {
                                                 title: col.header.clone(),
                                                 sortable: col.sortable,
@@ -1184,8 +1254,8 @@ pub fn DataTable<T: Clone + PartialEq + 'static>(props: DataTableProps<T>) -> El
                                                 TableCell {
                                                     key: "{col.id}",
                                                     class: col.align.text_class(),
-                                                    if let Some(renderer) = col.render_cell {
-                                                        {renderer(row)}
+                                                    if let Some(ref renderer) = col.render_cell {
+                                                        {renderer.call(row)}
                                                     } else {
                                                         "{(col.accessor_text)(row)}"
                                                     }
@@ -1531,5 +1601,99 @@ mod tests {
             }
         });
         dom.rebuild_in_place();
+    }
+
+    #[test]
+    fn cell_renderer_supports_closures_and_fn_pointers_with_ptr_eq_and_rtl_flip() {
+        let prefix = String::from("Status: ");
+        let closure_renderer = CellRenderer::new(move |row: &Payment| {
+            let label = format!("{prefix}{}", row.status);
+            rsx! { span { "{label}" } }
+        });
+        let cloned = closure_renderer.clone();
+        assert_eq!(closure_renderer, cloned);
+
+        let fn_ptr: fn(&Payment) -> Element = render_status_cell;
+        let from_ptr = CellRenderer::from(fn_ptr);
+        assert_ne!(closure_renderer, from_ptr);
+
+        assert_eq!(DataTableAlign::Left.text_class(), "text-start");
+        assert_eq!(DataTableAlign::Right.text_class(), "text-end");
+
+        let left_btn = data_table_column_header_button_class(DataTableAlign::Left, None);
+        assert!(left_btn.split_whitespace().any(|t| t == "-ms-3"));
+        assert!(!left_btn.split_whitespace().any(|t| t == "-me-3"));
+
+        let center_btn = data_table_column_header_button_class(DataTableAlign::Center, None);
+        assert!(!center_btn.split_whitespace().any(|t| t == "-ms-3"));
+        assert!(!center_btn.split_whitespace().any(|t| t == "-me-3"));
+
+        let right_btn = data_table_column_header_button_class(DataTableAlign::Right, None);
+        assert!(right_btn.split_whitespace().any(|t| t == "-me-3"));
+        assert!(!right_btn.split_whitespace().any(|t| t == "-ms-3"));
+
+        assert_eq!(data_table_head_aria_sort(false, SortDirection::None), None);
+        assert_eq!(
+            data_table_head_aria_sort(true, SortDirection::None),
+            Some("none")
+        );
+        assert_eq!(
+            data_table_head_aria_sort(true, SortDirection::Asc),
+            Some("ascending")
+        );
+        assert_eq!(
+            data_table_head_aria_sort(true, SortDirection::Desc),
+            Some("descending")
+        );
+
+        let mut dom = VirtualDom::new_with_props(
+            |renderer: CellRenderer<Payment>| {
+                let cols = vec![
+                    DataTableColumn::new("status", "Status", payment_status)
+                        .with_render_cell(renderer),
+                    DataTableColumn::new("email", "Email", payment_email)
+                        .with_render_cell(render_status_cell),
+                ];
+                rsx! {
+                    DataTable::<Payment> {
+                        data: sample_payments(),
+                        columns: cols,
+                        row_id: RowIdFn(payment_id),
+                        page_size: 2,
+                    }
+                }
+            },
+            closure_renderer,
+        );
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::CreateText { value }
+                | dioxus::core::Mutation::SetText { value }
+                    if value == "Status: success"
+            )),
+            "expected closure CellRenderer output in rendered DataTable"
+        );
+        let rtl_flip_count = mutations
+            .edits
+            .iter()
+            .filter(|edit| {
+                matches!(
+                    edit,
+                    dioxus::core::Mutation::SetAttribute {
+                        name,
+                        value: dioxus::core::AttributeValue::Text(val),
+                        ..
+                    } if name == "class" && val.split_whitespace().any(|t| t == "cn-rtl-flip")
+                )
+            })
+            .count();
+        assert!(
+            rtl_flip_count >= 2,
+            "expected cn-rtl-flip on DataTable pagination chevrons, found {rtl_flip_count}"
+        );
     }
 }

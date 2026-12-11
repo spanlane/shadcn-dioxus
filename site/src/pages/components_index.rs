@@ -94,13 +94,37 @@ pub fn ComponentsIndex() -> Element {
                     }
                 } else {
                     if !new_components.is_empty() {
-                        h2 { id: "new-components", "New Components" }
+                        h2 {
+                            id: "new-components",
+                            a {
+                                class: "group no-underline",
+                                href: "#new-components",
+                                span { class: "underline-offset-4 group-hover:underline", "New Components" }
+                                span {
+                                    "aria-hidden": "true",
+                                    class: "ml-2 text-muted-foreground opacity-0 group-hover:opacity-100",
+                                    "#"
+                                }
+                            }
+                        }
                         ComponentsList {
                             components: new_components,
                             show_new_indicator: false,
                         }
                     }
-                    h2 { id: "all-components", "All Components" }
+                    h2 {
+                        id: "all-components",
+                        a {
+                            class: "group no-underline",
+                            href: "#all-components",
+                            span { class: "underline-offset-4 group-hover:underline", "All Components" }
+                            span {
+                                "aria-hidden": "true",
+                                class: "ml-2 text-muted-foreground opacity-0 group-hover:opacity-100",
+                                "#"
+                            }
+                        }
+                    }
                     ComponentsList {
                         components,
                         show_new_indicator: true,

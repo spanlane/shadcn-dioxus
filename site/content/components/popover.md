@@ -5,7 +5,7 @@ section: Components
 order: 235
 ---
 
-<ComponentPreview name="popover-demo" description="Interactive Popover with header, title, description, and form controls." />
+<ComponentPreview name="popover-demo" />
 
 ## Installation
 
@@ -26,7 +26,13 @@ shadcn-dioxus add popover
 
 <TabsContent value="manual">
 
-<Steps>
+<Steps className="mb-0 pt-2">
+
+<Step>Install the following dependencies:</Step>
+
+```bash
+cargo add monoxus
+```
 
 <Step>Copy and paste the following code into your project.</Step>
 
@@ -42,22 +48,32 @@ shadcn-dioxus add popover
 
 ## Usage
 
-```rust
+```rust showLineNumbers
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle,
-    PopoverTrigger,
+    Button, ButtonVariant, Popover, PopoverContent, PopoverDescription, PopoverHeader,
+    PopoverTitle, PopoverTrigger,
 };
 
 #[component]
 pub fn Example() -> Element {
     rsx! {
         Popover {
-            PopoverTrigger { "Open popover" }
+            PopoverTrigger {
+                child: Callback::new(move |attrs: Vec<Attribute>| {
+                    rsx! {
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            attributes: attrs,
+                            "Open Popover"
+                        }
+                    }
+                }),
+            }
             PopoverContent {
                 PopoverHeader {
-                    PopoverTitle { "Dimensions" }
-                    PopoverDescription { "Set the dimensions for the layer." }
+                    PopoverTitle { "Title" }
+                    PopoverDescription { "Description text here." }
                 }
             }
         }
@@ -65,6 +81,53 @@ pub fn Example() -> Element {
 }
 ```
 
+## Composition
+
+Use the following composition to build a `Popover`:
+
+```text
+Popover
+├── PopoverTrigger
+└── PopoverContent
+    └── PopoverHeader
+        ├── PopoverTitle
+        └── PopoverDescription
+```
+
+## Basic
+
+A simple popover with a header, title, and description.
+
+<ComponentPreview name="popover-basic" />
+
+## Align
+
+Use the `align` prop on `PopoverContent` (`PopoverAlign::Start`, `Center`, or `End`) to control horizontal alignment relative to the trigger.
+
+<ComponentPreview name="popover-align" />
+
+## With Form
+
+Compose [`FieldGroup`](/docs/components/field), [`Field`](/docs/components/field), and [`Input`](/docs/components/input) inside `PopoverContent` for inline settings forms.
+
+<ComponentPreview name="popover-form" />
+
+## RTL
+
+To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
+
+<ComponentPreview name="popover-rtl" direction="rtl" />
+
 ## Accessibility
 
-`Popover` wraps `monoxus::popover` primitives, wiring `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` between `PopoverTrigger` and `PopoverContent`, with automatic focus return on `Escape` or outside-click dismissal. `PopoverContent` preserves `FloatingContentChildProps` (default `align = Center`, `side_offset = 4.0`) for consistent floating placement in both Web and Blitz Native.
+`Popover` wires `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` between `PopoverTrigger` and `PopoverContent`, traps or manages focus cleanly according to `modal`, and restores focus to the trigger when dismissed via `Escape` or outside pointer interaction. Pass a `child` callback on `PopoverTrigger` when composing with `Button` so trigger attributes merge onto the button without nesting interactive elements.
+
+## API Reference
+
+| Component | Key Props |
+| --- | --- |
+| `Popover` | `open`, `default_open`, `on_open_change`, `modal` |
+| `PopoverTrigger` | `disabled`, `child`, `class` |
+| `PopoverAnchor` | `child`, `class` |
+| `PopoverContent` | `side` (`Option<PopoverSide>`), `align` (`PopoverAlign::Center`), `side_offset` (`4.0`), `align_offset`, `avoid_collisions`, `scroll_lock`, `force_mount`, `keep_mounted`, `class` |
+| `PopoverHeader` / `PopoverTitle` / `PopoverDescription` | `class` |

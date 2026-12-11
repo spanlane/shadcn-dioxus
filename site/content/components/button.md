@@ -5,7 +5,7 @@ section: Components
 order: 35
 ---
 
-<ComponentPreview name="button-demo" description="Interactive Button component rendered with Tailwind CSS v4 tokens across variants and sizes." />
+<ComponentPreview name="button-demo" />
 
 ## Installation
 
@@ -26,7 +26,13 @@ shadcn-dioxus add button
 
 <TabsContent value="manual">
 
-<Steps>
+<Steps className="mb-0 pt-2">
+
+<Step>Install the following dependencies:</Step>
+
+```bash
+cargo add monoxus
+```
 
 <Step>Copy and paste the following code into your project.</Step>
 
@@ -42,41 +48,129 @@ shadcn-dioxus add button
 
 ## Usage
 
-```rust
+```rust showLineNumbers
 use dioxus::prelude::*;
-use shadcn_dioxus::{Button, ButtonSize, ButtonType, ButtonVariant};
+use shadcn_dioxus::{Button, ButtonVariant};
 
 #[component]
 pub fn Example() -> Element {
     rsx! {
         Button {
             variant: ButtonVariant::Outline,
-            size: ButtonSize::Sm,
-            r#type: ButtonType::Button,
-            "Click me"
+            "Button"
         }
     }
 }
 ```
 
-<Callout type="note">
-`Button` wraps `monoxus::Button`, emits `data-slot="button"`, `data-variant`, and `data-size`, and supports `ButtonVariant` (`Default`, `Outline`, `Secondary`, `Ghost`, `Destructive`, `Link`), `ButtonSize` (`Default`, `Xs`, `Sm`, `Lg`, `Icon`, `IconXs`, `IconSm`, `IconLg`), `ButtonType`, `disabled`, `pending`, `href`, `gui_test_id`, and polymorphic `child`.
-</Callout>
+## Cursor
 
-### Notes
+Tailwind v4 [switched](https://tailwindcss.com/docs/upgrade-guide#buttons-use-the-default-cursor) from `cursor: pointer` to `cursor: default` for the button component.
 
-Pass custom Tailwind utility classes via `class` or reuse `button_variants(variant, size, class)` when styling custom elements.
+If you want to keep `cursor: pointer` on interactive buttons, add the following rule to your base CSS file:
+
+```css showLineNumbers title="assets/input.css"
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+```
+
+## Size
+
+Use the `size` prop to change the size of the button.
+
+<ComponentPreview name="button-size" />
+
+## Default
+
+<ComponentPreview name="button-default" />
+
+## Outline
+
+<ComponentPreview name="button-outline" />
+
+## Secondary
+
+<ComponentPreview name="button-secondary" />
+
+## Ghost
+
+<ComponentPreview name="button-ghost" />
+
+## Destructive
+
+<ComponentPreview name="button-destructive" />
+
+## Link
+
+<ComponentPreview name="button-link" />
+
+## Icon
+
+<ComponentPreview name="button-icon" />
+
+## With Icon
+
+Add `"data-icon": "inline-start"` or `"data-icon": "inline-end"` to an icon inside a button so the horizontal padding adjusts automatically.
+
+<ComponentPreview name="button-with-icon" />
+
+## Rounded
+
+Use the `rounded-full` class to create a circular or pill-shaped button.
+
+<ComponentPreview name="button-rounded" />
+
+## Spinner
+
+Render a `Spinner` inside a disabled button to communicate an in-progress action. Add `"data-icon": "inline-start"` or `"data-icon": "inline-end"` for optical spacing.
+
+<ComponentPreview name="button-spinner" />
+
+## Button Group
+
+To group related buttons with joined borders, use the `ButtonGroup` component. See the [Button Group](/docs/components/button-group) documentation for more details.
+
+<ComponentPreview name="button-group-demo" />
+
+## As Child
+
+Use the polymorphic `child` callback on `Button` to apply button styles and attributes to another element such as a link. You can also pass `href` directly to render a styled `<a>` element.
+
+<ComponentPreview name="button-as-child" />
+
+## RTL
+
+To enable right-to-left support across your application, see the [RTL configuration guide](/docs/rtl).
+
+<ComponentPreview name="button-rtl" direction="rtl" />
+
+## API Reference
+
+### Button
+
+The `Button` component wraps a native `<button>` (or `<a>` when `href` is provided) with consistent styling, pending/disabled state handling, and polymorphic rendering.
+
+| Prop | Type | Default |
+| --- | --- | --- |
+| `variant` | `ButtonVariant` (`Default`, `Outline`, `Secondary`, `Ghost`, `Destructive`, `Link`) | `ButtonVariant::Default` |
+| `size` | `ButtonSize` (`Default`, `Xs`, `Sm`, `Lg`, `Icon`, `IconXs`, `IconSm`, `IconLg`) | `ButtonSize::Default` |
+| `r#type` | `ButtonType` (`Button`, `Submit`, `Reset`) | `ButtonType::Button` |
+| `disabled` | `bool` | `false` |
+| `pending` | `bool` | `false` |
+| `href` | `Option<String>` | `None` |
+| `on_press` | `Option<EventHandler<()>>` | `None` |
+| `on_click` | `Option<EventHandler<MouseEvent>>` | `None` |
+| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` |
+| `class` | `Option<String>` | `None` |
+
+Use `button_variants(variant, size, class)` when you need the computed button classes directly on a custom element.
 
 ## Accessibility
 
-### Notes
-
-Uses `monoxus::Button` backed by a native `<button>` (or `<a>` when `href` is set) so keyboard activation (`Enter` and `Space`), disabled/pending states, and focus indicators work across Web and Blitz Native.
-
-## Documentation Shortcode Example
-
-When authoring component docs, shortcodes inside fenced code blocks are rendered as literal code and are not expanded:
-
-```markdown
-<ComponentPreview name="ignored-in-fence" />
-```
+- Renders a semantic `<button>` element (or `<a>` when `href` is set) with full keyboard activation via `Enter` and `Space`.
+- Icon-only buttons (`ButtonSize::Icon`, `IconXs`, `IconSm`, `IconLg`) should include an explicit `aria-label` describing the action.
+- Disabled and pending states prevent duplicate activation and expose clear focus and disabled styling.

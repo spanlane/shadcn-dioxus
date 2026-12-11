@@ -36,8 +36,12 @@ impl ButtonGroupOrientation {
     #[must_use]
     pub const fn cn_class(self) -> &'static str {
         match self {
-            Self::Horizontal => "cn-button-group-orientation-horizontal [&>*:not(:first-child)]:rounded-l-none [&>*:not(:first-child)]:border-l-0 [&>*:not(:last-child)]:rounded-r-none",
-            Self::Vertical => "cn-button-group-orientation-vertical flex-col [&>*:not(:first-child)]:rounded-t-none [&>*:not(:first-child)]:border-t-0 [&>*:not(:last-child)]:rounded-b-none",
+            Self::Horizontal => {
+                "cn-button-group-orientation-horizontal [&>*:not(:first-child)]:rounded-s-none [&>*:not(:first-child)]:border-s-0 [&>*:not(:last-child)]:rounded-e-none"
+            }
+            Self::Vertical => {
+                "cn-button-group-orientation-vertical flex-col [&>*:not(:first-child)]:rounded-t-none [&>*:not(:first-child)]:border-t-0 [&>*:not(:last-child)]:rounded-b-none"
+            }
         }
     }
 }
@@ -217,14 +221,18 @@ mod tests {
         assert_eq!(ButtonGroupOrientation::Horizontal.as_str(), "horizontal");
         assert_eq!(ButtonGroupOrientation::Vertical.as_str(), "vertical");
 
-        let vertical = button_group_variants(ButtonGroupOrientation::Vertical, Some("tracking-wide"));
+        let vertical =
+            button_group_variants(ButtonGroupOrientation::Vertical, Some("tracking-wide"));
         let tokens: Vec<&str> = vertical.split_whitespace().collect();
         assert!(tokens.contains(&"flex"), "got: {vertical}");
         assert!(tokens.contains(&"flex-col"), "got: {vertical}");
         assert!(tokens.contains(&"tracking-wide"), "got: {vertical}");
 
         let nested = button_group_class(ButtonGroupOrientation::Horizontal, true, None);
-        assert!(nested.split_whitespace().any(|t| t == "gap-2"), "got: {nested}");
+        assert!(
+            nested.split_whitespace().any(|t| t == "gap-2"),
+            "got: {nested}"
+        );
 
         let outlined = button_group_text_class(true, None);
         let outlined_tokens: Vec<&str> = outlined.split_whitespace().collect();
@@ -273,5 +281,63 @@ mod tests {
                 .any(|(k, v)| k == "data-orientation" && v == "vertical"),
             "expected data-orientation=vertical, got: {attrs:?}"
         );
+        let class_val = attrs
+            .iter()
+            .find(|(k, _)| k == "class")
+            .map(|(_, v)| v.as_str())
+            .unwrap_or("");
+        let class_tokens: Vec<&str> = class_val.split_whitespace().collect();
+        assert!(
+            class_tokens.contains(&"cn-button-group-separator"),
+            "expected button group separator marker in: {class_val}"
+        );
+        assert!(
+            class_tokens.contains(&"cn-separator"),
+            "expected separator base marker in: {class_val}"
+        );
+        assert!(
+            !class_tokens.contains(&"bg-border"),
+            "Separator must not emit utility bg-border that overrides button-group separator style: {class_val}"
+        );
+    }
+
+    #[test]
+    fn button_group_separator_allows_caller_bg_override() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let captured: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
+        let captured_in_child = captured.clone();
+
+        let mut dom = VirtualDom::new_with_props(
+            |captured: Rc<RefCell<String>>| {
+                rsx! {
+                    ButtonGroupSeparator {
+                        class: "bg-primary",
+                        child: Callback::new(move |attrs: Vec<Attribute>| {
+                            for attr in &attrs {
+                                if attr.name == "class"
+                                    && let dioxus::core::AttributeValue::Text(val) = &attr.value
+                                {
+                                    *captured.borrow_mut() = val.clone();
+                                }
+                            }
+                            rsx! { div { ..attrs } }
+                        }),
+                    }
+                }
+            },
+            captured_in_child,
+        );
+        dom.rebuild_in_place();
+
+        let class_val = captured.borrow();
+        let tokens: Vec<&str> = class_val.split_whitespace().collect();
+        assert!(tokens.contains(&"bg-primary"), "got: {class_val}");
+        assert!(
+            tokens.contains(&"cn-button-group-separator"),
+            "got: {class_val}"
+        );
+        assert!(!tokens.contains(&"bg-border"), "got: {class_val}");
     }
 }

@@ -5,9 +5,14 @@ section: Components
 order: 330
 ---
 
-<ComponentPreview name="time-range-field-demo" description="Interactive segmented time range field with start and end inputs." />
+<ComponentPreview
+  name="time-range-field-demo"
+  description="Interactive segmented time range field with start and end inputs."
+/>
 
-> **Note:** `TimeRangeField` is a Monoxus-native registry extension (`shadcn-dioxus add time-range-field`) styled with Tailwind v4 semantic tokens aligned with `Input` so it adapts across all registry styles.
+<Callout variant="note" icon="info" title="Registry Extension">
+`TimeRangeField` is a first-class registry extension (`shadcn-dioxus add time-range-field`) combining two coordinated [Time Field](/docs/components/time-field) inputs styled with semantic Tailwind v4 tokens matching `Input`.
+</Callout>
 
 ## Installation
 
@@ -28,7 +33,13 @@ shadcn-dioxus add time-range-field
 
 <TabsContent value="manual">
 
-<Steps>
+<Steps className="mb-0 pt-2">
+
+<Step>Install the following dependencies:</Step>
+
+```bash
+cargo add monoxus
+```
 
 <Step>Copy and paste the following code into your project.</Step>
 
@@ -46,7 +57,7 @@ shadcn-dioxus add time-range-field
 
 Pass deterministic start and end times (such as `CalendarTime::new(9, 30, 0, 0)` and `CalendarTime::new(17, 0, 0, 0)`) when rendering under SSG or SSR so server and client hydration match.
 
-```rust
+```rust showLineNumbers
 use dioxus::prelude::*;
 use shadcn_dioxus::{
     CalendarTime, TimeRange, TimeRangeField, TimeRangeFieldEndInput, TimeRangeFieldLabel,
@@ -74,14 +85,80 @@ pub fn Example() -> Element {
 }
 ```
 
-## Parts & Props
+## Composition
 
-- `TimeRangeField`: Root group container (`data-slot="time-range-field"`, `role="group"`) wrapping `monoxus::time_range_field::TimeRangeFieldRoot`. Accepts `value` / `default_value` / `on_value_change` (`TimeRange`), `start_value` / `on_start_value_change`, `end_value` / `on_end_value_change`, `placeholder` / `default_placeholder`, `granularity: TimeGranularity`, `hour_cycle: Option<HourCycle>`, `locale`, `min_value`, `max_value`, `disabled`, `read_only`, `required`, `read_only_segments`, `validate`, `on_invalid`, `error_message_id`, `dir`, `child`, and `children`.
-- `TimeRangeFieldLabel`: Accessible label (`data-slot="time-range-field-label"`); clicking focuses the first interactive segment.
-- `TimeRangeFieldInput`: Endpoint input (`data-slot="time-range-field-input"`) requiring `kind: RangeFieldInputKind` (`Start` or `End`). Auto-renders styled `TimeRangeFieldSegment`s when `children` and `render_children` are omitted.
-- `TimeRangeFieldStartInput` / `TimeRangeFieldEndInput`: Convenience wrappers around `TimeRangeFieldInput` pre-bound to `RangeFieldInputKind::Start` and `RangeFieldInputKind::End`.
-- `TimeRangeFieldSegment`: Individual spinbutton or literal segment (`data-slot="time-range-field-segment"`). Requires `part: SegmentKind`; accepts `index: Option<usize>`, `id`, `class`, `style`, `child`, and `children`.
+Use the following composition to build a `TimeRangeField`. `TimeRangeFieldStartInput` and `TimeRangeFieldEndInput` are pre-bound convenience wrappers around `TimeRangeFieldInput` that auto-render styled `TimeRangeFieldSegment`s:
+
+```text
+TimeRangeField
+├── TimeRangeFieldLabel
+├── TimeRangeFieldStartInput
+│   └── TimeRangeFieldSegment (auto-rendered)
+└── TimeRangeFieldEndInput
+    └── TimeRangeFieldSegment (auto-rendered)
+```
+
+## Controlled Value
+
+Bind `value: Some(range())` and `on_value_change` (or endpoint-level `start_value` / `end_value`) to control the range from external presets or form state.
+
+<ComponentPreview name="time-range-field-controlled" />
+
+## Granularity
+
+Set `granularity` to `TimeGranularity::Hour`, `TimeGranularity::Minute` (default), or `TimeGranularity::Second` to control the segment precision on both endpoints.
+
+<ComponentPreview name="time-range-field-granularity" />
+
+## Hour Cycle
+
+Pass `hour_cycle: Some(HourCycle::H12)` or `Some(HourCycle::H24)` to switch both endpoints between 12-hour and 24-hour formatting.
+
+<ComponentPreview name="time-range-field-hour-cycle" />
+
+## Validation (Min & Max)
+
+Enforce inclusive `min_value` and `max_value` bounds as well as automatic start-before-end range order validation via `on_invalid`.
+
+<ComponentPreview name="time-range-field-min-max" />
+
+## Disabled & Read-Only
+
+Disable both endpoints with `disabled: true`, prevent edits with `read_only: true`, or lock individual segments with `read_only_segments`.
+
+<ComponentPreview name="time-range-field-disabled" />
+
+## API Reference
+
+### TimeRangeField
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `Option<TimeRange>` | `None` | Controlled start-and-end time range. |
+| `default_value` | `Option<TimeRange>` | `None` | Initial uncontrolled range. |
+| `on_value_change` | `Option<EventHandler<TimeRange>>` | `None` | Fired when either endpoint changes. |
+| `start_value` / `end_value` | `Option<Option<TimeValue>>` | `None` | Endpoint-specific controlled values. |
+| `on_start_value_change` / `on_end_value_change` | `Option<EventHandler<Option<TimeValue>>>` | `None` | Endpoint-specific change callbacks. |
+| `placeholder` / `default_placeholder` | `Option<TimeValue>` | `None` | Starting reference time when stepping empty segments. |
+| `granularity` | `TimeGranularity` | `Minute` | Visible precision (`Hour`, `Minute`, `Second`). |
+| `hour_cycle` | `Option<HourCycle>` | Locale default | Selects `H12` or `H24` clock display. |
+| `locale` | `Option<CalendarLocale>` | `EnUs` | Controls segment formatting, separators, and placeholders. |
+| `min_value` / `max_value` | `Option<TimeValue>` | `None` | Inclusive lower and upper validation bounds. |
+| `disabled` / `read_only` / `required` | `bool` | `false` | Standard form control state flags. |
+| `read_only_segments` | `Vec<EditableSegmentKind>` | `[]` | Locks specific segments across both endpoints. |
+| `validate` | `Option<Callback<TimeRange, Option<Vec<String>>>>` | `None` | Custom range validator returning error messages when invalid. |
+| `on_invalid` | `Option<EventHandler<FieldInvalidEvent>>` | `None` | Fired with `FieldInvalidReason` (`RangeOrder`, `Min`, `Max`, `Custom`) on invalid input. |
+| `dir` | `Option<Direction>` | Inherited | Overrides reading direction (`Ltr` or `Rtl`). |
+
+### Subcomponents
+
+| Component | Key Props | Description |
+| --- | --- | --- |
+| `TimeRangeFieldLabel` | `class`, `child` | Accessible label that focuses the first start segment when clicked. |
+| `TimeRangeFieldInput` | `kind: RangeFieldInputKind`, `name`, `form`, `render_children`, `child`, `class` | Styled endpoint container (`Start` or `End`) that auto-renders segments. |
+| `TimeRangeFieldStartInput` / `TimeRangeFieldEndInput` | `name`, `form`, `render_children`, `child`, `class` | Convenience wrappers pre-bound to `Start` and `End`. |
+| `TimeRangeFieldSegment` | `part: SegmentKind`, `index`, `class`, `child` | Individual `role="spinbutton"` or literal separator segment. |
 
 ## Accessibility
 
-`TimeRangeField` wraps `monoxus::time_range_field` primitives with `role="group"` on the root and `role="spinbutton"` on each editable segment across both endpoints, supporting keyboard stepping, AM/PM toggling, cross-endpoint focus movement, and invalid range state reflection (`data-invalid`).
+`TimeRangeField` exposes `role="group"` on the root container linked to `TimeRangeFieldLabel` and `role="spinbutton"` on each editable segment across both start and end inputs. Arrow navigation flows smoothly between the last segment of the start input and the first segment of the end input, and range order or bound violations reflect via `data-invalid` and `aria-invalid`.

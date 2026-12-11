@@ -23,6 +23,7 @@ use shadcn_dioxus_schema::STYLES;
 
 use crate::components::PageHead;
 use crate::demos::{demo_source, render_demo};
+use crate::design_system::ExtraStyleSheet;
 use crate::routes::Route;
 
 fn validate_style(style: &str) -> &str {
@@ -33,7 +34,7 @@ fn validate_style(style: &str) -> &str {
     }
 }
 
-fn render_block(name: &str) -> Option<Element> {
+pub(crate) fn render_block(name: &str) -> Option<Element> {
     match name {
         "dashboard-01" => Some(rsx! { Dashboard01 {} }),
         "login-01" => Some(rsx! { Login01 {} }),
@@ -140,6 +141,7 @@ pub fn View(style: String, name: String) -> Element {
             canonical_path: Some(format!("/view/{validated_style}/{name}")),
             robots: Some("noindex, follow".to_string()),
         }
+        ExtraStyleSheet { style: validated_style.to_string() }
         div {
             class: "{wrapper_class}",
             "data-view-style": "{validated_style}",

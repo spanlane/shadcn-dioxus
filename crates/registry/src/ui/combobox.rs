@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use dioxus::prelude::*;
 use monoxus::combobox::{ComboboxItemRenderState, use_combobox_context};
-use monoxus::foundation::compose::{FloatingContentChildProps, merge_props};
+use monoxus::foundation::compose::{FloatingContentChildProps, merge_props, push_event_handler};
 use monoxus::foundation::overlay::{
     DismissBehavior, PlacementAlign, PlacementSide, PortalHost, StickyStrategy,
 };
@@ -16,7 +16,9 @@ use crate::ui::input_group::{
     InputGroupInput,
 };
 
-pub use monoxus::combobox::{ComboboxItemData, ComboboxMode};
+pub use monoxus::combobox::{
+    ComboboxAutoHighlight, ComboboxFilterMode, ComboboxItemData, ComboboxMode,
+};
 
 /// Placement side for [`ComboboxContent`].
 pub type ComboboxSide = PlacementSide;
@@ -57,7 +59,7 @@ const COMBOBOX_TRIGGER_ICON_CLASS: &str = "cn-combobox-trigger-icon pointer-even
 const COMBOBOX_INPUT_WRAPPER_CLASS: &str = "w-auto";
 const COMBOBOX_INPUT_TRIGGER_BUTTON_CLASS: &str =
     "group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent";
-const COMBOBOX_CONTENT_BASE_CLASS: &str = "cn-combobox-content cn-combobox-content-logical cn-menu-target cn-menu-translucent group/combobox-content relative max-h-(--monoxus-combobox-content-available-height) w-(--monoxus-combobox-anchor-width) max-w-(--monoxus-combobox-content-available-width) min-w-[calc(var(--monoxus-combobox-anchor-width)+--spacing(7))] origin-(--monoxus-combobox-content-transform-origin) data-[chips=true]:min-w-(--monoxus-combobox-anchor-width)";
+const COMBOBOX_CONTENT_BASE_CLASS: &str = "cn-combobox-content cn-combobox-content-logical cn-menu-target cn-menu-translucent group/combobox-content relative z-50 isolate max-h-(--monoxus-combobox-content-available-height) w-(--monoxus-combobox-anchor-width) max-w-(--monoxus-combobox-content-available-width) min-w-[calc(var(--monoxus-combobox-anchor-width)+--spacing(7))] origin-(--monoxus-combobox-content-transform-origin) data-[chips=true]:min-w-(--monoxus-combobox-anchor-width)";
 const COMBOBOX_LIST_BASE_CLASS: &str = "cn-combobox-list overflow-y-auto overscroll-contain";
 const COMBOBOX_ITEM_BASE_CLASS: &str = "cn-combobox-item relative flex w-full cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const COMBOBOX_ITEM_INDICATOR_CLASS: &str = "cn-combobox-item-indicator";
@@ -120,8 +122,18 @@ pub struct ComboboxProps {
     pub loop_focus: bool,
     #[props(default)]
     pub items: Vec<ComboboxItemData>,
-    #[props(default = true)]
+    #[props(default = false)]
     pub allow_deselect: bool,
+    #[props(default = true)]
+    pub should_filter: bool,
+    #[props(default)]
+    pub filter_mode: ComboboxFilterMode,
+    #[props(default)]
+    pub auto_highlight: ComboboxAutoHighlight,
+    #[props(default = true)]
+    pub highlight_item_on_hover: bool,
+    #[props(default = true)]
+    pub open_on_input_click: bool,
     #[props(default)]
     pub children: Element,
 }
@@ -156,6 +168,11 @@ pub fn Combobox(props: ComboboxProps) -> Element {
             loop_focus: props.loop_focus,
             items: props.items,
             allow_deselect: props.allow_deselect,
+            should_filter: props.should_filter,
+            filter_mode: props.filter_mode,
+            auto_highlight: props.auto_highlight,
+            highlight_item_on_hover: props.highlight_item_on_hover,
+            open_on_input_click: props.open_on_input_click,
             {props.children}
         }
     }
@@ -181,12 +198,10 @@ pub fn ComboboxValue(props: ComboboxValueProps) -> Element {
     let registry = ctx.runtime.state.registry.read();
 
     let resolved_text = match ctx.runtime.mode() {
-        ComboboxMode::Single => ctx.runtime.value().map(|val| {
-            registry
-                .label_for(&val)
-                .map(str::to_owned)
-                .unwrap_or(val)
-        }),
+        ComboboxMode::Single => ctx
+            .runtime
+            .value()
+            .map(|val| registry.label_for(&val).map(str::to_owned).unwrap_or(val)),
         ComboboxMode::Multiple => {
             let selected = ctx.runtime.values();
             if selected.is_empty() {
@@ -194,12 +209,7 @@ pub fn ComboboxValue(props: ComboboxValueProps) -> Element {
             } else {
                 let joined = selected
                     .into_iter()
-                    .map(|val| {
-                        registry
-                            .label_for(&val)
-                            .map(str::to_owned)
-                            .unwrap_or(val)
-                    })
+                    .map(|val| registry.label_for(&val).map(str::to_owned).unwrap_or(val))
                     .collect::<Vec<_>>()
                     .join(", ");
                 Some(joined)
@@ -264,6 +274,8 @@ pub fn ComboboxTrigger(props: ComboboxTriggerProps) -> Element {
         props.attributes,
     );
 
+    let has_child = props.child.is_some();
+
     rsx! {
         monoxus::combobox::ComboboxTrigger {
             id: props.id,
@@ -273,8 +285,10 @@ pub fn ComboboxTrigger(props: ComboboxTriggerProps) -> Element {
             child: props.child,
             attributes: attributes,
             {props.children}
-            crate::icons::ChevronDown {
-                class: COMBOBOX_TRIGGER_ICON_CLASS,
+            if !has_child {
+                crate::icons::ChevronDown {
+                    class: COMBOBOX_TRIGGER_ICON_CLASS,
+                }
             }
         }
     }
@@ -297,6 +311,29 @@ pub struct ComboboxClearProps {
 #[component]
 pub fn ComboboxClear(props: ComboboxClearProps) -> Element {
     let ctx = use_combobox_context();
+    let clear_id = use_hook(|| format!("{}-clear", ctx.runtime.relationships().root_id()));
+    let has_value = match ctx.runtime.mode() {
+        ComboboxMode::Single => ctx.runtime.value().is_some(),
+        ComboboxMode::Multiple => !ctx.runtime.values().is_empty(),
+    } || !ctx.runtime.input_value().is_empty();
+
+    if has_value {
+        ctx.runtime.set_clear_id(Some(clear_id.clone()));
+    } else {
+        ctx.runtime.set_clear_id(None);
+    }
+
+    {
+        let drop_rt = ctx.runtime.clone();
+        use_drop(move || {
+            drop_rt.set_clear_id(None);
+        });
+    }
+
+    if !has_value {
+        return rsx! {};
+    }
+
     let effective_disabled = props.disabled || ctx.runtime.is_disabled();
     let merged_class = props.class.as_deref().map(|c| crate::utils::cn([c]));
 
@@ -318,6 +355,7 @@ pub fn ComboboxClear(props: ComboboxClearProps) -> Element {
 
     let attributes = merge_props(
         vec![
+            Attribute::new("id", clear_id, None, false),
             Attribute::new("data-slot", "combobox-clear", None, false),
             Attribute::new("aria-label", "Clear selection", None, false),
         ],
@@ -417,13 +455,8 @@ pub fn ComboboxInput(props: ComboboxInputProps) -> Element {
                             variant: ButtonVariant::Ghost,
                             class: COMBOBOX_INPUT_TRIGGER_BUTTON_CLASS,
                             disabled: disabled,
-                            attributes: vec![Attribute::new(
-                                "data-slot",
-                                "input-group-button",
-                                None,
-                                false,
-                            )],
-                            child: Callback::new(move |btn_attrs: Vec<Attribute>| {
+                            child: Callback::new(move |mut btn_attrs: Vec<Attribute>| {
+                                btn_attrs.retain(|attr| attr.name != "data-slot");
                                 rsx! {
                                     ComboboxTrigger {
                                         disabled: disabled,
@@ -507,8 +540,6 @@ pub struct ComboboxContentProps {
 /// Portaled floating popup surface for [`Combobox`] options and filter results.
 #[component]
 pub fn ComboboxContent(props: ComboboxContentProps) -> Element {
-    let ctx = use_combobox_context();
-    let is_empty = ctx.runtime.state.registry.read().is_empty();
     let has_chips_anchor = props.anchor.is_some();
     let resolved_anchor = props
         .anchor
@@ -517,7 +548,7 @@ pub fn ComboboxContent(props: ComboboxContentProps) -> Element {
         .or(props.custom_anchor);
     let merged_class = crate::utils::cn2(COMBOBOX_CONTENT_BASE_CLASS, props.class.as_deref());
 
-    let mut base = vec![
+    let base = vec![
         Attribute::new("data-slot", "combobox-content", None, false),
         Attribute::new(
             "data-chips",
@@ -526,16 +557,13 @@ pub fn ComboboxContent(props: ComboboxContentProps) -> Element {
             false,
         ),
     ];
-    if is_empty {
-        base.push(Attribute::new("data-empty", "", None, false));
-    }
     let attributes = merge_props(base, props.attributes);
 
     rsx! {
         monoxus::combobox::ComboboxPortal {
             host: props.portal_host,
             disabled: props.portal_disabled,
-            force_mount: props.force_mount,
+            force_mount: props.force_mount || props.keep_mounted,
             monoxus::combobox::ComboboxContent {
                 id: props.id,
                 class: merged_class,
@@ -586,14 +614,9 @@ pub struct ComboboxListProps {
 /// Scrollable option viewport inside [`ComboboxContent`].
 #[component]
 pub fn ComboboxList(props: ComboboxListProps) -> Element {
-    let ctx = use_combobox_context();
-    let is_empty = ctx.runtime.state.registry.read().is_empty();
     let merged_class = crate::utils::cn2(COMBOBOX_LIST_BASE_CLASS, props.class.as_deref());
 
-    let mut base = vec![Attribute::new("data-slot", "combobox-list", None, false)];
-    if is_empty {
-        base.push(Attribute::new("data-empty", "", None, false));
-    }
+    let base = vec![Attribute::new("data-slot", "combobox-list", None, false)];
     let attributes = merge_props(base, props.attributes);
 
     rsx! {
@@ -816,22 +839,52 @@ pub struct ComboboxEmptyProps {
 /// Empty-state message displayed inside [`ComboboxContent`] when no options match.
 #[component]
 pub fn ComboboxEmpty(props: ComboboxEmptyProps) -> Element {
-    let is_empty = props.empty.unwrap_or_else(|| {
-        try_consume_context::<monoxus::combobox::ComboboxContext>()
-            .map(|ctx| ctx.runtime.state.registry.read().is_empty())
-            .unwrap_or(true)
-    });
     let merged_class = crate::utils::cn2(COMBOBOX_EMPTY_BASE_CLASS, props.class.as_deref());
+    let attributes = merge_props(
+        vec![Attribute::new("data-slot", "combobox-empty", None, false)],
+        props.attributes,
+    );
 
-    let mut base = vec![
-        Attribute::new("data-slot", "combobox-empty", None, false),
-        Attribute::new("class", merged_class, None, false),
-    ];
-    if is_empty {
-        base.push(Attribute::new("data-empty", "", None, false));
+    if let Some(explicit_empty) = props.empty {
+        if !explicit_empty {
+            return rsx! {};
+        }
+        let merged = merge_props(
+            vec![
+                Attribute::new("role", "status", None, false),
+                Attribute::new("data-combobox-empty", "", None, false),
+                Attribute::new("data-empty", "", None, false),
+                Attribute::new("class", merged_class, None, false),
+            ],
+            attributes,
+        );
+        return rsx! {
+            div {
+                ..merged,
+                {props.children}
+            }
+        };
     }
-    let merged = merge_props(base, props.attributes);
 
+    if try_consume_context::<monoxus::combobox::ComboboxContext>().is_some() {
+        return rsx! {
+            monoxus::combobox::ComboboxEmpty {
+                class: merged_class,
+                attributes: attributes,
+                {props.children}
+            }
+        };
+    }
+
+    let merged = merge_props(
+        vec![
+            Attribute::new("role", "status", None, false),
+            Attribute::new("data-combobox-empty", "", None, false),
+            Attribute::new("data-empty", "", None, false),
+            Attribute::new("class", merged_class, None, false),
+        ],
+        attributes,
+    );
     rsx! {
         div {
             ..merged,
@@ -895,9 +948,37 @@ pub struct ComboboxChipsProps {
 /// Multi-select chip container holding [`ComboboxChip`] pills and [`ComboboxChipsInput`].
 #[component]
 pub fn ComboboxChips(props: ComboboxChipsProps) -> Element {
+    let ctx = try_consume_context::<monoxus::combobox::ComboboxContext>();
+    let fallback_id = use_hook(|| {
+        ctx.as_ref()
+            .map(|c| format!("{}-chips", c.runtime.relationships().root_id()))
+    });
     let resolved_id = props
         .id
-        .or_else(|| props.anchor.as_ref().map(|a| a.id().to_owned()));
+        .or_else(|| props.anchor.as_ref().map(|a| a.id().to_owned()))
+        .or(fallback_id);
+
+    let registered_boundary: std::rc::Rc<std::cell::RefCell<Option<String>>> =
+        use_hook(|| std::rc::Rc::new(std::cell::RefCell::new(None)));
+    if let (Some(c), Some(id)) = (ctx.as_ref(), resolved_id.as_ref()) {
+        let mut cur = registered_boundary.borrow_mut();
+        if cur.as_deref() != Some(id.as_str()) {
+            if let Some(prev) = cur.replace(id.clone()) {
+                c.runtime.unregister_dismiss_boundary(&prev);
+            }
+            c.runtime.register_dismiss_boundary(id.clone());
+        }
+    }
+    {
+        let drop_ctx = ctx.clone();
+        let drop_reg = std::rc::Rc::clone(&registered_boundary);
+        use_drop(move || {
+            if let (Some(c), Some(id)) = (drop_ctx.as_ref(), drop_reg.borrow_mut().take()) {
+                c.runtime.unregister_dismiss_boundary(&id);
+            }
+        });
+    }
+
     let merged_class = crate::utils::cn2(COMBOBOX_CHIPS_BASE_CLASS, props.class.as_deref());
 
     let mut base = vec![
@@ -906,6 +987,18 @@ pub fn ComboboxChips(props: ComboboxChipsProps) -> Element {
     ];
     if let Some(id) = resolved_id {
         base.push(Attribute::new("id", id, None, false));
+    }
+    if let Some(ctx) = ctx {
+        let rt = ctx.runtime.clone();
+        push_event_handler(
+            &mut base,
+            "onclick",
+            Some(EventHandler::new(move |_evt: MouseEvent| {
+                if !rt.is_disabled_untracked() {
+                    rt.focus_input();
+                }
+            })),
+        );
     }
     let merged = merge_props(base, props.attributes);
 
@@ -956,6 +1049,7 @@ pub fn ComboboxChip(props: ComboboxChipProps) -> Element {
     let user_on_remove = props.on_remove;
     let disabled = props.disabled;
     let handle_remove = EventHandler::new(move |evt: MouseEvent| {
+        evt.stop_propagation();
         if disabled {
             return;
         }
@@ -1043,15 +1137,20 @@ pub struct ComboboxChipsInputProps {
 #[component]
 pub fn ComboboxChipsInput(props: ComboboxChipsInputProps) -> Element {
     let merged_class = crate::utils::cn2(COMBOBOX_CHIPS_INPUT_BASE_CLASS, props.class.as_deref());
-    let attributes = merge_props(
-        vec![Attribute::new(
-            "data-slot",
-            "combobox-chip-input",
-            None,
-            false,
-        )],
-        props.attributes,
+    let mut base = vec![Attribute::new(
+        "data-slot",
+        "combobox-chip-input",
+        None,
+        false,
+    )];
+    push_event_handler(
+        &mut base,
+        "onclick",
+        Some(EventHandler::new(move |evt: MouseEvent| {
+            evt.stop_propagation();
+        })),
     );
+    let attributes = merge_props(base, props.attributes);
 
     rsx! {
         monoxus::combobox::ComboboxInput {
@@ -1081,6 +1180,8 @@ mod tests {
     fn combobox_base_classes_include_structural_tokens() {
         let content_tokens: Vec<&str> = COMBOBOX_CONTENT_BASE_CLASS.split_whitespace().collect();
         assert!(content_tokens.contains(&"relative"));
+        assert!(content_tokens.contains(&"z-50"));
+        assert!(content_tokens.contains(&"isolate"));
         assert!(content_tokens.contains(&"max-h-(--monoxus-combobox-content-available-height)"));
         assert!(content_tokens.contains(&"w-(--monoxus-combobox-anchor-width)"));
         assert!(content_tokens.contains(&"max-w-(--monoxus-combobox-content-available-width)"));
@@ -1202,6 +1303,220 @@ mod tests {
                 }
             }
         });
-        dom.rebuild_in_place();
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if *name == "data-slot" && val == "combobox-trigger"
+            )),
+            "ComboboxInput must preserve data-slot=combobox-trigger on ComboboxTrigger"
+        );
+    }
+
+    #[test]
+    fn combobox_filtering_drives_empty_state_and_should_filter_opt_out() {
+        use std::cell::Cell;
+        use std::rc::Rc;
+
+        fn has_attr(mutations: &dioxus::core::Mutations, target_name: &str, target_val: &str) -> bool {
+            mutations.edits.iter().any(|edit| {
+                matches!(
+                    edit,
+                    dioxus::core::Mutation::SetAttribute {
+                        name,
+                        value: dioxus::core::AttributeValue::Text(val),
+                        ..
+                    } if *name == target_name && val == target_val
+                )
+            })
+        }
+
+        // 1. Non-matching query hides items and mounts ComboboxEmpty with data-empty="".
+        let empty_probe = Rc::new(Cell::new((false, 99usize)));
+        let empty_probe_dom = empty_probe.clone();
+        let mut dom_empty = VirtualDom::new_with_props(
+            |probe: Rc<Cell<(bool, usize)>>| {
+                #[component]
+                fn EmptyProbe(probe: Rc<Cell<(bool, usize)>>) -> Element {
+                    let ctx = use_combobox_context();
+                    probe.set((ctx.runtime.is_empty(), ctx.runtime.visible_item_count()));
+                    rsx! {}
+                }
+                rsx! {
+                    Combobox {
+                        default_open: true,
+                        default_input_value: "zzz-no-match",
+                        auto_highlight: ComboboxAutoHighlight::InputChange,
+                        filter_mode: ComboboxFilterMode::Contains,
+                        items: vec![
+                            ComboboxItemData::new("next", "Next.js", false),
+                            ComboboxItemData::new("dioxus", "Dioxus", false),
+                        ],
+                        ComboboxContent {
+                            portal_disabled: true,
+                            ComboboxList {
+                                EmptyProbe { probe }
+                                ComboboxItem { value: "next", label: "Next.js", "Next.js" }
+                                ComboboxItem { value: "dioxus", label: "Dioxus", "Dioxus" }
+                                ComboboxEmpty { "No frameworks found." }
+                            }
+                        }
+                    }
+                }
+            },
+            empty_probe_dom,
+        );
+        let mut muts_empty = dioxus::core::Mutations::default();
+        dom_empty.rebuild(&mut muts_empty);
+        for _ in 0..4 {
+            dom_empty.process_events();
+            dom_empty.render_immediate(&mut dioxus::core::Mutations::default());
+        }
+        assert!(
+            has_attr(&muts_empty, "data-slot", "combobox-empty"),
+            "expected ComboboxEmpty to mount when query matches zero items"
+        );
+        assert!(
+            has_attr(&muts_empty, "data-empty", ""),
+            "expected data-empty attribute on empty combobox"
+        );
+        assert_eq!(
+            empty_probe.get(),
+            (true, 0),
+            "filtered combobox must remain empty after item registration effects"
+        );
+
+        // 2. `should_filter: false` keeps items visible and clears empty state once items register.
+        let unfiltered_probe = Rc::new(Cell::new((true, 0usize)));
+        let unfiltered_probe_dom = unfiltered_probe.clone();
+        let mut dom_unfiltered = VirtualDom::new_with_props(
+            |probe: Rc<Cell<(bool, usize)>>| {
+                #[component]
+                fn UnfilteredProbe(probe: Rc<Cell<(bool, usize)>>) -> Element {
+                    let ctx = use_combobox_context();
+                    probe.set((ctx.runtime.is_empty(), ctx.runtime.visible_item_count()));
+                    rsx! {}
+                }
+                rsx! {
+                    Combobox {
+                        default_open: true,
+                        default_input_value: "zzz-no-match",
+                        should_filter: false,
+                        items: vec![ComboboxItemData::new("dioxus", "Dioxus", false)],
+                        ComboboxContent {
+                            portal_disabled: true,
+                            ComboboxList {
+                                UnfilteredProbe { probe }
+                                ComboboxItem { value: "dioxus", label: "Dioxus", "Dioxus" }
+                                ComboboxEmpty { "No frameworks found." }
+                            }
+                        }
+                    }
+                }
+            },
+            unfiltered_probe_dom,
+        );
+        dom_unfiltered.rebuild_in_place();
+        let mut last_muts = dioxus::core::Mutations::default();
+        for _ in 0..4 {
+            dom_unfiltered.process_events();
+            last_muts = dioxus::core::Mutations::default();
+            dom_unfiltered.render_immediate(&mut last_muts);
+        }
+        assert_eq!(
+            unfiltered_probe.get(),
+            (false, 1),
+            "should_filter=false must keep registered item visible and is_empty() == false"
+        );
+        assert!(
+            !has_attr(&last_muts, "data-slot", "combobox-empty"),
+            "ComboboxEmpty must not remain mounted after item registration when should_filter=false"
+        );
+    }
+
+    #[test]
+    fn combobox_clear_hides_when_empty_and_trigger_guards_chevron_with_child() {
+        fn has_attr(mutations: &dioxus::core::Mutations, target_name: &str, target_val: &str) -> bool {
+            mutations.edits.iter().any(|edit| {
+                matches!(
+                    edit,
+                    dioxus::core::Mutation::SetAttribute {
+                        name,
+                        value: dioxus::core::AttributeValue::Text(val),
+                        ..
+                    } if *name == target_name && val == target_val
+                )
+            })
+        }
+
+        // Empty combobox: ComboboxClear must not render data-slot="combobox-clear".
+        let mut dom_empty = VirtualDom::new(|| {
+            rsx! {
+                Combobox {
+                    items: vec![ComboboxItemData::new("dioxus", "Dioxus", false)],
+                    ComboboxInput {
+                        show_trigger: true,
+                        show_clear: true,
+                    }
+                }
+            }
+        });
+        let mut muts_empty = dioxus::core::Mutations::default();
+        dom_empty.rebuild(&mut muts_empty);
+        assert!(
+            !has_attr(&muts_empty, "data-slot", "combobox-clear"),
+            "ComboboxClear must not render when both value and input_value are empty"
+        );
+
+        // Populated combobox: ComboboxClear renders data-slot="combobox-clear".
+        let mut dom_filled = VirtualDom::new(|| {
+            rsx! {
+                Combobox {
+                    default_value: "dioxus",
+                    items: vec![ComboboxItemData::new("dioxus", "Dioxus", false)],
+                    ComboboxInput {
+                        show_trigger: true,
+                        show_clear: true,
+                    }
+                }
+            }
+        });
+        let mut muts_filled = dioxus::core::Mutations::default();
+        dom_filled.rebuild(&mut muts_filled);
+        assert!(
+            has_attr(&muts_filled, "data-slot", "combobox-clear"),
+            "ComboboxClear must render when selection/input is non-empty"
+        );
+
+        // ComboboxTrigger with `child: Some(...)` must not inject ChevronDown icon class.
+        let mut dom_child = VirtualDom::new(|| {
+            rsx! {
+                Combobox {
+                    ComboboxTrigger {
+                        child: Callback::new(|attrs: Vec<Attribute>| {
+                            rsx! { button { ..attrs, "Custom Trigger" } }
+                        }),
+                    }
+                }
+            }
+        });
+        let mut muts_child = dioxus::core::Mutations::default();
+        dom_child.rebuild(&mut muts_child);
+        assert!(
+            !muts_child.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "class" && val.contains("cn-combobox-trigger-icon")
+            )),
+            "ComboboxTrigger must omit default ChevronDown when props.child is Some"
+        );
     }
 }

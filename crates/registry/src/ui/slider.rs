@@ -3,21 +3,20 @@
 use dioxus::prelude::*;
 use monoxus::foundation::compose::merge_props;
 
+pub use monoxus::foundation::shared::Direction;
 pub use monoxus::slider::Orientation as SliderOrientation;
 pub use monoxus::slider::{SliderThumbAlignment, SliderThumbOrderPolicy, SliderValue};
 
 const SLIDER_BASE_CLASS: &str = "cn-slider relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:w-auto data-vertical:flex-col";
-const SLIDER_TRACK_CLASS: &str = "cn-slider-track relative grow overflow-hidden data-horizontal:w-full data-vertical:h-full";
+const SLIDER_TRACK_CLASS: &str =
+    "cn-slider-track relative grow overflow-hidden data-horizontal:w-full data-vertical:h-full";
 const SLIDER_RANGE_CLASS: &str =
     "cn-slider-range absolute select-none data-horizontal:h-full data-vertical:w-full";
 const SLIDER_THUMB_CLASS: &str =
-    "cn-slider-thumb block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50";
+    "cn-slider-thumb block shrink-0 select-none data-disabled:pointer-events-none data-disabled:opacity-50";
 
 #[must_use]
-fn resolve_thumb_count(
-    value: Option<&SliderValue>,
-    default_value: Option<&SliderValue>,
-) -> usize {
+fn resolve_thumb_count(value: Option<&SliderValue>, default_value: Option<&SliderValue>) -> usize {
     match value.or(default_value) {
         Some(SliderValue::Multiple(values)) if !values.is_empty() => values.len(),
         _ => 1,
@@ -178,5 +177,48 @@ mod tests {
             }
         });
         dom.rebuild_in_place();
+    }
+
+    #[test]
+    fn slider_thumb_uses_data_disabled_classes_instead_of_disabled_pseudo() {
+        let tokens: Vec<&str> = SLIDER_THUMB_CLASS.split_whitespace().collect();
+        assert!(
+            tokens.contains(&"data-disabled:pointer-events-none"),
+            "expected data-disabled:pointer-events-none in: {SLIDER_THUMB_CLASS}"
+        );
+        assert!(
+            tokens.contains(&"data-disabled:opacity-50"),
+            "expected data-disabled:opacity-50 in: {SLIDER_THUMB_CLASS}"
+        );
+        assert!(
+            !tokens.iter().any(|t| t.starts_with("disabled:")),
+            "SliderThumb renders <span> and must not rely on :disabled pseudo-class: {SLIDER_THUMB_CLASS}"
+        );
+
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                Slider { default_value: Some(SliderValue::Single(50.0)), disabled: true }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        let has_thumb_class = mutations.edits.iter().any(|edit| match edit {
+            dioxus::core::Mutation::SetAttribute {
+                name,
+                value: dioxus::core::AttributeValue::Text(val),
+                ..
+            } if name == "class" => {
+                let toks: Vec<&str> = val.split_whitespace().collect();
+                toks.contains(&"cn-slider-thumb")
+                    && toks.contains(&"data-disabled:pointer-events-none")
+                    && toks.contains(&"data-disabled:opacity-50")
+            }
+            _ => false,
+        });
+        assert!(
+            has_thumb_class,
+            "expected mounted SliderThumb class to contain data-disabled: tokens"
+        );
     }
 }

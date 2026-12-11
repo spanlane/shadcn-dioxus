@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/techton7/shadcn-dioxus/main/assets/icon.svg" alt="shadcn-dioxus logo" width="160" height="160" />
+  <img src="https://raw.githubusercontent.com/spanlane/shadcn-dioxus/main/assets/icon.svg" alt="shadcn-dioxus logo" width="160" height="160" />
 </p>
 
 <h1 align="center">shadcn-dioxus</h1>
@@ -11,16 +11,16 @@
 <p align="center">
   <a href="https://crates.io/crates/shadcn-dioxus"><img src="https://img.shields.io/crates/v/shadcn-dioxus.svg" alt="Crates.io" /></a>
   <a href="https://docs.rs/shadcn-dioxus"><img src="https://docs.rs/shadcn-dioxus/badge.svg" alt="docs.rs" /></a>
-  <a href="https://github.com/techton7/shadcn-dioxus/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
+  <a href="https://github.com/spanlane/shadcn-dioxus/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
 </p>
 
 ---
 
-Styled, accessible UI component library for Dioxus (`0.8.0-alpha.4`) designed to pair Tailwind-style utility styling with headless primitives from [`monoxus`](https://github.com/techton7/monoxus).
+Styled, accessible UI component library for Dioxus (`0.8.0-alpha.4`) designed to pair Tailwind-style utility styling with headless primitives from [`monoxus`](https://github.com/spanlane/monoxus).
 
 ## Status
 
-Early-stage scaffold crate. The repository currently exports an initial `button` component (`Button`, `ButtonProps`) and playground scaffold while the broader component catalog is built out over [`monoxus`](https://github.com/techton7/monoxus).
+Early-stage scaffold crate. The repository currently exports an initial `button` component (`Button`, `ButtonProps`) and playground scaffold while the broader component catalog is built out over [`monoxus`](https://github.com/spanlane/monoxus).
 
 ## Features
 
@@ -29,9 +29,9 @@ Early-stage scaffold crate. The repository currently exports an initial `button`
 
 ## Related Crates
 
-- [`monoxus`](https://github.com/techton7/monoxus) — Headless accessible Dioxus UI primitives.
-- [`ui-sdk`](https://github.com/techton7/ui-sdk) — Pure-Rust `#![no_std]` headless UI kernel.
+- [`monoxus`](https://github.com/spanlane/monoxus) — Headless accessible Dioxus UI primitives.
+- [`ui-sdk`](https://github.com/spanlane/ui-sdk) — Pure-Rust `#![no_std]` headless UI kernel.
 
 ## License
 
-Licensed under the [MIT License](https://github.com/techton7/shadcn-dioxus/blob/main/LICENSE).
+Licensed under the [MIT License](https://github.com/spanlane/shadcn-dioxus/blob/main/LICENSE).

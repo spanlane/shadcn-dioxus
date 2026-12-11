@@ -25,13 +25,33 @@ impl AlertVariant {
     }
 }
 
+fn alert_class(
+    variant: AlertVariant,
+    has_icon: bool,
+    has_action: bool,
+    class: Option<&str>,
+) -> String {
+    cn([
+        "cn-alert group/alert relative w-full",
+        variant.variant_class(),
+        if has_icon {
+            "grid grid-cols-[auto_1fr]"
+        } else {
+            ""
+        },
+        if has_action { "pe-18" } else { "" },
+        class.unwrap_or(""),
+    ])
+}
+
 /// Properties for [`Alert`].
 #[derive(Props, Clone, PartialEq)]
 pub struct AlertProps {
     /// Visual style variant.
     #[props(default)]
     pub variant: AlertVariant,
-    /// Blitz `:has(>svg)` mitigation: applies icon grid columns and sets `data-has-icon="true"`.
+    /// Legacy Blitz `:has(>svg)` compatibility flag: applies icon grid columns and sets
+    /// `data-has-icon="true"` while deferring `gap-x-*` to per-style `has-[>svg]:gap-x-*` rules.
     #[props(default)]
     pub has_icon: bool,
     /// Blitz `:has([data-slot=alert-action])` mitigation: applies trailing action padding and sets `data-has-action="true"`.
@@ -51,17 +71,12 @@ pub struct AlertProps {
 /// Displays a callout for user attention.
 #[component]
 pub fn Alert(props: AlertProps) -> Element {
-    let class = cn([
-        "cn-alert group/alert relative w-full",
-        props.variant.variant_class(),
-        if props.has_icon {
-            "grid grid-cols-[auto_1fr] gap-x-2.5"
-        } else {
-            ""
-        },
-        if props.has_action { "pr-18" } else { "" },
-        props.class.as_deref().unwrap_or(""),
-    ]);
+    let class = alert_class(
+        props.variant,
+        props.has_icon,
+        props.has_action,
+        props.class.as_deref(),
+    );
 
     rsx! {
         div {
@@ -166,5 +181,36 @@ pub fn AlertAction(props: AlertActionProps) -> Element {
             ..props.attributes,
             {props.children}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alert_has_icon_does_not_emit_hardcoded_gap_x_override() {
+        let with_icon = alert_class(AlertVariant::Default, true, false, None);
+        let tokens: Vec<&str> = with_icon.split_whitespace().collect();
+        assert!(tokens.contains(&"cn-alert"), "got: {with_icon}");
+        assert!(
+            tokens.contains(&"cn-alert-variant-default"),
+            "got: {with_icon}"
+        );
+        assert!(tokens.contains(&"grid"), "got: {with_icon}");
+        assert!(tokens.contains(&"grid-cols-[auto_1fr]"), "got: {with_icon}");
+        assert!(
+            !tokens.contains(&"gap-x-2.5"),
+            "Alert must defer icon gap to per-style has-[>svg]:gap-x-* rules: {with_icon}"
+        );
+
+        let with_custom_gap = alert_class(AlertVariant::Destructive, true, true, Some("gap-x-4"));
+        let custom_tokens: Vec<&str> = with_custom_gap.split_whitespace().collect();
+        assert!(
+            custom_tokens.contains(&"cn-alert-variant-destructive"),
+            "got: {with_custom_gap}"
+        );
+        assert!(custom_tokens.contains(&"pe-18"), "got: {with_custom_gap}");
+        assert!(custom_tokens.contains(&"gap-x-4"), "got: {with_custom_gap}");
     }
 }

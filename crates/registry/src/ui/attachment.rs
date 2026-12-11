@@ -13,7 +13,7 @@ use crate::utils::cn;
 const ATTACHMENT_BASE_CLASS: &str = "cn-attachment group/attachment relative flex max-w-full min-w-0 shrink-0 flex-wrap border bg-card text-card-foreground transition-colors has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed";
 const ATTACHMENT_MEDIA_BASE_CLASS: &str = "cn-attachment-media relative flex aspect-square shrink-0 items-center justify-center overflow-hidden group-data-[state=error]/attachment:bg-destructive/10 group-data-[state=error]/attachment:text-destructive [&_svg]:pointer-events-none";
 const ATTACHMENT_CONTENT_BASE_CLASS: &str = "cn-attachment-content max-w-full min-w-0 flex-1";
-const ATTACHMENT_TITLE_BASE_CLASS: &str = "cn-attachment-title block max-w-full min-w-0 truncate";
+const ATTACHMENT_TITLE_BASE_CLASS: &str = "cn-attachment-title block max-w-full min-w-0 truncate group-data-[state=processing]/attachment:shimmer group-data-[state=uploading]/attachment:shimmer";
 const ATTACHMENT_DESCRIPTION_BASE_CLASS: &str = "cn-attachment-description block max-w-full min-w-0 truncate text-muted-foreground group-data-[state=error]/attachment:text-destructive/80";
 const ATTACHMENT_ACTIONS_BASE_CLASS: &str = "cn-attachment-actions flex shrink-0 items-center";
 const ATTACHMENT_ACTION_BASE_CLASS: &str = "cn-attachment-action";
@@ -477,7 +477,12 @@ pub fn AttachmentAction(props: AttachmentActionProps) -> Element {
         props.class.as_deref().unwrap_or_default(),
     ]);
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "attachment-action", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "attachment-action",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -631,12 +636,22 @@ mod tests {
         let media = attachment_media_variants(AttachmentMediaVariant::Image, None);
         let media_tokens: Vec<&str> = media.split_whitespace().collect();
         assert!(media_tokens.contains(&"aspect-square"), "got: {media}");
-        assert!(media_tokens.contains(&"*:[img]:object-cover"), "got: {media}");
+        assert!(
+            media_tokens.contains(&"*:[img]:object-cover"),
+            "got: {media}"
+        );
 
         let group_tokens: Vec<&str> = ATTACHMENT_GROUP_BASE_CLASS.split_whitespace().collect();
         assert!(group_tokens.contains(&"no-scrollbar"));
         assert!(!group_tokens.contains(&"scrollbar-none"));
         assert!(!group_tokens.contains(&"scroll-fade-x"));
+
+        let base_tokens: Vec<&str> = ATTACHMENT_BASE_CLASS.split_whitespace().collect();
+        assert!(base_tokens.contains(&"group/attachment"));
+
+        let title_tokens: Vec<&str> = ATTACHMENT_TITLE_BASE_CLASS.split_whitespace().collect();
+        assert!(title_tokens.contains(&"group-data-[state=processing]/attachment:shimmer"));
+        assert!(title_tokens.contains(&"group-data-[state=uploading]/attachment:shimmer"));
     }
 
     #[test]
@@ -675,11 +690,15 @@ mod tests {
             "got: {attrs:?}"
         );
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-variant" && v == "ghost"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-variant" && v == "ghost"),
             "got: {attrs:?}"
         );
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-size" && v == "icon-xs"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-size" && v == "icon-xs"),
             "got: {attrs:?}"
         );
     }

@@ -3,6 +3,7 @@ dist/
 /.cargo/
 /Cargo.lock
 assets/tailwind.css
+assets/styles/style-*.css
 public/docs/
 public/r/
 public/schema/

@@ -37,16 +37,17 @@ impl DropdownMenuItemVariant {
     }
 }
 
-const DROPDOWN_MENU_CONTENT_BASE_CLASS: &str = "cn-dropdown-menu-content cn-menu-target cn-menu-translucent z-50 max-h-(--radix-dropdown-menu-content-available-height) w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden";
+const DROPDOWN_MENU_CONTENT_BASE_CLASS: &str = "cn-dropdown-menu-content cn-menu-target cn-menu-translucent z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden";
 const DROPDOWN_MENU_ITEM_BASE_CLASS: &str = "cn-dropdown-menu-item group/dropdown-menu-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const DROPDOWN_MENU_CHECKBOX_ITEM_BASE_CLASS: &str = "cn-dropdown-menu-checkbox-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const DROPDOWN_MENU_RADIO_ITEM_BASE_CLASS: &str = "cn-dropdown-menu-radio-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
-const DROPDOWN_MENU_ITEM_INDICATOR_CLASS: &str = "cn-dropdown-menu-item-indicator pointer-events-none";
+const DROPDOWN_MENU_ITEM_INDICATOR_CLASS: &str =
+    "cn-dropdown-menu-item-indicator pointer-events-none";
 const DROPDOWN_MENU_LABEL_BASE_CLASS: &str = "cn-dropdown-menu-label";
 const DROPDOWN_MENU_SEPARATOR_BASE_CLASS: &str = "cn-dropdown-menu-separator";
 const DROPDOWN_MENU_SHORTCUT_BASE_CLASS: &str = "cn-dropdown-menu-shortcut";
 const DROPDOWN_MENU_SUB_TRIGGER_BASE_CLASS: &str = "cn-dropdown-menu-sub-trigger flex cursor-default items-center outline-hidden select-none [&_svg]:pointer-events-none [&_svg]:shrink-0";
-const DROPDOWN_MENU_SUB_TRIGGER_ICON_CLASS: &str = "cn-rtl-flip ml-auto";
+const DROPDOWN_MENU_SUB_TRIGGER_ICON_CLASS: &str = "cn-rtl-flip ms-auto";
 const DROPDOWN_MENU_SUB_CONTENT_BASE_CLASS: &str = "cn-dropdown-menu-sub-content cn-menu-target cn-menu-translucent z-50 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden";
 
 /// Properties for [`DropdownMenu`].
@@ -150,7 +151,12 @@ pub fn DropdownMenuTrigger(props: DropdownMenuTriggerProps) -> Element {
         .map(|c| crate::utils::cn([c]))
         .filter(|c| !c.is_empty());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "dropdown-menu-trigger", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "dropdown-menu-trigger",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -244,7 +250,12 @@ pub struct DropdownMenuContentProps {
 pub fn DropdownMenuContent(props: DropdownMenuContentProps) -> Element {
     let merged_class = crate::utils::cn2(DROPDOWN_MENU_CONTENT_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "dropdown-menu-content", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "dropdown-menu-content",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -252,7 +263,7 @@ pub fn DropdownMenuContent(props: DropdownMenuContentProps) -> Element {
         monoxus::dropdown_menu::DropdownMenuPortal {
             host: props.portal_host,
             disabled: props.portal_disabled,
-            force_mount: props.force_mount,
+            force_mount: props.force_mount || props.keep_mounted,
             monoxus::dropdown_menu::DropdownMenuContent {
                 id: props.id,
                 class: merged_class,
@@ -317,7 +328,12 @@ pub fn DropdownMenuGroup(props: DropdownMenuGroupProps) -> Element {
         .map(|c| crate::utils::cn([c]))
         .filter(|c| !c.is_empty());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "dropdown-menu-group", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "dropdown-menu-group",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -430,8 +446,10 @@ pub struct DropdownMenuCheckboxItemProps {
 /// Checkable menu item inside [`DropdownMenuContent`] with a trailing check indicator.
 #[component]
 pub fn DropdownMenuCheckboxItem(props: DropdownMenuCheckboxItemProps) -> Element {
-    let merged_class =
-        crate::utils::cn2(DROPDOWN_MENU_CHECKBOX_ITEM_BASE_CLASS, props.class.as_deref());
+    let merged_class = crate::utils::cn2(
+        DROPDOWN_MENU_CHECKBOX_ITEM_BASE_CLASS,
+        props.class.as_deref(),
+    );
     let mut base_attrs = vec![Attribute::new(
         "data-slot",
         "dropdown-menu-checkbox-item",
@@ -621,7 +639,12 @@ pub struct DropdownMenuLabelProps {
 #[component]
 pub fn DropdownMenuLabel(props: DropdownMenuLabelProps) -> Element {
     let merged_class = crate::utils::cn2(DROPDOWN_MENU_LABEL_BASE_CLASS, props.class.as_deref());
-    let mut base_attrs = vec![Attribute::new("data-slot", "dropdown-menu-label", None, false)];
+    let mut base_attrs = vec![Attribute::new(
+        "data-slot",
+        "dropdown-menu-label",
+        None,
+        false,
+    )];
     if props.inset {
         base_attrs.push(Attribute::new("data-inset", "true", None, false));
     }
@@ -694,8 +717,7 @@ pub struct DropdownMenuShortcutProps {
 /// Right-aligned keyboard shortcut hint inside a [`DropdownMenuItem`].
 #[component]
 pub fn DropdownMenuShortcut(props: DropdownMenuShortcutProps) -> Element {
-    let merged_class =
-        crate::utils::cn2(DROPDOWN_MENU_SHORTCUT_BASE_CLASS, props.class.as_deref());
+    let merged_class = crate::utils::cn2(DROPDOWN_MENU_SHORTCUT_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
         vec![Attribute::new(
             "data-slot",
@@ -907,9 +929,13 @@ mod tests {
         assert_eq!(DropdownMenuItemVariant::Default.as_str(), "default");
         assert_eq!(DropdownMenuItemVariant::Destructive.as_str(), "destructive");
 
-        let content_tokens: Vec<&str> = DROPDOWN_MENU_CONTENT_BASE_CLASS.split_whitespace().collect();
+        let content_tokens: Vec<&str> = DROPDOWN_MENU_CONTENT_BASE_CLASS
+            .split_whitespace()
+            .collect();
         assert!(content_tokens.contains(&"cn-menu-target"));
         assert!(content_tokens.contains(&"cn-menu-translucent"));
+        assert!(content_tokens.contains(&"min-w-(--radix-dropdown-menu-trigger-width)"));
+        assert!(!content_tokens.contains(&"w-(--radix-dropdown-menu-trigger-width)"));
 
         let sub_content_tokens: Vec<&str> = DROPDOWN_MENU_SUB_CONTENT_BASE_CLASS
             .split_whitespace()
@@ -921,7 +947,7 @@ mod tests {
             .split_whitespace()
             .collect();
         assert!(icon_tokens.contains(&"cn-rtl-flip"));
-        assert!(icon_tokens.contains(&"ml-auto"));
+        assert!(icon_tokens.contains(&"ms-auto"));
     }
 
     #[test]
@@ -1012,9 +1038,7 @@ mod tests {
 
         let inset = inset_attrs.borrow();
         assert!(
-            inset
-                .iter()
-                .any(|(k, v)| k == "data-inset" && v == "true"),
+            inset.iter().any(|(k, v)| k == "data-inset" && v == "true"),
             "expected data-inset=true when inset == true, got: {inset:?}"
         );
         assert!(

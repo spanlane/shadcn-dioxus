@@ -15,8 +15,7 @@ use crate::ui::button::{ButtonSize, ButtonVariant, button_variants};
 use crate::utils::cn2;
 
 const QUESTIONNAIRE_CLASS: &str = "cn-questionnaire flex w-full min-w-0 flex-col";
-const QUESTIONNAIRE_PROGRESS_CLASS: &str =
-    "cn-questionnaire-progress min-h-4 w-fit min-w-[14ch] font-medium text-muted-foreground tabular-nums";
+const QUESTIONNAIRE_PROGRESS_CLASS: &str = "cn-questionnaire-progress min-h-4 w-fit min-w-[14ch] font-medium text-muted-foreground tabular-nums";
 const QUESTIONNAIRE_ITEM_CLASS: &str = "cn-questionnaire-item min-w-0 border-0 p-0 outline-none";
 const QUESTIONNAIRE_TITLE_CLASS: &str = "cn-questionnaire-title cn-font-heading text-pretty";
 const QUESTIONNAIRE_DESCRIPTION_CLASS: &str =
@@ -29,16 +28,14 @@ const QUESTIONNAIRE_CHOICE_INPUT_CLASS: &str =
 const QUESTIONNAIRE_CHOICE_INDICATOR_CLASS: &str = "cn-questionnaire-choice-indicator pointer-events-none relative flex shrink-0 translate-y-0.5 items-center justify-center border group-data-[type=radio]/questionnaire-choice:rounded-full";
 const QUESTIONNAIRE_CHOICE_INDICATOR_DOT_CLASS: &str = "cn-questionnaire-choice-indicator-dot hidden rounded-full group-data-[type=checkbox]/questionnaire-choice:hidden group-data-checked/questionnaire-choice:block";
 const QUESTIONNAIRE_CHOICE_INDICATOR_CHECK_CLASS: &str = "cn-questionnaire-choice-indicator-check hidden group-data-[type=radio]/questionnaire-choice:hidden group-data-checked/questionnaire-choice:block";
-const QUESTIONNAIRE_CHOICE_LABEL_CLASS: &str =
-    "cn-questionnaire-choice-label cn-questionnaire-choice-content flex min-w-0 flex-1 flex-col leading-snug";
-const QUESTIONNAIRE_CHOICE_SHORTCUT_CLASS: &str = "cn-questionnaire-choice-shortcut cn-questionnaire-shortcut pointer-events-none ml-auto hidden shrink-0 translate-y-0.5 group-data-[shortcut]/questionnaire-choice:inline-flex";
+const QUESTIONNAIRE_CHOICE_LABEL_CLASS: &str = "cn-questionnaire-choice-label cn-questionnaire-choice-content flex min-w-0 flex-1 flex-col leading-snug";
+const QUESTIONNAIRE_CHOICE_SHORTCUT_CLASS: &str = "cn-questionnaire-choice-shortcut cn-questionnaire-shortcut pointer-events-none ms-auto hidden shrink-0 translate-y-0.5 group-data-[shortcut]/questionnaire-choice:inline-flex";
 const QUESTIONNAIRE_CHOICE_DESCRIPTION_CLASS: &str = "cn-questionnaire-choice-description";
 const QUESTIONNAIRE_INPUT_WRAPPER_CLASS: &str =
     "cn-questionnaire-input-wrapper group/questionnaire-input relative min-w-0";
 const QUESTIONNAIRE_INPUT_CLASS: &str = "cn-questionnaire-input min-h-11 w-full min-w-0 transition-[color,box-shadow,background-color] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground";
 const QUESTIONNAIRE_ERROR_CLASS: &str = "cn-questionnaire-error text-destructive";
-const QUESTIONNAIRE_ACTIONS_CLASS: &str =
-    "cn-questionnaire-actions grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center";
+const QUESTIONNAIRE_ACTIONS_CLASS: &str = "cn-questionnaire-actions grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center";
 const QUESTIONNAIRE_PREVIOUS_CLASS: &str =
     "cn-questionnaire-previous col-start-1 row-start-1 min-h-11 justify-self-start sm:min-h-0";
 const QUESTIONNAIRE_SKIP_CLASS: &str =
@@ -895,7 +892,7 @@ mod tests {
         let shortcut_tokens: Vec<&str> = QUESTIONNAIRE_CHOICE_SHORTCUT_CLASS
             .split_whitespace()
             .collect();
-        assert!(shortcut_tokens.contains(&"ml-auto"));
+        assert!(shortcut_tokens.contains(&"ms-auto"));
         assert!(shortcut_tokens.contains(&"translate-y-0.5"));
 
         let indicator_tokens: Vec<&str> = QUESTIONNAIRE_CHOICE_INDICATOR_CLASS

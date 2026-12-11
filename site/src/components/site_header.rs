@@ -65,7 +65,7 @@ pub fn SiteHeader() -> Element {
                         a {
                             class: "{github_link_class}",
                             "data-slot": "button",
-                            href: "https://github.com/techton7/shadcn-dioxus",
+                            href: "https://github.com/spanlane/shadcn-dioxus",
                             target: "_blank",
                             rel: "noreferrer",
                             aria_label: "shadcn-dioxus on GitHub",

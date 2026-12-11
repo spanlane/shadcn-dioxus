@@ -142,7 +142,8 @@ mod tests {
         assert_eq!(ToggleVariant::default(), ToggleVariant::Default);
         assert_eq!(ToggleSize::default(), ToggleSize::Default);
 
-        let default_classes = toggle_variants(ToggleVariant::default(), ToggleSize::default(), None);
+        let default_classes =
+            toggle_variants(ToggleVariant::default(), ToggleSize::default(), None);
         let default_tokens: Vec<&str> = default_classes.split_whitespace().collect();
         assert!(default_tokens.contains(&"inline-flex"));
         for token in ToggleVariant::Default
@@ -156,7 +157,11 @@ mod tests {
             );
         }
 
-        let custom = toggle_variants(ToggleVariant::Outline, ToggleSize::Lg, Some("tracking-wide"));
+        let custom = toggle_variants(
+            ToggleVariant::Outline,
+            ToggleSize::Lg,
+            Some("tracking-wide"),
+        );
         let custom_tokens: Vec<&str> = custom.split_whitespace().collect();
         for token in ToggleVariant::Outline
             .cn_class()

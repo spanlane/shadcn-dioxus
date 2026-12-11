@@ -5,7 +5,7 @@ use blitz_dom::util::ToColorColor;
 use blitz_dom::{Document, NodeId};
 use blitz_test_harness::Harness;
 use blitz_traits::SmolStr;
-use blitz_traits::events::{BlitzKeyEvent, KeyState, UiEvent};
+use blitz_traits::events::{BlitzKeyEvent, KeyState, UiEvent, UiEventData};
 use dioxus::prelude::keyboard_types::{Code, Key, Location, Modifiers, NamedKey};
 use dioxus::prelude::*;
 use dioxus_native_dom::DioxusDocument;
@@ -155,7 +155,10 @@ fn drain_polls(harness: &mut Harness<DioxusDocument>) {
         }
     }
     let time = harness.time();
-    harness.doc.inner_mut().resolve(time);
+    let mut doc = harness.doc.inner_mut();
+    let ts = (doc.time_origin() + std::time::Duration::from_secs_f64(time.max(0.0)))
+        .max(doc.frame_time());
+    doc.resolve_frame(ts);
 }
 
 fn advance_frame(harness: &mut Harness<DioxusDocument>, dt_seconds: f64) {
@@ -184,12 +187,12 @@ fn click_selector(harness: &mut Harness<DioxusDocument>, selector: &str) {
         let abs = node.absolute_position(0.0, 0.0);
         (abs.x + rect.size.width * 0.5, abs.y + rect.size.height * 0.5)
     };
-    harness.dispatch(UiEvent::PointerDown(
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerDown(
         blitz_test_harness::mouse_pointer_event(cx, cy),
-    ));
-    harness.dispatch(UiEvent::PointerUp(
+    )));
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerUp(
         blitz_test_harness::mouse_pointer_event(cx, cy),
-    ));
+    )));
     drain_polls(harness);
     advance_frame(harness, 0.016);
 }
@@ -231,8 +234,8 @@ fn send_key_and_pump(harness: &mut Harness<DioxusDocument>, key: Key, code: Code
         state: KeyState::Released,
         text: None,
     };
-    harness.dispatch(UiEvent::KeyDown(down_event));
-    harness.dispatch(UiEvent::KeyUp(up_event));
+    harness.dispatch(UiEvent::untimed(UiEventData::KeyDown(down_event)));
+    harness.dispatch(UiEvent::untimed(UiEventData::KeyUp(up_event)));
     drain_polls(harness);
     advance_frame(harness, 0.016);
 }
@@ -1029,8 +1032,8 @@ fn ParityIconsApp() -> Element {
         style { {PARITY_TEST_UTILITY_CSS} }
         div {
             id: "parity-icons-strip",
-            style: "padding: 24px; display: flex; gap: 12px; align-items: center;",
-            ArrowDown { style: "width: 16px; height: 16px;" }
+            style: "padding: 24px; display: flex; gap: 12px; align-items: center; color: oklch(0.556 0 0);",
+            ArrowDown { style: "width: 16px; height: 16px; color: oklch(0.556 0 0);" }
             Check { style: "width: 16px; height: 16px;" }
             ChevronDown { style: "width: 16px; height: 16px;" }
             ChevronLeft { style: "width: 16px; height: 16px;" }
@@ -1070,6 +1073,31 @@ fn blitz_native_parity_inline_svg_usvg_icons() {
             elem.attr(blitz_dom::LocalName::from("stroke")),
             Some("currentColor"),
             "expected stroke=\"currentColor\" on icon #{idx}"
+        );
+        let source = node.svg_source();
+        assert!(
+            !source.contains(r#"stroke="oklch("#) && !source.contains(r#"stroke="oklab("#),
+            "expected legacy sRGB currentColor serialization on icon #{idx}, got: {source}"
+        );
+        assert!(
+            source.contains(r#"stroke="rgb("#) || source.contains(r#"stroke="rgba("#),
+            "expected legacy rgb()/rgba() stroke attribute on icon #{idx}, got: {source}"
+        );
+        let Some(blitz_dom::node::ImageData::Svg(svg)) = elem.image_data() else {
+            panic!("expected parsed ImageData::Svg on icon #{idx}");
+        };
+        assert!(
+            svg.tree.root().has_children(),
+            "expected non-empty parsed usvg tree on icon #{idx}, source: {source}"
+        );
+        let stroke_bbox = svg.tree.root().stroke_bounding_box().unwrap_or_else(|| {
+            panic!(
+                "expected visible stroked path in parsed usvg tree on icon #{idx}, source: {source}"
+            )
+        });
+        assert!(
+            stroke_bbox.width() > 0.0 && stroke_bbox.height() > 0.0,
+            "expected non-zero stroked path bounds on icon #{idx}, got {stroke_bbox:?}"
         );
         let layout = node.final_layout();
         assert!(

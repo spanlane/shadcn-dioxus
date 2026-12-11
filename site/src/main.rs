@@ -2,12 +2,95 @@
 
 use dioxus::prelude::*;
 use monoxus::tooltip::TooltipProvider;
+use shadcn_dioxus::Toaster;
 
 use shadcn_dioxus_site::design_system::DesignSystemProvider;
 use shadcn_dioxus_site::routes::Route;
 use shadcn_dioxus_site::theme::{LayoutProvider, ThemeProvider};
 
-#[cfg(not(feature = "server"))]
+#[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
+#[component]
+fn NativeHostedApp() -> Element {
+    oxidase::launch::ensure_document_context();
+
+    let window = dioxus_native::use_window();
+    use_hook(|| {
+        let w = window.clone();
+        std::rc::Rc::new(oxidase::launch::bind_host_redraw_requester(move || {
+            w.request_redraw();
+        }))
+    });
+
+    dioxus_native::use_window_event(move |event, _target| match event {
+        dioxus_native::winit::event::WindowEvent::RedrawRequested => {
+            oxidase::launch::step_hosted_frame();
+        }
+        dioxus_native::winit::event::WindowEvent::Occluded(occluded) => {
+            oxidase::dom::document().set_document_hidden(*occluded);
+        }
+        dioxus_native::winit::event::WindowEvent::Focused(false) => {
+            oxidase::dom::document().dispatch_window_blur();
+        }
+        _ => {}
+    });
+
+    rsx! {
+        style { {include_str!("../assets/tailwind.css")} }
+        oxidase::launch::HostedRootWrapper {
+            App {}
+        }
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
+#[component]
+fn NativeStyleShell(children: Element) -> Element {
+    let ds = shadcn_dioxus_site::design_system::use_design_system();
+    let theme = shadcn_dioxus_site::theme::use_theme();
+    let layout = shadcn_dioxus_site::theme::use_layout();
+
+    let cfg = ds.current();
+    let active_style = shadcn_dioxus_site::design_system::normalize_style(&cfg.style);
+    let dark_class = if theme.is_dark() { " dark" } else { "" };
+    let layout_class = if layout.is_fixed() {
+        "layout-fixed"
+    } else {
+        "layout-full"
+    };
+    let menu_classes = shadcn_dioxus_site::design_system::menu_color_classes(&cfg.menu_color);
+    let menu_suffix = if menu_classes.is_empty() {
+        String::new()
+    } else {
+        format!(" {menu_classes}")
+    };
+    let root_class = format!(
+        "style-{active_style}{dark_class}{menu_suffix} {layout_class} [--header-height:calc(var(--spacing)*14)] lg:[--header-height:calc(var(--spacing)*16)] bg-background text-foreground font-sans antialiased min-h-screen"
+    );
+
+    rsx! {
+        for style_name in std::iter::once(active_style) {
+            style {
+                key: "{style_name}",
+                {shadcn_dioxus_site::design_system::style_css_str(style_name)}
+            }
+        }
+        div {
+            class: "{root_class}",
+            {children}
+        }
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
+fn main() {
+    let window_attributes = dioxus_native::WindowAttributes::default()
+        .with_title("shadcn-dioxus Site (Blitz Native)")
+        .with_surface_size(dioxus_native::winit::dpi::LogicalSize::new(1440.0, 900.0));
+    let config = dioxus_native::Config::default().with_window_attributes(window_attributes);
+    dioxus_native::launch_cfg(NativeHostedApp, vec![], vec![Box::new(config)]);
+}
+
+#[cfg(not(any(feature = "server", feature = "native")))]
 fn main() {
     dioxus::launch(App);
 }
@@ -102,13 +185,52 @@ fn App() -> Element {
         });
     }
 
-    rsx! {
-        document::Link {
-            rel: "icon",
-            href: asset!("/assets/favicon.svg"),
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
+    let routed_content = rsx! {
+        NativeStyleShell {
+            Router::<Route> {}
+            Toaster {}
         }
-        document::Stylesheet {
-            href: asset!("/assets/tailwind.css"),
+    };
+
+    #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
+    let routed_content = rsx! {
+        Router::<Route> {}
+        Toaster {}
+    };
+
+    const GEIST_FONT: Asset = asset!("/assets/fonts/geist-latin-wght-normal.woff2");
+    const GEIST_MONO_FONT: Asset = asset!("/assets/fonts/geist-mono-latin-wght-normal.woff2");
+
+    rsx! {
+        if cfg!(not(feature = "native")) {
+            document::Link {
+                rel: "icon",
+                href: asset!("/assets/favicon.svg"),
+            }
+            document::Link {
+                rel: "preload",
+                r#as: "font",
+                r#type: "font/woff2",
+                crossorigin: "anonymous",
+                href: GEIST_FONT,
+            }
+            document::Link {
+                rel: "preload",
+                r#as: "font",
+                r#type: "font/woff2",
+                crossorigin: "anonymous",
+                href: GEIST_MONO_FONT,
+            }
+            document::Style {
+                {format!(
+                    "@font-face{{font-family:\"Geist\";font-style:normal;font-weight:100 900;font-display:swap;src:url(\"{GEIST_FONT}\") format(\"woff2\");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}}\
+@font-face{{font-family:\"Geist Mono\";font-style:normal;font-weight:100 900;font-display:swap;src:url(\"{GEIST_MONO_FONT}\") format(\"woff2\");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}}"
+                )}
+            }
+            document::Stylesheet {
+                href: asset!("/assets/tailwind.css"),
+            }
         }
         TooltipProvider {
             delay_duration: 250,
@@ -116,7 +238,7 @@ fn App() -> Element {
             ThemeProvider {
                 LayoutProvider {
                     DesignSystemProvider {
-                        Router::<Route> {}
+                        {routed_content}
                     }
                 }
             }

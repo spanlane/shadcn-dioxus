@@ -167,11 +167,14 @@ mod tests {
 
     #[test]
     fn scroll_area_base_tokens_and_defaults_are_consistent() {
-        let viewport_tokens: Vec<&str> = SCROLL_AREA_VIEWPORT_BASE_CLASS.split_whitespace().collect();
+        let viewport_tokens: Vec<&str> =
+            SCROLL_AREA_VIEWPORT_BASE_CLASS.split_whitespace().collect();
         assert!(viewport_tokens.contains(&"size-full"));
         assert!(viewport_tokens.contains(&"outline-none"));
 
-        let bar_tokens: Vec<&str> = SCROLL_AREA_SCROLLBAR_BASE_CLASS.split_whitespace().collect();
+        let bar_tokens: Vec<&str> = SCROLL_AREA_SCROLLBAR_BASE_CLASS
+            .split_whitespace()
+            .collect();
         assert!(bar_tokens.contains(&"flex"));
         assert!(bar_tokens.contains(&"touch-none"));
         assert!(bar_tokens.contains(&"select-none"));

@@ -6,9 +6,7 @@ use monoxus::foundation::overlay::{
     DismissBehavior, PlacementAlign, PlacementSide, PortalHost, StickyStrategy,
 };
 use monoxus::foundation::shared::{Direction, EscapeKeyDownEvent, PointerDownOutsideEvent};
-pub use monoxus::select::SelectItemData;
-
-pub use monoxus::select::SelectMode;
+pub use monoxus::select::{SelectItemData, SelectMode, SelectPosition};
 
 /// Placement side for [`SelectContent`].
 pub type SelectSide = PlacementSide;
@@ -37,36 +35,14 @@ impl SelectTriggerSize {
     }
 }
 
-/// Positioning modes for [`SelectContent`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SelectPosition {
-    /// Aligns the active item over the trigger (`data-align-trigger="true"`).
-    #[default]
-    ItemAligned,
-    /// Positions the popup relative to the trigger like a popper (`data-position="popper"`).
-    Popper,
-}
-
-impl SelectPosition {
-    /// Returns the `data-position` attribute value for this positioning mode.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::ItemAligned => "item-aligned",
-            Self::Popper => "popper",
-        }
-    }
-}
-
 const SELECT_GROUP_BASE_CLASS: &str = "cn-select-group";
 const SELECT_VALUE_BASE_CLASS: &str = "cn-select-value data-placeholder:text-muted-foreground";
 const SELECT_TRIGGER_BASE_CLASS: &str = "cn-select-trigger flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const SELECT_TRIGGER_ICON_CLASS: &str = "cn-select-trigger-icon pointer-events-none";
-const SELECT_CONTENT_BASE_CLASS: &str = "cn-select-content cn-menu-target cn-menu-translucent relative z-50 max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none";
-const SELECT_CONTENT_POPPER_CLASS: &str = "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1";
-const SELECT_VIEWPORT_BASE_CLASS: &str = "cn-select-viewport data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)";
+const SELECT_CONTENT_BASE_CLASS: &str = "cn-select-content cn-menu-target cn-menu-translucent relative z-50 max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin) overflow-hidden outline-none data-[align-trigger=true]:animate-none";
+const SELECT_VIEWPORT_BASE_CLASS: &str = "cn-select-viewport no-scrollbar scroll-my-1 data-[position=popper]:min-h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)";
 const SELECT_LABEL_BASE_CLASS: &str = "cn-select-label";
-const SELECT_ITEM_BASE_CLASS: &str = "cn-select-item relative flex w-full cursor-default items-center outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+const SELECT_ITEM_BASE_CLASS: &str = "cn-select-item relative flex w-full cursor-default items-center outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const SELECT_ITEM_INDICATOR_CLASS: &str = "cn-select-item-indicator";
 const SELECT_ITEM_INDICATOR_ICON_CLASS: &str = "cn-select-item-indicator-icon pointer-events-none";
 const SELECT_SEPARATOR_BASE_CLASS: &str = "cn-select-separator pointer-events-none";
@@ -329,7 +305,7 @@ pub struct SelectContentProps {
     pub class: Option<String>,
     #[props(default, into)]
     pub style: Option<String>,
-    #[props(default)]
+    #[props(default = SelectPosition::ItemAligned)]
     pub position: SelectPosition,
     #[props(default = PlacementSide::Bottom)]
     pub side: SelectSide,
@@ -388,17 +364,8 @@ pub struct SelectContentProps {
 /// Portaled floating listbox surface wrapping `SelectViewport` and scroll buttons.
 #[component]
 pub fn SelectContent(props: SelectContentProps) -> Element {
-    let popper_class = if props.position == SelectPosition::Popper {
-        SELECT_CONTENT_POPPER_CLASS
-    } else {
-        ""
-    };
-    let merged_class = crate::utils::cn([
-        SELECT_CONTENT_BASE_CLASS,
-        popper_class,
-        props.class.as_deref().unwrap_or(""),
-    ]);
-    let viewport_class = crate::utils::cn([SELECT_VIEWPORT_BASE_CLASS]);
+    let merged_class = crate::utils::cn2(SELECT_CONTENT_BASE_CLASS, props.class.as_deref());
+    let viewport_class = crate::utils::cn2(SELECT_VIEWPORT_BASE_CLASS, None);
     let align_trigger = if props.position == SelectPosition::ItemAligned {
         "true"
     } else {
@@ -416,11 +383,12 @@ pub fn SelectContent(props: SelectContentProps) -> Element {
         monoxus::select::SelectPortal {
             host: props.portal_host,
             disabled: props.portal_disabled,
-            force_mount: props.force_mount,
+            force_mount: props.force_mount || props.keep_mounted,
             monoxus::select::SelectContent {
                 id: props.id,
                 class: merged_class,
                 style: props.style,
+                position: props.position,
                 side: props.side,
                 side_offset: props.side_offset,
                 align: props.align,
@@ -619,9 +587,15 @@ pub struct SelectScrollUpButtonProps {
 /// Upward scroll affordance rendered at the top of [`SelectContent`].
 #[component]
 pub fn SelectScrollUpButton(props: SelectScrollUpButtonProps) -> Element {
-    let merged_class = crate::utils::cn2(SELECT_SCROLL_UP_BUTTON_BASE_CLASS, props.class.as_deref());
+    let merged_class =
+        crate::utils::cn2(SELECT_SCROLL_UP_BUTTON_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "select-scroll-up-button", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "select-scroll-up-button",
+            None,
+            false,
+        )],
         props.attributes,
     );
     let content = props
@@ -666,7 +640,12 @@ pub fn SelectScrollDownButton(props: SelectScrollDownButtonProps) -> Element {
     let merged_class =
         crate::utils::cn2(SELECT_SCROLL_DOWN_BUTTON_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "select-scroll-down-button", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "select-scroll-down-button",
+            None,
+            false,
+        )],
         props.attributes,
     );
     let content = props
@@ -694,8 +673,56 @@ mod tests {
     fn select_enums_emit_expected_data_values() {
         assert_eq!(SelectTriggerSize::Default.as_str(), "default");
         assert_eq!(SelectTriggerSize::Sm.as_str(), "sm");
+        assert_eq!(SelectPosition::default(), SelectPosition::ItemAligned);
         assert_eq!(SelectPosition::ItemAligned.as_str(), "item-aligned");
         assert_eq!(SelectPosition::Popper.as_str(), "popper");
+    }
+
+    #[test]
+    fn select_content_defaults_to_item_aligned_position() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                Select {
+                    default_open: true,
+                    SelectTrigger { SelectValue { placeholder: "Pick" } }
+                    SelectContent {
+                        portal_disabled: true,
+                        SelectItem { value: "a", "A" }
+                    }
+                }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        let has_align_true = mutations.edits.iter().any(|edit| {
+            matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-align-trigger" && val == "true"
+            )
+        });
+        let has_item_aligned = mutations.edits.iter().any(|edit| {
+            matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-position" && val == "item-aligned"
+            )
+        });
+        assert!(
+            has_align_true,
+            "default SelectContent must emit data-align-trigger=true"
+        );
+        assert!(
+            has_item_aligned,
+            "default SelectContent must emit data-position=item-aligned"
+        );
     }
 
     #[test]
@@ -703,18 +730,44 @@ mod tests {
         let item_tokens: Vec<&str> = SELECT_ITEM_BASE_CLASS.split_whitespace().collect();
         assert!(item_tokens.contains(&"data-highlighted:bg-accent"));
         assert!(item_tokens.contains(&"data-highlighted:text-accent-foreground"));
+        assert!(
+            item_tokens
+                .contains(&"not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground")
+        );
 
         let trigger_tokens: Vec<&str> = SELECT_TRIGGER_BASE_CLASS.split_whitespace().collect();
         assert!(trigger_tokens.contains(&"data-placeholder:text-muted-foreground"));
-        assert!(!trigger_tokens.iter().any(|t| t.starts_with("data-[placeholder]:")));
+        assert!(
+            !trigger_tokens
+                .iter()
+                .any(|t| t.starts_with("data-[placeholder]:"))
+        );
 
         let value_tokens: Vec<&str> = SELECT_VALUE_BASE_CLASS.split_whitespace().collect();
         assert!(value_tokens.contains(&"data-placeholder:text-muted-foreground"));
-        assert!(!value_tokens.iter().any(|t| t.starts_with("data-[placeholder]:")));
+        assert!(
+            !value_tokens
+                .iter()
+                .any(|t| t.starts_with("data-[placeholder]:"))
+        );
 
         let content_tokens: Vec<&str> = SELECT_CONTENT_BASE_CLASS.split_whitespace().collect();
         assert!(content_tokens.contains(&"cn-menu-target"));
         assert!(content_tokens.contains(&"cn-menu-translucent"));
+        assert!(content_tokens.contains(&"overflow-hidden"));
+        assert!(content_tokens.contains(&"outline-none"));
+        assert!(!content_tokens.contains(&"overflow-y-auto"));
+        assert!(!content_tokens.iter().any(|t| t.contains("translate-")));
+
+        let viewport_tokens: Vec<&str> = SELECT_VIEWPORT_BASE_CLASS.split_whitespace().collect();
+        assert!(viewport_tokens.contains(&"no-scrollbar"));
+        assert!(viewport_tokens.contains(&"scroll-my-1"));
+        assert!(
+            viewport_tokens.contains(&"data-[position=popper]:min-h-(--radix-select-trigger-height)")
+        );
+        assert!(
+            viewport_tokens.contains(&"data-[position=popper]:min-w-(--radix-select-trigger-width)")
+        );
     }
 
     #[test]
@@ -790,9 +843,7 @@ mod tests {
             "expected data-slot=select-trigger, got: {t_attrs:?}"
         );
         assert!(
-            t_attrs
-                .iter()
-                .any(|(k, v)| k == "data-size" && v == "sm"),
+            t_attrs.iter().any(|(k, v)| k == "data-size" && v == "sm"),
             "expected data-size=sm, got: {t_attrs:?}"
         );
 
@@ -808,6 +859,29 @@ mod tests {
                 .iter()
                 .any(|(k, v)| k == "data-align-trigger" && v == "false"),
             "expected data-align-trigger=false for Popper, got: {c_attrs:?}"
+        );
+        let content_class = c_attrs
+            .iter()
+            .find_map(|(k, v)| (k == "class").then_some(v.as_str()))
+            .expect("expected class attribute on SelectContent");
+        let content_class_tokens: Vec<&str> = content_class.split_whitespace().collect();
+        assert!(
+            content_class_tokens.contains(&"overflow-hidden"),
+            "expected overflow-hidden on SelectContent, got: {content_class}"
+        );
+        assert!(
+            content_class_tokens.contains(&"outline-none"),
+            "expected outline-none on SelectContent, got: {content_class}"
+        );
+        assert!(
+            !content_class_tokens.contains(&"overflow-y-auto"),
+            "SelectContent must not duplicate overflow-y-auto, got: {content_class}"
+        );
+        assert!(
+            !content_class_tokens
+                .iter()
+                .any(|t| t.contains("translate-y-1") || t.contains("translate-x-1")),
+            "Popper SelectContent must rely on side_offset without extra translate-1 double-gap, got: {content_class}"
         );
     }
 }

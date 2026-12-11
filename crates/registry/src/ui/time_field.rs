@@ -1,21 +1,21 @@
 //! Segmented wall-clock time field components wrapping `monoxus::time_field`.
 
 use dioxus::prelude::*;
-use monoxus::agent::AgentHints;
 use monoxus::foundation::compose::merge_props;
-use monoxus::foundation::date_time::{
-    CalendarLocale, EditableSegmentKind, FieldInvalidEvent, HourCycle, SegmentKind,
-};
-use monoxus::foundation::shared::Direction;
-use monoxus::kernel::ChangeEvent;
 
-pub use monoxus::foundation::date_time::{CalendarTime, TimeGranularity, TimeValue};
+pub use monoxus::agent::AgentHints;
+pub use monoxus::foundation::date_time::{
+    CalendarLocale, CalendarTime, DayPeriod, EditableSegmentKind, FieldInvalidEvent,
+    FieldInvalidReason, HourCycle, SegmentKind, TimeGranularity, TimeValue,
+};
+pub use monoxus::foundation::shared::Direction;
+pub use monoxus::kernel::ChangeEvent;
 pub use monoxus::time_field::{TimeFieldSegmentItem, TimeFieldSnapshot};
 
 const TIME_FIELD_ROOT_CLASS: &str = "flex flex-col gap-1.5";
 const TIME_FIELD_LABEL_CLASS: &str = "text-sm leading-none font-medium select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-invalid:text-destructive";
-const TIME_FIELD_INPUT_CLASS: &str = "inline-flex h-9 w-fit min-w-0 items-center rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none select-none dark:bg-input/30 md:text-sm focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 data-invalid:border-destructive data-invalid:ring-destructive/20 dark:data-invalid:ring-destructive/40 data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50";
-const TIME_FIELD_SEGMENT_CLASS: &str = "inline-flex items-center rounded-xs px-0.5 tabular-nums outline-none caret-transparent select-none focus:bg-accent focus:text-accent-foreground data-placeholder:text-muted-foreground data-[segment=literal]:px-0 data-[segment=literal]:text-muted-foreground data-[segment=literal]:select-none data-invalid:text-destructive data-disabled:pointer-events-none data-disabled:opacity-50 data-readonly:text-muted-foreground";
+const TIME_FIELD_INPUT_CLASS: &str = "inline-flex h-9 w-fit min-w-0 items-center rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none select-none dark:bg-input/30 md:text-sm focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50";
+const TIME_FIELD_SEGMENT_CLASS: &str = "inline-flex items-center rounded-xs px-0.5 tabular-nums outline-none caret-transparent select-none focus:bg-accent focus:text-accent-foreground data-placeholder:text-muted-foreground data-[segment=literal]:px-0 data-[segment=literal]:text-muted-foreground data-[segment=literal]:select-none data-invalid:text-destructive data-disabled:pointer-events-none data-readonly:text-muted-foreground";
 
 fn time_field_root_class(class: Option<&str>) -> String {
     crate::utils::cn2(TIME_FIELD_ROOT_CLASS, class)
@@ -297,7 +297,12 @@ pub struct TimeFieldSegmentProps {
 pub fn TimeFieldSegment(props: TimeFieldSegmentProps) -> Element {
     let merged_class = time_field_segment_class(props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "time-field-segment", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "time-field-segment",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -346,7 +351,9 @@ mod tests {
             "shadow-xs",
             "focus-within:border-ring",
             "focus-within:ring-ring/50",
-            "data-invalid:border-destructive",
+            "aria-invalid:border-destructive",
+            "aria-invalid:ring-destructive/20",
+            "dark:aria-invalid:ring-destructive/40",
             "w-40",
         ] {
             assert!(
@@ -354,6 +361,15 @@ mod tests {
                 "missing token `{expected}` in: {input}"
             );
         }
+        assert!(
+            !input_tokens.contains(&"data-invalid:border-destructive"),
+            "unexpected low-specificity `data-invalid:border-destructive` in: {input}"
+        );
+        let seg_tokens: Vec<&str> = segment.split_whitespace().collect();
+        assert!(
+            !seg_tokens.contains(&"data-disabled:opacity-50"),
+            "segment must not compound disabled opacity over parent input: {segment}"
+        );
     }
 
     #[test]

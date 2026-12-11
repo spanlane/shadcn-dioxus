@@ -67,6 +67,8 @@ pub struct TooltipProps {
     pub open: Option<bool>,
     #[props(default = false)]
     pub default_open: bool,
+    #[props(default = false)]
+    pub disabled: bool,
     #[props(default)]
     pub on_open_change: Option<EventHandler<bool>>,
     #[props(default)]
@@ -91,6 +93,7 @@ pub fn Tooltip(props: TooltipProps) -> Element {
             id: props.id,
             open: props.open,
             default_open: props.default_open,
+            disabled: props.disabled,
             on_open_change: props.on_open_change,
             delay_duration: props.delay_duration,
             skip_delay_duration: props.skip_delay_duration,
@@ -156,6 +159,8 @@ pub struct TooltipContentProps {
     pub force_mount: bool,
     #[props(default = false)]
     pub keep_mounted: bool,
+    #[props(default = false)]
+    pub hidden: bool,
     #[props(default = TooltipSide::Top)]
     pub side: TooltipSide,
     #[props(default = 0.0)]
@@ -223,6 +228,7 @@ pub fn TooltipContent(props: TooltipContentProps) -> Element {
                 style: props.style,
                 force_mount: props.force_mount,
                 keep_mounted: props.keep_mounted,
+                hidden: props.hidden,
                 side: props.side,
                 side_offset: props.side_offset,
                 align: props.align,

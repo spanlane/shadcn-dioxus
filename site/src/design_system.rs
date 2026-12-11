@@ -6,14 +6,103 @@ use shadcn_dioxus_schema::{STYLES, decode_preset, google_fonts_url, resolve_them
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::{JsCast, JsValue};
 
-use crate::theme::use_theme;
 #[cfg(target_arch = "wasm32")]
-use crate::theme::ThemeMode;
+use crate::theme::{ThemeMode, use_theme};
 
 #[cfg(target_arch = "wasm32")]
 const PRESET_STORAGE_KEY: &str = "shadcn-dioxus-preset";
 #[cfg(target_arch = "wasm32")]
 const DYNAMIC_FONT_LINK_ID: &str = "shadcn-dynamic-font";
+
+/// Normalizes a design-system style name to one of the 8 known styles, falling back to `"nova"`.
+pub const fn normalize_style(style: &str) -> &'static str {
+    match style.as_bytes() {
+        b"vega" => "vega",
+        b"maia" => "maia",
+        b"lyra" => "lyra",
+        b"mira" => "mira",
+        b"luma" => "luma",
+        b"sera" => "sera",
+        b"rhea" => "rhea",
+        _ => "nova",
+    }
+}
+
+/// Maps a preset `menu_color` value to root CSS scope classes (`menu-translucent` / `menu-inverted`).
+pub const fn menu_color_classes(menu_color: &str) -> &'static str {
+    match menu_color.as_bytes() {
+        b"default-translucent" => "menu-translucent",
+        b"inverted" => "menu-inverted",
+        b"inverted-translucent" => "menu-inverted menu-translucent",
+        _ => "",
+    }
+}
+
+/// Resolves the compile-time hashed per-style stylesheet [`Asset`] on Web/SSR targets.
+#[cfg(not(feature = "native"))]
+pub fn style_asset(style: &str) -> Asset {
+    match style {
+        "vega" => asset!("/assets/styles/style-vega.css"),
+        "maia" => asset!("/assets/styles/style-maia.css"),
+        "lyra" => asset!("/assets/styles/style-lyra.css"),
+        "mira" => asset!("/assets/styles/style-mira.css"),
+        "luma" => asset!("/assets/styles/style-luma.css"),
+        "sera" => asset!("/assets/styles/style-sera.css"),
+        "rhea" => asset!("/assets/styles/style-rhea.css"),
+        _ => asset!("/assets/styles/style-nova.css"),
+    }
+}
+
+/// Resolves the embedded per-style CSS string on Native targets.
+#[cfg(feature = "native")]
+pub const fn style_css_str(style: &str) -> &'static str {
+    match style.as_bytes() {
+        b"vega" => include_str!("../assets/styles/style-vega.css"),
+        b"maia" => include_str!("../assets/styles/style-maia.css"),
+        b"lyra" => include_str!("../assets/styles/style-lyra.css"),
+        b"mira" => include_str!("../assets/styles/style-mira.css"),
+        b"luma" => include_str!("../assets/styles/style-luma.css"),
+        b"sera" => include_str!("../assets/styles/style-sera.css"),
+        b"rhea" => include_str!("../assets/styles/style-rhea.css"),
+        _ => include_str!("../assets/styles/style-nova.css"),
+    }
+}
+
+/// Conditionally mounts an extra per-style stylesheet when a route renders a fixed `.style-*`
+/// scope that differs from the currently active design-system style.
+#[component]
+pub fn ExtraStyleSheet(style: String) -> Element {
+    let ds = use_design_system();
+    let active_style = normalize_style(&ds.current().style);
+    let target_style = normalize_style(&style);
+
+    if active_style == target_style {
+        return rsx! {};
+    }
+
+    #[cfg(not(feature = "native"))]
+    {
+        let id = format!("shadcn-extra-style-{target_style}");
+        rsx! {
+            document::Stylesheet {
+                id: "{id}",
+                href: style_asset(target_style),
+            }
+        }
+    }
+
+    #[cfg(feature = "native")]
+    {
+        rsx! {
+            for style_name in std::iter::once(target_style) {
+                style {
+                    key: "extra-style-{style_name}",
+                    {style_css_str(style_name)}
+                }
+            }
+        }
+    }
+}
 
 /// Shared context holding the active V2 design system preset signal.
 ///
@@ -108,42 +197,20 @@ pub fn copy_text_to_clipboard(text: &str) {
     }
 }
 
-#[cfg(target_arch = "wasm32")]
-struct MenuColorObserverHandle {
-    observer: web_sys::MutationObserver,
-    _callback: wasm_bindgen::closure::Closure<
-        dyn FnMut(web_sys::js_sys::Array, web_sys::MutationObserver),
-    >,
-}
-
-#[cfg(target_arch = "wasm32")]
-impl Drop for MenuColorObserverHandle {
-    fn drop(&mut self) {
-        self.observer.disconnect();
-    }
-}
-
 /// Provides reactive V2 preset state synchronized with URL query parameters, `localStorage`,
-/// `<html>` `style-*` classes, resolved OKLCH CSS custom properties, dynamic Google Fonts,
-/// and `.cn-menu-target` / `cn-menu-translucent` menu color classes.
+/// `<html>` `style-*` / `menu-translucent` / `menu-inverted` root classes, resolved OKLCH CSS
+/// custom properties, dynamic Google Fonts, and the active per-style stylesheet.
 ///
 /// Must be mounted inside [`crate::theme::ThemeProvider`].
 #[component]
 pub fn DesignSystemProvider(children: Element) -> Element {
     #[allow(unused_mut)]
     let mut preset_signal: Signal<Option<PresetConfig>> = use_signal(|| None);
-    #[allow(unused_mut, unused_variables)]
+    #[cfg(target_arch = "wasm32")]
     let mut hydrated: Signal<bool> = use_signal(|| false);
-    #[allow(unused_mut, unused_variables)]
+    #[cfg(target_arch = "wasm32")]
     let mut theme = use_theme();
 
-    #[cfg(target_arch = "wasm32")]
-    let menu_color_observer = use_hook(|| {
-        std::rc::Rc::new(std::cell::RefCell::new(None::<MenuColorObserverHandle>))
-    });
-
-    #[cfg(target_arch = "wasm32")]
-    let effect_observer = menu_color_observer.clone();
     use_effect(move || {
         #[cfg(target_arch = "wasm32")]
         {
@@ -159,37 +226,47 @@ pub fn DesignSystemProvider(children: Element) -> Element {
                 hydrated.set(true);
                 if let Some(cfg) = initial_preset {
                     apply_design_system_to_dom(&cfg, effective_dark);
-                    *effect_observer.borrow_mut() = sync_menu_color(&cfg.menu_color);
+                    apply_menu_color_classes_to_dom(&cfg.menu_color);
                     preset_signal.set(Some(cfg));
                 } else {
-                    *effect_observer.borrow_mut() = sync_menu_color("default");
+                    apply_menu_color_classes_to_dom("default");
                 }
                 return;
             }
 
             if let Some(cfg) = preset_signal() {
                 apply_design_system_to_dom(&cfg, is_dark);
-                *effect_observer.borrow_mut() = sync_menu_color(&cfg.menu_color);
+                apply_menu_color_classes_to_dom(&cfg.menu_color);
             } else {
-                *effect_observer.borrow_mut() = sync_menu_color("default");
+                apply_menu_color_classes_to_dom("default");
             }
         }
     });
-
-    #[cfg(target_arch = "wasm32")]
-    {
-        let cleanup_observer = menu_color_observer.clone();
-        use_drop(move || {
-            let _ = cleanup_observer.borrow_mut().take();
-        });
-    }
 
     use_context_provider(|| DesignSystemContext {
         preset: preset_signal,
     });
 
-    rsx! {
-        {children}
+    #[cfg(not(feature = "native"))]
+    {
+        let active_style = preset_signal()
+            .as_ref()
+            .map(|cfg| normalize_style(&cfg.style))
+            .unwrap_or("nova");
+        rsx! {
+            document::Stylesheet {
+                id: "shadcn-active-style",
+                href: style_asset(active_style),
+            }
+            {children}
+        }
+    }
+
+    #[cfg(feature = "native")]
+    {
+        rsx! {
+            {children}
+        }
     }
 }
 
@@ -241,7 +318,7 @@ fn clear_design_system_from_dom() {
         if let Some(existing) = document.get_element_by_id(DYNAMIC_FONT_LINK_ID) {
             existing.remove();
         }
-        apply_menu_color_to_dom(false, false);
+        apply_menu_color_classes_to_dom("default");
     }
 }
 
@@ -356,8 +433,21 @@ fn apply_design_system_to_dom(config: &PresetConfig, is_dark: bool) {
         }
     }
 
-    // 3. Synchronize dynamic Google Fonts `<link id="shadcn-dynamic-font">`.
-    match google_fonts_url(&config.font, &config.font_heading) {
+    // 3. Synchronize dynamic Google Fonts `<link id="shadcn-dynamic-font">`, skipping
+    //    self-hosted `geist` and `geist-mono` families bundled under `/assets/fonts/`.
+    let remote_body = if matches!(config.font.as_str(), "geist" | "geist-mono") {
+        ""
+    } else {
+        config.font.as_str()
+    };
+    let remote_heading = if config.font_heading == "inherit"
+        || matches!(config.font_heading.as_str(), "geist" | "geist-mono")
+    {
+        "inherit"
+    } else {
+        config.font_heading.as_str()
+    };
+    match google_fonts_url(remote_body, remote_heading) {
         Some(url) => {
             if let Some(existing) = document.get_element_by_id(DYNAMIC_FONT_LINK_ID) {
                 if existing.get_attribute("href").as_deref() != Some(url.as_str()) {
@@ -381,119 +471,53 @@ fn apply_design_system_to_dom(config: &PresetConfig, is_dark: bool) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn apply_menu_color_to_dom(is_inverted: bool, is_translucent: bool) {
+fn apply_menu_color_classes_to_dom(menu_color: &str) {
     let Some(window) = web_sys::window() else {
         return;
     };
     let Some(document) = window.document() else {
         return;
     };
-    let Ok(all_elements) = document.query_selector_all(".cn-menu-target, [data-menu-translucent]")
-    else {
+    let Some(root) = document.document_element() else {
         return;
     };
-    let len = all_elements.length();
-    if len == 0 {
-        return;
+    let class_list = root.class_list();
+    let is_inverted = matches!(menu_color, "inverted" | "inverted-translucent");
+    let is_translucent = matches!(menu_color, "default-translucent" | "inverted-translucent");
+    if is_inverted {
+        let _ = class_list.add_1("menu-inverted");
+    } else {
+        let _ = class_list.remove_1("menu-inverted");
     }
-
-    let mut elements = Vec::with_capacity(len as usize);
-    for i in 0..len {
-        let Some(node) = all_elements.get(i) else {
-            continue;
-        };
-        let Ok(el) = node.dyn_into::<web_sys::Element>() else {
-            continue;
-        };
-        let class_list = el.class_list();
-        let needs_dark =
-            class_list.contains("cn-menu-target") && class_list.contains("dark") != is_inverted;
-        let needs_translucent = if is_translucent {
-            !class_list.contains("cn-menu-translucent") || el.has_attribute("data-menu-translucent")
-        } else {
-            class_list.contains("cn-menu-translucent")
-        };
-        if needs_dark || needs_translucent {
-            elements.push(el);
-        }
-    }
-
-    if elements.is_empty() {
-        return;
-    }
-
-    for el in &elements {
-        if let Some(html_el) = el.dyn_ref::<web_sys::HtmlElement>() {
-            let _ = html_el.style().set_property("transition", "none");
-        }
-    }
-
-    for el in &elements {
-        let class_list = el.class_list();
-        if class_list.contains("cn-menu-target") && class_list.contains("dark") != is_inverted {
-            if is_inverted {
-                let _ = class_list.add_1("dark");
-            } else {
-                let _ = class_list.remove_1("dark");
-            }
-        }
-
-        if is_translucent {
-            if !class_list.contains("cn-menu-translucent") {
-                let _ = class_list.add_1("cn-menu-translucent");
-            }
-            if el.has_attribute("data-menu-translucent") {
-                let _ = el.remove_attribute("data-menu-translucent");
-            }
-        } else if class_list.contains("cn-menu-translucent") {
-            let _ = class_list.remove_1("cn-menu-translucent");
-            let _ = el.set_attribute("data-menu-translucent", "");
-        }
-    }
-
-    if let Some(body) = document.body() {
-        let _ = body.offset_height();
-    }
-
-    for el in &elements {
-        if let Some(html_el) = el.dyn_ref::<web_sys::HtmlElement>() {
-            let _ = html_el.style().remove_property("transition");
-        }
+    if is_translucent {
+        let _ = class_list.add_1("menu-translucent");
+    } else {
+        let _ = class_list.remove_1("menu-translucent");
     }
 }
 
-#[cfg(target_arch = "wasm32")]
-fn sync_menu_color(menu_color: &str) -> Option<MenuColorObserverHandle> {
-    let is_inverted = matches!(menu_color, "inverted" | "inverted-translucent");
-    let is_translucent = matches!(menu_color, "default-translucent" | "inverted-translucent");
+#[cfg(test)]
+mod tests {
+    use super::{menu_color_classes, normalize_style};
 
-    apply_menu_color_to_dom(is_inverted, is_translucent);
-
-    let window = web_sys::window()?;
-    let document = window.document()?;
-    let body = document.body()?;
-
-    let callback = wasm_bindgen::closure::Closure::wrap(Box::new(
-        move |_records: web_sys::js_sys::Array, _observer: web_sys::MutationObserver| {
-            apply_menu_color_to_dom(is_inverted, is_translucent);
-        },
-    )
-        as Box<dyn FnMut(web_sys::js_sys::Array, web_sys::MutationObserver)>);
-
-    let observer = web_sys::MutationObserver::new(callback.as_ref().unchecked_ref()).ok()?;
-    let init = web_sys::MutationObserverInit::new();
-    init.set_child_list(true);
-    init.set_subtree(true);
-    init.set_attributes(true);
-    let filter = web_sys::js_sys::Array::of1(&JsValue::from_str("class"));
-    init.set_attribute_filter(&filter);
-
-    if observer.observe_with_options(body.as_ref(), &init).is_err() {
-        return None;
+    #[test]
+    fn normalize_style_handles_all_known_styles_and_fallback() {
+        for style in ["nova", "vega", "maia", "lyra", "mira", "luma", "sera", "rhea"] {
+            assert_eq!(normalize_style(style), style);
+        }
+        assert_eq!(normalize_style("unknown"), "nova");
+        assert_eq!(normalize_style(""), "nova");
     }
 
-    Some(MenuColorObserverHandle {
-        observer,
-        _callback: callback,
-    })
+    #[test]
+    fn menu_color_classes_maps_all_presets() {
+        assert_eq!(menu_color_classes("default"), "");
+        assert_eq!(menu_color_classes("default-translucent"), "menu-translucent");
+        assert_eq!(menu_color_classes("inverted"), "menu-inverted");
+        assert_eq!(
+            menu_color_classes("inverted-translucent"),
+            "menu-inverted menu-translucent"
+        );
+        assert_eq!(menu_color_classes("other"), "");
+    }
 }

@@ -71,7 +71,14 @@ fn schedule_copied_reset_guarded(
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let _ = (copied, generation, target_generation);
+        let mut copied_sig = copied;
+        let gen_sig = generation;
+        spawn(async move {
+            futures_timer::Delay::new(std::time::Duration::from_millis(2000)).await;
+            if gen_sig.try_read().is_ok_and(|g| *g == target_generation) {
+                let _ = copied_sig.try_write().map(|mut c| *c = false);
+            }
+        });
     }
 }
 

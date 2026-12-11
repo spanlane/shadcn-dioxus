@@ -318,11 +318,8 @@ pub struct ItemMediaProps {
 /// Leading media slot inside an [`Item`].
 #[component]
 pub fn ItemMedia(props: ItemMediaProps) -> Element {
-    let merged_class = item_media_class(
-        props.variant,
-        props.has_description,
-        props.class.as_deref(),
-    );
+    let merged_class =
+        item_media_class(props.variant, props.has_description, props.class.as_deref());
     let base = vec![
         Attribute::new("data-slot", "item-media", None, false),
         Attribute::new("data-variant", props.variant.as_str(), None, false),
@@ -572,7 +569,10 @@ mod tests {
         assert!(media_tokens.contains(&"translate-y-0.5"), "got: {media}");
 
         let group_xs = item_group_class(Some(ItemSize::Xs), None);
-        assert!(group_xs.split_whitespace().any(|t| t == "gap-2"), "got: {group_xs}");
+        assert!(
+            group_xs.split_whitespace().any(|t| t == "gap-2"),
+            "got: {group_xs}"
+        );
     }
 
     #[test]
@@ -611,7 +611,9 @@ mod tests {
             "got: {attrs:?}"
         );
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-variant" && v == "muted"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-variant" && v == "muted"),
             "got: {attrs:?}"
         );
         assert!(

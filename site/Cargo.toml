@@ -12,17 +12,29 @@ license = "MIT"
 default = []
 web = ["dioxus/web"]
 server = ["dioxus/server", "dep:tokio"]
+native = [
+    "shadcn-dioxus/native",
+    "monoxus/native",
+    "dep:dioxus-native",
+    "dep:oxidase",
+    "oxidase/native",
+]
 
 [dependencies]
 dioxus = { version = "0.8.0-alpha.4", features = ["fullstack", "router"] }
 dioxus-icons = "0.2.0-alpha.4"
 formoxus = { path = "../../../form/formoxus" }
+futures-timer = { version = "3.0", features = ["wasm-bindgen"] }
 monoxus = "0.2.3"
 shadcn-dioxus = { path = ".." }
 shadcn-dioxus-registry = { path = "../crates/registry" }
 shadcn-dioxus-schema = { path = "../crates/schema" }
 serde_json = "1.0"
 tokio = { version = "1", default-features = false, features = ["sync"], optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.13", optional = true }
+oxidase = { version = "0.4.11", features = ["native"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
@@ -68,13 +80,13 @@ opt-level = 3
 debug = false
 
 [profile.dev.package.shadcn-dioxus]
-opt-level = 0
+opt-level = 1
 
 [profile.dev.package.shadcn-dioxus-registry]
-opt-level = 0
+opt-level = 1
 
 [profile.dev.package.shadcn-dioxus-primitives]
-opt-level = 0
+opt-level = 1
 
 [profile.release]
 opt-level = "z"
@@ -127,3 +139,4 @@ manganis-core = { path = "../../../dioxus-fork/packages/manganis/manganis-core" 
 manganis-macro = { path = "../../../dioxus-fork/packages/manganis/manganis-macro" }
 subsecond = { path = "../../../dioxus-fork/packages/subsecond/subsecond" }
 subsecond-types = { path = "../../../dioxus-fork/packages/subsecond/subsecond-types" }
+

@@ -2,7 +2,7 @@
 //! and stateful `monoxus::pagination` wrappers.
 
 use dioxus::prelude::*;
-use monoxus::foundation::compose::merge_props;
+use monoxus::foundation::compose::{merge_props, push_event_handler};
 use monoxus::foundation::shared::{Direction, Orientation};
 
 pub use monoxus::pagination::{PageData, PageItem, PageRange, PaginationSnapshot};
@@ -10,13 +10,14 @@ pub use monoxus::pagination::{PageData, PageItem, PageRange, PaginationSnapshot}
 use crate::icons::{ChevronLeft, ChevronRight, MoreHorizontal};
 use crate::ui::button::{ButtonSize, ButtonVariant, button_variants};
 
-const PAGINATION_CLASS: &str = "mx-auto flex w-full justify-center";
+const PAGINATION_CLASS: &str = "cn-pagination mx-auto flex w-full justify-center";
 const PAGINATION_CONTENT_CLASS: &str = "cn-pagination-content flex items-center";
+const PAGINATION_LINK_CLASS: &str = "cn-pagination-link";
 const PAGINATION_ELLIPSIS_CLASS: &str = "cn-pagination-ellipsis flex items-center justify-center";
 const PAGINATION_PREVIOUS_CLASS: &str = "cn-pagination-previous";
+const PAGINATION_PREVIOUS_TEXT_CLASS: &str = "cn-pagination-previous-text hidden sm:block";
 const PAGINATION_NEXT_CLASS: &str = "cn-pagination-next";
-const PAGINATION_STATEFUL_PAGE_SELECTED_CLASS: &str =
-    "data-selected:border data-selected:border-input data-selected:bg-background data-selected:shadow-xs dark:data-selected:bg-input/30 dark:data-selected:border-input";
+const PAGINATION_NEXT_TEXT_CLASS: &str = "cn-pagination-next-text hidden sm:block";
 
 fn pagination_link_class(is_active: bool, size: ButtonSize, class: Option<&str>) -> String {
     let variant = if is_active {
@@ -24,16 +25,8 @@ fn pagination_link_class(is_active: bool, size: ButtonSize, class: Option<&str>)
     } else {
         ButtonVariant::Ghost
     };
-    button_variants(variant, size, class)
-}
-
-fn pagination_stateful_page_class(size: ButtonSize, class: Option<&str>) -> String {
-    let base = button_variants(
-        ButtonVariant::Ghost,
-        size,
-        Some(PAGINATION_STATEFUL_PAGE_SELECTED_CLASS),
-    );
-    crate::utils::cn2(&base, class)
+    let extra = crate::utils::cn2(PAGINATION_LINK_CLASS, class);
+    button_variants(variant, size, Some(&extra))
 }
 
 fn render_default_pagination_body(snapshot: PaginationSnapshot) -> Element {
@@ -160,6 +153,8 @@ pub struct PaginationLinkProps {
     pub class: Option<String>,
     #[props(default)]
     pub on_click: Option<EventHandler<MouseEvent>>,
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
     #[props(default)]
@@ -170,23 +165,28 @@ pub struct PaginationLinkProps {
 #[component]
 pub fn PaginationLink(props: PaginationLinkProps) -> Element {
     let merged_class = pagination_link_class(props.is_active, props.size, props.class.as_deref());
-    let aria_current = props.is_active.then_some("page");
     let data_active = if props.is_active { "true" } else { "false" };
-    let on_click = props.on_click;
+
+    let mut base = Vec::with_capacity(6);
+    if let Some(href) = props.href {
+        base.push(Attribute::new("href", href, None, false));
+    }
+    if props.is_active {
+        base.push(Attribute::new("aria-current", "page", None, false));
+    }
+    base.push(Attribute::new("data-slot", "pagination-link", None, false));
+    base.push(Attribute::new("data-active", data_active, None, false));
+    base.push(Attribute::new("class", merged_class, None, false));
+    push_event_handler(&mut base, "onclick", props.on_click);
+    let merged = merge_props(base, props.attributes);
+
+    if let Some(render_child) = props.child {
+        return render_child.call(merged);
+    }
 
     rsx! {
         a {
-            href: props.href,
-            "aria-current": aria_current,
-            "data-slot": "pagination-link",
-            "data-active": data_active,
-            class: "{merged_class}",
-            onclick: move |evt| {
-                if let Some(handler) = on_click {
-                    handler.call(evt);
-                }
-            },
-            ..props.attributes,
+            ..merged,
             {props.children}
         }
     }
@@ -199,6 +199,8 @@ pub struct PaginationPreviousProps {
     pub text: String,
     #[props(default = false)]
     pub is_active: bool,
+    #[props(default = ButtonSize::Default)]
+    pub size: ButtonSize,
     #[props(default, into)]
     pub href: Option<String>,
     #[props(default, into)]
@@ -228,7 +230,7 @@ pub fn PaginationPrevious(props: PaginationPreviousProps) -> Element {
     rsx! {
         PaginationLink {
             is_active: props.is_active,
-            size: ButtonSize::Default,
+            size: props.size,
             href: props.href,
             class: merged_class,
             on_click: props.on_click,
@@ -241,7 +243,7 @@ pub fn PaginationPrevious(props: PaginationPreviousProps) -> Element {
                     "data-icon": "inline-start",
                 }
                 span {
-                    class: "hidden sm:block",
+                    class: PAGINATION_PREVIOUS_TEXT_CLASS,
                     "{props.text}"
                 }
             }
@@ -256,6 +258,8 @@ pub struct PaginationNextProps {
     pub text: String,
     #[props(default = false)]
     pub is_active: bool,
+    #[props(default = ButtonSize::Default)]
+    pub size: ButtonSize,
     #[props(default, into)]
     pub href: Option<String>,
     #[props(default, into)]
@@ -280,7 +284,7 @@ pub fn PaginationNext(props: PaginationNextProps) -> Element {
     rsx! {
         PaginationLink {
             is_active: props.is_active,
-            size: ButtonSize::Default,
+            size: props.size,
             href: props.href,
             class: merged_class,
             on_click: props.on_click,
@@ -289,7 +293,7 @@ pub fn PaginationNext(props: PaginationNextProps) -> Element {
                 {children}
             } else {
                 span {
-                    class: "hidden sm:block",
+                    class: PAGINATION_NEXT_TEXT_CLASS,
                     "{props.text}"
                 }
                 ChevronRight {
@@ -451,7 +455,9 @@ pub struct PaginationPageProps {
 /// Stateful page button wrapping `monoxus::pagination::PaginationPage`.
 #[component]
 pub fn PaginationPage(props: PaginationPageProps) -> Element {
-    let merged_class = pagination_stateful_page_class(props.size, props.class.as_deref());
+    let is_active = monoxus::pagination::try_use_pagination_context()
+        .is_some_and(|ctx| ctx.snapshot().current_page == props.page.value);
+    let merged_class = pagination_link_class(is_active, props.size, props.class.as_deref());
     let attributes = merge_props(
         vec![Attribute::new("data-slot", "pagination-link", None, false)],
         props.attributes,
@@ -482,6 +488,8 @@ pub struct PaginationPrevButtonProps {
     pub id: Option<String>,
     #[props(default = String::from("Previous"), into)]
     pub text: String,
+    #[props(default = ButtonSize::Default)]
+    pub size: ButtonSize,
     #[props(default = false)]
     pub disabled: bool,
     #[props(default)]
@@ -507,7 +515,7 @@ pub struct PaginationPrevButtonProps {
 pub fn PaginationPrevButton(props: PaginationPrevButtonProps) -> Element {
     let base = button_variants(
         ButtonVariant::Ghost,
-        ButtonSize::Default,
+        props.size,
         Some(PAGINATION_PREVIOUS_CLASS),
     );
     let merged_class = crate::utils::cn2(&base, props.class.as_deref());
@@ -538,7 +546,7 @@ pub fn PaginationPrevButton(props: PaginationPrevButtonProps) -> Element {
                     "data-icon": "inline-start",
                 }
                 span {
-                    class: "hidden sm:block",
+                    class: PAGINATION_PREVIOUS_TEXT_CLASS,
                     "{props.text}"
                 }
             }
@@ -553,6 +561,8 @@ pub struct PaginationNextButtonProps {
     pub id: Option<String>,
     #[props(default = String::from("Next"), into)]
     pub text: String,
+    #[props(default = ButtonSize::Default)]
+    pub size: ButtonSize,
     #[props(default = false)]
     pub disabled: bool,
     #[props(default)]
@@ -578,7 +588,7 @@ pub struct PaginationNextButtonProps {
 pub fn PaginationNextButton(props: PaginationNextButtonProps) -> Element {
     let base = button_variants(
         ButtonVariant::Ghost,
-        ButtonSize::Default,
+        props.size,
         Some(PAGINATION_NEXT_CLASS),
     );
     let merged_class = crate::utils::cn2(&base, props.class.as_deref());
@@ -605,7 +615,7 @@ pub fn PaginationNextButton(props: PaginationNextButtonProps) -> Element {
                 {children}
             } else {
                 span {
-                    class: "hidden sm:block",
+                    class: PAGINATION_NEXT_TEXT_CLASS,
                     "{props.text}"
                 }
                 ChevronRight {
@@ -670,5 +680,155 @@ mod tests {
             }
         });
         dom.rebuild_in_place();
+    }
+
+    #[test]
+    fn pagination_supports_polymorphic_link_child() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let captured: Rc<RefCell<Vec<(String, String)>>> = Rc::new(RefCell::new(Vec::new()));
+        let captured_dom = captured.clone();
+        let mut dom = VirtualDom::new_with_props(
+            |captured: Rc<RefCell<Vec<(String, String)>>>| {
+                rsx! {
+                    Pagination {
+                        PaginationContent {
+                            PaginationItem {
+                                PaginationLink {
+                                    href: "/page/2",
+                                    is_active: true,
+                                    class: "custom-link",
+                                    child: Callback::new(move |attrs: Vec<Attribute>| {
+                                        let mut out = captured.borrow_mut();
+                                        for attr in &attrs {
+                                            if let dioxus::core::AttributeValue::Text(val) = &attr.value {
+                                                out.push((attr.name.to_string(), val.clone()));
+                                            }
+                                        }
+                                        rsx! { button { ..attrs, "2" } }
+                                    }),
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            captured_dom,
+        );
+        dom.rebuild_in_place();
+
+        let attrs = captured.borrow();
+        assert!(
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-slot" && v == "pagination-link")
+        );
+        assert!(
+            attrs
+                .iter()
+                .any(|(k, v)| k == "aria-current" && v == "page")
+        );
+        assert!(attrs.iter().any(|(k, v)| k == "href" && v == "/page/2"));
+        let class_val = attrs
+            .iter()
+            .find(|(k, _)| k == "class")
+            .map(|(_, v)| v.as_str())
+            .unwrap_or("");
+        assert!(
+            class_val.split_whitespace().any(|t| t == "custom-link"),
+            "missing custom-link in polymorphic PaginationLink: {class_val}"
+        );
+    }
+
+    #[test]
+    fn stateful_pagination_page_aligns_with_outline_and_ghost_button_variants() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let active_class: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
+        let inactive_class: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
+        let active_slot = active_class.clone();
+        let inactive_slot = inactive_class.clone();
+
+        let mut dom = VirtualDom::new_with_props(
+            |(active_out, inactive_out): (Rc<RefCell<String>>, Rc<RefCell<String>>)| {
+                rsx! {
+                    PaginationRoot {
+                        count: 30,
+                        per_page: 10,
+                        default_page: 2,
+                        PaginationContent {
+                            PaginationItem {
+                                PaginationPage {
+                                    page: PageData::new(1),
+                                    child: Callback::new(move |attrs: Vec<Attribute>| {
+                                        for attr in &attrs {
+                                            if attr.name == "class"
+                                                && let dioxus::core::AttributeValue::Text(v) =
+                                                    &attr.value
+                                            {
+                                                *inactive_out.borrow_mut() = v.clone();
+                                            }
+                                        }
+                                        rsx! { button { ..attrs, "1" } }
+                                    }),
+                                }
+                            }
+                            PaginationItem {
+                                PaginationPage {
+                                    page: PageData::new(2),
+                                    child: Callback::new(move |attrs: Vec<Attribute>| {
+                                        for attr in &attrs {
+                                            if attr.name == "class"
+                                                && let dioxus::core::AttributeValue::Text(v) =
+                                                    &attr.value
+                                            {
+                                                *active_out.borrow_mut() = v.clone();
+                                            }
+                                        }
+                                        rsx! { button { ..attrs, "2" } }
+                                    }),
+                                }
+                            }
+                        }
+                    }
+                    Pagination {
+                        PaginationContent {
+                            PaginationItem {
+                                PaginationPrevious { href: "#prev", size: ButtonSize::Icon }
+                            }
+                            PaginationItem {
+                                PaginationNext { href: "#next", size: ButtonSize::Icon }
+                            }
+                        }
+                    }
+                }
+            },
+            (active_slot, inactive_slot),
+        );
+        dom.rebuild_in_place();
+
+        let active_val = active_class.borrow();
+        let active_tokens: Vec<&str> = active_val.split_whitespace().collect();
+        assert!(
+            active_tokens.contains(&"cn-button-variant-outline"),
+            "active PaginationPage must use outline button variant: {active_val}"
+        );
+        assert!(
+            !active_tokens.contains(&"cn-button-variant-ghost"),
+            "active PaginationPage must not use ghost variant: {active_val}"
+        );
+
+        let inactive_val = inactive_class.borrow();
+        let inactive_tokens: Vec<&str> = inactive_val.split_whitespace().collect();
+        assert!(
+            inactive_tokens.contains(&"cn-button-variant-ghost"),
+            "inactive PaginationPage must use ghost button variant: {inactive_val}"
+        );
+        assert!(
+            !inactive_tokens.contains(&"cn-button-variant-outline"),
+            "inactive PaginationPage must not use outline variant: {inactive_val}"
+        );
     }
 }

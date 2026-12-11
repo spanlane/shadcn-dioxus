@@ -22,14 +22,13 @@ const FIELD_ORIENTATION_HORIZONTAL_CLASS: &str = "cn-field-orientation-horizonta
 const FIELD_ORIENTATION_RESPONSIVE_CLASS: &str = "cn-field-orientation-responsive flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px";
 const FIELD_CONTENT_BASE_CLASS: &str =
     "cn-field-content group/field-content flex flex-1 flex-col leading-snug";
-const FIELD_LABEL_BASE_CLASS: &str = "cn-label cn-field-label group/field-label peer/field-label flex w-fit items-center select-none group-data-disabled:pointer-events-none peer-disabled:cursor-not-allowed has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col";
+const FIELD_LABEL_BASE_CLASS: &str = "cn-label cn-field-label group/field-label peer/field-label flex w-fit items-center select-none group-data-disabled:pointer-events-none peer-disabled:cursor-not-allowed data-disabled:pointer-events-none has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col";
 const FIELD_TITLE_BASE_CLASS: &str = "cn-field-title flex w-fit items-center";
 const FIELD_DESCRIPTION_BASE_CLASS: &str = "cn-field-description leading-normal font-normal group-has-data-horizontal/field:text-balance last:mt-0 nth-last-2:-mt-1 [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary";
 const FIELD_SEPARATOR_BASE_CLASS: &str = "cn-field-separator relative";
 const FIELD_SEPARATOR_CONTENT_CLASS: &str =
     "cn-field-separator-content relative mx-auto block w-fit bg-background";
-const FIELD_ERROR_BASE_CLASS: &str =
-    "cn-field-error font-normal [&_ul]:ml-4 [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1";
+const FIELD_ERROR_BASE_CLASS: &str = "cn-field-error font-normal [&_ul]:ms-4 [&_ul]:flex [&_ul]:list-disc [&_ul]:flex-col [&_ul]:gap-1";
 
 /// Computes the merged Tailwind class list for [`Field`] given its orientation
 /// and optional caller class override.
@@ -416,7 +415,12 @@ pub struct FieldDescriptionProps {
 pub fn FieldDescription(props: FieldDescriptionProps) -> Element {
     let merged_class = crate::utils::cn2(FIELD_DESCRIPTION_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "field-description", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "field-description",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -612,6 +616,55 @@ mod tests {
                 .iter()
                 .any(|(k, v)| k == "data-orientation" && v == "horizontal"),
             "expected data-orientation=horizontal, got: {attrs:?}"
+        );
+    }
+
+    #[test]
+    fn field_label_emits_data_disabled_pointer_events_none() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let captured: Rc<RefCell<Vec<(String, String)>>> = Rc::new(RefCell::new(Vec::new()));
+        let captured_in_child = captured.clone();
+
+        let mut dom = VirtualDom::new_with_props(
+            |captured: Rc<RefCell<Vec<(String, String)>>>| {
+                rsx! {
+                    Field {
+                        disabled: true,
+                        FieldLabel {
+                            child: Callback::new(move |attrs: Vec<Attribute>| {
+                                let mut out = captured.borrow_mut();
+                                for attr in &attrs {
+                                    if let dioxus::core::AttributeValue::Text(val) = &attr.value {
+                                        out.push((attr.name.to_string(), val.clone()));
+                                    }
+                                }
+                                rsx! { label { ..attrs } }
+                            }),
+                            "Disabled Label"
+                        }
+                    }
+                }
+            },
+            captured_in_child,
+        );
+        dom.rebuild_in_place();
+
+        let attrs = captured.borrow();
+        assert!(
+            attrs.iter().any(|(k, _)| k == "data-disabled"),
+            "expected data-disabled on FieldLabel inside disabled Field, got: {attrs:?}"
+        );
+        let class_val = attrs
+            .iter()
+            .find(|(k, _)| k == "class")
+            .map(|(_, v)| v.as_str())
+            .unwrap_or("");
+        let tokens: Vec<&str> = class_val.split_whitespace().collect();
+        assert!(
+            tokens.contains(&"data-disabled:pointer-events-none"),
+            "expected data-disabled:pointer-events-none on FieldLabel, got: {class_val}"
         );
     }
 }

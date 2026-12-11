@@ -1,42 +1,80 @@
 ---
 title: Typography
-description: Styles for headings, paragraphs, lists, blockquotes, and inline code using Tailwind CSS v4 utilities.
+description: Styles for headings, paragraphs, lists, blockquotes, tables, and inline code using Tailwind CSS v4 utilities.
 section: Components
 order: 115
 ---
 
-<ComponentPreview name="typography-demo" description="Typography scale rendered with Tailwind CSS v4 utility classes." />
+We do not ship a standalone typography component by default. This page demonstrates how to apply Tailwind CSS v4 utility classes directly to semantic HTML elements in your RSX views.
 
-## Overview
+<ComponentPreview
+  name="typography-demo"
+  className="[&_.preview]:h-auto!"
+  hide_code="true"
+/>
 
-Typography is a documentation-only Tailwind CSS v4 styling guide rather than a standalone registry component. Apply the utility classes directly to semantic HTML elements in your RSX views.
+## h1
 
-## Usage
+<ComponentPreview name="typography-h1" />
 
-```rust
-use dioxus::prelude::*;
+## h2
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        article { class: "space-y-4",
-            h1 { class: "scroll-m-20 text-4xl font-extrabold tracking-tight text-balance",
-                "Taxing Laughter: The Joke Tax Chronicles"
-            }
-            p { class: "leading-7 [&:not(:first-child)]:mt-6",
-                "Once upon a time, in a far-off land, there was a very lazy king."
-            }
-            blockquote { class: "mt-6 border-l-2 pl-6 italic",
-                "After all, everyone enjoys a good joke."
-            }
-            code { class: "bg-muted relative rounded px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold",
-                "shadcn-dioxus"
-            }
-        }
-    }
-}
-```
+<ComponentPreview name="typography-h2" />
+
+## h3
+
+<ComponentPreview name="typography-h3" />
+
+## h4
+
+<ComponentPreview name="typography-h4" />
+
+## p
+
+<ComponentPreview name="typography-p" />
+
+## blockquote
+
+<ComponentPreview name="typography-blockquote" />
+
+## table
+
+<ComponentPreview name="typography-table" />
+
+## list
+
+<ComponentPreview name="typography-list" />
+
+## Inline code
+
+<ComponentPreview name="typography-inline-code" />
+
+## Lead
+
+<ComponentPreview name="typography-lead" />
+
+## Large
+
+<ComponentPreview name="typography-large" />
+
+## Small
+
+<ComponentPreview name="typography-small" />
+
+## Muted
+
+<ComponentPreview name="typography-muted" />
+
+## RTL
+
+To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
+
+<ComponentPreview
+  name="typography-rtl"
+  direction="rtl"
+  className="[&_.preview]:h-auto!"
+/>
 
 ## Accessibility
 
-Use semantic heading levels (`h1` through `h4`) in logical order without skipping levels so screen reader outlines remain navigable across Web and Blitz Native.
+Use semantic heading elements (`h1` through `h4`) in logical hierarchy without skipping levels so document outlines remain navigable for screen readers and keyboard users. Prefer logical directional utilities (`border-s-2`, `ps-6`, `ms-6`, `text-start`) so typographic rhythm adapts cleanly to both LTR and RTL layouts.

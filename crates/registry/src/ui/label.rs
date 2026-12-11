@@ -3,8 +3,7 @@
 use dioxus::prelude::*;
 use monoxus::foundation::compose::merge_props;
 
-const LABEL_BASE_CLASS: &str =
-    "cn-label flex items-center select-none group-data-disabled:pointer-events-none peer-disabled:cursor-not-allowed";
+const LABEL_BASE_CLASS: &str = "cn-label flex items-center select-none group-data-disabled:pointer-events-none peer-disabled:cursor-not-allowed data-disabled:pointer-events-none data-disabled:opacity-50";
 
 /// Properties for [`Label`].
 #[derive(Clone, PartialEq, Props)]
@@ -53,5 +52,38 @@ pub fn Label(props: LabelProps) -> Element {
             attributes: attributes,
             {props.children}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn label_base_class_includes_own_data_disabled_styles() {
+        let tokens: Vec<&str> = LABEL_BASE_CLASS.split_whitespace().collect();
+        assert!(
+            tokens.contains(&"data-disabled:pointer-events-none"),
+            "missing data-disabled:pointer-events-none in: {LABEL_BASE_CLASS}"
+        );
+        assert!(
+            tokens.contains(&"data-disabled:opacity-50"),
+            "missing data-disabled:opacity-50 in: {LABEL_BASE_CLASS}"
+        );
+
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                Label { disabled: Some(true), "Email" }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute { name, .. } if name == "data-disabled"
+            )),
+            "expected data-disabled attribute on disabled Label"
+        );
     }
 }

@@ -1,22 +1,21 @@
 //! Segmented date and date-time field components wrapping `monoxus::date_field`.
 
 use dioxus::prelude::*;
-use monoxus::agent::AgentHints;
 use monoxus::foundation::compose::merge_props;
-use monoxus::foundation::date_time::{CalendarDate, CalendarLocale};
-use monoxus::foundation::shared::Direction;
-use monoxus::kernel::ChangeEvent;
 
+pub use monoxus::agent::AgentHints;
 pub use monoxus::date_field::{DateFieldSegmentItem, DateFieldSnapshot};
 pub use monoxus::foundation::date_time::{
-    CalendarDateTime, DateValue, DayPeriod, EditableSegmentKind, FieldInvalidEvent,
-    FieldInvalidReason, Granularity, HourCycle, SegmentKind,
+    CalendarDate, CalendarDateTime, CalendarLocale, DateValue, DayPeriod, EditableSegmentKind,
+    FieldInvalidEvent, FieldInvalidReason, Granularity, HourCycle, SegmentKind,
 };
+pub use monoxus::foundation::shared::Direction;
+pub use monoxus::kernel::ChangeEvent;
 
 const DATE_FIELD_ROOT_CLASS: &str = "flex flex-col gap-1.5";
 const DATE_FIELD_LABEL_CLASS: &str = "text-sm leading-none font-medium select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-invalid:text-destructive";
-const DATE_FIELD_INPUT_CLASS: &str = "inline-flex h-9 w-fit min-w-0 items-center rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none select-none dark:bg-input/30 md:text-sm focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 data-invalid:border-destructive data-invalid:ring-destructive/20 dark:data-invalid:ring-destructive/40 data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50";
-const DATE_FIELD_SEGMENT_CLASS: &str = "inline-flex items-center rounded-xs px-0.5 tabular-nums outline-none caret-transparent select-none focus:bg-accent focus:text-accent-foreground data-placeholder:text-muted-foreground data-[segment=literal]:px-0 data-[segment=literal]:text-muted-foreground data-[segment=literal]:select-none data-invalid:text-destructive data-disabled:pointer-events-none data-disabled:opacity-50 data-readonly:text-muted-foreground";
+const DATE_FIELD_INPUT_CLASS: &str = "inline-flex h-9 w-fit min-w-0 items-center rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none select-none dark:bg-input/30 md:text-sm focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-50";
+const DATE_FIELD_SEGMENT_CLASS: &str = "inline-flex items-center rounded-xs px-0.5 tabular-nums outline-none caret-transparent select-none focus:bg-accent focus:text-accent-foreground data-placeholder:text-muted-foreground data-[segment=literal]:px-0 data-[segment=literal]:text-muted-foreground data-[segment=literal]:select-none data-invalid:text-destructive data-disabled:pointer-events-none data-readonly:text-muted-foreground";
 
 fn date_field_root_class(class: Option<&str>) -> String {
     crate::utils::cn2(DATE_FIELD_ROOT_CLASS, class)
@@ -67,6 +66,8 @@ pub struct DateFieldProps {
     pub placeholder: Option<DateValue>,
     #[props(default)]
     pub default_placeholder: Option<DateValue>,
+    #[props(default)]
+    pub today: Option<CalendarDate>,
     #[props(default)]
     pub on_placeholder_change: Option<EventHandler<DateValue>>,
     #[props(default)]
@@ -135,6 +136,7 @@ pub fn DateField(props: DateFieldProps) -> Element {
                 on_value_change_details: props.on_value_change_details,
                 placeholder: props.placeholder,
                 default_placeholder: props.default_placeholder,
+                today: props.today,
                 on_placeholder_change: props.on_placeholder_change,
                 on_placeholder_change_details: props.on_placeholder_change_details,
                 on_focus_out: props.on_focus_out,
@@ -304,7 +306,12 @@ pub struct DateFieldSegmentProps {
 pub fn DateFieldSegment(props: DateFieldSegmentProps) -> Element {
     let merged_class = date_field_segment_class(props.class.as_deref());
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "date-field-segment", None, false)],
+        vec![Attribute::new(
+            "data-slot",
+            "date-field-segment",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -353,7 +360,9 @@ mod tests {
             "shadow-xs",
             "focus-within:border-ring",
             "focus-within:ring-ring/50",
-            "data-invalid:border-destructive",
+            "aria-invalid:border-destructive",
+            "aria-invalid:ring-destructive/20",
+            "dark:aria-invalid:ring-destructive/40",
             "w-full",
         ] {
             assert!(
@@ -361,6 +370,10 @@ mod tests {
                 "missing token `{expected}` in: {input}"
             );
         }
+        assert!(
+            !input_tokens.contains(&"data-invalid:border-destructive"),
+            "unexpected low-specificity `data-invalid:border-destructive` in: {input}"
+        );
 
         let seg_tokens: Vec<&str> = segment.split_whitespace().collect();
         for expected in [
@@ -374,6 +387,10 @@ mod tests {
                 "missing token `{expected}` in: {segment}"
             );
         }
+        assert!(
+            !seg_tokens.contains(&"data-disabled:opacity-50"),
+            "segment must not compound disabled opacity over parent input: {segment}"
+        );
     }
 
     #[test]

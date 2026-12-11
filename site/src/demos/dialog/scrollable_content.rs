@@ -1,0 +1,42 @@
+use dioxus::prelude::*;
+use shadcn_dioxus::{
+    Button, ButtonVariant, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+    DialogTrigger,
+};
+
+#[component]
+pub fn DialogScrollableContent() -> Element {
+    rsx! {
+        Dialog {
+            DialogTrigger {
+                child: Callback::new(move |attrs: Vec<Attribute>| {
+                    rsx! {
+                        Button {
+                            variant: ButtonVariant::Outline,
+                            attributes: attrs,
+                            "Scrollable Content"
+                        }
+                    }
+                }),
+            }
+            DialogContent {
+                DialogHeader {
+                    DialogTitle { "Scrollable Content" }
+                    DialogDescription {
+                        "This is a dialog with scrollable content."
+                    }
+                }
+                div {
+                    class: "-mx-4 no-scrollbar max-h-[50vh] overflow-y-auto px-4",
+                    for idx in 0..10 {
+                        p {
+                            key: "{idx}",
+                            class: "mb-4 leading-normal",
+                            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

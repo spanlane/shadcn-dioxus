@@ -25,7 +25,36 @@ fn dialog_overlay_class(class: Option<&str>) -> String {
 }
 
 fn dialog_content_class(class: Option<&str>) -> String {
-    crate::utils::cn2(DIALOG_CONTENT_CLASS, class)
+    let Some(extra) = class.map(str::trim).filter(|s| !s.is_empty()) else {
+        return DIALOG_CONTENT_CLASS.to_owned();
+    };
+    thread_local! {
+        static CACHE: std::cell::RefCell<Option<(String, String)>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    CACHE.with(|cache| {
+        if let Some((cached_extra, cached_merged)) = cache.borrow().as_ref() {
+            if cached_extra == extra {
+                return cached_merged.clone();
+            }
+        }
+        let merged = crate::utils::cn2(DIALOG_CONTENT_CLASS, Some(extra));
+        *cache.borrow_mut() = Some((extra.to_owned(), merged.clone()));
+        merged
+    })
+}
+
+fn dialog_header_class(class: Option<&str>) -> String {
+    let Some(extra) = class.map(str::trim).filter(|s| !s.is_empty()) else {
+        return DIALOG_HEADER_CLASS.to_owned();
+    };
+    if extra == "sr-only" {
+        static SR_ONLY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        return SR_ONLY
+            .get_or_init(|| crate::utils::cn2(DIALOG_HEADER_CLASS, Some("sr-only")))
+            .clone();
+    }
+    crate::utils::cn2(DIALOG_HEADER_CLASS, Some(extra))
 }
 
 /// Properties for [`Dialog`].
@@ -350,7 +379,7 @@ pub struct DialogHeaderProps {
 /// Header section inside [`DialogContent`].
 #[component]
 pub fn DialogHeader(props: DialogHeaderProps) -> Element {
-    let merged_class = crate::utils::cn2(DIALOG_HEADER_CLASS, props.class.as_deref());
+    let merged_class = dialog_header_class(props.class.as_deref());
 
     rsx! {
         div {
@@ -493,9 +522,18 @@ mod tests {
     fn dialog_overlay_and_content_classes_merge_tokens() {
         let overlay = dialog_overlay_class(Some("tracking-wide"));
         let overlay_tokens: Vec<&str> = overlay.split_whitespace().collect();
-        assert!(overlay_tokens.contains(&"fixed"), "missing `fixed` in: {overlay}");
-        assert!(overlay_tokens.contains(&"inset-0"), "missing `inset-0` in: {overlay}");
-        assert!(overlay_tokens.contains(&"z-50"), "missing `z-50` in: {overlay}");
+        assert!(
+            overlay_tokens.contains(&"fixed"),
+            "missing `fixed` in: {overlay}"
+        );
+        assert!(
+            overlay_tokens.contains(&"inset-0"),
+            "missing `inset-0` in: {overlay}"
+        );
+        assert!(
+            overlay_tokens.contains(&"z-50"),
+            "missing `z-50` in: {overlay}"
+        );
         assert!(
             overlay_tokens.contains(&"tracking-wide"),
             "missing `tracking-wide` in: {overlay}"
@@ -503,8 +541,14 @@ mod tests {
 
         let content = dialog_content_class(Some("tracking-wide"));
         let content_tokens: Vec<&str> = content.split_whitespace().collect();
-        assert!(content_tokens.contains(&"fixed"), "missing `fixed` in: {content}");
-        assert!(content_tokens.contains(&"z-50"), "missing `z-50` in: {content}");
+        assert!(
+            content_tokens.contains(&"fixed"),
+            "missing `fixed` in: {content}"
+        );
+        assert!(
+            content_tokens.contains(&"z-50"),
+            "missing `z-50` in: {content}"
+        );
         assert!(
             content_tokens.contains(&"outline-none"),
             "missing `outline-none` in: {content}"
@@ -513,6 +557,18 @@ mod tests {
             content_tokens.contains(&"tracking-wide"),
             "missing `tracking-wide` in: {content}"
         );
+        assert_eq!(dialog_content_class(None), DIALOG_CONTENT_CLASS);
+        assert_eq!(dialog_content_class(Some("  ")), DIALOG_CONTENT_CLASS);
+        assert_eq!(dialog_content_class(Some("tracking-wide")), content);
+
+        let sr_header = dialog_header_class(Some("sr-only"));
+        let sr_header_tokens: Vec<&str> = sr_header.split_whitespace().collect();
+        assert!(
+            sr_header_tokens.contains(&"sr-only"),
+            "missing `sr-only` in: {sr_header}"
+        );
+        assert_eq!(dialog_header_class(Some("sr-only")), sr_header);
+        assert_eq!(dialog_header_class(None), DIALOG_HEADER_CLASS);
     }
 
     #[test]

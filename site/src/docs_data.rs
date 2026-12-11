@@ -8,6 +8,12 @@ pub struct CodeTab {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DocBlock {
     Html(&'static str),
+    Paragraph(&'static str),
+    Heading {
+        level: u8,
+        id: &'static str,
+        html: &'static str,
+    },
     CodeBlock {
         lang: &'static str,
         title: Option<&'static str>,
@@ -30,19 +36,31 @@ pub enum DocBlock {
         hide_code: bool,
         chrome_less_on_mobile: bool,
         caption: Option<&'static str>,
+        preview_class: Option<&'static str>,
+        class: Option<&'static str>,
+        direction: &'static str,
+        preview_type: &'static str,
     },
     ComponentSource {
         name: &'static str,
+        src: Option<&'static str>,
         title: &'static str,
         collapsible: bool,
         language: &'static str,
+        max_lines: Option<usize>,
+        class: Option<&'static str>,
     },
     Callout {
         kind: &'static str,
         title: Option<&'static str>,
-        html: &'static str,
+        class: Option<&'static str>,
+        icon: Option<&'static str>,
+        blocks: &'static [DocBlock],
     },
-    Steps(&'static [DocBlock]),
+    Steps {
+        class: Option<&'static str>,
+        blocks: &'static [DocBlock],
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,17 +109,10 @@ pub struct SearchEntry {
 
 pub const SITE_ORIGIN: &str = "https://shadcn-dioxus.com";
 
-pub const PAGES_NEW: &[&str] = &[
-    "/docs/components/direction",
-    "/docs/components/native-select",
-    "/docs/components/spinner",
-    "/docs/components/kbd",
-    "/docs/components/item",
-    "/docs/components/field",
-    "/docs/components/input-group",
-    "/docs/components/button-group",
-    "/docs/components/empty",
-];
+/// Paths marked with the "New" indicator badge in sidebar navigation and `/docs/components`.
+/// Upstream `shadcn-ui` v4 and `shadcn-svelte` mark only `code-block` and `trace`, which are
+/// deferred to Wave S-New per CP-DEC-10.
+pub const PAGES_NEW: &[&str] = &[];
 
 include!(concat!(env!("OUT_DIR"), "/docs_gen.rs"));
 
@@ -131,13 +142,38 @@ pub fn nav_sections() -> &'static [NavSection] {
     NAV_SECTIONS
 }
 
+fn prev_next_section_rank(title: &str) -> u8 {
+    match title {
+        "Components" => 0,
+        "Get Started" => 1,
+        "Installation" => 2,
+        "Dark Mode" => 3,
+        "Registry" => 4,
+        _ => 5,
+    }
+}
+
 pub fn prev_next_for_path(path: &str) -> (Option<NavItem>, Option<NavItem>) {
     let normalized = path.trim_end_matches('/');
     if normalized == "/docs/changelog" || normalized.starts_with("/docs/changelog/") {
         return (None, None);
     }
+
+    let mut ordered_sections: Vec<&NavSection> = NAV_SECTIONS.iter().collect();
+    ordered_sections.sort_by_key(|section| prev_next_section_rank(section.title));
+
     let mut flat: Vec<NavItem> = Vec::new();
-    for section in NAV_SECTIONS {
+    // Place Introduction ahead of the Components index to mirror DocsSidebar's top-level order.
+    if let Some(intro) = doc_by_path("/docs/introduction") {
+        flat.push(NavItem {
+            title: intro.title,
+            path: intro.path,
+            section: intro.section,
+            description: intro.description,
+        });
+    }
+
+    for section in ordered_sections {
         if section.title == "Components"
             && !flat.iter().any(|existing| existing.path == "/docs/components")
         {
@@ -233,7 +269,7 @@ mod tests {
                 return true;
             }
             match block {
-                DocBlock::Steps(inner) => {
+                DocBlock::Steps { blocks: inner, .. } | DocBlock::Callout { blocks: inner, .. } => {
                     if contains_block(inner, predicate) {
                         return true;
                     }
@@ -267,10 +303,15 @@ mod tests {
         let reg = doc_by_slug("registry/getting-started")
             .expect("registry/getting-started doc should exist");
         assert_eq!(reg.path, "/docs/registry/getting-started");
+
+        let rtl = doc_by_slug("rtl").expect("rtl doc should exist");
+        assert_eq!(rtl.path, "/docs/rtl");
+        assert_eq!(rtl.section, "Get Started");
+        assert!(!rtl.is_component);
     }
 
     #[test]
-    fn button_doc_parses_shortcodes_and_ignores_fenced_tags() {
+    fn button_doc_parses_production_blocks() {
         let button = doc_by_slug("components/button").expect("components/button doc should exist");
         assert!(button.is_component);
         assert_eq!(button.path, "/docs/components/button");
@@ -294,14 +335,6 @@ mod tests {
             "expected ComponentSource(button) block"
         );
         assert!(
-            contains_block(button.blocks, &|b| matches!(b, DocBlock::Callout { .. })),
-            "expected Callout block"
-        );
-        assert!(
-            contains_block(button.blocks, &|b| matches!(b, DocBlock::Steps(_))),
-            "expected Steps block"
-        );
-        assert!(
             contains_block(button.blocks, &|b| matches!(
                 b,
                 DocBlock::CodeTabs { tabs }
@@ -320,13 +353,117 @@ mod tests {
         assert!(
             contains_block(button.blocks, &|b| matches!(
                 b,
-                DocBlock::Steps(inner)
+                DocBlock::Steps { blocks: inner, .. }
                     if inner.iter().any(|sb| matches!(sb, DocBlock::StepHeading { .. }))
             )),
             "expected StepHeading inside Steps block"
         );
+    }
+
+    #[test]
+    fn synthetic_fixture_covers_parser_and_highlighter_contracts() {
+        let blocks = SYNTHETIC_FIXTURE_BLOCKS;
+
+        // 1. Typed top-level Paragraph & Heading blocks (no display:contents wrapper)
         assert!(
-            !contains_block(button.blocks, &|b| matches!(
+            blocks.iter().any(|b| matches!(
+                b,
+                DocBlock::Paragraph(html) if html.contains("<strong>bold</strong>") && html.contains("<code>code</code>")
+            )),
+            "expected typed DocBlock::Paragraph"
+        );
+        assert!(
+            blocks.iter().any(|b| matches!(
+                b,
+                DocBlock::Heading { level: 2, id: "overview", .. }
+            )),
+            "expected typed DocBlock::Heading"
+        );
+
+        // 2. Multi-line ComponentPreview with previewClassName (incl. `>`), className, direction, type, caption
+        assert!(
+            contains_block(blocks, &|b| matches!(
+                b,
+                DocBlock::ComponentPreview {
+                    name: "sidebar-07",
+                    preview_class: Some("h-auto [&>div]:max-w-xs"),
+                    class: Some("mb-8 overflow-visible"),
+                    direction: "rtl",
+                    preview_type: "block",
+                    caption: Some("Block preview caption."),
+                    ..
+                }
+            )),
+            "expected multi-line ComponentPreview with full CP-DEC-08 attributes"
+        );
+
+        // 3. ComponentSource with src, maxLines, className, and extension-based language inference
+        assert!(
+            contains_block(blocks, &|b| matches!(
+                b,
+                DocBlock::ComponentSource {
+                    src: Some("crates/registry/src/hooks/use_mobile.rs"),
+                    max_lines: Some(12),
+                    class: Some("my-4"),
+                    language: "rust",
+                    ..
+                }
+            )),
+            "expected ComponentSource with src, max_lines, class, rust inference"
+        );
+        assert!(
+            contains_block(blocks, &|b| matches!(
+                b,
+                DocBlock::ComponentSource {
+                    name: "use-mobile",
+                    title: "styles/theme.css",
+                    language: "css",
+                    ..
+                }
+            )),
+            "expected extension-based css language inference on ComponentSource"
+        );
+
+        // 4. Multi-line recursive Callout containing Paragraph + zsh CodeBlock
+        assert!(
+            contains_block(blocks, &|b| matches!(
+                b,
+                DocBlock::Callout {
+                    kind: "warning",
+                    title: Some("Nested Callout"),
+                    class: Some("bg-amber-50"),
+                    icon: Some("info"),
+                    blocks: inner,
+                } if inner.iter().any(|cb| matches!(cb, DocBlock::Paragraph(p) if p.contains("First paragraph inside callout")))
+                    && inner.iter().any(|cb| matches!(cb, DocBlock::CodeBlock { lang: "zsh", raw, .. } if raw.contains("shadcn-dioxus add accordion")))
+            )),
+            "expected recursive multi-line Callout with nested Paragraph and zsh CodeBlock"
+        );
+
+        // 5. Steps preserves className and emits StepHeading directly followed by Paragraph (.steps > h3 + p)
+        let steps_ok = blocks.iter().any(|b| match b {
+            DocBlock::Steps {
+                class: Some("mb-0 pt-2"),
+                blocks: inner,
+            } => {
+                inner.windows(2).any(|pair| {
+                    matches!(pair[0], DocBlock::StepHeading { id: "first-step-heading", .. })
+                        && matches!(pair[1], DocBlock::Paragraph(p) if p.contains("Paragraph right after step heading"))
+                }) && inner.iter().any(|sb| matches!(
+                    sb,
+                    DocBlock::StepHeading { id: "second-step-heading", .. }
+                ))
+            }
+            _ => false,
+        });
+        assert!(
+            steps_ok,
+            "expected Steps with className and adjacent StepHeading + Paragraph sibling rhythm"
+        );
+
+        // 6. Shortcodes inside fenced code blocks must NOT be expanded
+        assert!(
+            !contains_block(blocks, &|b| matches!(
                 b,
                 DocBlock::ComponentPreview {
                     name: "ignored-in-fence",
@@ -334,6 +471,68 @@ mod tests {
                 }
             )),
             "shortcode inside fenced code block must not be emitted as DocBlock::ComponentPreview"
+        );
+
+        // 7. Rust raw string r#"..."#, {2} line highlight, and /dir="rtl"/ char highlight
+        assert!(
+            contains_block(blocks, &|b| matches!(
+                b,
+                DocBlock::CodeBlock {
+                    lang: "rust",
+                    show_line_numbers: true,
+                    highlighted,
+                    ..
+                } if highlighted.contains("<span class=\"hl-str\">r#&quot;hello &quot;world&quot; [not-end]&quot;#</span>")
+                    && highlighted.contains("data-highlighted-line=\"\"")
+                    && highlighted.contains("<span data-highlighted-chars=\"\">dir=&quot;rtl&quot;</span>")
+            )),
+            "expected raw string tokenization, line highlight, and /pattern/ char highlight"
+        );
+
+        // 8. diff language highlighting
+        assert!(
+            contains_block(blocks, &|b| matches!(
+                b,
+                DocBlock::CodeBlock { lang: "diff", highlighted, .. }
+                    if highlighted.contains("hl-cm")
+                        && highlighted.contains("hl-attr")
+                        && highlighted.contains("hl-diff-del")
+                        && highlighted.contains("hl-diff-add")
+            )),
+            "expected diff highlighting classes (hl-cm, hl-attr, hl-diff-del, hl-diff-add)"
+        );
+
+        // 9. TOC slug deduplication verified on synthetic fixture (decoupled from button.md)
+        let ids: Vec<&str> = SYNTHETIC_FIXTURE_TOC.iter().map(|t| t.id).collect();
+        assert!(
+            ids.contains(&"notes") && ids.contains(&"notes-2"),
+            "expected deduplicated TOC slugs `notes` and `notes-2` in synthetic fixture, got {ids:?}"
+        );
+    }
+
+    #[test]
+    fn recursive_demo_key_mapping_and_sources() {
+        let expected: &[(&str, Option<&str>)] = &[
+            ("accordion_demo.rs", Some("accordion-demo")),
+            ("forms_demo.rs", Some("forms-demo")),
+            ("accordion/demo.rs", Some("accordion-demo")),
+            ("accordion/basic.rs", Some("accordion-basic")),
+            ("alert_dialog/small_media.rs", Some("alert-dialog-small-media")),
+            ("accordion/mod.rs", None),
+            ("README.md", None),
+        ];
+        assert_eq!(SYNTHETIC_DEMO_KEY_CASES, expected);
+        assert!(
+            demo_source("button-demo").is_some(),
+            "demo_source emitted from build.rs should resolve button-demo"
+        );
+        assert!(
+            highlighted_demo("button-demo").is_some(),
+            "highlighted_demo emitted from build.rs should resolve button-demo"
+        );
+        assert!(
+            component_source("use-mobile").is_some(),
+            "hooks/use_mobile.rs should be indexed as use-mobile"
         );
     }
 
@@ -492,7 +691,7 @@ mod tests {
     }
 
     #[test]
-    fn search_index_includes_heading_keywords_and_toc_deduplicates_slugs() {
+    fn search_index_includes_heading_keywords() {
         let idx = search_index();
         assert_eq!(idx.len(), all_docs().len());
         let button_entry = idx
@@ -507,11 +706,10 @@ mod tests {
             "expected Installation heading keyword in search_index"
         );
 
-        let button = doc_by_slug("components/button").expect("button doc");
-        let ids: Vec<&str> = button.toc.iter().map(|t| t.id).collect();
+        let (rtl_prev, rtl_next) = prev_next_for_path("/docs/rtl");
         assert!(
-            ids.contains(&"notes") && ids.contains(&"notes-2"),
-            "expected deduplicated TOC slugs `notes` and `notes-2`, got {ids:?}"
+            rtl_prev.is_some() || rtl_next.is_some(),
+            "expected /docs/rtl to participate in prev/next navigation"
         );
     }
 }

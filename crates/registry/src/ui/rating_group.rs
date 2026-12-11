@@ -40,7 +40,7 @@ fn DefaultRatingStar() -> Element {
                     class: "size-5 text-muted-foreground/40",
                 }
                 crate::icons::StarHalf {
-                    class: "absolute inset-0 size-5 fill-current text-primary",
+                    class: "cn-rtl-flip absolute inset-0 size-5 fill-current text-primary",
                 }
             }
         },
@@ -386,6 +386,18 @@ mod tests {
                 }
             }
         });
-        dom.rebuild_in_place();
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "class" && val.split_whitespace().any(|t| t == "cn-rtl-flip")
+            )),
+            "expected cn-rtl-flip on StarHalf in partial rating item"
+        );
     }
 }

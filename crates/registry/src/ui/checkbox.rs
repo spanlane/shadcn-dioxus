@@ -47,6 +47,15 @@ pub struct CheckboxProps {
     pub attributes: Vec<Attribute>,
 }
 
+#[component]
+fn CheckboxIndicatorIcon() -> Element {
+    match monoxus::checkbox::use_checkbox_context().checked_state() {
+        CheckedState::Indeterminate => rsx! { crate::icons::Minus {} },
+        CheckedState::Checked => rsx! { crate::icons::Check {} },
+        CheckedState::Unchecked => rsx! {},
+    }
+}
+
 /// Styled checkbox control wrapping `monoxus::checkbox::CheckboxRoot`.
 #[component]
 pub fn Checkbox(props: CheckboxProps) -> Element {
@@ -83,7 +92,7 @@ pub fn Checkbox(props: CheckboxProps) -> Element {
                     None,
                     false,
                 )],
-                crate::icons::Check {}
+                CheckboxIndicatorIcon {}
             }
         }
     }
@@ -125,7 +134,9 @@ mod tests {
 
         let attrs = captured.borrow();
         assert!(
-            attrs.iter().any(|(k, v)| k == "data-slot" && v == "checkbox"),
+            attrs
+                .iter()
+                .any(|(k, v)| k == "data-slot" && v == "checkbox"),
             "expected data-slot=checkbox, got: {attrs:?}"
         );
         assert!(
@@ -163,5 +174,64 @@ mod tests {
             }
         });
         dom.rebuild_in_place();
+    }
+
+    #[test]
+    fn checkbox_indeterminate_renders_minus_icon_and_checked_renders_check_icon() {
+        fn has_svg_path(mutations: &dioxus::core::Mutations, d_value: &str) -> bool {
+            mutations.edits.iter().any(|edit| {
+                matches!(
+                    edit,
+                    dioxus::core::Mutation::SetAttribute {
+                        name,
+                        value: dioxus::core::AttributeValue::Text(val),
+                        ..
+                    } if name == "d" && val == d_value
+                )
+            })
+        }
+
+        let mut dom_indet = VirtualDom::new(|| {
+            rsx! {
+                Checkbox { default_checked: CheckedState::Indeterminate }
+            }
+        });
+        let mut muts_indet = dioxus::core::Mutations::default();
+        dom_indet.rebuild(&mut muts_indet);
+        assert!(
+            has_svg_path(&muts_indet, "M5 12h14"),
+            "expected Minus icon path in indeterminate Checkbox"
+        );
+        assert!(
+            !has_svg_path(&muts_indet, "M20 6 9 17l-5-5"),
+            "did not expect Check icon path in indeterminate Checkbox"
+        );
+        assert!(
+            muts_indet.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-state" && val == "indeterminate"
+            )),
+            "expected data-state=indeterminate attribute"
+        );
+
+        let mut dom_checked = VirtualDom::new(|| {
+            rsx! {
+                Checkbox { default_checked: CheckedState::Checked }
+            }
+        });
+        let mut muts_checked = dioxus::core::Mutations::default();
+        dom_checked.rebuild(&mut muts_checked);
+        assert!(
+            has_svg_path(&muts_checked, "M20 6 9 17l-5-5"),
+            "expected Check icon path in checked Checkbox"
+        );
+        assert!(
+            !has_svg_path(&muts_checked, "M5 12h14"),
+            "did not expect Minus icon path in checked Checkbox"
+        );
     }
 }

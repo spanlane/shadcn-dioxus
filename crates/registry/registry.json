@@ -11,8 +11,7 @@
       "files": [
         {
           "path": "src/utils.rs",
-          "type": "registry:lib",
-          "target": "lib/utils.rs"
+          "type": "registry:lib"
         }
       ]
     },
@@ -24,8 +23,7 @@
       "files": [
         {
           "path": "src/icons.rs",
-          "type": "registry:component",
-          "target": "components/icons.rs"
+          "type": "registry:component"
         }
       ]
     },
@@ -50,8 +48,7 @@
       "files": [
         {
           "path": "src/hooks/use_mobile.rs",
-          "type": "registry:hook",
-          "target": "hooks/use_mobile.rs"
+          "type": "registry:hook"
         }
       ]
     },
@@ -63,8 +60,7 @@
       "files": [
         {
           "path": "src/ui/alert.rs",
-          "type": "registry:ui",
-          "target": "components/ui/alert.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -76,8 +72,7 @@
       "files": [
         {
           "path": "src/ui/aspect_ratio.rs",
-          "type": "registry:ui",
-          "target": "components/ui/aspect_ratio.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -89,8 +84,7 @@
       "files": [
         {
           "path": "src/ui/badge.rs",
-          "type": "registry:ui",
-          "target": "components/ui/badge.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -102,8 +96,7 @@
       "files": [
         {
           "path": "src/ui/breadcrumb.rs",
-          "type": "registry:ui",
-          "target": "components/ui/breadcrumb.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -115,8 +108,7 @@
       "files": [
         {
           "path": "src/ui/bubble.rs",
-          "type": "registry:ui",
-          "target": "components/ui/bubble.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -128,8 +120,7 @@
       "files": [
         {
           "path": "src/ui/button.rs",
-          "type": "registry:ui",
-          "target": "components/ui/button.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -141,8 +132,7 @@
       "files": [
         {
           "path": "src/ui/card.rs",
-          "type": "registry:ui",
-          "target": "components/ui/card.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -154,8 +144,7 @@
       "files": [
         {
           "path": "src/ui/direction.rs",
-          "type": "registry:ui",
-          "target": "components/ui/direction.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -167,8 +156,7 @@
       "files": [
         {
           "path": "src/ui/empty.rs",
-          "type": "registry:ui",
-          "target": "components/ui/empty.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -180,8 +168,7 @@
       "files": [
         {
           "path": "src/ui/input.rs",
-          "type": "registry:ui",
-          "target": "components/ui/input.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -193,8 +180,7 @@
       "files": [
         {
           "path": "src/ui/kbd.rs",
-          "type": "registry:ui",
-          "target": "components/ui/kbd.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -206,8 +192,7 @@
       "files": [
         {
           "path": "src/ui/label.rs",
-          "type": "registry:ui",
-          "target": "components/ui/label.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -219,8 +204,7 @@
       "files": [
         {
           "path": "src/ui/marker.rs",
-          "type": "registry:ui",
-          "target": "components/ui/marker.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -232,8 +216,7 @@
       "files": [
         {
           "path": "src/ui/message.rs",
-          "type": "registry:ui",
-          "target": "components/ui/message.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -245,8 +228,7 @@
       "files": [
         {
           "path": "src/ui/native_select.rs",
-          "type": "registry:ui",
-          "target": "components/ui/native_select.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -258,8 +240,7 @@
       "files": [
         {
           "path": "src/ui/separator.rs",
-          "type": "registry:ui",
-          "target": "components/ui/separator.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -271,8 +252,7 @@
       "files": [
         {
           "path": "src/ui/skeleton.rs",
-          "type": "registry:ui",
-          "target": "components/ui/skeleton.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -284,8 +264,7 @@
       "files": [
         {
           "path": "src/ui/spinner.rs",
-          "type": "registry:ui",
-          "target": "components/ui/spinner.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -297,8 +276,7 @@
       "files": [
         {
           "path": "src/ui/table.rs",
-          "type": "registry:ui",
-          "target": "components/ui/table.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -310,8 +288,7 @@
       "files": [
         {
           "path": "src/ui/textarea.rs",
-          "type": "registry:ui",
-          "target": "components/ui/textarea.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -323,8 +300,7 @@
       "files": [
         {
           "path": "src/ui/toggle.rs",
-          "type": "registry:ui",
-          "target": "components/ui/toggle.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -336,8 +312,7 @@
       "files": [
         {
           "path": "src/ui/accordion.rs",
-          "type": "registry:ui",
-          "target": "components/ui/accordion.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -349,8 +324,7 @@
       "files": [
         {
           "path": "src/ui/attachment.rs",
-          "type": "registry:ui",
-          "target": "components/ui/attachment.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -362,8 +336,7 @@
       "files": [
         {
           "path": "src/ui/avatar.rs",
-          "type": "registry:ui",
-          "target": "components/ui/avatar.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -375,8 +348,7 @@
       "files": [
         {
           "path": "src/ui/button_group.rs",
-          "type": "registry:ui",
-          "target": "components/ui/button_group.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -388,8 +360,7 @@
       "files": [
         {
           "path": "src/ui/checkbox.rs",
-          "type": "registry:ui",
-          "target": "components/ui/checkbox.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -401,8 +372,7 @@
       "files": [
         {
           "path": "src/ui/collapsible.rs",
-          "type": "registry:ui",
-          "target": "components/ui/collapsible.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -414,8 +384,7 @@
       "files": [
         {
           "path": "src/ui/field.rs",
-          "type": "registry:ui",
-          "target": "components/ui/field.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -427,8 +396,7 @@
       "files": [
         {
           "path": "src/ui/input_group.rs",
-          "type": "registry:ui",
-          "target": "components/ui/input_group.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -440,8 +408,7 @@
       "files": [
         {
           "path": "src/ui/input_otp.rs",
-          "type": "registry:ui",
-          "target": "components/ui/input_otp.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -453,8 +420,7 @@
       "files": [
         {
           "path": "src/ui/item.rs",
-          "type": "registry:ui",
-          "target": "components/ui/item.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -466,8 +432,7 @@
       "files": [
         {
           "path": "src/ui/progress.rs",
-          "type": "registry:ui",
-          "target": "components/ui/progress.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -479,8 +444,7 @@
       "files": [
         {
           "path": "src/ui/radio_group.rs",
-          "type": "registry:ui",
-          "target": "components/ui/radio_group.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -492,8 +456,7 @@
       "files": [
         {
           "path": "src/ui/slider.rs",
-          "type": "registry:ui",
-          "target": "components/ui/slider.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -505,8 +468,7 @@
       "files": [
         {
           "path": "src/ui/switch.rs",
-          "type": "registry:ui",
-          "target": "components/ui/switch.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -518,8 +480,7 @@
       "files": [
         {
           "path": "src/ui/tabs.rs",
-          "type": "registry:ui",
-          "target": "components/ui/tabs.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -531,8 +492,7 @@
       "files": [
         {
           "path": "src/ui/toggle_group.rs",
-          "type": "registry:ui",
-          "target": "components/ui/toggle_group.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -544,8 +504,7 @@
       "files": [
         {
           "path": "src/ui/alert_dialog.rs",
-          "type": "registry:ui",
-          "target": "components/ui/alert_dialog.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -557,8 +516,7 @@
       "files": [
         {
           "path": "src/ui/context_menu.rs",
-          "type": "registry:ui",
-          "target": "components/ui/context_menu.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -570,8 +528,7 @@
       "files": [
         {
           "path": "src/ui/dialog.rs",
-          "type": "registry:ui",
-          "target": "components/ui/dialog.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -583,8 +540,7 @@
       "files": [
         {
           "path": "src/ui/dropdown_menu.rs",
-          "type": "registry:ui",
-          "target": "components/ui/dropdown_menu.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -596,8 +552,7 @@
       "files": [
         {
           "path": "src/ui/hover_card.rs",
-          "type": "registry:ui",
-          "target": "components/ui/hover_card.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -609,8 +564,7 @@
       "files": [
         {
           "path": "src/ui/menubar.rs",
-          "type": "registry:ui",
-          "target": "components/ui/menubar.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -622,8 +576,7 @@
       "files": [
         {
           "path": "src/ui/navigation_menu.rs",
-          "type": "registry:ui",
-          "target": "components/ui/navigation_menu.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -635,8 +588,7 @@
       "files": [
         {
           "path": "src/ui/popover.rs",
-          "type": "registry:ui",
-          "target": "components/ui/popover.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -648,8 +600,7 @@
       "files": [
         {
           "path": "src/ui/scroll_area.rs",
-          "type": "registry:ui",
-          "target": "components/ui/scroll_area.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -661,8 +612,7 @@
       "files": [
         {
           "path": "src/ui/select.rs",
-          "type": "registry:ui",
-          "target": "components/ui/select.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -674,8 +624,7 @@
       "files": [
         {
           "path": "src/ui/sheet.rs",
-          "type": "registry:ui",
-          "target": "components/ui/sheet.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -687,8 +636,7 @@
       "files": [
         {
           "path": "src/ui/sonner.rs",
-          "type": "registry:ui",
-          "target": "components/ui/sonner.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -700,8 +648,7 @@
       "files": [
         {
           "path": "src/ui/toast.rs",
-          "type": "registry:ui",
-          "target": "components/ui/toast.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -713,8 +660,7 @@
       "files": [
         {
           "path": "src/ui/tooltip.rs",
-          "type": "registry:ui",
-          "target": "components/ui/tooltip.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -726,8 +672,7 @@
       "files": [
         {
           "path": "src/ui/calendar.rs",
-          "type": "registry:ui",
-          "target": "components/ui/calendar.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -739,8 +684,7 @@
       "files": [
         {
           "path": "src/ui/combobox.rs",
-          "type": "registry:ui",
-          "target": "components/ui/combobox.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -752,8 +696,7 @@
       "files": [
         {
           "path": "src/ui/command.rs",
-          "type": "registry:ui",
-          "target": "components/ui/command.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -765,8 +708,7 @@
       "files": [
         {
           "path": "src/ui/date_picker.rs",
-          "type": "registry:ui",
-          "target": "components/ui/date_picker.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -778,8 +720,7 @@
       "files": [
         {
           "path": "src/ui/pagination.rs",
-          "type": "registry:ui",
-          "target": "components/ui/pagination.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -791,8 +732,7 @@
       "files": [
         {
           "path": "src/ui/range_calendar.rs",
-          "type": "registry:ui",
-          "target": "components/ui/range_calendar.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -804,8 +744,7 @@
       "files": [
         {
           "path": "src/ui/sidebar.rs",
-          "type": "registry:ui",
-          "target": "components/ui/sidebar.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -817,8 +756,7 @@
       "files": [
         {
           "path": "src/ui/date_field.rs",
-          "type": "registry:ui",
-          "target": "components/ui/date_field.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -830,8 +768,7 @@
       "files": [
         {
           "path": "src/ui/date_range_field.rs",
-          "type": "registry:ui",
-          "target": "components/ui/date_range_field.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -843,8 +780,7 @@
       "files": [
         {
           "path": "src/ui/meter.rs",
-          "type": "registry:ui",
-          "target": "components/ui/meter.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -856,8 +792,7 @@
       "files": [
         {
           "path": "src/ui/rating_group.rs",
-          "type": "registry:ui",
-          "target": "components/ui/rating_group.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -869,8 +804,7 @@
       "files": [
         {
           "path": "src/ui/time_field.rs",
-          "type": "registry:ui",
-          "target": "components/ui/time_field.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -882,8 +816,7 @@
       "files": [
         {
           "path": "src/ui/time_range_field.rs",
-          "type": "registry:ui",
-          "target": "components/ui/time_range_field.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -895,8 +828,7 @@
       "files": [
         {
           "path": "src/ui/toolbar.rs",
-          "type": "registry:ui",
-          "target": "components/ui/toolbar.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -908,8 +840,7 @@
       "files": [
         {
           "path": "src/ui/carousel.rs",
-          "type": "registry:ui",
-          "target": "components/ui/carousel.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -921,8 +852,7 @@
       "files": [
         {
           "path": "src/ui/drawer.rs",
-          "type": "registry:ui",
-          "target": "components/ui/drawer.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -934,8 +864,7 @@
       "files": [
         {
           "path": "src/ui/message_scroller.rs",
-          "type": "registry:ui",
-          "target": "components/ui/message_scroller.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -947,8 +876,7 @@
       "files": [
         {
           "path": "src/ui/questionnaire.rs",
-          "type": "registry:ui",
-          "target": "components/ui/questionnaire.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -960,8 +888,7 @@
       "files": [
         {
           "path": "src/ui/resizable.rs",
-          "type": "registry:ui",
-          "target": "components/ui/resizable.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -973,8 +900,7 @@
       "files": [
         {
           "path": "src/ui/chart.rs",
-          "type": "registry:ui",
-          "target": "components/ui/chart.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -986,8 +912,7 @@
       "files": [
         {
           "path": "src/ui/data_table.rs",
-          "type": "registry:ui",
-          "target": "components/ui/data_table.rs"
+          "type": "registry:ui"
         }
       ]
     },
@@ -996,12 +921,14 @@
       "type": "registry:block",
       "title": "Login 01",
       "description": "A simple centered login card form with email, password, and Google sign-in.",
-      "categories": ["authentication", "login"],
+      "categories": [
+        "authentication",
+        "login"
+      ],
       "files": [
         {
           "path": "src/blocks/login_01.rs",
-          "type": "registry:block",
-          "target": "components/blocks/login_01.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1010,12 +937,14 @@
       "type": "registry:block",
       "title": "Login 02",
       "description": "A two-column split login page with brand header and visual cover panel.",
-      "categories": ["authentication", "login"],
+      "categories": [
+        "authentication",
+        "login"
+      ],
       "files": [
         {
           "path": "src/blocks/login_02.rs",
-          "type": "registry:block",
-          "target": "components/blocks/login_02.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1024,12 +953,14 @@
       "type": "registry:block",
       "title": "Login 03",
       "description": "A login page on a muted background with social sign-in buttons and terms footer.",
-      "categories": ["authentication", "login"],
+      "categories": [
+        "authentication",
+        "login"
+      ],
       "files": [
         {
           "path": "src/blocks/login_03.rs",
-          "type": "registry:block",
-          "target": "components/blocks/login_03.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1038,12 +969,14 @@
       "type": "registry:block",
       "title": "Login 04",
       "description": "A split login card with form, social providers, and an illustration panel.",
-      "categories": ["authentication", "login"],
+      "categories": [
+        "authentication",
+        "login"
+      ],
       "files": [
         {
           "path": "src/blocks/login_04.rs",
-          "type": "registry:block",
-          "target": "components/blocks/login_04.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1052,12 +985,14 @@
       "type": "registry:block",
       "title": "Login 05",
       "description": "A compact borderless magic-link email login form with social providers.",
-      "categories": ["authentication", "login"],
+      "categories": [
+        "authentication",
+        "login"
+      ],
       "files": [
         {
           "path": "src/blocks/login_05.rs",
-          "type": "registry:block",
-          "target": "components/blocks/login_05.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1066,12 +1001,14 @@
       "type": "registry:block",
       "title": "Signup 01",
       "description": "A centered signup card form with full name, email, and password confirmation.",
-      "categories": ["authentication", "signup"],
+      "categories": [
+        "authentication",
+        "signup"
+      ],
       "files": [
         {
           "path": "src/blocks/signup_01.rs",
-          "type": "registry:block",
-          "target": "components/blocks/signup_01.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1080,12 +1017,14 @@
       "type": "registry:block",
       "title": "Signup 02",
       "description": "A two-column split signup page with brand mark and visual cover panel.",
-      "categories": ["authentication", "signup"],
+      "categories": [
+        "authentication",
+        "signup"
+      ],
       "files": [
         {
           "path": "src/blocks/signup_02.rs",
-          "type": "registry:block",
-          "target": "components/blocks/signup_02.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1094,12 +1033,14 @@
       "type": "registry:block",
       "title": "Signup 03",
       "description": "A muted background signup card with two-column password fields and terms footer.",
-      "categories": ["authentication", "signup"],
+      "categories": [
+        "authentication",
+        "signup"
+      ],
       "files": [
         {
           "path": "src/blocks/signup_03.rs",
-          "type": "registry:block",
-          "target": "components/blocks/signup_03.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1108,12 +1049,14 @@
       "type": "registry:block",
       "title": "Signup 04",
       "description": "A split signup card with social providers and an illustration cover panel.",
-      "categories": ["authentication", "signup"],
+      "categories": [
+        "authentication",
+        "signup"
+      ],
       "files": [
         {
           "path": "src/blocks/signup_04.rs",
-          "type": "registry:block",
-          "target": "components/blocks/signup_04.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1122,12 +1065,14 @@
       "type": "registry:block",
       "title": "Signup 05",
       "description": "A compact borderless signup form with email and social sign-up options.",
-      "categories": ["authentication", "signup"],
+      "categories": [
+        "authentication",
+        "signup"
+      ],
       "files": [
         {
           "path": "src/blocks/signup_05.rs",
-          "type": "registry:block",
-          "target": "components/blocks/signup_05.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1136,12 +1081,14 @@
       "type": "registry:block",
       "title": "Sidebar 01",
       "description": "A basic sidebar with version switcher, search input, and breadcrumb header.",
-      "categories": ["sidebar", "dashboard"],
+      "categories": [
+        "sidebar",
+        "dashboard"
+      ],
       "files": [
         {
           "path": "src/blocks/sidebar_01.rs",
-          "type": "registry:block",
-          "target": "components/blocks/sidebar_01.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1150,12 +1097,14 @@
       "type": "registry:block",
       "title": "Sidebar 02",
       "description": "A sidebar with collapsible navigation sections and rotating chevrons.",
-      "categories": ["sidebar", "dashboard"],
+      "categories": [
+        "sidebar",
+        "dashboard"
+      ],
       "files": [
         {
           "path": "src/blocks/sidebar_02.rs",
-          "type": "registry:block",
-          "target": "components/blocks/sidebar_02.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1164,12 +1113,14 @@
       "type": "registry:block",
       "title": "Sidebar 03",
       "description": "A sidebar with nested two-level navigation submenus.",
-      "categories": ["sidebar", "dashboard"],
+      "categories": [
+        "sidebar",
+        "dashboard"
+      ],
       "files": [
         {
           "path": "src/blocks/sidebar_03.rs",
-          "type": "registry:block",
-          "target": "components/blocks/sidebar_03.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1178,12 +1129,14 @@
       "type": "registry:block",
       "title": "Sidebar 04",
       "description": "A floating sidebar variant paired with an inset workspace grid.",
-      "categories": ["sidebar", "dashboard"],
+      "categories": [
+        "sidebar",
+        "dashboard"
+      ],
       "files": [
         {
           "path": "src/blocks/sidebar_04.rs",
-          "type": "registry:block",
-          "target": "components/blocks/sidebar_04.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1192,12 +1145,14 @@
       "type": "registry:block",
       "title": "Sidebar 05",
       "description": "A sidebar with collapsible submenu groups and search header.",
-      "categories": ["sidebar", "dashboard"],
+      "categories": [
+        "sidebar",
+        "dashboard"
+      ],
       "files": [
         {
           "path": "src/blocks/sidebar_05.rs",
-          "type": "registry:block",
-          "target": "components/blocks/sidebar_05.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1206,12 +1161,14 @@
       "type": "registry:block",
       "title": "Sidebar 06",
       "description": "A sidebar with dropdown submenus and a footer opt-in newsletter card.",
-      "categories": ["sidebar", "dashboard"],
+      "categories": [
+        "sidebar",
+        "dashboard"
+      ],
       "files": [
         {
           "path": "src/blocks/sidebar_06.rs",
-          "type": "registry:block",
-          "target": "components/blocks/sidebar_06.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1220,12 +1177,14 @@
       "type": "registry:block",
       "title": "Sidebar 07",
       "description": "A sidebar that collapses to an icon rail with team switcher and user avatar menu.",
-      "categories": ["sidebar", "dashboard"],
+      "categories": [
+        "sidebar",
+        "dashboard"
+      ],
       "files": [
         {
           "path": "src/blocks/sidebar_07.rs",
-          "type": "registry:block",
-          "target": "components/blocks/sidebar_07.rs"
+          "type": "registry:block"
         }
       ]
     },
@@ -1234,15 +1193,16 @@
       "type": "registry:block",
       "title": "Dashboard 01",
       "description": "An application dashboard shell with inset sidebar, KPI cards, interactive AreaChart, and DataTable.",
-      "categories": ["dashboard"],
+      "categories": [
+        "dashboard"
+      ],
       "meta": {
         "iframeHeight": "1000px"
       },
       "files": [
         {
           "path": "src/blocks/dashboard_01.rs",
-          "type": "registry:block",
-          "target": "components/blocks/dashboard_01.rs"
+          "type": "registry:block"
         }
       ]
     }

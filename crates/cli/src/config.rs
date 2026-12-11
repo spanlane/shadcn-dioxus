@@ -119,7 +119,16 @@ pub fn kebab_to_snake_case(input: &str) -> String {
 
 /// Maps a Rust module alias (e.g. `crate::components::ui` or `@/components/ui`) to a directory path.
 pub fn resolve_alias_to_dir(project_root: &Path, src_root: &str, alias: &str) -> PathBuf {
-    let rel = alias_to_relative_segments(alias);
+    let mut rel = alias_to_relative_segments(alias);
+    let src_segments: Vec<String> = src_root
+        .replace('\\', "/")
+        .split('/')
+        .filter(|seg| !seg.is_empty() && *seg != ".")
+        .map(kebab_to_snake_case)
+        .collect();
+    if !src_segments.is_empty() && rel.starts_with(&src_segments) {
+        rel.drain(..src_segments.len());
+    }
     let mut out = project_root.join(src_root);
     for seg in rel {
         out.push(seg);
@@ -201,6 +210,15 @@ pub fn resolve_item_file_target(
     let paths = ResolvedPaths::from_config(project_root, config);
     let norm_path = file.path.replace('\\', "/");
     let norm_path = norm_path.trim_start_matches("./").trim_start_matches('/');
+    let src_root_rel = config
+        .aliases
+        .src_root
+        .as_deref()
+        .map(|s| s.trim().replace('\\', "/"))
+        .map(|s| s.trim_matches('/').to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "src".to_string());
+    let norm_path = strip_leading_src_prefix(norm_path, &src_root_rel);
 
     let candidate = match file.item_type {
         RegistryItemType::RegistryUi => {
@@ -236,6 +254,26 @@ pub fn resolve_item_file_target(
     }
 
     Ok(candidate)
+}
+
+fn strip_leading_src_prefix<'a>(path: &'a str, src_root_rel: &str) -> &'a str {
+    let mut current = path;
+    loop {
+        if let Some(rest) = current.strip_prefix("src/") {
+            current = rest;
+            continue;
+        }
+        if src_root_rel != "src"
+            && !src_root_rel.is_empty()
+            && let Some(rest) = current.strip_prefix(src_root_rel)
+            && let Some(after_slash) = rest.strip_prefix('/')
+        {
+            current = after_slash;
+            continue;
+        }
+        break;
+    }
+    current
 }
 
 fn strip_known_prefixes<'a>(path: &'a str, prefixes: &[&str]) -> &'a str {
@@ -336,6 +374,72 @@ mod tests {
             resolve_item_file_target(root, &cfg, &icons_file).unwrap(),
             root.join("src/components/icons.rs")
         );
+    }
+
+    #[test]
+    fn normalizes_leading_src_prefix_in_paths_and_aliases() {
+        let root = Path::new("/workspace/app");
+        let cfg = ComponentsJson::default();
+
+        let cases = [
+            (
+                "src/ui/button-group.rs",
+                RegistryItemType::RegistryUi,
+                "src/components/ui/button_group.rs",
+            ),
+            (
+                "src/components/ui/alert.rs",
+                RegistryItemType::RegistryUi,
+                "src/components/ui/alert.rs",
+            ),
+            (
+                "src/utils.rs",
+                RegistryItemType::RegistryLib,
+                "src/lib/utils.rs",
+            ),
+            (
+                "src/lib/utils.rs",
+                RegistryItemType::RegistryLib,
+                "src/lib/utils.rs",
+            ),
+            (
+                "src/hooks/use_mobile.rs",
+                RegistryItemType::RegistryHook,
+                "src/hooks/use_mobile.rs",
+            ),
+            (
+                "src/icons.rs",
+                RegistryItemType::RegistryComponent,
+                "src/components/icons.rs",
+            ),
+            (
+                "src/blocks/login_01.rs",
+                RegistryItemType::RegistryBlock,
+                "src/components/login_01.rs",
+            ),
+        ];
+
+        for (path, item_type, expected) in cases {
+            let file = RegistryItemFile {
+                path: path.to_string(),
+                content: Some(String::new()),
+                item_type,
+                target: None,
+            };
+            assert_eq!(
+                resolve_item_file_target(root, &cfg, &file).unwrap(),
+                root.join(expected),
+                "unexpected target for `{path}`"
+            );
+        }
+
+        // Alias already starting with `src/` must not double-prefix `src/src/...`.
+        let mut alias_cfg = ComponentsJson::default();
+        alias_cfg.aliases.ui = Some("src/shared/ui".to_string());
+        alias_cfg.aliases.components = "@/src/widgets".to_string();
+        let alias_paths = ResolvedPaths::from_config(root, &alias_cfg);
+        assert_eq!(alias_paths.ui, root.join("src/shared/ui"));
+        assert_eq!(alias_paths.components, root.join("src/widgets"));
     }
 
     #[test]
