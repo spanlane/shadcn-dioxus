@@ -31,6 +31,10 @@ button { min-width: 36px; min-height: 32px; padding: 4px 12px; }
 .overflow-y-auto { overflow-y: auto; }
 .w-full { width: 100%; }
 .h-full { height: 100%; }
+.min-w-0 { min-width: 0; }
+.shrink-0 { flex-shrink: 0; }
+.grow-0 { flex-grow: 0; }
+.basis-full { flex-basis: 100%; }
 .w-px { width: 8px; }
 .cn-drawer-content { width: 100%; min-height: 200px; padding: 16px; background: #ffffff; }
 .cn-resizable-handle { width: 8px; height: 100%; flex-shrink: 0; }
@@ -88,7 +92,6 @@ fn advance_frame(harness: &mut Harness<DioxusDocument>, dt_seconds: f64) {
     let next_time = harness.time() + dt_seconds;
     native_doc.resolve(next_time);
     harness.tick(dt_seconds);
-    harness.doc.flush_animation_events();
     oxidase::frame::tick(std::time::Duration::from_secs_f64(dt_seconds));
     harness.pump();
     drain_polls(harness);
@@ -569,8 +572,8 @@ fn blitz_native_b5_carousel_next_advances_index_and_translate3d() {
             .attr(blitz_dom::LocalName::from("style"))
             .unwrap_or_default();
         assert!(
-            style_attr.contains("translate3d(-100%, 0%, 0)"),
-            "expected #b5-carousel-content style to contain translate3d(-100%, 0%, 0), got `{style_attr}`"
+            style_attr.contains("translate3d(-480px, 0px, 0)"),
+            "expected #b5-carousel-content style to contain measured pixel snap translate3d(-480px, 0px, 0), got `{style_attr}`"
         );
         let layout = node.final_layout();
         assert!(

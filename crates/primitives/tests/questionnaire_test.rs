@@ -73,7 +73,6 @@ fn advance_frame(harness: &mut Harness<DioxusDocument>, dt_seconds: f64) {
     let next_time = harness.time() + dt_seconds;
     native_doc.resolve(next_time);
     harness.tick(dt_seconds);
-    harness.doc.flush_animation_events();
     oxidase::frame::tick(std::time::Duration::from_secs_f64(dt_seconds));
     harness.pump();
     drain_polls(harness);

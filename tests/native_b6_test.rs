@@ -107,7 +107,6 @@ fn advance_frame(harness: &mut Harness<DioxusDocument>, dt_seconds: f64) {
     let next_time = harness.time() + dt_seconds;
     native_doc.resolve(next_time);
     harness.tick(dt_seconds);
-    harness.doc.flush_animation_events();
     oxidase::frame::tick(std::time::Duration::from_secs_f64(dt_seconds));
     harness.pump();
     drain_polls(harness);
@@ -272,15 +271,15 @@ fn blitz_native_b6_chart_renders_theme_reactive_svg_and_interactive_tooltip() {
     // 2. Verify SVG shapes use currentColor and contain zero raw var(-- in fill/stroke.
     assert_svg_uses_current_color_without_raw_var_fill(&harness, "[data-chart=\"chart-b6-bar\"]");
 
-    let bar_rect_count = harness
+    let bar_path_count = harness
         .doc
         .inner()
-        .query_selector_all("[data-chart=\"chart-b6-bar\"] svg rect")
+        .query_selector_all("[data-chart=\"chart-b6-bar\"] svg path")
         .expect("valid selector")
         .len();
     assert_eq!(
-        bar_rect_count, 6,
-        "expected 3 months x 2 series = 6 bar <rect> elements"
+        bar_path_count, 6,
+        "expected 3 months x 2 series = 6 bar <path> elements"
     );
 
     // 3. Verify ChartLegend mounts with configured series items.
@@ -591,21 +590,22 @@ fn blitz_native_b6_data_table_sort_select_and_paginate() {
         "expected initial selection summary `0 of 5 row(s) selected.`"
     );
 
-    // 2. Clicking sortable column header cycles aria-sort: none -> ascending -> descending.
+    // 2. Clicking sortable column header cycles th[aria-sort]: none -> ascending -> descending.
     let sort_btn_selector = "[data-slot=\"data-table-column-header\"] button[data-sort]";
+    let sort_th_selector = "[data-slot=\"table-head\"][aria-sort]";
     {
-        let btn_id = harness
+        let th_id = harness
             .doc
             .inner()
-            .query_selector(sort_btn_selector)
+            .query_selector(sort_th_selector)
             .expect("valid selector")
-            .expect("sortable header button must exist");
+            .expect("sortable table header cell must exist");
         let doc = harness.doc.inner();
         let elem = doc
-            .get_node(btn_id)
-            .expect("sort button node")
+            .get_node(th_id)
+            .expect("sort header node")
             .element_data()
-            .expect("sort button element");
+            .expect("sort header element");
         assert_eq!(
             elem.attr(blitz_dom::LocalName::from("aria-sort")),
             Some("none"),
@@ -616,18 +616,18 @@ fn blitz_native_b6_data_table_sort_select_and_paginate() {
     click_selector(&mut harness, sort_btn_selector);
     advance_frame(&mut harness, 0.05);
     {
-        let btn_id = harness
+        let th_id = harness
             .doc
             .inner()
-            .query_selector(sort_btn_selector)
+            .query_selector(sort_th_selector)
             .expect("valid selector")
-            .expect("sortable header button must exist after first click");
+            .expect("sortable table header cell must exist after first click");
         let doc = harness.doc.inner();
         let elem = doc
-            .get_node(btn_id)
-            .expect("sort button node")
+            .get_node(th_id)
+            .expect("sort header node")
             .element_data()
-            .expect("sort button element");
+            .expect("sort header element");
         assert_eq!(
             elem.attr(blitz_dom::LocalName::from("aria-sort")),
             Some("ascending"),
@@ -638,18 +638,18 @@ fn blitz_native_b6_data_table_sort_select_and_paginate() {
     click_selector(&mut harness, sort_btn_selector);
     advance_frame(&mut harness, 0.05);
     {
-        let btn_id = harness
+        let th_id = harness
             .doc
             .inner()
-            .query_selector(sort_btn_selector)
+            .query_selector(sort_th_selector)
             .expect("valid selector")
-            .expect("sortable header button must exist after second click");
+            .expect("sortable table header cell must exist after second click");
         let doc = harness.doc.inner();
         let elem = doc
-            .get_node(btn_id)
-            .expect("sort button node")
+            .get_node(th_id)
+            .expect("sort header node")
             .element_data()
-            .expect("sort button element");
+            .expect("sort header element");
         assert_eq!(
             elem.attr(blitz_dom::LocalName::from("aria-sort")),
             Some("descending"),

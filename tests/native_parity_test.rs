@@ -26,7 +26,8 @@ use shadcn_dioxus::{
     QuestionnaireChoiceDefinition, QuestionnaireChoices, QuestionnaireItem,
     QuestionnaireItemDefinition, QuestionnaireTitle, RadioGroup, RadioGroupItem, RatingGroup,
     ResizableHandle, ResizableOrientation, ResizablePanel, ResizablePanelGroup, RowIdFn,
-    SHADCN_BASE_CSS, Sidebar, SidebarContent, SidebarInset, SidebarProvider, Switch, Tabs,
+    SHADCN_BASE_CSS, Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetSide,
+    SheetTitle, SheetTrigger, Sidebar, SidebarContent, SidebarInset, SidebarProvider, Switch, Tabs,
     TabsContent, TabsList, TabsTrigger, TimeField, TimeFieldInput, TimeFieldLabel, Toolbar,
     ToolbarButton,
 };
@@ -167,7 +168,6 @@ fn advance_frame(harness: &mut Harness<DioxusDocument>, dt_seconds: f64) {
     let next_time = harness.time() + dt_seconds;
     native_doc.resolve(next_time);
     harness.tick(dt_seconds);
-    harness.doc.flush_animation_events();
     oxidase::frame::tick(std::time::Duration::from_secs_f64(dt_seconds));
     harness.pump();
     drain_polls(harness);
@@ -911,8 +911,10 @@ fn blitz_native_parity_focus_ring_visibility() {
 fn ParityToastAndMenuApp() -> Element {
     rsx! {
         style { {SHADCN_BASE_CSS} }
+        style { {COMPILED_NOVA_PARITY_CSS} }
         style { {PARITY_TEST_UTILITY_CSS} }
         div {
+            class: "style-nova menu-translucent",
             style: "padding: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start;",
             Button {
                 id: "parity-toast-btn",
@@ -1191,4 +1193,226 @@ fn blitz_native_parity_pretendard_font_and_oklch_tokens() {
         let (bg, _fg) = computed_bg_and_fg_srgb(&harness, sel);
         assert_finite_opaque_srgb(token_name, bg);
     }
+}
+
+/// Self-contained verbatim Tailwind v4 compiled rules from `style-nova.css` and `tailwind.css`
+/// for `.cn-dropdown-menu-content`, `.cn-menu-translucent`, and `.cn-sheet-content` so tests do
+/// not depend on gitignored `site/assets/{tailwind,styles/style-*}.css` build artifacts.
+const COMPILED_NOVA_PARITY_CSS: &str = r#"
+.style-nova .cn-dropdown-menu-content {
+    min-width: calc(var(--spacing, .25rem) * 32);
+    border-radius: var(--radius);
+    background-color: var(--popover);
+    padding: var(--spacing, .25rem);
+    color: var(--popover-foreground);
+}
+.style-nova .cn-menu-translucent:is(.menu-translucent *) {
+    background-color: var(--popover);
+    position: relative;
+    animation: none !important;
+}
+@supports (color: color-mix(in lab, red, red)) {
+    .style-nova .cn-menu-translucent:is(.menu-translucent *) {
+        background-color: color-mix(in oklab, var(--popover) 70%, transparent);
+    }
+}
+.style-nova .cn-sheet-content {
+    z-index: 50;
+    gap: calc(var(--spacing, .25rem) * 4);
+    background-color: var(--popover);
+    font-size: var(--text-sm, .875rem);
+    color: var(--popover-foreground);
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
+    transition-timing-function: var(--tw-ease, cubic-bezier(.4, 0, .2, 1));
+    transition-duration: var(--tw-duration, .15s);
+    --tw-duration: .2s;
+    --tw-ease: var(--ease-in-out, cubic-bezier(.4, 0, .2, 1));
+    transition-duration: .2s;
+    transition-timing-function: var(--ease-in-out, cubic-bezier(.4, 0, .2, 1));
+    background-clip: padding-box;
+    flex-direction: column;
+    display: flex;
+    position: fixed;
+}
+.style-nova .cn-sheet-content[data-side=right] {
+    inset-block: 0;
+    width: 75%;
+    max-width: var(--container-sm, 24rem);
+    height: 100%;
+    right: 0;
+}
+.data-open\:animate-in:where([data-state=open]),
+.data-open\:animate-in:where([data-open]:not([data-open=false])) {
+    animation-name: enter;
+    animation-duration: var(--tw-duration, .15s);
+    animation-timing-function: var(--tw-ease, ease);
+}
+.data-closed\:animate-out:where([data-state=closed]),
+.data-closed\:animate-out:where([data-closed]:not([data-closed=false])) {
+    animation-name: exit;
+    animation-duration: var(--tw-duration, .15s);
+    animation-timing-function: var(--tw-ease, ease);
+    animation-fill-mode: forwards;
+}
+.data-open\:fade-in-0:where([data-state=open]),
+.data-open\:fade-in-0:where([data-open]:not([data-open=false])) {
+    --tw-enter-opacity: 0;
+}
+.data-closed\:fade-out-0:where([data-state=closed]),
+.data-closed\:fade-out-0:where([data-closed]:not([data-closed=false])) {
+    --tw-exit-opacity: 0;
+}
+.data-\[side\=right\]\:data-open\:slide-in-from-right-10[data-side=right]:where([data-state=open]),
+.data-\[side\=right\]\:data-open\:slide-in-from-right-10[data-side=right]:where([data-open]:not([data-open=false])) {
+    --tw-enter-translate-x: 2.5rem;
+}
+.data-\[side\=right\]\:data-closed\:slide-out-to-right-10[data-side=right]:where([data-state=closed]),
+.data-\[side\=right\]\:data-closed\:slide-out-to-right-10[data-side=right]:where([data-closed]:not([data-closed=false])) {
+    --tw-exit-translate-x: 2.5rem;
+}
+"#;
+
+#[component]
+fn NativeSheetOutTransitionApp() -> Element {
+    rsx! {
+        style { {SHADCN_BASE_CSS} }
+        style { {COMPILED_NOVA_PARITY_CSS} }
+        div { class: "style-nova", style: "padding: 32px;",
+            Sheet {
+                SheetTrigger {
+                    id: "r3-sheet-trigger",
+                    "Open Sheet"
+                }
+                SheetContent {
+                    id: "r3-sheet-content",
+                    side: SheetSide::Right,
+                    SheetHeader {
+                        SheetTitle { "Edit profile" }
+                        SheetDescription { "Make changes to your profile." }
+                    }
+                    SheetClose {
+                        id: "r3-sheet-close",
+                        "Close Sheet"
+                    }
+                }
+            }
+            Sheet {
+                SheetTrigger {
+                    id: "r3-sheet-notrans-trigger",
+                    "Open No-Transition Sheet"
+                }
+                SheetContent {
+                    id: "r3-sheet-notrans-content",
+                    side: SheetSide::Right,
+                    style: "transition: none;",
+                    SheetHeader {
+                        SheetTitle { "Control" }
+                        SheetDescription { "Control without transition." }
+                    }
+                    SheetClose {
+                        id: "r3-sheet-notrans-close",
+                        "Close Control"
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn blitz_native_sheet_out_transition_live_frames() {
+    let mut harness = mount_native(NativeSheetOutTransitionApp);
+    advance_frame(&mut harness, 0.016);
+
+    // Case A: Production `.cn-sheet-content` (has `transition duration-200 ease-in-out`).
+    click_selector(&mut harness, "#r3-sheet-trigger");
+    for step in 0..=6 {
+        advance_frame(&mut harness, if step == 0 { 0.001 } else { 0.05 });
+    }
+    click_selector(&mut harness, "#r3-sheet-close");
+    let mut case_a_exit = Vec::new();
+    for step in 0..=6 {
+        advance_frame(&mut harness, if step == 0 { 0.001 } else { 0.04 });
+        let doc = harness.doc.inner();
+        if let Some(nid) = doc.query_selector("#r3-sheet-content").ok().flatten() {
+            let node = doc.get_node(nid).unwrap();
+            let styles = node.primary_styles();
+            let opacity = styles.as_ref().map(|s| s.get_effects().opacity);
+            let transform = styles.as_ref().map(|s| format!("{:?}", s.get_box().transform));
+            case_a_exit.push((step, doc.has_active_animations(nid), opacity, transform));
+        } else {
+            case_a_exit.push((step, false, None, None));
+        }
+    }
+    eprintln!("=== CASE A (default .cn-sheet-content with transition) ===");
+    for s in &case_a_exit {
+        eprintln!("  step={}: anim={} opacity={:?} transform={:?}", s.0, s.1, s.2, s.3);
+    }
+    assert!(
+        harness
+            .doc
+            .inner()
+            .query_selector("#r3-sheet-content")
+            .unwrap()
+            .is_none(),
+        "SheetContent (Case A) must unmount after exit finishes"
+    );
+
+    // Case B: Identical SheetContent with `transition: none;` control proving Stylo
+    // `CascadeOrigin::Transitions > CascadeOrigin::Animations` shadowing is the sole cause.
+    click_selector(&mut harness, "#r3-sheet-notrans-trigger");
+    for step in 0..=6 {
+        advance_frame(&mut harness, if step == 0 { 0.001 } else { 0.05 });
+    }
+    let settled_notrans_anim = {
+        let doc = harness.doc.inner();
+        let nid = doc.query_selector("#r3-sheet-notrans-content").unwrap().expect("control open");
+        doc.has_active_animations(nid)
+    };
+    assert!(
+        !settled_notrans_anim,
+        "Control SheetContent without transition must settle with has_active_animations=false"
+    );
+
+    click_selector(&mut harness, "#r3-sheet-notrans-close");
+    let mut case_b_exit = Vec::new();
+    let mut saw_mid_exit_slide_and_fade = false;
+    for step in 0..=6 {
+        advance_frame(&mut harness, if step == 0 { 0.001 } else { 0.04 });
+        let doc = harness.doc.inner();
+        if let Some(nid) = doc.query_selector("#r3-sheet-notrans-content").ok().flatten() {
+            let node = doc.get_node(nid).unwrap();
+            let styles = node.primary_styles();
+            let opacity = styles.as_ref().map(|s| s.get_effects().opacity);
+            let transform = styles.as_ref().map(|s| format!("{:?}", s.get_box().transform));
+            if let (Some(op), Some(tf)) = (opacity, transform.as_deref())
+                && op > 0.05
+                && op < 0.95
+                && tf.contains("Translate3D(Length(")
+                && !tf.contains("e-")
+            {
+                saw_mid_exit_slide_and_fade = true;
+            }
+            case_b_exit.push((step, doc.has_active_animations(nid), opacity, transform));
+        } else {
+            case_b_exit.push((step, false, None, None));
+        }
+    }
+    eprintln!("=== CASE B (control SheetContent with transition: none) ===");
+    for s in &case_b_exit {
+        eprintln!("  step={}: anim={} opacity={:?} transform={:?}", s.0, s.1, s.2, s.3);
+    }
+    assert!(
+        saw_mid_exit_slide_and_fade,
+        "Control SheetContent (transition: none) must interpolate opacity and Translate3D(0..40px) during @keyframes exit"
+    );
+    assert!(
+        harness
+            .doc
+            .inner()
+            .query_selector("#r3-sheet-notrans-content")
+            .unwrap()
+            .is_none(),
+        "Control SheetContent must unmount after exit finishes"
+    );
 }
