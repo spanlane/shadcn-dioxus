@@ -6,7 +6,7 @@ use shadcn_dioxus::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, CellRenderer, DataTable,
     DataTableAlign, DataTableColumn, Direction, DropdownMenu, DropdownMenuAlign,
     DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
-    DropdownMenuSeparator, DropdownMenuTrigger, RowIdFn,
+    DropdownMenuSeparator, DropdownMenuTrigger, RowIdFn, TableLabels,
 };
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
@@ -142,6 +142,60 @@ fn sample_payments() -> Vec<Payment> {
     ]
 }
 
+fn table_labels_for(lang: Language, t: &DataTableCopy) -> TableLabels {
+    match lang {
+        Language::En => TableLabels {
+            filter_placeholder: t.filter_emails.to_owned(),
+            empty_message: t.no_results.to_owned(),
+            ..TableLabels::english()
+        },
+        Language::Ar => TableLabels {
+            filter_placeholder: t.filter_emails.to_owned(),
+            columns_button: "الأعمدة".to_owned(),
+            empty_message: t.no_results.to_owned(),
+            sort_asc: "تصاعدي".to_owned(),
+            sort_desc: "تنازلي".to_owned(),
+            sort_clear: "مسح الفرز".to_owned(),
+            hide_column: "إخفاء".to_owned(),
+            select_all_label: "تحديد الكل".to_owned(),
+            select_row_template: "تحديد الصف {id}".to_owned(),
+            sort_column_template: "فرز حسب {column}".to_owned(),
+            rows_selected_template: "تم تحديد {selected} من {total}".to_owned(),
+            rows_total_template: "إجمالي {total}".to_owned(),
+            page_of_template: "صفحة {page} من {pages}".to_owned(),
+            rows_per_page: "صفوف لكل صفحة".to_owned(),
+            first_page: "الأولى".to_owned(),
+            previous_page: "السابق".to_owned(),
+            next_page: "التالي".to_owned(),
+            last_page: "الأخيرة".to_owned(),
+            clear_filters: "مسح التصفية".to_owned(),
+            no_facet_results: t.no_results.to_owned(),
+        },
+        Language::He => TableLabels {
+            filter_placeholder: t.filter_emails.to_owned(),
+            columns_button: "עמודות".to_owned(),
+            empty_message: t.no_results.to_owned(),
+            sort_asc: "עולה".to_owned(),
+            sort_desc: "יורד".to_owned(),
+            sort_clear: "נקה מיון".to_owned(),
+            hide_column: "הסתר".to_owned(),
+            select_all_label: "בחר הכל".to_owned(),
+            select_row_template: "בחר שורה {id}".to_owned(),
+            sort_column_template: "מיין לפי {column}".to_owned(),
+            rows_selected_template: "{selected} מתוך {total} שורות נבחרו".to_owned(),
+            rows_total_template: "{total} שורות".to_owned(),
+            page_of_template: "עמוד {page} מתוך {pages}".to_owned(),
+            rows_per_page: "שורות בעמוד".to_owned(),
+            first_page: "ראשון".to_owned(),
+            previous_page: "הקודם".to_owned(),
+            next_page: "הבא".to_owned(),
+            last_page: "אחרון".to_owned(),
+            clear_filters: "נקה סינון".to_owned(),
+            no_facet_results: t.no_results.to_owned(),
+        },
+    }
+}
+
 #[component]
 pub fn DataTableRtl() -> Element {
     let lang = use_current_language(Language::Ar);
@@ -250,6 +304,9 @@ pub fn DataTableRtl() -> Element {
                 enable_pagination: true,
                 page_size: 4,
                 empty_message: t.no_results,
+                labels: Some(table_labels_for(lang, t)),
+                dir: Some(dir),
+                data_lang: data_lang.map(str::to_string),
             }
             if let Some(action) = last_action() {
                 p {

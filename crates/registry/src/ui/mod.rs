@@ -198,7 +198,7 @@ pub use data_table::{
     DataTableColumnHeader, DataTableColumnHeaderProps, DataTableColumnVisibilityItem,
     DataTablePagination, DataTablePaginationProps, DataTableProps, DataTableState,
     DataTableToolbar, DataTableToolbarProps, PaginationState, RowIdFn, RowSelectionState,
-    SortDirection, SortingState,
+    SortDirection, SortingState, TableLabels, TextDirection,
 };
 pub use date_field::{
     AgentHints, CalendarDateTime, ChangeEvent, DateField, DateFieldInput, DateFieldInputProps,

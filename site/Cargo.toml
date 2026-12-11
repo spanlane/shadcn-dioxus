@@ -97,6 +97,8 @@ panic = "abort"
 [patch.crates-io]
 chartcore = { path = "../../../chart/chartcore" }
 chartoxus = { path = "../../../chart/chartoxus" }
+tablecore = { path = "../../../table/tablecore" }
+tabloxus = { path = "../../../table/tabloxus" }
 ui-sdk = { path = "../../ui-sdk" }
 monoxus = { path = "../../monoxus" }
 const-array-vec = { path = "../../../dioxus-fork/packages/const-array-vec" }

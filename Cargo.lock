@@ -5338,6 +5338,7 @@ dependencies = [
  "monoxus",
  "oxidase",
  "shadcn-dioxus-primitives",
+ "tabloxus",
  "tw_merge",
  "wasm-bindgen",
  "web-sys",
@@ -6188,6 +6189,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.9",
+]
+
+[[package]]
+name = "tablecore"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "tabloxus"
+version = "0.1.0"
+dependencies = [
+ "dioxus",
+ "tablecore",
 ]
 
 [[package]]

@@ -27,6 +27,7 @@ documentation = "https://docs.rs/shadcn-dioxus"
 
 [workspace.dependencies]
 chartoxus = "0.1.0"
+tabloxus = "0.1.0"
 dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset"] }
 monoxus = "0.2.3"
 oxidase = "0.4.11"
@@ -117,6 +118,8 @@ debug = false
 [patch.crates-io]
 chartcore = { path = "../../chart/chartcore" }
 chartoxus = { path = "../../chart/chartoxus" }
+tablecore = { path = "../../table/tablecore" }
+tabloxus = { path = "../../table/tabloxus" }
 ui-sdk = { path = "../ui-sdk" }
 monoxus = { path = "../monoxus" }
 blitz-shell = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.13" }

@@ -5,7 +5,8 @@ use std::cmp::Ordering;
 
 use blitz_dom::{Document, NodeId};
 use blitz_test_harness::Harness;
-use blitz_traits::events::{UiEvent, UiEventData};
+use blitz_traits::events::{BlitzKeyEvent, KeyState, UiEvent, UiEventData};
+use dioxus::prelude::keyboard_types::{Code, Key, Location, Modifiers};
 use dioxus::prelude::*;
 use dioxus_native_dom::DioxusDocument;
 use shadcn_dioxus::{
@@ -25,6 +26,7 @@ button { min-width: 24px; min-height: 24px; padding: 4px 10px; }
 .block { display: block; }
 .w-full { width: 100%; }
 .h-full { height: 100%; }
+.z-50 { z-index: 50; }
 .aspect-video { aspect-ratio: 16 / 9; }
 [data-slot="chart"] {
     position: relative;
@@ -55,6 +57,17 @@ button { min-width: 24px; min-height: 24px; padding: 4px 10px; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
+}
+[data-slot="input"] {
+    width: 240px;
+    height: 32px;
+    display: inline-block;
+}
+[data-slot="dropdown-menu-checkbox-item"] {
+    min-width: 120px;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
 }
 "#;
 
@@ -116,10 +129,17 @@ fn advance_frame(harness: &mut Harness<DioxusDocument>, dt_seconds: f64) {
 fn click_node_id(harness: &mut Harness<DioxusDocument>, node_id: NodeId) {
     let (cx, cy) = {
         let doc = harness.doc.inner();
-        let node = doc.get_node(node_id).expect("node exists");
-        let rect = node.final_layout();
-        let abs = node.absolute_position(0.0, 0.0);
-        (abs.x + rect.size.width * 0.5, abs.y + rect.size.height * 0.5)
+        if let Some(br) = doc.bounding_client_rect(node_id) {
+            (
+                (br.x + br.width * 0.5) as f32,
+                (br.y + br.height * 0.5) as f32,
+            )
+        } else {
+            let node = doc.get_node(node_id).expect("node exists");
+            let rect = node.final_layout();
+            let abs = node.absolute_position(0.0, 0.0);
+            (abs.x + rect.size.width * 0.5, abs.y + rect.size.height * 0.5)
+        }
     };
     harness.dispatch(UiEvent::untimed(UiEventData::PointerDown(
         blitz_test_harness::mouse_pointer_event(cx, cy),
@@ -139,6 +159,79 @@ fn click_selector(harness: &mut Harness<DioxusDocument>, selector: &str) {
         .expect("valid selector")
         .unwrap_or_else(|| panic!("expected node matching `{selector}`"));
     click_node_id(harness, node_id);
+}
+
+fn focus_selector(harness: &mut Harness<DioxusDocument>, selector: &str) {
+    let node_id = harness
+        .doc
+        .inner()
+        .query_selector(selector)
+        .expect("valid selector")
+        .unwrap_or_else(|| panic!("expected node matching `{selector}`"));
+    harness.doc.inner_mut().set_focus_to(node_id);
+    advance_frame(harness, 0.016);
+}
+
+fn type_ascii_into_focused(harness: &mut Harness<DioxusDocument>, text: &str) {
+    for ch in text.chars() {
+        let s = ch.to_string();
+        let down = BlitzKeyEvent {
+            key: Key::Character(s.clone()),
+            code: Code::Unidentified,
+            modifiers: Modifiers::default(),
+            location: Location::Standard,
+            is_auto_repeating: false,
+            is_composing: false,
+            state: KeyState::Pressed,
+            text: Some(s.into()),
+        };
+        let up = BlitzKeyEvent {
+            key: Key::Character(ch.to_string()),
+            code: Code::Unidentified,
+            modifiers: Modifiers::default(),
+            location: Location::Standard,
+            is_auto_repeating: false,
+            is_composing: false,
+            state: KeyState::Released,
+            text: None,
+        };
+        harness.dispatch(UiEvent::untimed(UiEventData::KeyDown(down)));
+        harness.dispatch(UiEvent::untimed(UiEventData::KeyUp(up)));
+    }
+    drain_polls(harness);
+    advance_frame(harness, 0.032);
+}
+
+fn clear_focused_input(harness: &mut Harness<DioxusDocument>) {
+    #[cfg(target_os = "macos")]
+    let action_mod = Modifiers::META;
+    #[cfg(not(target_os = "macos"))]
+    let action_mod = Modifiers::CONTROL;
+
+    for (ch, code) in [("a", Code::KeyA), ("x", Code::KeyX)] {
+        harness.dispatch(UiEvent::untimed(UiEventData::KeyDown(BlitzKeyEvent {
+            key: Key::Character(ch.to_string()),
+            code,
+            modifiers: action_mod,
+            location: Location::Standard,
+            is_auto_repeating: false,
+            is_composing: false,
+            state: KeyState::Pressed,
+            text: None,
+        })));
+        harness.dispatch(UiEvent::untimed(UiEventData::KeyUp(BlitzKeyEvent {
+            key: Key::Character(ch.to_string()),
+            code,
+            modifiers: action_mod,
+            location: Location::Standard,
+            is_auto_repeating: false,
+            is_composing: false,
+            state: KeyState::Released,
+            text: None,
+        })));
+    }
+    drain_polls(harness);
+    advance_frame(harness, 0.032);
 }
 
 fn assert_svg_uses_current_color_without_raw_var_fill(
@@ -550,6 +643,8 @@ fn B6DataTableApp() -> Element {
                 data: payments,
                 columns: columns,
                 row_id: RowIdFn(payment_row_id),
+                filter_column: "email",
+                filter_placeholder: "Filter emails...",
                 page_size: 2,
                 enable_row_selection: true,
                 enable_pagination: true,
@@ -591,74 +686,118 @@ fn blitz_native_b6_data_table_sort_select_and_paginate() {
         "expected initial selection summary `0 of 5 row(s) selected.`"
     );
 
-    // 2. Clicking sortable column header cycles th[aria-sort]: none -> ascending -> descending.
+    let body_row_texts = |h: &Harness<DioxusDocument>| -> Vec<String> {
+        let doc = h.doc.inner();
+        doc.query_selector_all("[data-slot=\"table-body\"] [data-slot=\"table-row\"]")
+            .expect("valid row selector")
+            .into_iter()
+            .map(|id| doc.get_node(id).expect("row").text_content())
+            .collect()
+    };
+
+    // 2. Verify ratified `omit_unsorted` policy on `<th scope="col">` and `data-sort` on `<button>`:
+    //    email is the first sortable column (3rd <th>: [checkbox, status, email, amount]).
     let sort_btn_selector = "[data-slot=\"data-table-column-header\"] button[data-sort]";
-    let sort_th_selector = "[data-slot=\"table-head\"][aria-sort]";
-    {
-        let th_id = harness
-            .doc
-            .inner()
-            .query_selector(sort_th_selector)
-            .expect("valid selector")
-            .expect("sortable table header cell must exist");
-        let doc = harness.doc.inner();
-        let elem = doc
-            .get_node(th_id)
-            .expect("sort header node")
-            .element_data()
-            .expect("sort header element");
-        assert_eq!(
-            elem.attr(blitz_dom::LocalName::from("aria-sort")),
-            Some("none"),
-            "expected initial sortable header aria-sort=\"none\""
-        );
-    }
+    let assert_email_sort_state =
+        |h: &Harness<DioxusDocument>, expected_aria: Option<&str>, expected_data: &str| {
+            let doc = h.doc.inner();
+            let ths = doc
+                .query_selector_all("[data-slot=\"table-head\"]")
+                .expect("valid th selector");
+            let email_th = doc
+                .get_node(ths[2])
+                .expect("email th")
+                .element_data()
+                .expect("email th element");
+            assert_eq!(
+                email_th.attr(blitz_dom::LocalName::from("scope")),
+                Some("col"),
+                "expected scope=\"col\" on sortable <th>"
+            );
+            assert_eq!(
+                email_th.attr(blitz_dom::LocalName::from("aria-sort")),
+                expected_aria,
+                "expected <th> aria-sort == {expected_aria:?}"
+            );
+            let btn_id = doc
+                .query_selector(sort_btn_selector)
+                .expect("valid btn selector")
+                .expect("sortable button must exist");
+            let btn = doc
+                .get_node(btn_id)
+                .expect("sort button")
+                .element_data()
+                .expect("sort button element");
+            assert_eq!(
+                btn.attr(blitz_dom::LocalName::from("data-sort")),
+                Some(expected_data),
+                "expected <button> data-sort == {expected_data:?}"
+            );
+            assert_eq!(
+                btn.attr(blitz_dom::LocalName::from("aria-sort")),
+                None,
+                "<button> must NEVER carry aria-sort (Defect D5)"
+            );
+        };
 
+    // Initial unsorted state: aria-sort omitted (None), data-sort="none", original order.
+    assert_email_sort_state(&harness, None, "none");
+    let orig_rows = body_row_texts(&harness);
+    assert!(orig_rows[0].contains("ken99@example.com"));
+    assert!(orig_rows[1].contains("abe45@example.com"));
+
+    // 1st click -> ascending (abe45, carmella).
     click_selector(&mut harness, sort_btn_selector);
     advance_frame(&mut harness, 0.05);
-    {
-        let th_id = harness
-            .doc
-            .inner()
-            .query_selector(sort_th_selector)
-            .expect("valid selector")
-            .expect("sortable table header cell must exist after first click");
-        let doc = harness.doc.inner();
-        let elem = doc
-            .get_node(th_id)
-            .expect("sort header node")
-            .element_data()
-            .expect("sort header element");
-        assert_eq!(
-            elem.attr(blitz_dom::LocalName::from("aria-sort")),
-            Some("ascending"),
-            "expected first sort click to set aria-sort=\"ascending\""
-        );
-    }
+    assert_email_sort_state(&harness, Some("ascending"), "ascending");
+    let asc_rows = body_row_texts(&harness);
+    assert!(
+        asc_rows[0].contains("abe45@example.com") && asc_rows[1].contains("carmella@example.com"),
+        "expected ascending order (abe45, carmella), got {asc_rows:?}"
+    );
 
+    // 2nd click -> descending (silas22, monserrat44).
     click_selector(&mut harness, sort_btn_selector);
     advance_frame(&mut harness, 0.05);
+    assert_email_sort_state(&harness, Some("descending"), "descending");
+    let desc_rows = body_row_texts(&harness);
+    assert!(
+        desc_rows[0].contains("silas22@example.com")
+            && desc_rows[1].contains("monserrat44@example.com"),
+        "expected descending order (silas22, monserrat44), got {desc_rows:?}"
+    );
+
+    // 3rd click -> unsorted (aria-sort omitted, data-sort="none", original order restored).
+    click_selector(&mut harness, sort_btn_selector);
+    advance_frame(&mut harness, 0.05);
+    assert_email_sort_state(&harness, None, "none");
+    let restored_rows = body_row_texts(&harness);
+    assert!(
+        restored_rows[0].contains("ken99@example.com")
+            && restored_rows[1].contains("abe45@example.com"),
+        "expected original order restored on 3rd click, got {restored_rows:?}"
+    );
+
+    // 3. Verify unselected <tr> omits `data-state`, and clicking a row checkbox sets `data-state="selected"`.
     {
-        let th_id = harness
-            .doc
-            .inner()
-            .query_selector(sort_th_selector)
-            .expect("valid selector")
-            .expect("sortable table header cell must exist after second click");
         let doc = harness.doc.inner();
-        let elem = doc
-            .get_node(th_id)
-            .expect("sort header node")
-            .element_data()
-            .expect("sort header element");
-        assert_eq!(
-            elem.attr(blitz_dom::LocalName::from("aria-sort")),
-            Some("descending"),
-            "expected second sort click to set aria-sort=\"descending\""
-        );
+        let rows = doc
+            .query_selector_all("[data-slot=\"table-body\"] [data-slot=\"table-row\"]")
+            .expect("valid row selector");
+        for row_id in rows {
+            let row_el = doc
+                .get_node(row_id)
+                .expect("row")
+                .element_data()
+                .expect("row element");
+            assert_eq!(
+                row_el.attr(blitz_dom::LocalName::from("data-state")),
+                None,
+                "unselected <tr> must omit data-state (Defect D4)"
+            );
+        }
     }
 
-    // 3. Clicking a row checkbox updates selected count in selection summary.
     click_selector(
         &mut harness,
         "[data-slot=\"table-body\"] [data-slot=\"checkbox\"]",
@@ -672,6 +811,26 @@ fn blitz_native_b6_data_table_sort_select_and_paginate() {
         "1 of 5 row(s) selected.",
         "expected clicking first row checkbox to update selected count to 1 of 5"
     );
+    {
+        let doc = harness.doc.inner();
+        let rows = doc
+            .query_selector_all("[data-slot=\"table-body\"] [data-slot=\"table-row\"]")
+            .expect("valid row selector");
+        let first_state = doc
+            .get_node(rows[0])
+            .expect("row 0")
+            .element_data()
+            .expect("row 0 el")
+            .attr(blitz_dom::LocalName::from("data-state"));
+        let second_state = doc
+            .get_node(rows[1])
+            .expect("row 1")
+            .element_data()
+            .expect("row 1 el")
+            .attr(blitz_dom::LocalName::from("data-state"));
+        assert_eq!(first_state, Some("selected"), "selected <tr> must emit data-state=\"selected\"");
+        assert_eq!(second_state, None, "second unselected <tr> must omit data-state");
+    }
 
     // 4. Clicking Next advances pagination to Page 2 of 3.
     let next_btn_id = {
@@ -706,6 +865,84 @@ fn blitz_native_b6_data_table_sort_select_and_paginate() {
         page2_rows.len(),
         2,
         "expected page 2 to render 2 data rows"
+    );
+
+    // 5. Filtering via toolbar <input> (matching single row, then empty-match disabling header select-all).
+    focus_selector(&mut harness, "[data-slot=\"data-table-toolbar\"] input");
+    type_ascii_into_focused(&mut harness, "monserrat");
+    let matched_rows = body_row_texts(&harness);
+    assert_eq!(matched_rows.len(), 1, "expected 1 matching row for `monserrat`");
+    assert!(matched_rows[0].contains("monserrat44@example.com"));
+    assert_eq!(
+        harness
+            .text_content("[data-slot=\"data-table-page-indicator\"]")
+            .trim(),
+        "Page 1 of 1",
+        "filtering must auto-reset pagination to Page 1 of 1"
+    );
+
+    // Append non-matching suffix -> empty state + disabled header select-all checkbox (Defect D4).
+    type_ascii_into_focused(&mut harness, "zzz");
+    let empty_rows = body_row_texts(&harness);
+    assert_eq!(empty_rows.len(), 1);
+    assert!(
+        empty_rows[0].contains("No results."),
+        "expected empty message row, got {empty_rows:?}"
+    );
+    {
+        let doc = harness.doc.inner();
+        let header_cb_id = doc
+            .query_selector("[data-slot=\"table-header\"] [data-slot=\"checkbox\"]")
+            .expect("valid header cb selector")
+            .expect("header select-all checkbox must exist");
+        let header_cb = doc
+            .get_node(header_cb_id)
+            .expect("header cb")
+            .element_data()
+            .expect("header cb el");
+        assert!(
+            header_cb.attr(blitz_dom::LocalName::from("disabled")).is_some()
+                || header_cb.attr(blitz_dom::LocalName::from("data-disabled")).is_some(),
+            "empty filtered page must disable header select-all checkbox (Defect D4)"
+        );
+    }
+
+    // Clear filter to restore all 5 rows before verifying column visibility toggling.
+    clear_focused_input(&mut harness);
+    assert_eq!(
+        harness
+            .text_content("[data-slot=\"data-table-page-indicator\"]")
+            .trim(),
+        "Page 1 of 3",
+        "clearing filter must restore 3 pages"
+    );
+
+    // 6. Column visibility toggle via toolbar DropdownMenu hides a column header.
+    let initial_th_count = harness
+        .doc
+        .inner()
+        .query_selector_all("[data-slot=\"table-head\"]")
+        .expect("valid th selector")
+        .len();
+    assert_eq!(initial_th_count, 4, "expected 4 headers (checkbox + 3 columns)");
+
+    click_selector(
+        &mut harness,
+        "[data-slot=\"data-table-toolbar\"] [data-slot=\"dropdown-menu-trigger\"]",
+    );
+    advance_frame(&mut harness, 0.05);
+    click_selector(&mut harness, "[data-slot=\"dropdown-menu-checkbox-item\"]");
+    advance_frame(&mut harness, 0.05);
+
+    let after_hide_th_count = harness
+        .doc
+        .inner()
+        .query_selector_all("[data-slot=\"table-head\"]")
+        .expect("valid th selector")
+        .len();
+    assert_eq!(
+        after_hide_th_count, 3,
+        "toggling a column visibility item must hide that column (4 -> 3 headers)"
     );
 }
 
