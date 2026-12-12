@@ -294,7 +294,7 @@ edition = "2024"
 [dependencies]
 dioxus = "0.8.0-alpha.4"
 tw_merge = "0.1"
-monoxus = "0.2.3"
+monoxus = "0.2.4"
 
 [features]
 default = ["web"]
@@ -310,7 +310,7 @@ edition = "2024"
 [dependencies]
 dioxus = {{ version = "0.8.0-alpha.4", features = ["fullstack"] }}
 tw_merge = "0.1"
-monoxus = "0.2.3"
+monoxus = "0.2.4"
 
 [features]
 default = ["web"]
@@ -327,7 +327,7 @@ edition = "2024"
 [dependencies]
 dioxus = "0.8.0-alpha.4"
 tw_merge = "0.1"
-monoxus = "0.2.3"
+monoxus = "0.2.4"
 
 [features]
 default = ["native"]

@@ -23,9 +23,9 @@ native = [
 [dependencies]
 dioxus = { version = "0.8.0-alpha.4", features = ["fullstack", "router"] }
 dioxus-icons = "0.2.0-alpha.4"
-formoxus = { path = "../../../form/formoxus" }
+formoxus = { git = "https://github.com/spanlane/formoxus.git", rev = "cfc6d67" }
 futures-timer = { version = "3.0", features = ["wasm-bindgen"] }
-monoxus = "0.2.3"
+monoxus = "0.2.4"
 shadcn-dioxus = { path = ".." }
 shadcn-dioxus-registry = { path = "../crates/registry" }
 shadcn-dioxus-schema = { path = "../crates/schema" }
@@ -33,8 +33,8 @@ serde_json = "1.0"
 tokio = { version = "1", default-features = false, features = ["sync"], optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.13", optional = true }
-oxidase = { version = "0.4.11", features = ["native"], optional = true }
+dioxus-native = { version = "0.8.0-alpha.4", optional = true }
+oxidase = { version = "0.4.13", features = ["native"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
@@ -95,52 +95,67 @@ codegen-units = 1
 panic = "abort"
 
 [patch.crates-io]
-chartcore = { path = "../../../chart/chartcore" }
-chartoxus = { path = "../../../chart/chartoxus" }
-tablecore = { path = "../../../table/tablecore" }
-tabloxus = { path = "../../../table/tabloxus" }
-ui-sdk = { path = "../../ui-sdk" }
-monoxus = { path = "../../monoxus" }
-const-array-vec = { path = "../../../dioxus-fork/packages/const-array-vec" }
-const-serialize = { path = "../../../dioxus-fork/packages/const-serialize" }
-const-serialize-macro = { path = "../../../dioxus-fork/packages/const-serialize-macro" }
-dioxus = { path = "../../../dioxus-fork/packages/dioxus" }
-dioxus-asset-resolver = { path = "../../../dioxus-fork/packages/asset-resolver" }
-dioxus-cli-config = { path = "../../../dioxus-fork/packages/cli-config" }
-dioxus-config-macro = { path = "../../../dioxus-fork/packages/config-macro" }
-dioxus-config-macros = { path = "../../../dioxus-fork/packages/config-macros" }
-dioxus-core = { path = "../../../dioxus-fork/packages/core" }
-dioxus-devtools = { path = "../../../dioxus-fork/packages/devtools" }
-dioxus-devtools-types = { path = "../../../dioxus-fork/packages/devtools-types" }
-dioxus-document = { path = "../../../dioxus-fork/packages/document" }
-dioxus-fullstack = { path = "../../../dioxus-fork/packages/fullstack" }
-dioxus-fullstack-core = { path = "../../../dioxus-fork/packages/fullstack-core" }
-dioxus-fullstack-macro = { path = "../../../dioxus-fork/packages/fullstack-macro" }
-dioxus-history = { path = "../../../dioxus-fork/packages/history" }
-dioxus-hooks = { path = "../../../dioxus-fork/packages/hooks" }
-dioxus-html = { path = "../../../dioxus-fork/packages/html" }
-dioxus-html-internal-macro = { path = "../../../dioxus-fork/packages/html-internal-macro" }
-dioxus-interpreter-js = { path = "../../../dioxus-fork/packages/interpreter" }
-dioxus-liveview = { path = "../../../dioxus-fork/packages/liveview" }
-dioxus-logger = { path = "../../../dioxus-fork/packages/logger" }
-dioxus-router = { path = "../../../dioxus-fork/packages/router" }
-dioxus-router-macro = { path = "../../../dioxus-fork/packages/router-macro" }
-dioxus-rsx = { path = "../../../dioxus-fork/packages/rsx" }
-dioxus-server = { path = "../../../dioxus-fork/packages/fullstack-server" }
-dioxus-signals = { path = "../../../dioxus-fork/packages/signals" }
-dioxus-ssr = { path = "../../../dioxus-fork/packages/ssr" }
-dioxus-stores = { path = "../../../dioxus-fork/packages/stores" }
-dioxus-stores-macro = { path = "../../../dioxus-fork/packages/stores-macro" }
-dioxus-vdom = { path = "../../../dioxus-fork/packages/vdom" }
-dioxus-vdom-macro = { path = "../../../dioxus-fork/packages/vdom-macro" }
-dioxus-vdom-template = { path = "../../../dioxus-fork/packages/vdom-template" }
-dioxus-web = { path = "../../../dioxus-fork/packages/web" }
-dx-env = { path = "../../../dioxus-fork/packages/dx-env" }
-generational-box = { path = "../../../dioxus-fork/packages/generational-box" }
-lazy-js-bundle = { path = "../../../dioxus-fork/packages/lazy-js-bundle" }
-manganis = { path = "../../../dioxus-fork/packages/manganis/manganis" }
-manganis-core = { path = "../../../dioxus-fork/packages/manganis/manganis-core" }
-manganis-macro = { path = "../../../dioxus-fork/packages/manganis/manganis-macro" }
-subsecond = { path = "../../../dioxus-fork/packages/subsecond/subsecond" }
-subsecond-types = { path = "../../../dioxus-fork/packages/subsecond/subsecond-types" }
+const-array-vec = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+const-serialize = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+const-serialize-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-asset-resolver = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-cli-config = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-config-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-config-macros = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-core = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-devtools = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-devtools-types = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-document = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-fullstack = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-fullstack-core = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-fullstack-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-history = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-hooks = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-html = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-html-internal-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-interpreter-js = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-liveview = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-logger = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-router = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-router-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-rsx = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-server = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-signals = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-ssr = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-stores = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-stores-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-vdom = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-vdom-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-vdom-template = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dioxus-web = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+dx-env = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+generational-box = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+lazy-js-bundle = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+manganis = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+manganis-core = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+manganis-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+subsecond = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+subsecond-types = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
+blitz-shell = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+blitz-paint = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+dioxus-native-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+stylo = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+stylo_traits = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+stylo_atoms = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+stylo_static_prefs = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+stylo_dom = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+selectors = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+servo_arc = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+stylo_malloc_size_of = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+to_shmem = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+to_shmem_derive = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+stylo_derive = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+
+[patch."https://github.com/spanlane/formoxus.git"]
+formcore = { git = "https://github.com/spanlane/formcore.git", rev = "fb6bdb8" }
+formcore-derive = { git = "https://github.com/spanlane/formcore.git", rev = "fb6bdb8" }
 

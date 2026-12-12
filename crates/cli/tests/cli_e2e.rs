@@ -1924,7 +1924,7 @@ fn e2e_init_templates_web_fullstack_and_native() {
         assert!(cargo_toml.contains(r#"edition = "2024""#));
         assert!(cargo_toml.contains(r#"0.8.0-alpha.4"#));
         assert!(cargo_toml.contains(r#"tw_merge = "0.1""#));
-        assert!(cargo_toml.contains(r#"monoxus = "0.2.3""#));
+        assert!(cargo_toml.contains(r#"monoxus = "0.2.4""#));
         assert!(
             cargo_toml.contains(expected_cargo_snippet),
             "template `{template}` Cargo.toml missing `{expected_cargo_snippet}`:\n{cargo_toml}"

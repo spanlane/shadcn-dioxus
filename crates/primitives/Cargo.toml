@@ -1,6 +1,6 @@
 [package]
 name = "shadcn-dioxus-primitives"
-version = "0.0.1"
+version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -15,7 +15,7 @@ native = ["oxidase/native"]
 [dependencies]
 dioxus = { workspace = true }
 oxidase = { workspace = true }
-ui-sdk = { version = "0.2.3", default-features = false, features = ["std", "foundation"] }
+ui-sdk = { version = "0.2.5", default-features = false, features = ["std", "foundation"] }
 futures-timer = { version = "3.0", features = ["wasm-bindgen"] }
 serde = { workspace = true }
 
@@ -34,7 +34,7 @@ web-sys = { version = "0.3", features = [
 wasm-bindgen = "0.2"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.13" }
-blitz-test-harness = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.13" }
-blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.13" }
-dioxus-native-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.13" }
+blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+blitz-test-harness = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+dioxus-native-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
