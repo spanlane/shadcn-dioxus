@@ -1,15 +1,18 @@
 #![forbid(unsafe_code)]
 
 //! Styled Sonner notification toaster (`Toaster`, `SonnerTheme`, `SonnerIcons`)
-//! built atop `monoxus::toast`.
+//! built atop `monoxus::toast` and opting explicitly into `monoxus::compat::toast`.
 
 use std::time::Duration;
 
 use dioxus::prelude::*;
+use monoxus::compat::toast::{
+    SONNER_DEFAULT_AUTO_DISMISS, SonnerCompat, sonner_default_toast_config,
+};
 use monoxus::foundation::compose::{merge_props, push_attr_opt};
 use monoxus::toast::{
-    ToastComputedStyle, ToastStackLayout, normalize_toaster_id, toast_dom_id, toast_store_signal,
-    use_toast_store,
+    ToastComputedStyle, ToastManager, ToastStackLayout, normalize_toaster_id, toast_dom_id,
+    toast_store_signal, use_toast_store,
 };
 
 use crate::icons::{CircleCheck, Info, Loader2, OctagonX, TriangleAlert, X};
@@ -62,7 +65,7 @@ pub struct ToasterProps {
     /// Inverts default toast foreground/background polarity.
     #[props(default = false)]
     pub invert: bool,
-    /// Default auto-dismiss duration for newly dispatched toasts.
+    /// Default auto-dismiss duration for newly dispatched toasts (defaults to `4000ms`).
     #[props(default)]
     pub duration: Option<Duration>,
     /// Vertical gap in pixels between stacked toast cards.
@@ -378,6 +381,7 @@ fn SonnerViewports(props: SonnerViewportsProps) -> Element {
                                             alt_text: action.alt_text.clone(),
                                             toast_id: Some(item_id),
                                             toaster_id: props.toaster_id.clone(),
+                                            auto_dismiss: SONNER_DEFAULT_AUTO_DISMISS,
                                             on_click: action.on_click.map(|cb| {
                                                 EventHandler::new(move |evt: MouseEvent| {
                                                     let action_evt = ToastActionEvent::new();
@@ -395,6 +399,7 @@ fn SonnerViewports(props: SonnerViewportsProps) -> Element {
                                             alt_text: cancel.alt_text.clone(),
                                             toast_id: Some(item_id),
                                             toaster_id: props.toaster_id.clone(),
+                                            auto_dismiss: SONNER_DEFAULT_AUTO_DISMISS,
                                             on_click: cancel.on_click.map(|cb| {
                                                 EventHandler::new(move |evt: MouseEvent| {
                                                     let action_evt = ToastActionEvent::new();
@@ -447,11 +452,13 @@ fn SonnerViewports(props: SonnerViewportsProps) -> Element {
 }
 
 /// Drop-in Sonner notification toaster rendering stacked toasts with shadcn
-/// design tokens, status icons, rich colors, and Blitz-safe transitions.
+/// design tokens, status icons, rich colors, and Blitz-safe transitions via
+/// explicit opt-in [`SonnerCompat`] (`duration = 4000ms`, `hotkey = "F8"`,
+/// `swipe_threshold = 45.0`, `auto_dismiss = true`).
 #[component]
 pub fn Toaster(props: ToasterProps) -> Element {
     let resolved_toaster_id = normalize_toaster_id(props.toaster_id.as_deref());
-    let mut config = ToastConfig::default();
+    let mut config = sonner_default_toast_config();
     config.position = props.position;
     config.expand = props.expand;
     config.visible_toasts = props.visible_toasts;
@@ -486,24 +493,32 @@ pub fn Toaster(props: ToasterProps) -> Element {
     }
     let viewport_attrs = merge_props(base_viewport_attrs, props.attributes);
 
+    // Bind explicit `ToastManager::global()` when `toaster_id` is `None` so
+    // `monoxus::toast::ToastProvider` targets the default global `TOAST_STORE`
+    // rather than allocating a provider-local isolated store.
+    let provider_manager = resolved_toaster_id.is_none().then(ToastManager::global);
+
     rsx! {
-        monoxus::toast::ToastProvider {
-            toaster_id: resolved_toaster_id.clone(),
-            config: Some(config),
-            close_button: Some(props.close_button),
-            expand: Some(props.expand),
-            SonnerViewports {
-                toaster_id: resolved_toaster_id,
-                portal_host: props.portal_host,
-                portal_disabled: props.portal_disabled,
-                theme: props.theme,
-                rich_colors: props.rich_colors,
-                invert: props.invert,
-                icons: props.icons,
-                viewport_class: viewport_class,
-                viewport_style: viewport_style,
-                viewport_attrs: viewport_attrs,
-                toast_class: props.toast_class,
+        SonnerCompat {
+            monoxus::toast::ToastProvider {
+                toast_manager: provider_manager,
+                toaster_id: resolved_toaster_id.clone(),
+                config: Some(config),
+                close_button: Some(props.close_button),
+                expand: Some(props.expand),
+                SonnerViewports {
+                    toaster_id: resolved_toaster_id,
+                    portal_host: props.portal_host,
+                    portal_disabled: props.portal_disabled,
+                    theme: props.theme,
+                    rich_colors: props.rich_colors,
+                    invert: props.invert,
+                    icons: props.icons,
+                    viewport_class: viewport_class,
+                    viewport_style: viewport_style,
+                    viewport_attrs: viewport_attrs,
+                    toast_class: props.toast_class,
+                }
             }
         }
     }
@@ -533,6 +548,15 @@ mod tests {
     }
 
     #[test]
+    fn sonner_defaults_preserve_compat_contract() {
+        let cfg = sonner_default_toast_config();
+        assert_eq!(cfg.duration, Duration::from_millis(4000));
+        assert_eq!(cfg.hotkey, "F8");
+        assert_eq!(cfg.swipe_threshold, 45.0);
+        const { assert!(SONNER_DEFAULT_AUTO_DISMISS) };
+    }
+
+    #[test]
     fn compose_viewport_style_preserves_design_tokens() {
         let base = compose_viewport_style(None);
         assert!(base.contains("--normal-bg: var(--popover);"));
@@ -552,15 +576,29 @@ mod tests {
                 theme: SonnerTheme::Dark,
                 rich_colors: true,
                 close_button: true,
+                portal_disabled: true,
                 class: "tracking-wide",
             }
         }
     }
 
     #[test]
-    fn toaster_mounts_in_virtual_dom() {
+    fn toaster_mounts_with_sonner_compat_attrs() {
         let mut dom = VirtualDom::new(ToasterMountScenario);
-        dom.rebuild_in_place();
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-sonner-toaster" && val == "true"
+            )),
+            "Sonner Toaster must opt into SonnerCompat and emit data-sonner-toaster=true"
+        );
     }
 
     #[test]
@@ -608,6 +646,13 @@ mod tests {
         assert!(
             positions.iter().any(|p| p == "top-left"),
             "expected a top-left viewport/toast in mutations: {positions:?}"
+        );
+        assert!(
+            multi_muts.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute { name, .. } if *name == "data-sonner-toast"
+            )),
+            "Sonner toast cards must emit data-sonner-toast via SonnerCompat"
         );
 
         // Dynamic `set_position` updates default viewport position without remounting Toaster.

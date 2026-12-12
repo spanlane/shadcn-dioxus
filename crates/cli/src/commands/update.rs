@@ -200,30 +200,28 @@ pub fn run(args: UpdateArgs) -> Result<()> {
         if mod_updates_count > 0 {
             println!("  updated {mod_updates_count} mod.rs declaration(s)");
         }
-        if let Some(report) = &cargo_report {
-            if report.written {
+        if let Some(report) = &cargo_report
+            && report.written {
                 println!(
                     "  updated Cargo.toml ({} dep(s), {} dev-dep(s))",
                     report.added_deps.len(),
                     report.added_dev_deps.len()
                 );
             }
-        }
         if css_written {
             println!("  updated CSS {}", paths.tailwind_css.display());
         }
         if fonts_written {
             println!("  updated fonts in {}", paths.tailwind_css.display());
         }
-        if let Some(report) = &env_report {
-            if report.written {
+        if let Some(report) = &env_report
+            && report.written {
                 println!(
                     "  updated {} ({} var(s) added)",
                     report.env_path.display(),
                     report.added.len()
                 );
             }
-        }
     }
 
     Ok(())

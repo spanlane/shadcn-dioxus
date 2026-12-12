@@ -389,11 +389,10 @@ impl StringLiteralCollector {
                 TokenTree::Group(g) => self.visit_token_stream(g.stream()),
                 TokenTree::Literal(lit) => {
                     let raw = lit.to_string();
-                    if raw.starts_with('"') || raw.starts_with("r\"") || raw.starts_with("r#") {
-                        if let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
+                    if (raw.starts_with('"') || raw.starts_with("r\"") || raw.starts_with("r#"))
+                        && let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
                             self.literals.push((lit.span().start().line, lit_str.value()));
                         }
-                    }
                 }
                 _ => {}
             }

@@ -2,17 +2,16 @@
 
 //! Base UI-style composable toast primitives (`ToastToaster`, `ToastProvider`,
 //! `ToastViewport`, `ToastPortal`, `Toast`, `ToastContent`, `ToastTitle`,
-//! `ToastDescription`, `ToastAction`, `ToastClose`, `ToastManager`,
-//! `create_toast_manager`, `use_toast_manager`) backed by `monoxus::toast`.
+//! `ToastDescription`, `ToastAction`, `ToastClose`, `ToastManager`, `toast`,
+//! `create_toast_manager`, `use_toast_manager`) backed directly by `monoxus::toast`
+//! and aligned 1:1 with upstream Base UI (`shadcn-ui/base/ui/toast.tsx`).
 
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use dioxus::prelude::*;
-use monoxus::foundation::compose::{merge_props, push_attr_opt};
-use monoxus::toast::{
-    ToastComputedStyle, ToastStackLayout, normalize_toaster_id, toast as monoxus_toast,
-    toast_dom_id, toast_store_signal, use_toast_runtime_for, use_toast_store,
-};
+use monoxus::foundation::compose::merge_props;
+use monoxus::toast::normalize_toaster_id;
 
 use crate::icons::{CircleCheck, Info, Loader2, OctagonX, TriangleAlert, X};
 use crate::ui::button::{ButtonSize, ButtonVariant, button_variants};
@@ -21,199 +20,37 @@ use crate::utils::cn2;
 pub use monoxus::foundation::overlay::PortalHost;
 pub use monoxus::foundation::shared::Direction;
 pub use monoxus::toast::{
-    ScopedToaster, ToastActionData, ToastActionEvent, ToastConfig, ToastDirection, ToastId,
-    ToastItem, ToastOffset, ToastOptions, ToastPhase, ToastPosition, ToastRuntime, ToastType,
-    ToastUpdate,
+    ScopedToaster, SwipeDirection, ToastActionData, ToastActionEvent, ToastConfig, ToastDirection,
+    ToastId, ToastItem, ToastManager, ToastOffset, ToastOptions, ToastPhase, ToastPosition,
+    ToastPriority, ToastPromiseState, ToastRuntime, ToastTransitionStatus, ToastType, ToastUpdate,
+    create_toast_manager, use_toast_manager,
 };
 
-/// Default isolated `toaster_id` used by [`ToastToaster`], [`ToastProvider`], and [`ToastManager`]
-/// so Base UI-style `Toast` never collides with Sonner's default global `TOAST_STORE`.
+/// Legacy isolation identifier constant retained for backward compatibility.
 pub const DEFAULT_TOAST_ID: &str = "shadcn-toast";
 
-/// Imperative toast queue manager backed by an isolated `monoxus::toast` store.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ToastManager {
-    toaster_id: &'static str,
-}
+static DEFAULT_TOAST_MANAGER: LazyLock<ToastManager> = LazyLock::new(create_toast_manager);
 
-impl Default for ToastManager {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl ToastManager {
-    /// Creates a [`ToastManager`] bound to [`DEFAULT_TOAST_ID`].
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            toaster_id: DEFAULT_TOAST_ID,
-        }
-    }
-
-    /// Creates a [`ToastManager`] bound to a custom isolated `toaster_id`.
-    #[must_use]
-    pub const fn for_toaster(toaster_id: &'static str) -> Self {
-        Self { toaster_id }
-    }
-
-    /// Returns the isolation identifier bound to this manager.
-    #[must_use]
-    pub const fn toaster_id(&self) -> &'static str {
-        self.toaster_id
-    }
-
-    fn scoped(&self) -> ScopedToaster {
-        monoxus_toast::for_toaster(self.toaster_id)
-    }
-
-    /// Dispatches a default toast notification.
-    pub fn add(&self, title: impl Into<String>, options: Option<ToastOptions>) -> ToastId {
-        self.scoped().message(title, options)
-    }
-
-    /// Dispatches a default informational toast notification.
-    pub fn message(&self, title: impl Into<String>, options: Option<ToastOptions>) -> ToastId {
-        self.scoped().message(title, options)
-    }
-
-    /// Dispatches a success toast notification.
-    pub fn success(&self, title: impl Into<String>, options: Option<ToastOptions>) -> ToastId {
-        self.scoped().success(title, options)
-    }
-
-    /// Dispatches an informational toast notification.
-    pub fn info(&self, title: impl Into<String>, options: Option<ToastOptions>) -> ToastId {
-        self.scoped().info(title, options)
-    }
-
-    /// Dispatches a warning toast notification.
-    pub fn warning(&self, title: impl Into<String>, options: Option<ToastOptions>) -> ToastId {
-        self.scoped().warning(title, options)
-    }
-
-    /// Dispatches an error toast notification.
-    pub fn error(&self, title: impl Into<String>, options: Option<ToastOptions>) -> ToastId {
-        self.scoped().error(title, options)
-    }
-
-    /// Dispatches a persistent loading toast notification.
-    pub fn loading(&self, title: impl Into<String>, options: Option<ToastOptions>) -> ToastId {
-        self.scoped().loading(title, options)
-    }
-
-    /// Dispatches a custom-rendered toast notification.
-    pub fn custom(
-        &self,
-        renderer: impl Fn(ToastId) -> Element + 'static,
-        options: Option<ToastOptions>,
-    ) -> ToastId {
-        self.scoped().custom(renderer, options)
-    }
-
-    /// Updates an existing toast in place and re-arms its auto-dismiss timer when exiting
-    /// [`ToastType::Loading`] or changing its duration.
-    pub fn update(&self, id: ToastId, patch: ToastUpdate) -> bool {
-        self.scoped().update(id, patch)
-    }
-
-    /// Tracks an asynchronous future with a loading toast that transitions to success or error.
-    pub async fn promise<T, E, F, S, ErrMsg>(
-        &self,
-        future: F,
-        loading_msg: impl Into<String>,
-        success_fn: S,
-        error_fn: ErrMsg,
-    ) -> Result<T, E>
-    where
-        F: std::future::Future<Output = Result<T, E>>,
-        S: FnOnce(&T) -> String,
-        ErrMsg: FnOnce(&E) -> String,
-    {
-        self.scoped()
-            .promise(future, loading_msg, success_fn, error_fn)
-            .await
-    }
-
-    /// Tracks an asynchronous future with custom [`ToastOptions`].
-    pub async fn promise_with_options<T, E, F, S, ErrMsg>(
-        &self,
-        future: F,
-        loading_msg: impl Into<String>,
-        success_fn: S,
-        error_fn: ErrMsg,
-        options: Option<ToastOptions>,
-    ) -> Result<T, E>
-    where
-        F: std::future::Future<Output = Result<T, E>>,
-        S: FnOnce(&T) -> String,
-        ErrMsg: FnOnce(&E) -> String,
-    {
-        self.scoped()
-            .promise_with_options(future, loading_msg, success_fn, error_fn, options)
-            .await
-    }
-
-    /// Dismisses a single toast by ID, or all active toasts when `None`.
-    pub fn close(&self, id: Option<ToastId>) {
-        self.scoped().dismiss(id);
-    }
-
-    /// Alias for [`Self::close`].
-    pub fn dismiss(&self, id: Option<ToastId>) {
-        self.scoped().dismiss(id);
-    }
-
-    /// Returns a snapshot of currently queued toast items in this manager's isolated store.
-    #[must_use]
-    pub fn toasts(&self) -> Vec<ToastItem> {
-        self.scoped().toasts()
-    }
-
-    /// Returns whether auto-dismiss countdown timers are currently paused.
-    #[must_use]
-    pub fn is_paused(&self) -> bool {
-        self.scoped().is_paused()
-    }
-
-    /// Pauses all active toast countdown timers.
-    pub fn pause_all(&self) {
-        self.scoped().pause_all();
-    }
-
-    /// Resumes all paused toast countdown timers.
-    pub fn resume_all(&self) {
-        self.scoped().resume_all();
-    }
-
-    /// Dynamically updates the default viewport corner position for this manager's store.
-    pub fn set_position(&self, position: ToastPosition) {
-        self.scoped().set_position(position);
-    }
-
-    /// Dynamically updates configuration settings for this manager's store.
-    pub fn configure<F: FnOnce(&mut ToastConfig)>(&self, updater: F) {
-        self.scoped().configure(updater);
-    }
-}
-
-/// Creates a [`ToastManager`] handle bound to [`DEFAULT_TOAST_ID`].
+/// Returns the shared module-level [`ToastManager`] created via [`create_toast_manager`]
+/// and bound by default to [`ToastToaster`] (1:1 with `const toast = ToastPrimitive.createToastManager()`).
 #[must_use]
-pub const fn create_toast_manager() -> ToastManager {
-    ToastManager::new()
-}
-
-/// Reactive hook binding the isolated toast store and returning a [`ToastManager`].
-#[must_use]
-pub fn use_toast_manager() -> ToastManager {
-    let _ = use_toast_runtime_for(Some(DEFAULT_TOAST_ID));
-    ToastManager::new()
+pub fn toast() -> ToastManager {
+    DEFAULT_TOAST_MANAGER.clone()
 }
 
 /// Properties for [`ToastProvider`].
 #[derive(Props, Clone, PartialEq)]
 pub struct ToastProviderProps {
-    /// Optional isolation identifier (defaults to [`DEFAULT_TOAST_ID`]).
+    /// Default auto-dismiss timeout (defaults to `5000ms`; `Duration::ZERO` disables auto-dismiss).
+    #[props(default)]
+    pub timeout: Option<Duration>,
+    /// Maximum number of simultaneously visible non-limited toasts (defaults to `3`).
+    #[props(default)]
+    pub limit: Option<usize>,
+    /// Optional external [`ToastManager`] (e.g., from [`toast()`] or [`create_toast_manager()`]).
+    #[props(default)]
+    pub toast_manager: Option<ToastManager>,
+    /// Optional isolation identifier when `toast_manager` is not supplied.
     #[props(default, into)]
     pub toaster_id: Option<String>,
     /// Optional global toast configuration overrides.
@@ -230,15 +67,16 @@ pub struct ToastProviderProps {
     pub children: Element,
 }
 
-/// Establishes toast configuration defaults and store isolation for descendant viewports.
+/// Establishes toast configuration defaults and store isolation for descendant viewports
+/// and [`use_toast_manager`] hooks.
 #[component]
 pub fn ToastProvider(props: ToastProviderProps) -> Element {
-    let resolved_toaster_id = normalize_toaster_id(props.toaster_id.as_deref())
-        .unwrap_or_else(|| DEFAULT_TOAST_ID.to_string());
-
     rsx! {
         monoxus::toast::ToastProvider {
-            toaster_id: Some(resolved_toaster_id),
+            timeout: props.timeout,
+            limit: props.limit,
+            toast_manager: props.toast_manager,
+            toaster_id: props.toaster_id,
             config: props.config,
             close_button: props.close_button,
             expand: props.expand,
@@ -304,10 +142,12 @@ pub fn ToastPortal(props: ToastPortalProps) -> Element {
     }
 }
 
+const TOAST_VIEWPORT_BASE_CLASS: &str = "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full";
+
 /// Properties for [`ToastViewport`].
 #[derive(Props, Clone, PartialEq)]
 pub struct ToastViewportProps {
-    /// Optional DOM `id` for the landmark `<ol>` viewport.
+    /// Optional DOM `id` for the landmark viewport.
     #[props(default, into)]
     pub id: Option<String>,
     /// Optional toaster isolation identifier (`None` inherits from enclosing [`ToastProvider`]).
@@ -333,10 +173,10 @@ pub struct ToastViewportProps {
     pub children: Option<Element>,
 }
 
-/// Landmark toast viewport (`<ol role="region">`) hosting stacked toast cards.
+/// Landmark toast viewport (`<div role="region">`) hosting stacked Base UI toast cards.
 #[component]
 pub fn ToastViewport(props: ToastViewportProps) -> Element {
-    let class = cn2("toaster group outline-none", props.class.as_deref());
+    let class = cn2(TOAST_VIEWPORT_BASE_CLASS, props.class.as_deref());
     let base_attrs = vec![Attribute::new("data-slot", "toast-viewport", None, false)];
     let attrs = merge_props(base_attrs, props.attributes);
 
@@ -353,6 +193,24 @@ pub fn ToastViewport(props: ToastViewportProps) -> Element {
         }
     }
 }
+
+const TOAST_BASE_CLASS: &str = concat!(
+    "cn-toast group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom border bg-popover text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 ",
+    "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))] ",
+    "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms] ",
+    "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-[''] ",
+    "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))] ",
+    "data-limited:opacity-0 data-starting-style:[transform:translateY(150%)] ",
+    "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)] ",
+    "data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))] ",
+    "data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))] ",
+    "data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))] ",
+    "data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))] ",
+    "data-expanded:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))] ",
+    "data-expanded:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))] ",
+    "data-expanded:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))] ",
+    "data-expanded:data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]"
+);
 
 /// Properties for [`Toast`].
 #[derive(Props, Clone, PartialEq)]
@@ -374,10 +232,13 @@ pub struct ToastProps {
     /// Optional corner placement override.
     #[props(default)]
     pub position: Option<ToastPosition>,
+    /// Optional per-root allowed swipe directions (`None` inherits Base UI default `[Bottom, Right]`).
+    #[props(default)]
+    pub swipe_direction: Option<Vec<SwipeDirection>>,
     /// Content revision counter triggering auto-height re-measurement when incremented.
     #[props(default)]
     pub content_generation: u64,
-    /// Additional CSS classes merged onto the toast card (`<li>`).
+    /// Additional CSS classes merged onto the toast card (`<div>`).
     #[props(default, into)]
     pub class: Option<String>,
     /// Additional inline CSS styles appended onto the toast card.
@@ -391,9 +252,11 @@ pub struct ToastProps {
     pub children: Element,
 }
 
-const TOAST_BASE_CLASS: &str = "cn-toast group/toast pointer-events-auto flex w-full items-center gap-2 border bg-popover p-4 text-popover-foreground shadow-lg outline-none select-none data-[type=error]:border-destructive/50 data-[type=error]:bg-destructive/10 dark:data-[type=error]:bg-destructive/20 data-[type=error]:text-destructive data-[mounted=false]:opacity-0 data-[mounted=true]:opacity-100 data-[visible=false]:pointer-events-none data-[visible=false]:opacity-0 data-[state=closed]:opacity-0 data-[expanded=false]:data-[front=false]:[&>*]:pointer-events-none data-[expanded=false]:data-[front=false]:[&>*]:opacity-0 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
-
-/// Individual stacked toast card (`<li data-sonner-toast>`) backed by `monoxus::toast::ToastRoot`.
+/// Individual stacked Base UI toast card backed by `monoxus::toast::ToastRoot`.
+///
+/// Emits zero `data-sonner-toast` attributes and delegates height measurement and stack
+/// CSS variables (`--toast-index`, `--toast-offset-y`, `--toast-height`, `--toast-swipe-movement-*`)
+/// directly to `monoxus::toast`.
 #[component]
 pub fn Toast(props: ToastProps) -> Element {
     let class = cn2(TOAST_BASE_CLASS, props.class.as_deref());
@@ -408,6 +271,7 @@ pub fn Toast(props: ToastProps) -> Element {
             phase: props.phase,
             dismissible: props.dismissible,
             position: props.position,
+            swipe_direction: props.swipe_direction,
             content_generation: props.content_generation,
             class: class,
             style: props.style,
@@ -417,12 +281,23 @@ pub fn Toast(props: ToastProps) -> Element {
     }
 }
 
+const TOAST_CONTENT_BASE_CLASS: &str = "flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100";
+
 /// Properties for [`ToastContent`].
 #[derive(Props, Clone, PartialEq)]
 pub struct ToastContentProps {
+    /// Optional DOM `id`.
+    #[props(default, into)]
+    pub id: Option<String>,
     /// Additional CSS classes merged onto the content container.
     #[props(default, into)]
     pub class: Option<String>,
+    /// Additional inline CSS styles.
+    #[props(default, into)]
+    pub style: Option<String>,
+    /// Optional composition override.
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
     /// Additional HTML attributes forwarded onto the content container.
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
@@ -431,19 +306,21 @@ pub struct ToastContentProps {
     pub children: Element,
 }
 
-/// Inner flex container arranging icon, text, action, and close button inside [`Toast`].
+/// Inner content container wrapping `monoxus::toast::ToastContent` (`data-expanded`,
+/// `data-behind`, and `ResizeObserver` height recalculation).
 #[component]
 pub fn ToastContent(props: ToastContentProps) -> Element {
-    let class = cn2(
-        "flex w-full min-w-0 items-center gap-3 overflow-hidden transition-opacity duration-200",
-        props.class.as_deref(),
-    );
+    let class = cn2(TOAST_CONTENT_BASE_CLASS, props.class.as_deref());
+    let base_attrs = vec![Attribute::new("data-slot", "toast-content", None, false)];
+    let attrs = merge_props(base_attrs, props.attributes);
 
     rsx! {
-        div {
-            "data-slot": "toast-content",
-            class: "{class}",
-            ..props.attributes,
+        monoxus::toast::ToastContent {
+            id: props.id,
+            class: class,
+            style: props.style,
+            child: props.child,
+            attributes: attrs,
             {props.children}
         }
     }
@@ -452,16 +329,22 @@ pub fn ToastContent(props: ToastContentProps) -> Element {
 /// Properties for [`ToastTitle`].
 #[derive(Props, Clone, PartialEq)]
 pub struct ToastTitleProps {
+    /// Optional DOM `id`.
+    #[props(default, into)]
+    pub id: Option<String>,
     /// Additional CSS classes merged onto the title element.
     #[props(default, into)]
     pub class: Option<String>,
     /// Additional inline CSS styles.
     #[props(default, into)]
     pub style: Option<String>,
+    /// Optional composition override.
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
     /// Additional HTML attributes forwarded onto the title element.
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
-    /// Title text or elements.
+    /// Title text or elements (falls back to `toast.title` from `ToastRootContext` when empty).
     #[props(default)]
     pub children: Element,
 }
@@ -475,8 +358,10 @@ pub fn ToastTitle(props: ToastTitleProps) -> Element {
 
     rsx! {
         monoxus::toast::ToastTitle {
+            id: props.id,
             class: class,
             style: props.style,
+            child: props.child,
             attributes: attrs,
             {props.children}
         }
@@ -486,16 +371,22 @@ pub fn ToastTitle(props: ToastTitleProps) -> Element {
 /// Properties for [`ToastDescription`].
 #[derive(Props, Clone, PartialEq)]
 pub struct ToastDescriptionProps {
+    /// Optional DOM `id`.
+    #[props(default, into)]
+    pub id: Option<String>,
     /// Additional CSS classes merged onto the description element.
     #[props(default, into)]
     pub class: Option<String>,
     /// Additional inline CSS styles.
     #[props(default, into)]
     pub style: Option<String>,
+    /// Optional composition override.
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
     /// Additional HTML attributes forwarded onto the description element.
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
-    /// Supporting description text or elements.
+    /// Supporting description text or elements (falls back to `toast.description` when empty).
     #[props(default)]
     pub children: Element,
 }
@@ -503,10 +394,7 @@ pub struct ToastDescriptionProps {
 /// Secondary description text inside [`ToastContent`].
 #[component]
 pub fn ToastDescription(props: ToastDescriptionProps) -> Element {
-    let class = cn2(
-        "text-sm text-muted-foreground group-data-[type=error]/toast:text-destructive/90",
-        props.class.as_deref(),
-    );
+    let class = cn2("text-sm text-muted-foreground", props.class.as_deref());
     let base_attrs = vec![Attribute::new(
         "data-slot",
         "toast-description",
@@ -517,8 +405,10 @@ pub fn ToastDescription(props: ToastDescriptionProps) -> Element {
 
     rsx! {
         monoxus::toast::ToastDescription {
+            id: props.id,
             class: class,
             style: props.style,
+            child: props.child,
             attributes: attrs,
             {props.children}
         }
@@ -528,10 +418,10 @@ pub fn ToastDescription(props: ToastDescriptionProps) -> Element {
 /// Properties for [`ToastAction`].
 #[derive(Props, Clone, PartialEq)]
 pub struct ToastActionProps {
-    /// Accessible label (`aria-label`) describing the action for screen readers.
-    #[props(into)]
-    pub alt_text: String,
-    /// Target toast ID dismissed automatically unless `prevent_default()` is called.
+    /// Optional accessible label (`aria-label`) describing the action for screen readers.
+    #[props(default, into)]
+    pub alt_text: Option<String>,
+    /// Target toast ID (`None` inherits from enclosing [`Toast`]).
     #[props(default)]
     pub toast_id: Option<ToastId>,
     /// Optional toaster isolation identifier (`None` inherits from enclosing viewport/provider).
@@ -543,6 +433,9 @@ pub struct ToastActionProps {
     /// Renders as secondary cancel button (`data-cancel`) when `true`.
     #[props(default = false)]
     pub cancel: bool,
+    /// Whether clicking automatically dismisses the toast (defaults to `false` per Base UI contract).
+    #[props(default = false)]
+    pub auto_dismiss: bool,
     /// Button visual variant (defaults to [`ButtonVariant::Outline`]).
     #[props(default = ButtonVariant::Outline)]
     pub variant: ButtonVariant,
@@ -555,10 +448,13 @@ pub struct ToastActionProps {
     /// Additional inline CSS styles.
     #[props(default, into)]
     pub style: Option<String>,
+    /// Optional composition override.
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
     /// Additional HTML attributes forwarded onto the button.
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
-    /// Button label contents.
+    /// Button label contents (falls back to `toast.action` label from context when empty).
     #[props(default)]
     pub children: Element,
 }
@@ -582,8 +478,10 @@ pub fn ToastAction(props: ToastActionProps) -> Element {
             toaster_id: props.toaster_id,
             on_click: props.on_click,
             cancel: props.cancel,
+            auto_dismiss: props.auto_dismiss,
             class: class,
             style: props.style,
+            child: props.child,
             attributes: attrs,
             {props.children}
         }
@@ -593,7 +491,7 @@ pub fn ToastAction(props: ToastActionProps) -> Element {
 /// Properties for [`ToastClose`].
 #[derive(Props, Clone, PartialEq)]
 pub struct ToastCloseProps {
-    /// Target toast ID dismissed on click.
+    /// Target toast ID dismissed on click (`None` inherits from enclosing [`Toast`]).
     #[props(default)]
     pub toast_id: Option<ToastId>,
     /// Optional toaster isolation identifier (`None` inherits from enclosing viewport/provider).
@@ -614,6 +512,9 @@ pub struct ToastCloseProps {
     /// Additional inline CSS styles.
     #[props(default, into)]
     pub style: Option<String>,
+    /// Optional composition override.
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
     /// Additional HTML attributes forwarded onto the button.
     #[props(extends = GlobalAttributes)]
     pub attributes: Vec<Attribute>,
@@ -626,7 +527,7 @@ pub struct ToastCloseProps {
 #[component]
 pub fn ToastClose(props: ToastCloseProps) -> Element {
     let extra = cn2(
-        "relative shrink-0 text-muted-foreground hover:text-foreground",
+        "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",
         props.class.as_deref(),
     );
     let class = button_variants(props.variant, props.size, Some(extra.as_str()));
@@ -639,7 +540,9 @@ pub fn ToastClose(props: ToastCloseProps) -> Element {
     let label = props
         .aria_label
         .unwrap_or_else(|| "Close toast".to_string());
-    let icon = props.children.unwrap_or_else(|| rsx! { X {} });
+    let icon = props
+        .children
+        .unwrap_or_else(|| rsx! { X { "aria-hidden": "true" } });
 
     rsx! {
         monoxus::toast::ToastClose {
@@ -648,6 +551,7 @@ pub fn ToastClose(props: ToastCloseProps) -> Element {
             aria_label: Some(label),
             class: class,
             style: props.style,
+            child: props.child,
             attributes: attrs,
             {icon}
         }
@@ -657,11 +561,11 @@ pub fn ToastClose(props: ToastCloseProps) -> Element {
 fn render_toast_icon(toast_type: ToastType) -> Option<Element> {
     let icon = match toast_type {
         ToastType::Default => return None,
-        ToastType::Success => rsx! { CircleCheck {} },
-        ToastType::Info => rsx! { Info {} },
-        ToastType::Warning => rsx! { TriangleAlert {} },
-        ToastType::Error => rsx! { OctagonX { class: "text-destructive" } },
-        ToastType::Loading => rsx! { Loader2 { class: "animate-spin" } },
+        ToastType::Success => rsx! { CircleCheck { "aria-hidden": "true" } },
+        ToastType::Info => rsx! { Info { "aria-hidden": "true" } },
+        ToastType::Warning => rsx! { TriangleAlert { "aria-hidden": "true" } },
+        ToastType::Error => rsx! { OctagonX { class: "text-destructive", "aria-hidden": "true" } },
+        ToastType::Loading => rsx! { Loader2 { class: "animate-spin", "aria-hidden": "true" } },
     };
 
     Some(rsx! {
@@ -674,256 +578,64 @@ fn render_toast_icon(toast_type: ToastType) -> Option<Element> {
 }
 
 #[derive(Props, Clone, PartialEq)]
-struct ManagedToastCardProps {
-    id: ToastId,
-    toaster_id: Option<String>,
-    toast_type: ToastType,
-    phase: ToastPhase,
-    index: usize,
-    visible: bool,
-    expanded: bool,
-    dismissible: bool,
-    position: ToastPosition,
-    test_id: Option<String>,
-    computed_style: Option<ToastComputedStyle>,
-    content_generation: u64,
+struct ToastListProps {
     toast_class: Option<String>,
-    children: Element,
 }
 
 #[component]
-fn ManagedToastCard(props: ManagedToastCardProps) -> Element {
-    let dom_id = toast_dom_id(props.toaster_id.as_deref(), props.id);
-    let toast_id = props.id;
-    let toaster_id_for_measure = props.toaster_id.clone();
-    let initial_gen = use_hook(|| props.content_generation);
-    let mut tracked_gen = use_signal(|| props.content_generation);
-
-    if *tracked_gen.peek() != props.content_generation {
-        tracked_gen.set(props.content_generation);
-    }
-
-    use_effect(move || {
-        let current_gen = *tracked_gen.read();
-        if current_gen == initial_gen {
-            return;
-        }
-        let dom_id_async = dom_id.clone();
-        let tid_async = toaster_id_for_measure.clone();
-        spawn(async move {
-            let _ = oxidase::frame::next_frame().await;
-            if let Some(height) = oxidase::dom::Document::current()
-                .and_then(|doc| doc.measure_auto_height(&dom_id_async))
-                .filter(|h| h.is_finite() && *h > 0.0)
-            {
-                let mut store_sig = toast_store_signal(tid_async.as_deref());
-                let should_write = {
-                    let store = store_sig.peek();
-                    store.toasts.iter().any(|t| t.id == toast_id)
-                        && store
-                            .toast_height(toast_id)
-                            .is_none_or(|old| (old - height).abs() > 0.5)
-                };
-                if should_write {
-                    store_sig.write().set_toast_height(toast_id, height);
-                }
-            }
-        });
-    });
-
-    let card_style = props.computed_style.map(|cs| cs.to_style_string());
-    let mut attrs = Vec::with_capacity(5);
-    attrs.push(Attribute::new(
-        "data-index",
-        props.index.to_string(),
-        None,
-        false,
-    ));
-    attrs.push(Attribute::new(
-        "data-front",
-        if props.index == 0 { "true" } else { "false" },
-        None,
-        false,
-    ));
-    attrs.push(Attribute::new(
-        "data-visible",
-        if props.visible { "true" } else { "false" },
-        None,
-        false,
-    ));
-    attrs.push(Attribute::new(
-        "data-expanded",
-        if props.expanded { "true" } else { "false" },
-        None,
-        false,
-    ));
-    push_attr_opt(
-        &mut attrs,
-        "data-testid",
-        props.test_id.filter(|tid| !tid.is_empty()),
-    );
+fn ToastList(props: ToastListProps) -> Element {
+    let manager = use_toast_manager();
+    let store_sig = manager.store_signal();
+    let (toasts, close_button_default) = {
+        let store = store_sig.read();
+        (store.toasts.clone(), store.config.close_button)
+    };
 
     rsx! {
-        Toast {
-            id: props.id,
-            toaster_id: props.toaster_id,
-            toast_type: props.toast_type,
-            phase: props.phase,
-            dismissible: props.dismissible,
-            position: Some(props.position),
-            content_generation: props.content_generation,
-            class: props.toast_class,
-            style: card_style,
-            attributes: attrs,
-            {props.children}
-        }
-    }
-}
+        for item in toasts {
+            {
+                let item_id = item.id;
+                let dismissible =
+                    item.meta.dismissible != Some(false) && item.toast_type != ToastType::Loading;
+                let show_close = item.meta.dismissible != Some(false)
+                    && item.meta.close_button.unwrap_or(
+                        close_button_default && item.toast_type != ToastType::Loading,
+                    );
+                let has_cancel = item.meta.cancel.is_some();
+                let icon_slot = render_toast_icon(item.toast_type);
 
-#[derive(Props, Clone, PartialEq)]
-struct ManagedToastViewportsProps {
-    toaster_id: String,
-    portal_host: Option<PortalHost>,
-    portal_disabled: bool,
-    class: Option<String>,
-    toast_class: Option<String>,
-}
-
-#[component]
-fn ManagedToastViewports(props: ManagedToastViewportsProps) -> Element {
-    let store_sig = use_toast_store(Some(props.toaster_id.as_str()));
-    let store = store_sig.read();
-    let is_expanded = store.expanded;
-    let default_position = store.config.position;
-    let visible_limit = store.config.visible_toasts;
-    let close_button_default = store.config.close_button;
-    let close_button_aria_label = store.config.close_button_aria_label.clone();
-    let gap = store.config.gap;
-
-    let mut positions = store.active_positions();
-    if !positions.contains(&default_position) {
-        positions.insert(0, default_position);
-    }
-
-    let rendered_viewports: Vec<(ToastPosition, Element)> = positions
-        .into_iter()
-        .map(|pos| {
-            let visible_items = store.visible_items_for_position(pos);
-            let heights: Vec<f64> = visible_items
-                .iter()
-                .map(|(item, _)| store.toast_height(item.id).unwrap_or(0.0))
-                .collect();
-            let computed_styles = ToastStackLayout::compute(&heights, gap, is_expanded);
-
-            let toast_list = rsx! {
-                for (idx, (item, _)) in visible_items.into_iter().enumerate() {
-                    {
-                        let item_id = item.id;
-                        let is_visible = idx < visible_limit;
-                        let dismissible = item.meta.dismissible != Some(false)
-                            && item.toast_type != ToastType::Loading;
-                        let item_position = item.meta.position.unwrap_or(pos);
-                        let show_close = item.meta.dismissible != Some(false)
-                            && item.meta.close_button.unwrap_or(
-                                close_button_default && item.toast_type != ToastType::Loading,
-                            );
-                        let icon_slot = render_toast_icon(item.toast_type);
-
-                        rsx! {
-                            ManagedToastCard {
-                                key: "{item_id.0}",
-                                id: item_id,
-                                toaster_id: Some(props.toaster_id.clone()),
-                                toast_type: item.toast_type,
-                                phase: item.phase,
-                                index: idx,
-                                visible: is_visible,
-                                expanded: is_expanded,
-                                dismissible: dismissible,
-                                position: item_position,
-                                test_id: item.meta.test_id.clone(),
-                                computed_style: computed_styles.get(idx).copied(),
-                                content_generation: item.content_generation,
-                                toast_class: props.toast_class.clone(),
-                                if let Some(ref custom_render) = item.meta.custom_renderer {
-                                    {custom_render(item_id)}
-                                } else {
-                                    ToastContent {
-                                        if let Some(icon_el) = icon_slot {
-                                            {icon_el}
-                                        }
-                                        div {
-                                            class: "flex min-w-0 flex-1 flex-col gap-1",
-                                            ToastTitle { "{item.title}" }
-                                            if let Some(ref desc) = item.description {
-                                                ToastDescription { "{desc}" }
-                                            }
-                                        }
-                                        if let Some(ref action) = item.meta.action {
-                                            ToastAction {
-                                                alt_text: action.alt_text.clone(),
-                                                toast_id: Some(item_id),
-                                                toaster_id: Some(props.toaster_id.clone()),
-                                                on_click: action.on_click.map(|cb| {
-                                                    EventHandler::new(move |evt: MouseEvent| {
-                                                        let action_evt = ToastActionEvent::new();
-                                                        cb.call(action_evt.clone());
-                                                        if action_evt.is_default_prevented() {
-                                                            evt.prevent_default();
-                                                        }
-                                                    })
-                                                }),
-                                                "{action.label}"
-                                            }
-                                        }
-                                        if let Some(ref cancel) = item.meta.cancel {
-                                            ToastAction {
-                                                alt_text: cancel.alt_text.clone(),
-                                                toast_id: Some(item_id),
-                                                toaster_id: Some(props.toaster_id.clone()),
-                                                on_click: cancel.on_click.map(|cb| {
-                                                    EventHandler::new(move |evt: MouseEvent| {
-                                                        let action_evt = ToastActionEvent::new();
-                                                        cb.call(action_evt.clone());
-                                                        if action_evt.is_default_prevented() {
-                                                            evt.prevent_default();
-                                                        }
-                                                    })
-                                                }),
-                                                cancel: true,
-                                                "{cancel.label}"
-                                            }
-                                        }
-                                        if show_close {
-                                            ToastClose {
-                                                toast_id: Some(item_id),
-                                                toaster_id: Some(props.toaster_id.clone()),
-                                                aria_label: Some(close_button_aria_label.clone()),
-                                            }
-                                        }
-                                    }
+                rsx! {
+                    Toast {
+                        key: "{item_id.0}",
+                        id: item_id,
+                        toast_type: item.toast_type,
+                        phase: item.phase,
+                        dismissible: dismissible,
+                        position: item.meta.position,
+                        content_generation: item.content_generation,
+                        class: props.toast_class.clone(),
+                        if let Some(ref custom_render) = item.meta.custom_renderer {
+                            {custom_render(item_id)}
+                        } else {
+                            ToastContent {
+                                if let Some(icon_el) = icon_slot {
+                                    {icon_el}
+                                }
+                                div {
+                                    class: "flex min-w-0 flex-1 flex-col gap-1",
+                                    ToastTitle {}
+                                    ToastDescription {}
+                                }
+                                ToastAction {}
+                                if has_cancel {
+                                    ToastAction { cancel: true }
+                                }
+                                if show_close {
+                                    ToastClose {}
                                 }
                             }
                         }
                     }
-                }
-            };
-            (pos, toast_list)
-        })
-        .collect();
-
-    rsx! {
-        ToastPortal {
-            host: props.portal_host,
-            disabled: props.portal_disabled,
-            toaster_id: Some(props.toaster_id.clone()),
-            for (pos, toast_list) in rendered_viewports {
-                ToastViewport {
-                    key: "{pos.as_str()}",
-                    toaster_id: Some(props.toaster_id.clone()),
-                    position: Some(pos),
-                    class: props.class.clone(),
-                    children: Some(toast_list),
                 }
             }
         }
@@ -933,9 +645,18 @@ fn ManagedToastViewports(props: ManagedToastViewportsProps) -> Element {
 /// Properties for [`ToastToaster`].
 #[derive(Props, Clone, PartialEq)]
 pub struct ToastToasterProps {
-    /// Optional isolation identifier (defaults to [`DEFAULT_TOAST_ID`]).
+    /// External [`ToastManager`] (defaults to the module-level [`toast()`] manager).
+    #[props(default)]
+    pub toast_manager: Option<ToastManager>,
+    /// Optional explicit isolation identifier when `toast_manager` is not supplied.
     #[props(default, into)]
     pub toaster_id: Option<String>,
+    /// Default auto-dismiss timeout (defaults to `5000ms`; `Duration::ZERO` disables auto-dismiss).
+    #[props(default)]
+    pub timeout: Option<Duration>,
+    /// Maximum number of simultaneously visible non-limited toasts (defaults to `3`).
+    #[props(default)]
+    pub limit: Option<usize>,
     /// Optional portal mount host override.
     #[props(default)]
     pub portal_host: Option<PortalHost>,
@@ -948,18 +669,15 @@ pub struct ToastToasterProps {
     /// Whether the toast stack starts expanded by default.
     #[props(default = false)]
     pub expand: bool,
-    /// Maximum number of simultaneously visible stacked toasts.
+    /// Legacy alias for `limit` (defaults to `3`).
     #[props(default = 3)]
     pub visible_toasts: usize,
     /// Whether to display a dismiss close button on each dismissible toast.
     #[props(default = true)]
     pub close_button: bool,
-    /// Default auto-dismiss duration for newly dispatched toasts.
+    /// Legacy alias for `timeout`.
     #[props(default)]
     pub duration: Option<Duration>,
-    /// Vertical gap in pixels between stacked toast cards.
-    #[props(default = 14.0)]
-    pub gap: f64,
     /// Additional CSS classes merged onto [`ToastViewport`].
     #[props(default, into)]
     pub class: Option<String>,
@@ -972,34 +690,53 @@ pub struct ToastToasterProps {
 }
 
 /// Base UI-style pre-wired toaster composing [`ToastProvider`], [`ToastPortal`],
-/// [`ToastViewport`], and styled [`Toast`] cards.
+/// [`ToastViewport`], and styled [`Toast`] cards (1:1 with `shadcn-ui/base/ui/toast.tsx`).
 #[component]
 pub fn ToastToaster(props: ToastToasterProps) -> Element {
-    let resolved_toaster_id = normalize_toaster_id(props.toaster_id.as_deref())
-        .unwrap_or_else(|| DEFAULT_TOAST_ID.to_string());
-    let mut config = ToastConfig::default();
-    config.position = props.position;
-    config.expand = props.expand;
-    config.visible_toasts = props.visible_toasts;
-    config.close_button = props.close_button;
-    config.gap = props.gap;
-    if let Some(duration) = props.duration {
-        config.duration = duration;
+    let explicit_tid = normalize_toaster_id(props.toaster_id.as_deref());
+    let resolved_manager = if props.toast_manager.is_some() {
+        props.toast_manager
+    } else if explicit_tid.is_some() {
+        None
+    } else {
+        Some(toast())
+    };
+
+    let effective_limit = props.limit.unwrap_or(props.visible_toasts);
+    let effective_timeout = props.timeout.or(props.duration);
+    let mut config = ToastConfig {
+        position: props.position,
+        expand: props.expand,
+        visible_toasts: effective_limit,
+        close_button: props.close_button,
+        ..Default::default()
+    };
+    if let Some(timeout) = effective_timeout {
+        config.duration = timeout;
     }
 
     rsx! {
         ToastProvider {
-            toaster_id: Some(resolved_toaster_id.clone()),
+            timeout: effective_timeout,
+            limit: Some(effective_limit),
+            toast_manager: resolved_manager,
+            toaster_id: explicit_tid,
             config: Some(config),
             close_button: Some(props.close_button),
             expand: Some(props.expand),
             {props.children}
-            ManagedToastViewports {
-                toaster_id: resolved_toaster_id,
-                portal_host: props.portal_host,
-                portal_disabled: props.portal_disabled,
-                class: props.class,
-                toast_class: props.toast_class,
+            ToastPortal {
+                host: props.portal_host,
+                disabled: props.portal_disabled,
+                ToastViewport {
+                    position: Some(props.position),
+                    class: props.class,
+                    children: Some(rsx! {
+                        ToastList {
+                            toast_class: props.toast_class,
+                        }
+                    }),
+                }
             }
         }
     }
@@ -1010,33 +747,44 @@ mod tests {
     use super::*;
 
     #[test]
-    fn toast_base_class_uses_blitz_safe_data_attributes() {
+    fn toast_base_class_matches_base_ui_tailwind_contract() {
         let tokens: Vec<&str> = TOAST_BASE_CLASS.split_whitespace().collect();
+        assert!(tokens.contains(&"cn-toast"));
+        assert!(tokens.contains(&"group/toast"));
         assert!(tokens.contains(&"border"));
         assert!(tokens.contains(&"bg-popover"));
         assert!(tokens.contains(&"text-popover-foreground"));
-        assert!(tokens.contains(&"data-[type=error]:border-destructive/50"));
-        assert!(tokens.contains(&"data-[type=error]:bg-destructive/10"));
-        assert!(tokens.contains(&"data-[type=error]:text-destructive"));
-        assert!(tokens.contains(&"data-[mounted=false]:opacity-0"));
-        assert!(tokens.contains(&"data-[mounted=true]:opacity-100"));
-        assert!(tokens.contains(&"data-[state=closed]:opacity-0"));
-        assert!(tokens.contains(&"data-[visible=false]:opacity-0"));
-        assert!(!TOAST_BASE_CLASS.contains("starting-style"));
+        assert!(tokens.contains(&"data-expanded:h-(--toast-height)"));
+        assert!(tokens.contains(&"data-limited:opacity-0"));
+        assert!(tokens.contains(&"data-starting-style:[transform:translateY(150%)]"));
+        assert!(TOAST_BASE_CLASS.contains("--toast-index"));
+        assert!(TOAST_BASE_CLASS.contains("--toast-offset-y"));
+        assert!(TOAST_BASE_CLASS.contains("--toast-frontmost-height"));
+        assert!(TOAST_BASE_CLASS.contains("--toast-swipe-movement-x"));
+        assert!(TOAST_BASE_CLASS.contains("--toast-swipe-movement-y"));
+        assert!(TOAST_BASE_CLASS.contains("after:h-[calc(var(--gap)+1px)]"));
+        assert!(TOAST_CONTENT_BASE_CLASS.contains("data-behind:opacity-0"));
+        assert!(TOAST_CONTENT_BASE_CLASS.contains("data-expanded:opacity-100"));
     }
 
     #[test]
-    fn create_toast_manager_returns_handle() {
-        let manager = create_toast_manager();
-        assert_eq!(manager, ToastManager::default());
-        assert_eq!(manager.toaster_id(), DEFAULT_TOAST_ID);
+    fn module_level_toast_manager_is_stable_and_isolated_from_global() {
+        let m1 = toast();
+        let m2 = toast();
+        assert_eq!(m1, m2);
+        assert!(
+            m1.toaster_id().is_some(),
+            "module-level toast() must use an isolated manager store, not global TOAST_STORE"
+        );
+        let m3 = create_toast_manager();
+        assert_ne!(m1, m3, "create_toast_manager() must allocate a unique manager ID");
     }
 
     #[component]
     fn ToastPartsScenario() -> Element {
-        let _manager = use_toast_manager();
         rsx! {
             ToastToaster {
+                portal_disabled: true,
                 Toast {
                     id: ToastId(99),
                     ToastContent {
@@ -1057,48 +805,57 @@ mod tests {
     }
 
     #[test]
-    fn toast_toaster_and_parts_mount_in_virtual_dom() {
+    fn toast_toaster_and_parts_emit_zero_sonner_attrs() {
         let mut dom = VirtualDom::new(ToastPartsScenario);
         let mut mutations = dioxus::core::Mutations::default();
         dom.rebuild(&mut mutations);
+
         assert!(
             !mutations.edits.iter().any(|edit| matches!(
                 edit,
-                dioxus::core::Mutation::SetAttribute { name, .. } if *name == "data-styled"
+                dioxus::core::Mutation::SetAttribute { name, .. }
+                    if *name == "data-sonner-toast"
+                        || *name == "data-sonner-toaster"
+                        || *name == "data-styled"
             )),
-            "Toast must not emit data-styled attribute (prevents Sonner CSS clobbering)"
+            "Base UI Toast must emit zero data-sonner-* or data-styled attributes"
         );
     }
 
     #[test]
     fn toast_manager_isolates_store_from_sonner_and_updates_in_place() {
         let manager = create_toast_manager();
-        let mut dom = VirtualDom::new(|| {
-            rsx! {
-                div {
-                    crate::ui::sonner::Toaster {
-                        portal_disabled: true,
-                    }
-                    ToastToaster {
-                        portal_disabled: true,
+        let manager_for_dom = manager.clone();
+        let mut dom = VirtualDom::new_with_props(
+            |mgr: ToastManager| {
+                rsx! {
+                    div {
+                        crate::ui::sonner::Toaster {
+                            portal_disabled: true,
+                        }
+                        ToastToaster {
+                            toast_manager: Some(mgr),
+                            portal_disabled: true,
+                        }
                     }
                 }
-            }
-        });
+            },
+            manager_for_dom,
+        );
         dom.rebuild_in_place();
 
         dom.in_scope(ScopeId::APP, || {
-            // Clear both stores first for test isolation.
             crate::ui::sonner::toast::dismiss(None);
-            manager.dismiss(None);
+            manager.close(None);
 
             let sonner_id = crate::ui::sonner::toast::success("Sonner only", None);
             let loading_id = manager.loading("Uploading...", None);
 
-            // ToastManager must only see its own isolated store, never Sonner's default store.
             let managed_items = manager.toasts();
             assert!(
-                managed_items.iter().any(|t| t.id == loading_id && t.title == "Uploading..."),
+                managed_items
+                    .iter()
+                    .any(|t| t.id == loading_id && t.title == "Uploading..."),
                 "expected ToastManager store to contain loading toast"
             );
             assert!(
@@ -1106,11 +863,12 @@ mod tests {
                 "Sonner toast must not leak into isolated ToastManager store"
             );
 
-            // Sonner default store must not see ToastManager's isolated toast.
             let sonner_store = monoxus::toast::toast_store_signal(None);
             let sonner_toasts = sonner_store.read().toasts.clone();
             assert!(
-                sonner_toasts.iter().any(|t| t.id == sonner_id && t.title == "Sonner only"),
+                sonner_toasts
+                    .iter()
+                    .any(|t| t.id == sonner_id && t.title == "Sonner only"),
                 "expected Sonner default store to contain Sonner toast"
             );
             assert!(
@@ -1118,7 +876,6 @@ mod tests {
                 "ToastManager toast must not leak into Sonner default store"
             );
 
-            // ToastManager::update transitions Loading -> Success in place.
             let updated = manager.update(
                 loading_id,
                 ToastUpdate::new()
@@ -1137,14 +894,12 @@ mod tests {
             assert_eq!(item.description.as_deref(), Some("File saved."));
 
             crate::ui::sonner::toast::dismiss(None);
-            manager.dismiss(None);
+            manager.close(None);
         });
     }
 
     #[test]
     fn standalone_pub_uses_compile_across_copy_own_modules() {
-        // Verifies CP-DEC-03 standalone re-exports remain available on every module
-        // without E0252/E0659 collisions in the monolithic `ui` root.
         let _: fn() -> crate::ui::toast::ToastOptions = crate::ui::toast::ToastOptions::default;
         let _: fn() -> crate::ui::toast::ToastUpdate = crate::ui::toast::ToastUpdate::new;
         let _: crate::ui::toast::Direction = crate::ui::slider::Direction::Ltr;

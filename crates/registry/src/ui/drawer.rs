@@ -1,45 +1,69 @@
-//! Slide-in drawer components composed atop `monoxus::drawer`.
+//! Slide-in drawer components composed atop `monoxus::drawer` aligned 1:1
+//! with upstream Base UI (`shadcn-ui/base/ui/drawer.tsx`).
 
 use dioxus::prelude::*;
-use monoxus::foundation::compose::merge_props;
+use monoxus::foundation::compose::{merge_props, push_attr_opt};
 use monoxus::foundation::overlay::PortalHost;
 
-pub use monoxus::drawer::{DrawerDirection, DrawerDragPhysics, DrawerMode, DrawerSnapPoint};
+pub use monoxus::drawer::{
+    DrawerCloseFocusPolicy, DrawerDirection, DrawerDragPhysics, DrawerMode, DrawerOpenFocusPolicy,
+    DrawerSnapPoint, DrawerSwipeDirection,
+};
 
-const DRAWER_OVERLAY_CLASS: &str = "cn-drawer-overlay fixed inset-0 z-50 opacity-100 transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] select-none data-[interactive]:pointer-events-none data-[interactive]:opacity-0 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:opacity-0 data-swiping:opacity-[var(--drawer-dim,1)] data-swiping:duration-0";
-const DRAWER_CONTENT_CLASS: &str = "cn-drawer-content group/drawer-content fixed z-50 outline-none will-change-transform transition-[transform,opacity,filter] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] [--drawer-bleed:3rem] [--drawer-peek:1rem] [--drawer-stack-step:0.05] [--drawer-stack-scale:max(0,calc(1_-_(var(--nested-drawers,0)_*_var(--drawer-stack-step))))] [--drawer-stack-peek:calc(var(--nested-drawers,0)_*_var(--drawer-peek))] transform-[translate3d(var(--drawer-tx,0px),var(--drawer-ty,0px),0)_scale(var(--drawer-stack-scale,1))] after:content-[''] after:pointer-events-none after:absolute after:bg-(--drawer-bleed-background,var(--popover)) data-[vaul-drawer-direction=bottom]:inset-x-0 data-[vaul-drawer-direction=bottom]:bottom-0 data-[vaul-drawer-direction=bottom]:mt-24 data-[vaul-drawer-direction=bottom]:max-h-[80vh] data-[vaul-drawer-direction=bottom]:origin-bottom data-[vaul-drawer-direction=bottom]:[--drawer-tx:0px] data-[vaul-drawer-direction=bottom]:[--drawer-ty:calc(var(--drawer-snap-point-offset,0px)_+_var(--drawer-swipe-movement-y,0px)_-_var(--drawer-stack-peek))] data-[vaul-drawer-direction=bottom]:[--drawer-closed-transform:translate3d(0,100%,0)_scale(1)] data-[vaul-drawer-direction=bottom]:after:inset-x-0 data-[vaul-drawer-direction=bottom]:after:top-full data-[vaul-drawer-direction=bottom]:after:h-(--drawer-bleed) data-[vaul-drawer-direction=top]:inset-x-0 data-[vaul-drawer-direction=top]:top-0 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=top]:max-h-[80vh] data-[vaul-drawer-direction=top]:origin-top data-[vaul-drawer-direction=top]:[--drawer-tx:0px] data-[vaul-drawer-direction=top]:[--drawer-ty:calc(var(--drawer-snap-point-offset,0px)_+_var(--drawer-swipe-movement-y,0px)_+_var(--drawer-stack-peek))] data-[vaul-drawer-direction=top]:[--drawer-closed-transform:translate3d(0,-100%,0)_scale(1)] data-[vaul-drawer-direction=top]:after:inset-x-0 data-[vaul-drawer-direction=top]:after:bottom-full data-[vaul-drawer-direction=top]:after:h-(--drawer-bleed) data-[vaul-drawer-direction=left]:inset-y-0 data-[vaul-drawer-direction=left]:left-0 data-[vaul-drawer-direction=left]:w-3/4 data-[vaul-drawer-direction=left]:sm:max-w-sm data-[vaul-drawer-direction=left]:origin-left data-[vaul-drawer-direction=left]:[--drawer-tx:calc(var(--drawer-snap-point-offset,0px)_+_var(--drawer-swipe-movement-x,0px)_+_var(--drawer-stack-peek))] data-[vaul-drawer-direction=left]:[--drawer-ty:0px] data-[vaul-drawer-direction=left]:[--drawer-closed-transform:translate3d(-100%,0,0)_scale(1)] data-[vaul-drawer-direction=left]:after:inset-y-0 data-[vaul-drawer-direction=left]:after:right-full data-[vaul-drawer-direction=left]:after:w-(--drawer-bleed) data-[vaul-drawer-direction=right]:inset-y-0 data-[vaul-drawer-direction=right]:right-0 data-[vaul-drawer-direction=right]:w-3/4 data-[vaul-drawer-direction=right]:sm:max-w-sm data-[vaul-drawer-direction=right]:origin-right data-[vaul-drawer-direction=right]:[--drawer-tx:calc(var(--drawer-snap-point-offset,0px)_+_var(--drawer-swipe-movement-x,0px)_-_var(--drawer-stack-peek))] data-[vaul-drawer-direction=right]:[--drawer-ty:0px] data-[vaul-drawer-direction=right]:[--drawer-closed-transform:translate3d(100%,0,0)_scale(1)] data-[vaul-drawer-direction=right]:after:inset-y-0 data-[vaul-drawer-direction=right]:after:left-full data-[vaul-drawer-direction=right]:after:w-(--drawer-bleed) data-starting-style:transform-(--drawer-closed-transform) data-ending-style:transform-(--drawer-closed-transform) data-[state=closed]:transform-(--drawer-closed-transform) data-swiping:duration-0 data-[nested-open]:overflow-hidden data-[nested-open]:brightness-95";
-const DRAWER_HANDLE_CLASS: &str = "cn-drawer-handle mx-auto hidden shrink-0 group-data-[vaul-drawer-direction=bottom]/drawer-content:block";
-const DRAWER_HEADER_CLASS: &str = "cn-drawer-header flex flex-col max-md:group-data-[vaul-drawer-direction=bottom]/drawer-content:text-center max-md:group-data-[vaul-drawer-direction=top]/drawer-content:text-center";
-const DRAWER_FOOTER_CLASS: &str = "cn-drawer-footer mt-auto flex flex-col";
+const DRAWER_OVERLAY_CLASS: &str = "cn-drawer-overlay fixed inset-0 z-50 min-h-dvh opacity-[max(var(--drawer-overlay-min-opacity,0),calc(1-var(--drawer-swipe-progress)))] transition-opacity duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] select-none data-ending-style:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] data-snap-points:[--drawer-overlay-min-opacity:0.5] data-starting-style:opacity-0 data-swiping:duration-0 supports-[-webkit-touch-callout:none]:absolute";
+const DRAWER_VIEWPORT_CLASS: &str =
+    "pointer-events-none fixed inset-0 z-50 select-none data-[modal=true]:pointer-events-auto";
+const DRAWER_POPUP_CLASS: &str = concat!(
+    // Base.
+    "cn-drawer-popup group/drawer-popup pointer-events-auto fixed z-50 m-(--drawer-inset,0px) flex h-(--drawer-content-height) max-h-(--drawer-content-max-height,none) min-h-0 w-(--drawer-content-width,auto) transform-[translate3d(var(--translate-x,0px),var(--translate-y,0px),0)_scale(var(--stack-scale))] flex-col transition-[transform,height,opacity,filter] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform outline-none select-none [interpolate-size:allow-keywords] ",
+    // Nested.
+    "data-nested-drawer-open:overflow-hidden data-nested-drawer-open:brightness-95 ",
+    // Bleed.
+    "after:pointer-events-none after:absolute after:bg-(--drawer-bleed-background,var(--color-popover)) data-[swipe-axis=x]:after:inset-y-0 data-[swipe-axis=x]:after:w-(--bleed) data-[swipe-axis=y]:after:inset-x-0 data-[swipe-axis=y]:after:h-(--bleed) data-[swipe-direction=down]:after:top-full data-[swipe-direction=left]:after:right-full data-[swipe-direction=right]:after:left-full data-[swipe-direction=up]:after:bottom-full ",
+    // Sizing.
+    "[--drawer-content-height:var(--drawer-height,auto)] data-[swipe-axis=x]:[--drawer-content-width:75%] data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-6rem)] data-[swipe-axis=y]:data-snap-points:[--drawer-content-height:100dvh] data-[swipe-axis=x]:sm:[--drawer-content-width:24rem] ",
+    // Stack.
+    "[--bleed:3rem] [--peek:1rem] [--stack-height:var(--drawer-frontmost-height,var(--drawer-height,0px))] [--stack-peek-offset:max(0px,calc((var(--nested-drawers)-var(--stack-progress))*var(--peek)))] [--stack-progress:clamp(0,var(--drawer-swipe-progress),1)] [--stack-scale-base:max(0,calc(1-(var(--nested-drawers)*var(--stack-step))))] [--stack-scale:clamp(0,calc(var(--stack-scale-base)+(var(--stack-step)*var(--stack-progress))),1)] [--stack-shrink:calc(1-var(--stack-scale))] [--stack-step:0.05] ",
+    // Transitions.
+    "data-ending-style:transform-(--closed-transform) data-ending-style:opacity-[0.9999] data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] data-nested-drawer-swiping:duration-0 data-ending-style:data-nested-drawer-swiping:duration-[calc(var(--drawer-swipe-strength)*400ms)] data-starting-style:transform-(--closed-transform) data-swiping:duration-0 data-ending-style:data-swiping:duration-[calc(var(--drawer-swipe-strength)*400ms)] ",
+    // Axis: y.
+    "data-[swipe-axis=y]:inset-x-0 data-[swipe-axis=y]:data-nested-drawer-open:h-(--stack-height) ",
+    // Axis: x.
+    "data-[swipe-axis=x]:inset-y-0 data-[swipe-axis=x]:flex-row ",
+    // Direction: down.
+    "data-[swipe-direction=down]:bottom-0 data-[swipe-direction=down]:origin-bottom data-[swipe-direction=down]:[--closed-transform:translate3d(0,calc(100%+var(--drawer-inset,0px)+2px),0)] data-[swipe-direction=down]:[--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y)-var(--stack-peek-offset)-(var(--stack-shrink)*var(--stack-height)))] ",
+    // Direction: up.
+    "data-[swipe-direction=up]:top-0 data-[swipe-direction=up]:origin-top data-[swipe-direction=up]:[--closed-transform:translate3d(0,calc(-100%-var(--drawer-inset,0px)-2px),0)] data-[swipe-direction=up]:[--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y)+var(--stack-peek-offset)+(var(--stack-shrink)*var(--stack-height)))] ",
+    // Direction: left.
+    "data-[swipe-direction=left]:left-0 data-[swipe-direction=left]:origin-left data-[swipe-direction=left]:[--closed-transform:translate3d(calc(-100%-var(--drawer-inset,0px)-2px),0,0)] data-[swipe-direction=left]:[--translate-x:calc(var(--drawer-swipe-movement-x)+var(--stack-peek-offset)+(var(--stack-shrink)*100%))] ",
+    // Direction: right.
+    "data-[swipe-direction=right]:right-0 data-[swipe-direction=right]:origin-right data-[swipe-direction=right]:[--closed-transform:translate3d(calc(100%+var(--drawer-inset,0px)+2px),0,0)] data-[swipe-direction=right]:[--translate-x:calc(var(--drawer-swipe-movement-x)-var(--stack-peek-offset)-(var(--stack-shrink)*100%))]"
+);
+const DRAWER_CONTENT_BASE_CLASS: &str = "cn-drawer-content-base flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain rounded-[inherit] transition-opacity duration-300 ease-[cubic-bezier(0.45,1.005,0,1.005)] select-text group-data-nested-drawer-open/drawer-popup:opacity-0 group-data-nested-drawer-swiping/drawer-popup:opacity-100 group-data-swiping/drawer-popup:select-none";
+const DRAWER_SWIPE_HANDLE_CLASS: &str = "cn-drawer-swipe-handle relative z-10 flex shrink-0 cursor-grab transition-opacity duration-200 group-data-nested-drawer-open/drawer-popup:opacity-0 group-data-nested-drawer-swiping/drawer-popup:opacity-100 group-data-[swipe-direction=left]/drawer-popup:order-last group-data-[swipe-direction=up]/drawer-popup:order-last active:cursor-grabbing";
+const DRAWER_HEADER_CLASS: &str =
+    "cn-drawer-header-base flex shrink-0 flex-col group-data-[swipe-axis=y]/drawer-popup:text-center";
+const DRAWER_FOOTER_CLASS: &str = "cn-drawer-footer-base mt-auto flex shrink-0 flex-col";
 const DRAWER_TITLE_CLASS: &str = "cn-drawer-title cn-font-heading";
-const DRAWER_DESCRIPTION_CLASS: &str = "cn-drawer-description";
+const DRAWER_DESCRIPTION_CLASS: &str = "cn-drawer-description text-balance";
 
-fn drawer_content_class(class: Option<&str>) -> String {
-    crate::utils::cn2(DRAWER_CONTENT_CLASS, class)
+#[derive(Clone, Copy, PartialEq)]
+struct ShadcnDrawerContext {
+    has_snap_points: Signal<bool>,
+    modal: Signal<DrawerMode>,
+    show_swipe_handle: Signal<bool>,
+    swipe_direction: Signal<DrawerSwipeDirection>,
 }
 
-fn drawer_handle_class(direction: DrawerDirection, class: Option<&str>) -> String {
-    let blitz_visible = (direction == DrawerDirection::Bottom).then_some("block");
-    crate::utils::cn([
-        DRAWER_HANDLE_CLASS,
-        blitz_visible.unwrap_or_default(),
-        class.unwrap_or_default(),
-    ])
+fn drawer_popup_class(class: Option<&str>) -> String {
+    crate::utils::cn2(DRAWER_POPUP_CLASS, class)
 }
 
-fn drawer_header_class(direction: Option<DrawerDirection>, class: Option<&str>) -> String {
-    let blitz_align = matches!(
-        direction,
-        Some(DrawerDirection::Bottom | DrawerDirection::Top)
-    )
-    .then_some("text-center md:text-start");
-    match blitz_align {
-        Some(align) => crate::utils::cn([
-            DRAWER_HEADER_CLASS,
-            align,
-            class.unwrap_or_default(),
-        ]),
-        None => crate::utils::cn2(DRAWER_HEADER_CLASS, class),
+fn drawer_mode_attr(mode: DrawerMode) -> &'static str {
+    match mode {
+        DrawerMode::Modal => "true",
+        DrawerMode::NonModal => "false",
+        DrawerMode::TrapFocus => "trap-focus",
     }
 }
 
@@ -60,25 +84,51 @@ pub struct DrawerProps {
     pub on_open_change_complete: Option<EventHandler<bool>>,
     #[props(default)]
     pub on_dismiss_attempt: Option<EventHandler<()>>,
-    #[props(default)]
-    pub direction: DrawerDirection,
+    /// Base UI swipe direction (`Down | Up | Left | Right`); takes precedence over `direction`.
+    #[props(default, into)]
+    pub swipe_direction: Option<DrawerSwipeDirection>,
+    /// Compat edge direction (`Bottom | Top | Left | Right`); bridged to `swipe_direction`.
+    #[props(default, into)]
+    pub direction: Option<DrawerDirection>,
+    /// Renders a decorative [`DrawerSwipeHandle`] inside [`DrawerContent`] when `true` (default `false`).
+    #[props(default = false)]
+    pub show_swipe_handle: bool,
     #[props(default)]
     pub dir: Option<monoxus::foundation::shared::Direction>,
     #[props(default)]
     pub snap_points: Vec<DrawerSnapPoint>,
+    /// Controlled active snap point (Base UI prop name; takes precedence over `active_snap_point`).
+    #[props(default)]
+    pub snap_point: Option<DrawerSnapPoint>,
+    /// Controlled active snap point (compat alias).
     #[props(default)]
     pub active_snap_point: Option<DrawerSnapPoint>,
     #[props(default)]
     pub default_snap_point: Option<DrawerSnapPoint>,
+    /// Restricts flick momentum to advance at most one adjacent snap point per release.
+    #[props(default = false)]
+    pub snap_to_sequential_points: bool,
     #[props(default)]
     pub on_snap_point_change: Option<EventHandler<Option<DrawerSnapPoint>>>,
     #[props(default)]
+    pub on_snap_point_change_details:
+        Option<EventHandler<monoxus::kernel::ChangeEvent<Option<DrawerSnapPoint>>>>,
+    #[props(default)]
     pub modal_above: Option<DrawerSnapPoint>,
+    /// Compat full-lock toggle blocking Escape, outside press, focus-out, and swipe dismissal.
     #[props(default = true)]
     pub dismissible: bool,
-    #[props(default = true)]
-    pub modal: bool,
-    #[props(default = true)]
+    /// Blocks outside-press and non-modal focus-out dismissal while keeping Escape and swipe active.
+    #[props(default = false)]
+    pub disable_pointer_dismissal: bool,
+    /// Modality mode (`Modal`, `NonModal`, `TrapFocus`); accepts `bool` via `From<bool>`.
+    #[props(default, into)]
+    pub modal: DrawerMode,
+    #[props(default)]
+    pub initial_focus: Option<DrawerOpenFocusPolicy>,
+    #[props(default)]
+    pub final_focus: Option<DrawerCloseFocusPolicy>,
+    #[props(default = false)]
     pub should_scale_background: bool,
     #[props(default = false)]
     pub nested: bool,
@@ -91,6 +141,36 @@ pub struct DrawerProps {
 /// Root state provider for a drawer, wrapping `monoxus::drawer::DrawerRoot`.
 #[component]
 pub fn Drawer(props: DrawerProps) -> Element {
+    let resolved_swipe_direction = props
+        .swipe_direction
+        .or_else(|| props.direction.map(DrawerDirection::to_swipe_direction))
+        .unwrap_or(DrawerSwipeDirection::Down);
+    let has_snap_points = !props.snap_points.is_empty();
+
+    let mut has_snap_sig = use_signal(|| has_snap_points);
+    if *has_snap_sig.peek() != has_snap_points {
+        has_snap_sig.set(has_snap_points);
+    }
+    let mut modal_sig = use_signal(|| props.modal);
+    if *modal_sig.peek() != props.modal {
+        modal_sig.set(props.modal);
+    }
+    let mut handle_sig = use_signal(|| props.show_swipe_handle);
+    if *handle_sig.peek() != props.show_swipe_handle {
+        handle_sig.set(props.show_swipe_handle);
+    }
+    let mut dir_sig = use_signal(|| resolved_swipe_direction);
+    if *dir_sig.peek() != resolved_swipe_direction {
+        dir_sig.set(resolved_swipe_direction);
+    }
+
+    use_context_provider(|| ShadcnDrawerContext {
+        has_snap_points: has_snap_sig,
+        modal: modal_sig,
+        show_swipe_handle: handle_sig,
+        swipe_direction: dir_sig,
+    });
+
     rsx! {
         monoxus::drawer::DrawerRoot {
             id: props.id,
@@ -100,15 +180,22 @@ pub fn Drawer(props: DrawerProps) -> Element {
             on_open_change_details: props.on_open_change_details,
             on_open_change_complete: props.on_open_change_complete,
             on_dismiss_attempt: props.on_dismiss_attempt,
+            swipe_direction: Some(resolved_swipe_direction),
             direction: props.direction,
             dir: props.dir,
             snap_points: props.snap_points,
+            snap_point: props.snap_point,
             active_snap_point: props.active_snap_point,
             default_snap_point: props.default_snap_point,
+            snap_to_sequential_points: props.snap_to_sequential_points,
             on_snap_point_change: props.on_snap_point_change,
+            on_snap_point_change_details: props.on_snap_point_change_details,
             modal_above: props.modal_above,
             dismissible: props.dismissible,
+            disable_pointer_dismissal: props.disable_pointer_dismissal,
             modal: props.modal,
+            initial_focus: props.initial_focus,
+            final_focus: props.final_focus,
             should_scale_background: props.should_scale_background,
             nested: props.nested,
             physics: props.physics,
@@ -134,25 +221,42 @@ pub struct DrawerNestedRootProps {
     pub on_open_change_complete: Option<EventHandler<bool>>,
     #[props(default)]
     pub on_dismiss_attempt: Option<EventHandler<()>>,
-    #[props(default)]
-    pub direction: DrawerDirection,
+    #[props(default, into)]
+    pub swipe_direction: Option<DrawerSwipeDirection>,
+    #[props(default, into)]
+    pub direction: Option<DrawerDirection>,
+    #[props(default = false)]
+    pub show_swipe_handle: bool,
     #[props(default)]
     pub dir: Option<monoxus::foundation::shared::Direction>,
     #[props(default)]
     pub snap_points: Vec<DrawerSnapPoint>,
     #[props(default)]
+    pub snap_point: Option<DrawerSnapPoint>,
+    #[props(default)]
     pub active_snap_point: Option<DrawerSnapPoint>,
     #[props(default)]
     pub default_snap_point: Option<DrawerSnapPoint>,
+    #[props(default = false)]
+    pub snap_to_sequential_points: bool,
     #[props(default)]
     pub on_snap_point_change: Option<EventHandler<Option<DrawerSnapPoint>>>,
+    #[props(default)]
+    pub on_snap_point_change_details:
+        Option<EventHandler<monoxus::kernel::ChangeEvent<Option<DrawerSnapPoint>>>>,
     #[props(default)]
     pub modal_above: Option<DrawerSnapPoint>,
     #[props(default = true)]
     pub dismissible: bool,
-    #[props(default = true)]
-    pub modal: bool,
-    #[props(default = true)]
+    #[props(default = false)]
+    pub disable_pointer_dismissal: bool,
+    #[props(default, into)]
+    pub modal: DrawerMode,
+    #[props(default)]
+    pub initial_focus: Option<DrawerOpenFocusPolicy>,
+    #[props(default)]
+    pub final_focus: Option<DrawerCloseFocusPolicy>,
+    #[props(default = false)]
     pub should_scale_background: bool,
     #[props(default)]
     pub physics: Option<DrawerDragPhysics>,
@@ -160,11 +264,11 @@ pub struct DrawerNestedRootProps {
     pub children: Element,
 }
 
-/// Nested drawer root composed inside a parent [`Drawer`].
+/// Nested drawer root composed inside a parent [`Drawer`] (compat wrapper; plain nested [`Drawer`] works directly).
 #[component]
 pub fn DrawerNestedRoot(props: DrawerNestedRootProps) -> Element {
     rsx! {
-        monoxus::drawer::DrawerNestedRoot {
+        Drawer {
             id: props.id,
             open: props.open,
             default_open: props.default_open,
@@ -172,16 +276,25 @@ pub fn DrawerNestedRoot(props: DrawerNestedRootProps) -> Element {
             on_open_change_details: props.on_open_change_details,
             on_open_change_complete: props.on_open_change_complete,
             on_dismiss_attempt: props.on_dismiss_attempt,
+            swipe_direction: props.swipe_direction,
             direction: props.direction,
+            show_swipe_handle: props.show_swipe_handle,
             dir: props.dir,
             snap_points: props.snap_points,
+            snap_point: props.snap_point,
             active_snap_point: props.active_snap_point,
             default_snap_point: props.default_snap_point,
+            snap_to_sequential_points: props.snap_to_sequential_points,
             on_snap_point_change: props.on_snap_point_change,
+            on_snap_point_change_details: props.on_snap_point_change_details,
             modal_above: props.modal_above,
             dismissible: props.dismissible,
+            disable_pointer_dismissal: props.disable_pointer_dismissal,
             modal: props.modal,
+            initial_focus: props.initial_focus,
+            final_focus: props.final_focus,
             should_scale_background: props.should_scale_background,
+            nested: true,
             physics: props.physics,
             {props.children}
         }
@@ -205,8 +318,7 @@ pub struct DrawerOutletProps {
     pub children: Element,
 }
 
-/// Background content wrapper that scales and projects `--drawer-progress` / `--drawer-expand`
-/// when `should_scale_background` is enabled on the enclosing [`Drawer`].
+/// Background content wrapper that scales when `should_scale_background` is enabled.
 #[component]
 pub fn DrawerOutlet(props: DrawerOutletProps) -> Element {
     let merged_class = props.class.as_deref().map(|c| crate::utils::cn([c]));
@@ -282,8 +394,12 @@ pub fn DrawerTrigger(props: DrawerTriggerProps) -> Element {
 pub struct DrawerPortalProps {
     #[props(default)]
     pub host: Option<PortalHost>,
+    #[props(default)]
+    pub container: Option<PortalHost>,
     #[props(default = false)]
     pub disabled: bool,
+    #[props(default = false)]
+    pub keep_mounted: bool,
     #[props(default = false)]
     pub force_mount: bool,
     #[props(default)]
@@ -296,7 +412,9 @@ pub fn DrawerPortal(props: DrawerPortalProps) -> Element {
     rsx! {
         monoxus::drawer::DrawerPortal {
             host: props.host,
+            container: props.container,
             disabled: props.disabled,
+            keep_mounted: props.keep_mounted,
             force_mount: props.force_mount,
             {props.children}
         }
@@ -376,7 +494,7 @@ pub struct DrawerOverlayProps {
     pub children: Option<Element>,
 }
 
-/// Backdrop overlay rendered behind [`DrawerContent`].
+/// Backdrop overlay rendered behind [`DrawerContent`], wrapping `monoxus::drawer::DrawerBackdrop`.
 #[component]
 pub fn DrawerOverlay(props: DrawerOverlayProps) -> Element {
     let merged_class = crate::utils::cn2(DRAWER_OVERLAY_CLASS, props.class.as_deref());
@@ -386,13 +504,61 @@ pub fn DrawerOverlay(props: DrawerOverlayProps) -> Element {
     );
 
     rsx! {
-        monoxus::drawer::DrawerOverlay {
+        monoxus::drawer::DrawerBackdrop {
             id: props.id,
             class: merged_class,
             style: props.style,
             force_mount: props.force_mount,
             keep_mounted: props.keep_mounted,
             force_render: props.force_render,
+            child: props.child,
+            attributes: attributes,
+            children: props.children,
+        }
+    }
+}
+
+/// Properties for [`DrawerSwipeHandle`].
+#[derive(Clone, PartialEq, Props)]
+pub struct DrawerSwipeHandleProps {
+    #[props(default, into)]
+    pub id: Option<String>,
+    #[props(default, into)]
+    pub class: Option<String>,
+    #[props(default, into)]
+    pub style: Option<String>,
+    /// When `true`, renders a keyboard-focusable `<button>` that steps snap points on click/arrow keys.
+    /// Defaults to `false`, rendering a decorative `<div aria-hidden="true">` grab handle.
+    #[props(default = false)]
+    pub interactive: bool,
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
+    #[props(extends = GlobalAttributes)]
+    pub attributes: Vec<Attribute>,
+    #[props(default)]
+    pub children: Option<Element>,
+}
+
+/// Grab handle pill placed inside [`DrawerContent`] wrapping `monoxus::drawer::DrawerSwipeHandle`.
+#[component]
+pub fn DrawerSwipeHandle(props: DrawerSwipeHandleProps) -> Element {
+    let merged_class = crate::utils::cn2(DRAWER_SWIPE_HANDLE_CLASS, props.class.as_deref());
+    let attributes = merge_props(
+        vec![Attribute::new(
+            "data-slot",
+            "drawer-swipe-handle",
+            None,
+            false,
+        )],
+        props.attributes,
+    );
+
+    rsx! {
+        monoxus::drawer::DrawerSwipeHandle {
+            id: props.id,
+            class: merged_class,
+            style: props.style,
+            interactive: props.interactive,
             child: props.child,
             attributes: attributes,
             children: props.children,
@@ -418,12 +584,13 @@ pub struct DrawerContentProps {
     #[props(default = false)]
     pub keep_mounted: bool,
     #[props(default)]
+    pub initial_focus: Option<DrawerOpenFocusPolicy>,
+    #[props(default)]
+    pub final_focus: Option<DrawerCloseFocusPolicy>,
+    #[props(default)]
     pub portal_host: Option<PortalHost>,
     #[props(default = false)]
     pub portal_disabled: bool,
-    /// Renders a decorative [`DrawerHandle`] drag pill at the top of bottom drawers when `true`.
-    #[props(default = true)]
-    pub show_handle: bool,
     #[props(default)]
     pub child: Option<Callback<Vec<Attribute>, Element>>,
     #[props(extends = GlobalAttributes)]
@@ -432,86 +599,94 @@ pub struct DrawerContentProps {
     pub children: Element,
 }
 
-/// Portaled drawer panel with backdrop overlay and direction-aware drag handle bar.
+/// Portaled 3-layer Base UI drawer surface composing
+/// `DrawerPortal > [if modal == Modal { DrawerOverlay }] + DrawerViewport > DrawerPopup > [if show_swipe_handle { DrawerSwipeHandle }] + monoxus::drawer::DrawerContent`.
 #[component]
 pub fn DrawerContent(props: DrawerContentProps) -> Element {
-    let is_modal = monoxus::drawer::use_drawer_context().is_modal();
-    let merged_class = drawer_content_class(props.class.as_deref());
-    let attributes = merge_props(
-        vec![Attribute::new("data-slot", "drawer-content", None, false)],
-        props.attributes,
+    let drawer_ctx = monoxus::drawer::use_drawer_context();
+    let ui_ctx = try_use_context::<ShadcnDrawerContext>();
+
+    let modal = ui_ctx
+        .map(|ctx| *ctx.modal.read())
+        .unwrap_or_else(|| drawer_ctx.mode());
+    let has_snap_points = ui_ctx
+        .map(|ctx| *ctx.has_snap_points.read())
+        .unwrap_or_else(|| drawer_ctx.runtime.read().has_snap_points());
+    let show_swipe_handle = ui_ctx
+        .map(|ctx| *ctx.show_swipe_handle.read())
+        .unwrap_or(false);
+    let swipe_direction = ui_ctx
+        .map(|ctx| *ctx.swipe_direction.read())
+        .unwrap_or_else(|| drawer_ctx.swipe_direction());
+    let swipe_axis = swipe_direction.swipe_axis_str();
+
+    let popup_class = drawer_popup_class(props.class.as_deref());
+
+    let mut overlay_attrs = Vec::new();
+    push_attr_opt(
+        &mut overlay_attrs,
+        "data-snap-points",
+        has_snap_points.then_some(""),
     );
+
+    let viewport_attrs = vec![
+        Attribute::new("data-slot", "drawer-viewport", None, false),
+        Attribute::new("data-modal", drawer_mode_attr(modal), None, false),
+    ];
+
+    let mut popup_base_attrs = vec![
+        Attribute::new("data-slot", "drawer-popup", None, false),
+        Attribute::new("data-swipe-axis", swipe_axis, None, false),
+    ];
+    push_attr_opt(
+        &mut popup_base_attrs,
+        "data-snap-points",
+        has_snap_points.then_some(""),
+    );
+    let popup_attrs = merge_props(popup_base_attrs, props.attributes);
+
+    let inner_content_attrs = vec![Attribute::new("data-slot", "drawer-content", None, false)];
 
     rsx! {
         DrawerPortal {
             host: props.portal_host,
             disabled: props.portal_disabled,
-            force_mount: props.force_mount || props.keep_mounted,
-            if is_modal {
+            force_mount: props.force_mount,
+            keep_mounted: props.keep_mounted,
+            if modal == DrawerMode::Modal {
                 DrawerOverlay {
                     force_mount: props.force_mount,
                     keep_mounted: props.keep_mounted,
+                    attributes: overlay_attrs,
                 }
             }
-            monoxus::drawer::DrawerContent {
-                id: props.id,
-                class: merged_class,
-                style: props.style,
-                aria_labelledby: props.aria_labelledby,
-                aria_describedby: props.aria_describedby,
+            monoxus::drawer::DrawerViewport {
                 force_mount: props.force_mount,
                 keep_mounted: props.keep_mounted,
-                child: props.child,
-                attributes: attributes,
-                if props.show_handle {
-                    DrawerHandle {}
+                class: DRAWER_VIEWPORT_CLASS,
+                attributes: viewport_attrs,
+                monoxus::drawer::DrawerPopup {
+                    id: props.id,
+                    class: popup_class,
+                    style: props.style,
+                    aria_labelledby: props.aria_labelledby,
+                    aria_describedby: props.aria_describedby,
+                    force_mount: props.force_mount,
+                    keep_mounted: props.keep_mounted,
+                    initial_focus: props.initial_focus,
+                    final_focus: props.final_focus,
+                    child: props.child,
+                    attributes: popup_attrs,
+                    if show_swipe_handle {
+                        DrawerSwipeHandle {}
+                    }
+                    monoxus::drawer::DrawerContent {
+                        class: DRAWER_CONTENT_BASE_CLASS,
+                        attributes: inner_content_attrs,
+                        {props.children}
+                    }
                 }
-                {props.children}
             }
-        }
-    }
-}
-
-/// Properties for [`DrawerHandle`].
-#[derive(Clone, PartialEq, Props)]
-pub struct DrawerHandleProps {
-    #[props(default, into)]
-    pub id: Option<String>,
-    #[props(default, into)]
-    pub class: Option<String>,
-    #[props(default, into)]
-    pub style: Option<String>,
-    /// When `true`, renders a keyboard-focusable `<button>` that steps snap points on click/arrow keys.
-    /// Defaults to `false`, rendering a non-focusable `<div aria-hidden="true">` drag pill.
-    #[props(default = false)]
-    pub interactive: bool,
-    #[props(default)]
-    pub child: Option<Callback<Vec<Attribute>, Element>>,
-    #[props(extends = GlobalAttributes)]
-    pub attributes: Vec<Attribute>,
-    #[props(default)]
-    pub children: Option<Element>,
-}
-
-/// Drag handle pill wrapping `monoxus::drawer::DrawerHandle`.
-#[component]
-pub fn DrawerHandle(props: DrawerHandleProps) -> Element {
-    let direction = monoxus::drawer::use_drawer_context().direction();
-    let merged_class = drawer_handle_class(direction, props.class.as_deref());
-    let attributes = merge_props(
-        vec![Attribute::new("data-slot", "drawer-handle", None, false)],
-        props.attributes,
-    );
-
-    rsx! {
-        monoxus::drawer::DrawerHandle {
-            id: props.id,
-            class: merged_class,
-            style: props.style,
-            interactive: props.interactive,
-            child: props.child,
-            attributes: attributes,
-            children: props.children,
         }
     }
 }
@@ -530,8 +705,7 @@ pub struct DrawerHeaderProps {
 /// Header section inside [`DrawerContent`].
 #[component]
 pub fn DrawerHeader(props: DrawerHeaderProps) -> Element {
-    let direction = monoxus::drawer::try_use_drawer_context().map(|ctx| ctx.direction());
-    let merged_class = drawer_header_class(direction, props.class.as_deref());
+    let merged_class = crate::utils::cn2(DRAWER_HEADER_CLASS, props.class.as_deref());
 
     rsx! {
         div {
@@ -655,85 +829,67 @@ mod tests {
     use super::*;
 
     #[test]
-    fn drawer_class_helpers_apply_blitz_direction_tokens() {
+    fn drawer_base_ui_classes_match_contract() {
         let overlay = crate::utils::cn2(DRAWER_OVERLAY_CLASS, Some("bg-black/40"));
         let overlay_tokens: Vec<&str> = overlay.split_whitespace().collect();
+        assert!(overlay_tokens.contains(&"cn-drawer-overlay"));
         assert!(overlay_tokens.contains(&"transition-opacity"));
-        assert!(overlay_tokens.contains(&"duration-500"));
-        assert!(overlay_tokens.contains(&"ease-[cubic-bezier(0.32,0.72,0,1)]"));
+        assert!(overlay_tokens.contains(&"duration-450"));
         assert!(overlay_tokens.contains(&"data-starting-style:opacity-0"));
         assert!(overlay_tokens.contains(&"data-ending-style:opacity-0"));
-        assert!(overlay_tokens.contains(&"data-[state=closed]:opacity-0"));
         assert!(overlay_tokens.contains(&"data-swiping:duration-0"));
+        assert!(overlay.contains("--drawer-swipe-progress"));
+        assert!(overlay.contains("--drawer-swipe-strength"));
         assert!(overlay_tokens.contains(&"bg-black/40"));
 
-        let content = drawer_content_class(Some("tracking-wide"));
-        let content_tokens: Vec<&str> = content.split_whitespace().collect();
-        assert!(content_tokens.contains(&"fixed"));
-        assert!(content_tokens.contains(&"z-50"));
-        assert!(content_tokens.contains(&"duration-500"));
-        assert!(content_tokens.contains(&"ease-[cubic-bezier(0.32,0.72,0,1)]"));
-        assert!(content_tokens.contains(&"data-swiping:duration-0"));
-        assert!(content_tokens.contains(&"data-starting-style:transform-(--drawer-closed-transform)"));
-        assert!(content_tokens.contains(&"data-ending-style:transform-(--drawer-closed-transform)"));
-        assert!(content_tokens.contains(&"data-[state=closed]:transform-(--drawer-closed-transform)"));
-        assert!(content_tokens.contains(&"data-[nested-open]:overflow-hidden"));
-        assert!(content_tokens.contains(&"data-[nested-open]:brightness-95"));
-        assert!(content_tokens.contains(&"after:bg-(--drawer-bleed-background,var(--popover))"));
-        assert!(content_tokens.contains(&"data-[vaul-drawer-direction=bottom]:after:top-full"));
-        assert!(content_tokens.contains(&"data-[vaul-drawer-direction=top]:after:bottom-full"));
-        assert!(content_tokens.contains(&"data-[vaul-drawer-direction=left]:after:right-full"));
-        assert!(content_tokens.contains(&"data-[vaul-drawer-direction=right]:after:left-full"));
-        assert!(content_tokens.contains(&"tracking-wide"));
-        assert!(content.contains("--drawer-swipe-movement-y"));
-        assert!(content.contains("--drawer-swipe-movement-x"));
-        assert!(content.contains("--drawer-snap-point-offset"));
-        assert!(content.contains("--nested-drawers"));
-        assert!(content.contains("translate3d(0,100%,0)"));
-        assert!(content.contains("translate3d(0,-100%,0)"));
-        assert!(content.contains("translate3d(-100%,0,0)"));
-        assert!(content.contains("translate3d(100%,0,0)"));
+        let popup = drawer_popup_class(Some("tracking-wide"));
+        let popup_tokens: Vec<&str> = popup.split_whitespace().collect();
+        assert!(popup_tokens.contains(&"cn-drawer-popup"));
+        assert!(popup_tokens.contains(&"group/drawer-popup"));
+        assert!(popup_tokens.contains(&"fixed"));
+        assert!(popup_tokens.contains(&"z-50"));
+        assert!(popup_tokens.contains(&"duration-450"));
+        assert!(popup_tokens.contains(&"data-swiping:duration-0"));
+        assert!(popup_tokens.contains(&"data-starting-style:transform-(--closed-transform)"));
+        assert!(popup_tokens.contains(&"data-ending-style:transform-(--closed-transform)"));
+        assert!(popup_tokens.contains(&"data-nested-drawer-open:overflow-hidden"));
+        assert!(popup_tokens.contains(&"data-nested-drawer-open:brightness-95"));
+        assert!(popup_tokens.contains(&"data-[swipe-direction=down]:after:top-full"));
+        assert!(popup_tokens.contains(&"data-[swipe-direction=up]:after:bottom-full"));
+        assert!(popup_tokens.contains(&"data-[swipe-direction=left]:after:right-full"));
+        assert!(popup_tokens.contains(&"data-[swipe-direction=right]:after:left-full"));
+        assert!(popup_tokens.contains(&"tracking-wide"));
+        assert!(popup.contains("--drawer-swipe-movement-y"));
+        assert!(popup.contains("--drawer-swipe-movement-x"));
+        assert!(popup.contains("--drawer-snap-point-offset"));
+        assert!(popup.contains("--drawer-frontmost-height"));
+        assert!(popup.contains("--drawer-swipe-progress"));
+        assert!(popup.contains("--drawer-swipe-strength"));
+        assert!(popup.contains("--nested-drawers"));
+        assert!(!popup.contains("data-vaul-drawer-direction"));
 
-        let bottom_handle = drawer_handle_class(DrawerDirection::Bottom, Some("tracking-wide"));
-        let bottom_tokens: Vec<&str> = bottom_handle.split_whitespace().collect();
-        assert!(bottom_tokens.contains(&"block"));
-        assert!(bottom_tokens.contains(&"shrink-0"));
-        assert!(bottom_tokens.contains(&"tracking-wide"));
-
-        let right_handle = drawer_handle_class(DrawerDirection::Right, None);
-        let right_tokens: Vec<&str> = right_handle.split_whitespace().collect();
-        assert!(right_tokens.contains(&"hidden"));
-        assert!(!right_tokens.contains(&"block"));
-
-        let bottom_header =
-            drawer_header_class(Some(DrawerDirection::Bottom), Some("tracking-wide"));
-        let header_tokens: Vec<&str> = bottom_header.split_whitespace().collect();
-        assert!(header_tokens.contains(&"flex"));
-        assert!(header_tokens.contains(&"text-center"));
-        assert!(header_tokens.contains(&"md:text-start"));
-        assert!(header_tokens.contains(&"tracking-wide"));
-
-        let left_header = drawer_header_class(Some(DrawerDirection::Left), None);
-        let left_tokens: Vec<&str> = left_header.split_whitespace().collect();
-        assert!(left_tokens.contains(&"flex-col"));
-        assert!(!left_tokens.contains(&"text-center"));
-        assert!(!left_tokens.contains(&"md:text-start"));
+        assert!(DRAWER_SWIPE_HANDLE_CLASS.contains("cn-drawer-swipe-handle"));
+        assert!(DRAWER_HEADER_CLASS.contains("cn-drawer-header-base"));
+        assert!(DRAWER_FOOTER_CLASS.contains("cn-drawer-footer-base"));
+        assert!(DRAWER_DESCRIPTION_CLASS.contains("text-balance"));
     }
 
     #[test]
-    fn drawer_mounts_with_content_header_footer_and_handle_in_virtual_dom() {
-        let mut dom = VirtualDom::new(|| {
+    fn drawer_mounts_three_layer_base_ui_structure_and_handle_opt_in() {
+        // Default `show_swipe_handle` is `false` per shadcn-ui/base/ui/drawer.tsx.
+        let mut dom_default = VirtualDom::new(|| {
             rsx! {
                 Drawer {
                     default_open: true,
                     direction: DrawerDirection::Bottom,
                     DrawerTrigger { "Open" }
                     DrawerContent {
+                        id: "test-drawer-popup",
                         portal_disabled: true,
                         class: "bg-popover",
                         DrawerHeader {
-                            DrawerTitle { "Move Goal" }
-                            DrawerDescription { "Set your daily activity goal." }
+                            DrawerTitle { "Pick a delivery time" }
+                            DrawerDescription { "Choose a window for delivery." }
                         }
                         DrawerFooter {
                             DrawerClose { "Cancel" }
@@ -743,79 +899,101 @@ mod tests {
             }
         });
         let mut mutations = dioxus::core::Mutations::default();
-        dom.rebuild(&mut mutations);
+        dom_default.rebuild(&mut mutations);
 
-        let overlay_slot_count = mutations
-            .edits
-            .iter()
-            .filter(|edit| {
-                matches!(
-                    edit,
-                    dioxus::core::Mutation::SetAttribute {
-                        name,
-                        value: dioxus::core::AttributeValue::Text(val),
-                        ..
-                    } if name == "data-slot" && val == "drawer-overlay"
-                )
-            })
-            .count();
-        assert_eq!(
-            overlay_slot_count, 1,
-            "Modal DrawerContent should mount DrawerOverlay"
-        );
+        let count_slot = |edits: &[dioxus::core::Mutation], slot: &str| {
+            edits
+                .iter()
+                .filter(|edit| {
+                    matches!(
+                        edit,
+                        dioxus::core::Mutation::SetAttribute {
+                            name,
+                            value: dioxus::core::AttributeValue::Text(val),
+                            ..
+                        } if name == "data-slot" && val == slot
+                    )
+                })
+                .count()
+        };
 
-        let handle_slot_count = mutations
-            .edits
-            .iter()
-            .filter(|edit| {
-                matches!(
-                    edit,
-                    dioxus::core::Mutation::SetAttribute {
-                        name,
-                        value: dioxus::core::AttributeValue::Text(val),
-                        ..
-                    } if name == "data-slot" && val == "drawer-handle"
-                )
-            })
-            .count();
-        let handle_marker_count = mutations
-            .edits
-            .iter()
-            .filter(|edit| {
-                matches!(
-                    edit,
-                    dioxus::core::Mutation::SetAttribute { name, .. }
-                        if name == "data-drawer-handle"
-                )
-            })
-            .count();
         assert_eq!(
-            handle_slot_count, 1,
-            "DrawerContent should render exactly one handle by default"
+            count_slot(&mutations.edits, "drawer-overlay"),
+            1,
+            "Modal DrawerContent must mount DrawerOverlay"
         );
         assert_eq!(
-            handle_marker_count, 1,
-            "DrawerContent default handle must render monoxus DrawerHandle"
+            count_slot(&mutations.edits, "drawer-viewport"),
+            1,
+            "DrawerContent must mount DrawerViewport"
+        );
+        assert_eq!(
+            count_slot(&mutations.edits, "drawer-popup"),
+            1,
+            "DrawerContent must mount DrawerPopup"
+        );
+        assert_eq!(
+            count_slot(&mutations.edits, "drawer-content"),
+            1,
+            "DrawerContent must mount inner monoxus::drawer::DrawerContent"
+        );
+        assert_eq!(
+            count_slot(&mutations.edits, "drawer-swipe-handle"),
+            0,
+            "show_swipe_handle defaults to false"
         );
         assert!(
-            !mutations.edits.iter().any(|edit| matches!(
+            mutations.edits.iter().any(|edit| matches!(
                 edit,
                 dioxus::core::Mutation::SetAttribute {
                     name,
                     value: dioxus::core::AttributeValue::Text(val),
                     ..
-                } if name == "style" && val.contains("background-color:")
+                } if name == "id" && val == "test-drawer-popup"
             )),
-            "DrawerContent must not emit inline background-color edge_style"
+            "props.id must land on DrawerPopup"
         );
 
-        // Non-modal Drawer suppresses DrawerOverlay completely and default DrawerHandle is a non-focusable `<div>`.
+        // `show_swipe_handle: true` renders decorative `<div aria-hidden="true">` DrawerSwipeHandle.
+        let mut dom_handle = VirtualDom::new(|| {
+            rsx! {
+                Drawer {
+                    default_open: true,
+                    swipe_direction: DrawerSwipeDirection::Down,
+                    show_swipe_handle: true,
+                    DrawerContent {
+                        portal_disabled: true,
+                        DrawerHeader {
+                            DrawerTitle { "With Swipe Handle" }
+                        }
+                    }
+                }
+            }
+        });
+        let mut muts_handle = dioxus::core::Mutations::default();
+        dom_handle.rebuild(&mut muts_handle);
+        assert_eq!(
+            count_slot(&muts_handle.edits, "drawer-swipe-handle"),
+            1,
+            "show_swipe_handle: true must render DrawerSwipeHandle"
+        );
+        assert!(
+            muts_handle.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute { name, .. }
+                    if name == "data-drawer-swipe-handle"
+            )),
+            "DrawerSwipeHandle must wrap monoxus::drawer::DrawerSwipeHandle"
+        );
+
+        // `modal: false` and `modal: DrawerMode::TrapFocus` suppress DrawerOverlay.
         let mut dom_non_modal = VirtualDom::new(|| {
             rsx! {
                 Drawer {
                     default_open: true,
                     modal: false,
-                    direction: DrawerDirection::Right,
+                    disable_pointer_dismissal: true,
+                    swipe_direction: DrawerSwipeDirection::Right,
                     DrawerContent {
                         portal_disabled: true,
                         DrawerHeader {
@@ -827,101 +1005,32 @@ mod tests {
         });
         let mut muts_non_modal = dioxus::core::Mutations::default();
         dom_non_modal.rebuild(&mut muts_non_modal);
-        assert!(
-            !muts_non_modal.edits.iter().any(|edit| matches!(
-                edit,
-                dioxus::core::Mutation::SetAttribute {
-                    name,
-                    value: dioxus::core::AttributeValue::Text(val),
-                    ..
-                } if name == "data-slot" && val == "drawer-overlay"
-            )),
+        assert_eq!(
+            count_slot(&muts_non_modal.edits, "drawer-overlay"),
+            0,
             "modal: false Drawer must suppress DrawerOverlay"
         );
-        assert!(
-            !muts_non_modal.edits.iter().any(|edit| matches!(
-                edit,
-                dioxus::core::Mutation::SetAttribute {
-                    name,
-                    value: dioxus::core::AttributeValue::Text(val),
-                    ..
-                } if name == "type" && val == "button"
-            )),
-            "default DrawerHandle must render non-focusable <div> without type=button"
-        );
-        assert!(
-            muts_non_modal.edits.iter().any(|edit| matches!(
-                edit,
-                dioxus::core::Mutation::SetAttribute {
-                    name,
-                    value: dioxus::core::AttributeValue::Text(val),
-                    ..
-                } if name == "aria-hidden" && val == "true"
-            )),
-            "default DrawerHandle must set aria-hidden=true"
-        );
 
-        // `show_handle: false` suppresses the default handle; explicit `DrawerHandle { interactive: true }` opts in.
-        let mut dom_no_handle = VirtualDom::new(|| {
+        let mut dom_trap = VirtualDom::new(|| {
             rsx! {
                 Drawer {
                     default_open: true,
-                    direction: DrawerDirection::Bottom,
+                    modal: DrawerMode::TrapFocus,
                     DrawerContent {
                         portal_disabled: true,
-                        show_handle: false,
                         DrawerHeader {
-                            DrawerTitle { "No Handle" }
+                            DrawerTitle { "Trap Focus" }
                         }
                     }
                 }
             }
         });
-        let mut muts_no_handle = dioxus::core::Mutations::default();
-        dom_no_handle.rebuild(&mut muts_no_handle);
-        assert!(
-            !muts_no_handle.edits.iter().any(|edit| matches!(
-                edit,
-                dioxus::core::Mutation::SetAttribute { name, .. } if name == "data-drawer-handle"
-            )),
-            "show_handle: false must omit DrawerHandle"
-        );
-
-        let mut dom_interactive_handle = VirtualDom::new(|| {
-            rsx! {
-                Drawer {
-                    default_open: true,
-                    direction: DrawerDirection::Bottom,
-                    DrawerContent {
-                        portal_disabled: true,
-                        show_handle: false,
-                        DrawerHandle { interactive: true }
-                        DrawerHeader {
-                            DrawerTitle { "Interactive Handle" }
-                        }
-                    }
-                }
-            }
-        });
-        let mut muts_interactive = dioxus::core::Mutations::default();
-        dom_interactive_handle.rebuild(&mut muts_interactive);
-        assert!(
-            muts_interactive.edits.iter().any(|edit| matches!(
-                edit,
-                dioxus::core::Mutation::SetAttribute { name, .. } if name == "data-drawer-handle"
-            )),
-            "explicit interactive DrawerHandle must mount"
-        );
-        assert!(
-            muts_interactive.edits.iter().any(|edit| matches!(
-                edit,
-                dioxus::core::Mutation::SetAttribute {
-                    name,
-                    value: dioxus::core::AttributeValue::Text(val),
-                    ..
-                } if name == "type" && val == "button"
-            )),
-            "interactive DrawerHandle must render <button type=button>"
+        let mut muts_trap = dioxus::core::Mutations::default();
+        dom_trap.rebuild(&mut muts_trap);
+        assert_eq!(
+            count_slot(&muts_trap.edits, "drawer-overlay"),
+            0,
+            "DrawerMode::TrapFocus must suppress DrawerOverlay"
         );
     }
 }

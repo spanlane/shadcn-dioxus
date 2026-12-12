@@ -173,13 +173,11 @@ fn scan_installed_ui_modules(ui_dir: &Path) -> Result<Vec<String>> {
     {
         let entry = entry?;
         let path = entry.path();
-        if path.is_file() && path.extension().and_then(|e| e.to_str()) == Some("rs") {
-            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-                if stem != "mod" {
+        if path.is_file() && path.extension().and_then(|e| e.to_str()) == Some("rs")
+            && let Some(stem) = path.file_stem().and_then(|s| s.to_str())
+                && stem != "mod" {
                     modules.push(stem.to_string());
                 }
-            }
-        }
     }
     modules.sort();
     Ok(modules)

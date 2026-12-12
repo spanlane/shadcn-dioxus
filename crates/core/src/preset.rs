@@ -231,7 +231,7 @@ pub fn is_valid_preset(code: &str) -> bool {
 /// Encodes a `PresetConfig` into a V2 (`"b"`) 51-bit Base62 preset code.
 pub fn encode_preset(config: &PresetConfig) -> String {
     let mut bits: u64 = 0;
-    bits |= lookup_index(MENU_COLORS, &config.menu_color) << 0;
+    bits |= lookup_index(MENU_COLORS, &config.menu_color);
     bits |= lookup_index(MENU_ACCENTS, &config.menu_accent) << 3;
     bits |= lookup_index(RADII, &config.radius) << 6;
     bits |= lookup_index(FONTS, &config.font) << 10;

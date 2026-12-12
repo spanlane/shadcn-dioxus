@@ -72,9 +72,11 @@ button { min-width: 24px; min-height: 24px; padding: 4px 10px; }
 "#;
 
 fn mount_native(app: fn() -> Element) -> Harness<DioxusDocument> {
-    let mut opts = blitz_test_harness::HarnessOptions::default();
-    opts.width = 1280;
-    opts.height = 900;
+    let opts = blitz_test_harness::HarnessOptions {
+        width: 1280,
+        height: 900,
+        ..Default::default()
+    };
     let mut doc = DioxusDocument::new(
         VirtualDom::new(app),
         blitz_dom::DocumentConfig {
@@ -951,7 +953,9 @@ fn blitz_native_b6_data_table_sort_select_and_paginate() {
 //    (Defect #10)
 // ---------------------------------------------------------------------------
 
-fn collect_linear_gradient_stop_rgbs(group: &usvg::Group) -> Vec<(String, Vec<(u8, u8, u8)>)> {
+type GradientStopEntry = (String, Vec<(u8, u8, u8)>);
+
+fn collect_linear_gradient_stop_rgbs(group: &usvg::Group) -> Vec<GradientStopEntry> {
     let mut out = Vec::new();
     for child in group.children() {
         match child {

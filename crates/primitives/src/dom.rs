@@ -268,7 +268,7 @@ pub(crate) fn start_element_scroll_monitor(
     oxidase::dom::observer::observe_element_scroll(id, move || {
         if let Some(rt) = &runtime {
             let scope = scope_id.unwrap_or(dioxus::core::ScopeId::ROOT);
-            rt.in_scope(scope, || cb());
+            rt.in_scope(scope, &mut cb);
         } else {
             cb();
         }
@@ -283,7 +283,7 @@ pub(crate) fn start_resize_monitor(id: &str, mut cb: impl FnMut() + 'static) -> 
     oxidase::dom::observer::observe_element_resize(id, move |_entry| {
         if let Some(rt) = &runtime {
             let scope = scope_id.unwrap_or(dioxus::core::ScopeId::ROOT);
-            rt.in_scope(scope, || cb());
+            rt.in_scope(scope, &mut cb);
         } else {
             cb();
         }

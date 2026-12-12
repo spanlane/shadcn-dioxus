@@ -60,14 +60,13 @@ pub fn run(args: BuildArgs) -> Result<()> {
                         item.name
                     );
                 }
-                if let Some(target) = &file.target {
-                    if !is_safe_target(target, &cwd_root_str) {
+                if let Some(target) = &file.target
+                    && !is_safe_target(target, &cwd_root_str) {
                         bail!(
                             "unsafe target path `{target}` rejected while building item `{}`",
                             item.name
                         );
                     }
-                }
 
                 if file.content.is_none() {
                     let source_path = resolve_source_file(base_dir, &cwd, &file.path);

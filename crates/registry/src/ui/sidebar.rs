@@ -1749,11 +1749,10 @@ mod tests {
         let callback_log: Rc<RefCell<Vec<bool>>> = Rc::new(RefCell::new(Vec::new()));
         let cb_log_inner = callback_log.clone();
 
+        type SidebarSlot = Rc<RefCell<Option<SidebarContext>>>;
+        type BoolLog = Rc<RefCell<Vec<bool>>>;
         let mut dom = VirtualDom::new_with_props(
-            |(slot, log): (
-                Rc<RefCell<Option<SidebarContext>>>,
-                Rc<RefCell<Vec<bool>>>,
-            )| {
+            |(slot, log): (SidebarSlot, BoolLog)| {
                 rsx! {
                     SidebarProvider {
                         default_open: true,

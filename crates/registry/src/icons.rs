@@ -369,7 +369,8 @@ mod tests {
 
     #[test]
     fn all_31_icons_render_valid_svg_templates() {
-        let icons: [(&str, &SvgIconSpec, fn(IconProps) -> Element); 31] = [
+        type IconTestEntry<'a> = (&'a str, &'a SvgIconSpec, fn(IconProps) -> Element);
+        let icons: [IconTestEntry<'_>; 31] = [
             ("ArrowDown", &core_icons::ARROW_DOWN, ArrowDown),
             ("ArrowUpRight", &core_icons::ARROW_UP_RIGHT, ArrowUpRight),
             ("Bold", &core_icons::BOLD, Bold),

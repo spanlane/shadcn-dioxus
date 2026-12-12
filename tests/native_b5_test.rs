@@ -36,16 +36,19 @@ button { min-width: 36px; min-height: 32px; padding: 4px 12px; }
 .grow-0 { flex-grow: 0; }
 .basis-full { flex-basis: 100%; }
 .w-px { width: 8px; }
-.cn-drawer-content { width: 100%; min-height: 200px; padding: 16px; background: #ffffff; }
+.cn-drawer-popup { width: 100%; min-height: 200px; padding: 16px; background: #ffffff; }
+.cn-drawer-content-base { width: 100%; min-height: 160px; }
 .cn-resizable-handle { width: 8px; height: 100%; flex-shrink: 0; }
 .cn-questionnaire-choice { position: relative; display: flex; min-height: 44px; padding: 8px 12px; }
 .cn-questionnaire-choice-input { position: absolute; inset: 0; width: 100%; height: 100%; }
 "#;
 
 fn mount_native(app: fn() -> Element) -> Harness<DioxusDocument> {
-    let mut opts = blitz_test_harness::HarnessOptions::default();
-    opts.width = 1280;
-    opts.height = 900;
+    let opts = blitz_test_harness::HarnessOptions {
+        width: 1280,
+        height: 900,
+        ..Default::default()
+    };
     let mut doc = DioxusDocument::new(
         VirtualDom::new(app),
         blitz_dom::DocumentConfig {
@@ -228,30 +231,53 @@ fn blitz_native_b5_drawer_open_snap_points_and_close() {
         .inner()
         .query_selector("#b5-drawer-content")
         .expect("valid selector")
-        .expect("#b5-drawer-content must mount after clicking #b5-drawer-trigger");
+        .expect("#b5-drawer-content (DrawerPopup) must mount after clicking #b5-drawer-trigger");
     {
         let doc = harness.doc.inner();
-        let node = doc.get_node(content_id).expect("drawer content node");
-        let elem = node.element_data().expect("drawer content element");
+        let node = doc.get_node(content_id).expect("drawer popup node");
+        let elem = node.element_data().expect("drawer popup element");
         assert_eq!(
-            elem.attr(blitz_dom::LocalName::from("data-state")),
-            Some("open"),
-            "expected #b5-drawer-content data-state=\"open\""
+            elem.attr(blitz_dom::LocalName::from("data-slot")),
+            Some("drawer-popup"),
+            "expected #b5-drawer-content to render as Base UI DrawerPopup (GAP-09)"
         );
         assert_eq!(
-            elem.attr(blitz_dom::LocalName::from("data-vaul-drawer-direction")),
-            Some("bottom"),
-            "expected #b5-drawer-content data-vaul-drawer-direction=\"bottom\""
+            elem.attr(blitz_dom::LocalName::from("role")),
+            Some("dialog"),
+            "expected #b5-drawer-content role=\"dialog\""
         );
         assert_eq!(
-            elem.attr(blitz_dom::LocalName::from("data-drawer-direction")),
-            Some("bottom"),
-            "expected #b5-drawer-content data-drawer-direction=\"bottom\""
+            elem.attr(blitz_dom::LocalName::from("data-open")),
+            Some(""),
+            "expected #b5-drawer-content data-open=\"\""
+        );
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-swipe-direction")),
+            Some("down"),
+            "expected #b5-drawer-content data-swipe-direction=\"down\""
+        );
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-swipe-axis")),
+            Some("y"),
+            "expected #b5-drawer-content data-swipe-axis=\"y\""
+        );
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-snap-points")),
+            Some(""),
+            "expected #b5-drawer-content data-snap-points=\"\""
         );
         assert_eq!(
             elem.attr(blitz_dom::LocalName::from("data-snap-point")),
             Some("0.4"),
             "expected #b5-drawer-content active snap point 0.4"
+        );
+        let style_attr = elem
+            .attr(blitz_dom::LocalName::from("style"))
+            .unwrap_or_default();
+        assert!(
+            style_attr.contains("--drawer-swipe-movement-x:")
+                && style_attr.contains("--drawer-swipe-movement-y:"),
+            "expected Base UI swipe movement CSS variables on #b5-drawer-content, got `{style_attr}`"
         );
         let layout = node.final_layout();
         assert!(
@@ -259,11 +285,59 @@ fn blitz_native_b5_drawer_open_snap_points_and_close() {
             "expected positive Taffy layout bounds on #b5-drawer-content, got {:?}",
             layout.size
         );
+        assert!(
+            doc.query_selector("[data-slot=\"drawer-overlay\"]")
+                .expect("valid overlay selector")
+                .is_some(),
+            "expected modal drawer to mount [data-slot=\"drawer-overlay\"]"
+        );
+        assert!(
+            doc.query_selector("[data-slot=\"drawer-viewport\"]")
+                .expect("valid viewport selector")
+                .is_some(),
+            "expected drawer to mount [data-slot=\"drawer-viewport\"]"
+        );
+        assert!(
+            doc.query_selector("[data-slot=\"drawer-content\"]")
+                .expect("valid inner content selector")
+                .is_some(),
+            "expected drawer to mount inner [data-slot=\"drawer-content\"]"
+        );
     }
 
-    click_selector(&mut harness, "#b5-drawer-close");
-    advance_frame(&mut harness, 0.05);
-    advance_frame(&mut harness, 0.5);
+    // Click #b5-drawer-close using its post-transform visual rect (accounting for
+    // snap-point CSS transform translate3d) so hit-testing lands directly on the button.
+    let (close_cx, close_cy) = {
+        let doc = harness.doc.inner();
+        let nid = doc
+            .query_selector("#b5-drawer-close")
+            .expect("valid selector")
+            .expect("#b5-drawer-close must exist");
+        if let Some(rect) = doc.bounding_client_rect(nid)
+            && rect.width > 0.0
+            && rect.height > 0.0
+        {
+            (
+                (rect.x + rect.width * 0.5) as f32,
+                (rect.y + rect.height * 0.5) as f32,
+            )
+        } else {
+            let node = doc.get_node(nid).expect("close node");
+            let rect = node.final_layout();
+            let abs = node.absolute_position(0.0, 0.0);
+            (abs.x + rect.size.width * 0.5, abs.y + rect.size.height * 0.5)
+        }
+    };
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerDown(
+        blitz_test_harness::mouse_pointer_event(close_cx, close_cy),
+    )));
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerUp(
+        blitz_test_harness::mouse_pointer_event(close_cx, close_cy),
+    )));
+    drain_polls(&mut harness);
+    for _ in 0..8 {
+        advance_frame(&mut harness, 0.08);
+    }
 
     let closed_cleanly = match harness
         .doc
@@ -274,9 +348,9 @@ fn blitz_native_b5_drawer_open_snap_points_and_close() {
         None => true,
         Some(node_id) => {
             let doc = harness.doc.inner();
-            let node = doc.get_node(node_id).expect("drawer content node");
-            let elem = node.element_data().expect("drawer content element");
-            elem.attr(blitz_dom::LocalName::from("data-state")) == Some("closed")
+            let node = doc.get_node(node_id).expect("drawer popup node");
+            let elem = node.element_data().expect("drawer popup element");
+            elem.attr(blitz_dom::LocalName::from("data-open")).is_none()
         }
     };
     assert!(
@@ -295,9 +369,139 @@ fn blitz_native_b5_drawer_open_snap_points_and_close() {
         let node = doc.get_node(trigger_id).expect("drawer trigger node");
         let elem = node.element_data().expect("drawer trigger element");
         assert_eq!(
-            elem.attr(blitz_dom::LocalName::from("data-state")),
-            Some("closed"),
-            "expected #b5-drawer-trigger data-state=\"closed\" after close"
+            elem.attr(blitz_dom::LocalName::from("aria-expanded")),
+            Some("false"),
+            "expected #b5-drawer-trigger aria-expanded=\"false\" after close"
+        );
+    }
+}
+
+#[component]
+fn B5DrawerStyloCalcGateApp() -> Element {
+    rsx! {
+        style { {SHADCN_BASE_CSS} }
+        style { {B5_TEST_UTILITY_CSS} }
+        div {
+            style: "position: relative; width: 640px; height: 600px;",
+            // Ending-style overlay probe matching SHADCN_BASE_CSS:
+            // `[data-slot="drawer-overlay"][data-ending-style]:not([data-ending-style="false"])`
+            // `transition-duration: calc(var(--drawer-swipe-strength, 1) * 400ms);`
+            div {
+                id: "stylo-gate-overlay-ending",
+                "data-slot": "drawer-overlay",
+                "data-ending-style": "",
+                style: "--drawer-swipe-strength: 0.5;",
+            }
+            // Ending-style popup probe matching SHADCN_BASE_CSS:
+            // `[data-slot="drawer-popup"][data-ending-style]:not([data-ending-style="false"])`
+            // `transition-duration: calc(var(--drawer-swipe-strength, 1) * 400ms);`
+            div {
+                id: "stylo-gate-popup-ending",
+                "data-slot": "drawer-popup",
+                "data-swipe-direction": "down",
+                "data-swipe-axis": "y",
+                "data-ending-style": "",
+                style: "--drawer-swipe-strength: 0.5; --drawer-height: 300px; --drawer-frontmost-height: 300px; width: 400px; height: 300px;",
+            }
+            // Nested stack transform probe (down):
+            // Expected: --stack-scale=0.95, --stack-peek-offset=16px, --translate-y=-31px
+            div {
+                id: "stylo-gate-popup-nested-down",
+                "data-slot": "drawer-popup",
+                "data-swipe-direction": "down",
+                "data-swipe-axis": "y",
+                "data-open": "",
+                "data-nested-drawer-open": "",
+                style: "--nested-drawers: 1; --drawer-swipe-progress: 0; --drawer-height: 300px; --drawer-frontmost-height: 300px; --drawer-snap-point-offset: 0px; --drawer-swipe-movement-y: 0px; width: 400px;",
+            }
+            // Nested stack transform probe (right):
+            // Expected: --stack-scale=0.95, --stack-peek-offset=16px, --translate-x=calc(-16px - 5%)
+            div {
+                id: "stylo-gate-popup-nested-right",
+                "data-slot": "drawer-popup",
+                "data-swipe-direction": "right",
+                "data-swipe-axis": "x",
+                "data-open": "",
+                "data-nested-drawer-open": "",
+                style: "--nested-drawers: 1; --drawer-swipe-progress: 0; --drawer-height: 300px; --drawer-frontmost-height: 300px; --drawer-swipe-movement-x: 0px; width: 400px; height: 300px;",
+            }
+        }
+    }
+}
+
+#[test]
+fn blitz_native_b5_drawer_stylo_calc_transition_duration_and_nested_stack_transforms() {
+    let mut harness = mount_native(B5DrawerStyloCalcGateApp);
+    advance_frame(&mut harness, 0.016);
+
+    let doc = harness.doc.inner();
+
+    // 1. Inspect Stylo resolved transition-duration on DrawerOverlay and DrawerPopup
+    //    under `calc(var(--drawer-swipe-strength, 1) * 400ms)` with `--drawer-swipe-strength: 0.5`.
+    for (label, sel) in [
+        ("drawer-overlay[data-ending-style]", "#stylo-gate-overlay-ending"),
+        ("drawer-popup[data-ending-style]", "#stylo-gate-popup-ending"),
+    ] {
+        let node_id = doc
+            .query_selector(sel)
+            .expect("valid selector")
+            .unwrap_or_else(|| panic!("expected `{sel}`"));
+        let node = doc.get_node(node_id).expect("node");
+        let style = node.primary_styles().expect("Stylo primary_styles");
+        let durations = &style.get_ui().transition_duration;
+        let first_secs = if style.get_ui().transition_duration_count() > 0 {
+            style.get_ui().transition_duration_at(0).seconds()
+        } else {
+            0.0
+        };
+        eprintln!(
+            "[STYLO_CALC_GATE] {label} transition_duration={durations:?} first_secs={first_secs}"
+        );
+        assert!(
+            (first_secs - 0.2).abs() < 0.01,
+            "[STYLO_CALC_GATE BLOCKER] {label}: expected transition-duration ~0.2s from calc(0.5 * 400ms), got {first_secs}s (raw={durations:?})"
+        );
+    }
+
+    // 2. Inspect Stylo resolved nested clamp()/max()/calc() transform chain on DrawerPopup (down & right).
+    for (label, sel) in [
+        ("drawer-popup[down][nested=1]", "#stylo-gate-popup-nested-down"),
+        ("drawer-popup[right][nested=1]", "#stylo-gate-popup-nested-right"),
+    ] {
+        let node_id = doc
+            .query_selector(sel)
+            .expect("valid selector")
+            .unwrap_or_else(|| panic!("expected `{sel}`"));
+        let node = doc.get_node(node_id).expect("node");
+        let style = node.primary_styles().expect("Stylo primary_styles");
+        let transform = &style.get_box().transform;
+        let transform_dbg = format!("{transform:?}");
+        let layout = node.final_layout();
+        eprintln!(
+            "[STYLO_CALC_GATE] {label} transform={transform_dbg} layout={:?}",
+            layout.size
+        );
+        assert!(
+            transform_dbg.contains("Translate3D") && transform_dbg.contains("Scale("),
+            "[STYLO_CALC_GATE BLOCKER] {label}: expected Translate3D + Scale from nested clamp()/max()/calc(), got {transform_dbg}"
+        );
+        assert!(
+            transform_dbg.contains("0.95"),
+            "[STYLO_CALC_GATE BLOCKER] {label}: expected --stack-scale=0.95 in transform, got {transform_dbg}"
+        );
+    }
+
+    // Verify exact -31px on down nested transform (-16px peek - 0.05 * 300px shrink = -31px).
+    {
+        let node_id = doc
+            .query_selector("#stylo-gate-popup-nested-down")
+            .unwrap()
+            .unwrap();
+        let style = doc.get_node(node_id).unwrap().primary_styles().unwrap();
+        let transform_dbg = format!("{:?}", style.get_box().transform);
+        assert!(
+            transform_dbg.contains("-31."),
+            "[STYLO_CALC_GATE BLOCKER] down nested --translate-y expected -31px, got {transform_dbg}"
         );
     }
 }

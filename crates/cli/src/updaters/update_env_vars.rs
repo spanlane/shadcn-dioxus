@@ -83,13 +83,12 @@ pub fn update_env_vars(
     let mut created = false;
 
     if !added.is_empty() && !dry_run {
-        if let Some(parent) = env_path.parent() {
-            if !parent.as_os_str().is_empty() {
+        if let Some(parent) = env_path.parent()
+            && !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent).with_context(|| {
                     format!("failed to create directory {}", parent.display())
                 })?;
             }
-        }
         fs::write(env_path, &updated_content)
             .with_context(|| format!("failed to write env file {}", env_path.display()))?;
         written = true;

@@ -597,11 +597,9 @@ mod tests {
         let root_capture = root_attrs.clone();
         let item_capture = item_attrs.clone();
 
+        type AttrLog = Rc<RefCell<Vec<(String, String)>>>;
         let mut dom = VirtualDom::new_with_props(
-            |(root_out, item_out): (
-                Rc<RefCell<Vec<(String, String)>>>,
-                Rc<RefCell<Vec<(String, String)>>>,
-            )| {
+            |(root_out, item_out): (AttrLog, AttrLog)| {
                 rsx! {
                     Command {
                         label: "Command Menu",

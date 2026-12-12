@@ -59,12 +59,11 @@ pub fn run(args: DiffArgs) -> Result<()> {
 
         let mut any_installed = false;
         for file in &candidate_files {
-            if let Ok(target) = resolve_item_file_target(&cwd, &config, file) {
-                if target.exists() {
+            if let Ok(target) = resolve_item_file_target(&cwd, &config, file)
+                && target.exists() {
                     any_installed = true;
                     break;
                 }
-            }
         }
         if !any_installed {
             continue;

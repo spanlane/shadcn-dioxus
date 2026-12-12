@@ -1,15 +1,26 @@
-//! Navigation menu components wrapping `monoxus::navigation_menu`.
+//! Navigation menu components wrapping `monoxus::navigation_menu` aligned 1:1
+//! with upstream Base UI (`shadcn-ui/base/ui/navigation-menu.tsx`).
 
 use dioxus::prelude::*;
 use monoxus::foundation::compose::merge_props;
+use monoxus::foundation::overlay::{
+    FloatingCollisionAvoidance, FloatingPositionMethod, PlacementAlign, PlacementSide, PortalHost,
+};
 use monoxus::foundation::shared::{Direction, Orientation};
 use monoxus::kernel::ChangeEvent;
 use monoxus::navigation_menu::{
-    EscapeKeyDownEvent, FocusOutsideEvent, InteractOutsideEvent, NAVIGATION_MENU_DEFAULT_DELAY_MS,
-    NAVIGATION_MENU_DEFAULT_SKIP_DELAY_MS, NavigationMenuLinkSelectEvent, PointerDownOutsideEvent,
+    EscapeKeyDownEvent, FocusOutsideEvent, InteractOutsideEvent,
+    NAVIGATION_MENU_DEFAULT_CLOSE_DELAY_MS, NAVIGATION_MENU_DEFAULT_DELAY_MS,
+    NAVIGATION_MENU_DEFAULT_SKIP_DELAY_MS, NAVIGATION_MENU_LINK_DEFAULT_CLOSE_ON_CLICK,
+    NavigationMenuLinkSelectEvent, PointerDownOutsideEvent,
 };
 
-pub use monoxus::navigation_menu::{NavigationMenuActivationMode, NavigationMenuOutsideBehavior};
+pub use monoxus::foundation::overlay::{
+    PlacementAlign as NavigationMenuAlign, PlacementSide as NavigationMenuSide,
+};
+pub use monoxus::navigation_menu::{
+    NavigationMenuActivationMode, NavigationMenuChangeEventDetails, NavigationMenuOutsideBehavior,
+};
 
 /// Component-prefixed orientation alias for [`NavigationMenu`].
 pub type NavigationMenuOrientation = Orientation;
@@ -20,7 +31,10 @@ const NAVIGATION_MENU_LIST_BASE_CLASS: &str =
 const NAVIGATION_MENU_ITEM_BASE_CLASS: &str = "cn-navigation-menu-item relative";
 const NAVIGATION_MENU_TRIGGER_BASE_CLASS: &str = "cn-navigation-menu-trigger group/navigation-menu-trigger inline-flex h-9 w-max items-center justify-center outline-none disabled:pointer-events-none";
 const NAVIGATION_MENU_TRIGGER_ICON_CLASS: &str = "cn-navigation-menu-trigger-icon";
-const NAVIGATION_MENU_CONTENT_BASE_CLASS: &str = "cn-navigation-menu-content top-0 start-0 w-full group-data-[viewport=false]/navigation-menu:top-full group-data-[viewport=false]/navigation-menu:z-50 group-data-[viewport=false]/navigation-menu:mt-1.5 group-data-[viewport=false]/navigation-menu:overflow-hidden **:data-[slot=navigation-menu-link]:focus:ring-0 **:data-[slot=navigation-menu-link]:focus:outline-none md:absolute md:w-auto";
+const NAVIGATION_MENU_CONTENT_BASE_CLASS: &str = "cn-navigation-menu-content data-ending-style:data-[activation-direction=left]:translate-x-[50%] data-ending-style:data-[activation-direction=right]:translate-x-[-50%] data-starting-style:data-[activation-direction=left]:translate-x-[-50%] data-starting-style:data-[activation-direction=right]:translate-x-[50%] h-full w-auto transition-[opacity,transform,translate] duration-[0.35s] data-ending-style:opacity-0 data-starting-style:opacity-0 **:data-[slot=navigation-menu-link]:focus:ring-0 **:data-[slot=navigation-menu-link]:focus:outline-none";
+const NAVIGATION_MENU_POSITIONER_BASE_CLASS: &str = "cn-navigation-menu-positioner isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom] duration-[0.35s] data-instant:transition-none";
+const NAVIGATION_MENU_POPUP_BASE_CLASS: &str = "cn-navigation-menu-popup data-ending-style:ease-[ease] relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) transition-[opacity,transform,width,height,scale,translate] duration-[0.35s] ease-[cubic-bezier(0.22,1,0.36,1)]";
+const NAVIGATION_MENU_POSITIONER_VIEWPORT_CLASS: &str = "relative size-full overflow-hidden";
 const NAVIGATION_MENU_VIEWPORT_WRAPPER_CLASS: &str =
     "cn-navigation-menu-viewport-wrapper absolute top-full start-0 isolate z-50 flex justify-center";
 const NAVIGATION_MENU_VIEWPORT_BASE_CLASS: &str = "cn-navigation-menu-viewport origin-top relative mt-1.5 h-(--radix-navigation-menu-viewport-height) w-full overflow-hidden transition-[width,height,transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none data-starting-style:transform-[scale(0.9)] data-starting-style:opacity-0 data-ending-style:transform-[scale(0.9)] data-ending-style:opacity-0 md:w-(--radix-navigation-menu-viewport-width)";
@@ -46,8 +60,15 @@ pub struct NavigationMenuProps {
     pub class: Option<String>,
     #[props(default, into)]
     pub style: Option<String>,
-    #[props(default = true)]
-    pub viewport: bool,
+    /// Preferred alignment forwarded to the auto-rendered [`NavigationMenuPositioner`].
+    #[props(default = PlacementAlign::Start)]
+    pub align: PlacementAlign,
+    /// Optional portal host override forwarded to the auto-rendered [`NavigationMenuPositioner`].
+    #[props(default)]
+    pub portal_host: Option<PortalHost>,
+    /// Disables portal teleportation on the auto-rendered [`NavigationMenuPositioner`] when `true`.
+    #[props(default = false)]
+    pub portal_disabled: bool,
     #[props(default, into)]
     pub value: Option<String>,
     #[props(default, into)]
@@ -56,8 +77,16 @@ pub struct NavigationMenuProps {
     pub on_value_change: Option<EventHandler<String>>,
     #[props(default)]
     pub on_value_change_details: Option<EventHandler<ChangeEvent<String>>>,
+    #[props(default)]
+    pub on_value_change_event: Option<EventHandler<NavigationMenuChangeEventDetails>>,
+    #[props(default)]
+    pub on_open_change_complete: Option<EventHandler<bool>>,
+    #[props(default)]
+    pub delay: Option<u64>,
     #[props(default = NAVIGATION_MENU_DEFAULT_DELAY_MS)]
     pub delay_duration: u64,
+    #[props(default = NAVIGATION_MENU_DEFAULT_CLOSE_DELAY_MS)]
+    pub close_delay: u64,
     #[props(default = NAVIGATION_MENU_DEFAULT_SKIP_DELAY_MS)]
     pub skip_delay_duration: u64,
     #[props(default)]
@@ -80,16 +109,18 @@ pub struct NavigationMenuProps {
 
 /// Root navigation menu landmark wrapping `monoxus::navigation_menu::NavigationMenuRoot`.
 ///
-/// Renders [`NavigationMenuViewport`] automatically when `viewport` is `true` (default).
+/// Automatically renders [`NavigationMenuPositioner`] (`Portal > Positioner > Popup > Viewport`)
+/// aligned with `align` (defaults to [`PlacementAlign::Start`]).
 #[component]
 pub fn NavigationMenu(props: NavigationMenuProps) -> Element {
     let merged_class = crate::utils::cn2(NAVIGATION_MENU_BASE_CLASS, props.class.as_deref());
-    let viewport_attr = if props.viewport { "true" } else { "false" };
     let attributes = merge_props(
-        vec![
-            Attribute::new("data-slot", "navigation-menu", None, false),
-            Attribute::new("data-viewport", viewport_attr, None, false),
-        ],
+        vec![Attribute::new(
+            "data-slot",
+            "navigation-menu",
+            None,
+            false,
+        )],
         props.attributes,
     );
 
@@ -102,7 +133,11 @@ pub fn NavigationMenu(props: NavigationMenuProps) -> Element {
             default_value: props.default_value,
             on_value_change: props.on_value_change,
             on_value_change_details: props.on_value_change_details,
+            on_value_change_event: props.on_value_change_event,
+            on_open_change_complete: props.on_open_change_complete,
+            delay: props.delay,
             delay_duration: props.delay_duration,
+            close_delay: props.close_delay,
             skip_delay_duration: props.skip_delay_duration,
             dir: props.dir,
             orientation: props.orientation,
@@ -112,8 +147,10 @@ pub fn NavigationMenu(props: NavigationMenuProps) -> Element {
             on_mounted: props.on_mounted,
             attributes: attributes,
             {props.children}
-            if props.viewport {
-                NavigationMenuViewport {}
+            NavigationMenuPositioner {
+                align: props.align,
+                portal_host: props.portal_host,
+                portal_disabled: props.portal_disabled,
             }
         }
     }
@@ -292,6 +329,8 @@ pub struct NavigationMenuContentProps {
     #[props(default, into)]
     pub style: Option<String>,
     #[props(default = false)]
+    pub keep_mounted: bool,
+    #[props(default = false)]
     pub force_mount: bool,
     #[props(default)]
     pub on_escape_key_down: Option<EventHandler<EscapeKeyDownEvent>>,
@@ -335,6 +374,7 @@ pub fn NavigationMenuContent(props: NavigationMenuContentProps) -> Element {
             id: props.id,
             class: merged_class,
             style: props.style,
+            keep_mounted: props.keep_mounted,
             force_mount: props.force_mount,
             on_escape_key_down: props.on_escape_key_down,
             on_pointer_down_outside: props.on_pointer_down_outside,
@@ -346,6 +386,122 @@ pub fn NavigationMenuContent(props: NavigationMenuContentProps) -> Element {
             on_mounted: props.on_mounted,
             attributes: attributes,
             {props.children}
+        }
+    }
+}
+
+/// Properties for [`NavigationMenuPositioner`].
+#[derive(Clone, PartialEq, Props)]
+pub struct NavigationMenuPositionerProps {
+    #[props(default, into)]
+    pub id: Option<String>,
+    #[props(default, into)]
+    pub class: Option<String>,
+    #[props(default, into)]
+    pub style: Option<String>,
+    #[props(default, into)]
+    pub anchor: Option<String>,
+    #[props(default = FloatingPositionMethod::Absolute)]
+    pub position_method: FloatingPositionMethod,
+    #[props(default = PlacementSide::Bottom)]
+    pub side: PlacementSide,
+    #[props(default = 8.0)]
+    pub side_offset: f32,
+    #[props(default = PlacementAlign::Start)]
+    pub align: PlacementAlign,
+    #[props(default = 0.0)]
+    pub align_offset: f32,
+    #[props(default = true)]
+    pub avoid_collisions: bool,
+    #[props(default, into)]
+    pub collision_boundary: Option<String>,
+    #[props(default = 5.0)]
+    pub collision_padding: f32,
+    #[props(default)]
+    pub collision_avoidance: Option<FloatingCollisionAvoidance>,
+    #[props(default = 5.0)]
+    pub arrow_padding: f32,
+    #[props(default = false)]
+    pub sticky: bool,
+    #[props(default = false)]
+    pub disable_anchor_tracking: bool,
+    #[props(default = false)]
+    pub keep_mounted: bool,
+    #[props(default)]
+    pub portal_host: Option<PortalHost>,
+    #[props(default = false)]
+    pub portal_disabled: bool,
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
+    #[props(default)]
+    pub on_mounted: Option<EventHandler<MountedEvent>>,
+    #[props(extends = GlobalAttributes)]
+    pub attributes: Vec<Attribute>,
+}
+
+/// Portaled floating positioner composing `Portal > Positioner > Popup > Viewport`.
+#[component]
+pub fn NavigationMenuPositioner(props: NavigationMenuPositionerProps) -> Element {
+    let merged_class = crate::utils::cn2(
+        NAVIGATION_MENU_POSITIONER_BASE_CLASS,
+        props.class.as_deref(),
+    );
+    let positioner_attrs = merge_props(
+        vec![Attribute::new(
+            "data-slot",
+            "navigation-menu-positioner",
+            None,
+            false,
+        )],
+        props.attributes,
+    );
+    let popup_attrs = vec![Attribute::new(
+        "data-slot",
+        "navigation-menu-popup",
+        None,
+        false,
+    )];
+    let viewport_attrs = vec![Attribute::new(
+        "data-slot",
+        "navigation-menu-viewport",
+        None,
+        false,
+    )];
+
+    rsx! {
+        monoxus::navigation_menu::NavigationMenuPortal {
+            keep_mounted: props.keep_mounted,
+            host: props.portal_host,
+            disabled: props.portal_disabled,
+            monoxus::navigation_menu::NavigationMenuPositioner {
+                id: props.id,
+                class: merged_class,
+                style: props.style,
+                anchor: props.anchor,
+                position_method: props.position_method,
+                side: props.side,
+                side_offset: props.side_offset,
+                align: props.align,
+                align_offset: props.align_offset,
+                avoid_collisions: props.avoid_collisions,
+                collision_boundary: props.collision_boundary,
+                collision_padding: props.collision_padding,
+                collision_avoidance: props.collision_avoidance,
+                arrow_padding: props.arrow_padding,
+                sticky: props.sticky,
+                disable_anchor_tracking: props.disable_anchor_tracking,
+                child: props.child,
+                on_mounted: props.on_mounted,
+                attributes: positioner_attrs,
+                monoxus::navigation_menu::NavigationMenuPopup {
+                    class: NAVIGATION_MENU_POPUP_BASE_CLASS,
+                    attributes: popup_attrs,
+                    monoxus::navigation_menu::NavigationMenuViewport {
+                        class: NAVIGATION_MENU_POSITIONER_VIEWPORT_CLASS,
+                        attributes: viewport_attrs,
+                    }
+                }
+            }
         }
     }
 }
@@ -371,7 +527,7 @@ pub struct NavigationMenuViewportProps {
     pub children: Element,
 }
 
-/// Shared animated viewport container for active [`NavigationMenuContent`] panels.
+/// Standalone inline viewport container for custom / nested [`NavigationMenuContent`] panels.
 #[component]
 pub fn NavigationMenuViewport(props: NavigationMenuViewportProps) -> Element {
     let wrapper_class = crate::utils::cn2(NAVIGATION_MENU_VIEWPORT_WRAPPER_CLASS, None);
@@ -421,6 +577,8 @@ pub struct NavigationMenuLinkProps {
     pub rel: Option<String>,
     #[props(default = false)]
     pub active: bool,
+    #[props(default = NAVIGATION_MENU_LINK_DEFAULT_CLOSE_ON_CLICK)]
+    pub close_on_click: bool,
     #[props(default)]
     pub on_select: Option<EventHandler<NavigationMenuLinkSelectEvent>>,
     #[props(default)]
@@ -437,7 +595,8 @@ pub struct NavigationMenuLinkProps {
 
 /// Navigational anchor link inside [`NavigationMenuItem`] or [`NavigationMenuContent`].
 ///
-/// Explicitly emits `data-active="true"` when `active` is `true`.
+/// Explicitly emits `data-active="true"` when `active` is `true` per ratified `NM-D1`
+/// so all 8 style sheets (`data-[active=true]:*` and `data-active:*`) match uniformly.
 #[component]
 pub fn NavigationMenuLink(props: NavigationMenuLinkProps) -> Element {
     let merged_class = crate::utils::cn2(NAVIGATION_MENU_LINK_BASE_CLASS, props.class.as_deref());
@@ -461,6 +620,7 @@ pub fn NavigationMenuLink(props: NavigationMenuLinkProps) -> Element {
             target: props.target,
             rel: props.rel,
             active: props.active,
+            close_on_click: props.close_on_click,
             on_select: props.on_select,
             child: props.child,
             on_click: props.on_click,
@@ -525,7 +685,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn navigation_menu_trigger_style_contains_expected_layout_tokens() {
+    fn navigation_menu_base_ui_classes_match_contract() {
         let style = navigation_menu_trigger_style();
         let tokens: Vec<&str> = style.split_whitespace().collect();
         assert!(tokens.contains(&"inline-flex"), "got: {style}");
@@ -537,36 +697,36 @@ mod tests {
             .split_whitespace()
             .collect();
         assert!(
-            content_tokens.contains(&"group-data-[viewport=false]/navigation-menu:z-50"),
-            "NavigationMenuContent must layer viewport=false panels at z-50"
+            content_tokens.contains(&"cn-navigation-menu-content"),
+            "NavigationMenuContent must include cn-navigation-menu-content"
+        );
+        assert!(
+            content_tokens.contains(&"data-starting-style:opacity-0")
+                && content_tokens.contains(&"data-ending-style:opacity-0"),
+            "NavigationMenuContent must include data-starting-style/data-ending-style opacity"
+        );
+        assert!(
+            NAVIGATION_MENU_CONTENT_BASE_CLASS.contains("data-[activation-direction=left]")
+                && NAVIGATION_MENU_CONTENT_BASE_CLASS.contains("data-[activation-direction=right]"),
+            "NavigationMenuContent must include data-activation-direction slide tokens"
         );
 
-        let viewport_tokens: Vec<&str> = NAVIGATION_MENU_VIEWPORT_BASE_CLASS
+        let positioner_tokens: Vec<&str> = NAVIGATION_MENU_POSITIONER_BASE_CLASS
             .split_whitespace()
             .collect();
-        assert!(
-            viewport_tokens.contains(&"origin-top"),
-            "NavigationMenuViewport must use valid Tailwind v4 origin-top"
-        );
-        assert!(
-            !viewport_tokens.contains(&"origin-top-center"),
-            "NavigationMenuViewport must not emit invalid origin-top-center"
-        );
-        assert!(
-            viewport_tokens.contains(&"transition-[width,height,transform,opacity]"),
-            "NavigationMenuViewport must transition width/height/transform/opacity"
-        );
-        assert!(
-            viewport_tokens.contains(&"data-instant:transition-none"),
-            "NavigationMenuViewport must suppress Frame-0 morph via data-instant:transition-none"
-        );
-        assert!(
-            viewport_tokens.contains(&"data-starting-style:transform-[scale(0.9)]")
-                && viewport_tokens.contains(&"data-starting-style:opacity-0")
-                && viewport_tokens.contains(&"data-ending-style:transform-[scale(0.9)]")
-                && viewport_tokens.contains(&"data-ending-style:opacity-0"),
-            "NavigationMenuViewport must define starting/ending scale+opacity transition tokens"
-        );
+        assert!(positioner_tokens.contains(&"cn-navigation-menu-positioner"));
+        assert!(positioner_tokens.contains(&"h-(--positioner-height)"));
+        assert!(positioner_tokens.contains(&"w-(--positioner-width)"));
+        assert!(positioner_tokens.contains(&"max-w-(--available-width)"));
+        assert!(positioner_tokens.contains(&"data-instant:transition-none"));
+
+        let popup_tokens: Vec<&str> = NAVIGATION_MENU_POPUP_BASE_CLASS
+            .split_whitespace()
+            .collect();
+        assert!(popup_tokens.contains(&"cn-navigation-menu-popup"));
+        assert!(popup_tokens.contains(&"h-(--popup-height)"));
+        assert!(popup_tokens.contains(&"w-(--popup-width)"));
+        assert!(popup_tokens.contains(&"origin-(--transform-origin)"));
     }
 
     #[test]
@@ -603,7 +763,7 @@ mod tests {
     }
 
     #[test]
-    fn navigation_menu_mounts_and_emits_viewport_and_active_link_attrs() {
+    fn navigation_menu_mounts_positioner_and_preserves_nm_d1_active_link_attrs() {
         use std::cell::RefCell;
         use std::rc::Rc;
 
@@ -613,15 +773,13 @@ mod tests {
         let captured_inactive_link: Rc<RefCell<Vec<(String, String)>>> =
             Rc::new(RefCell::new(Vec::new()));
 
+        type AttrLog = Rc<RefCell<Vec<(String, String)>>>;
         let mut dom = VirtualDom::new_with_props(
-            |(root_cap, active_cap, inactive_cap): (
-                Rc<RefCell<Vec<(String, String)>>>,
-                Rc<RefCell<Vec<(String, String)>>>,
-                Rc<RefCell<Vec<(String, String)>>>,
-            )| {
+            |(root_cap, active_cap, inactive_cap): (AttrLog, AttrLog, AttrLog)| {
                 rsx! {
                     NavigationMenu {
-                        viewport: true,
+                        align: PlacementAlign::End,
+                        portal_disabled: true,
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             let mut out = root_cap.borrow_mut();
                             for attr in &attrs {
@@ -633,7 +791,8 @@ mod tests {
                         }),
                     }
                     NavigationMenu {
-                        viewport: true,
+                        default_value: "docs",
+                        portal_disabled: true,
                         NavigationMenuList {
                             NavigationMenuItem {
                                 value: "docs",
@@ -687,7 +846,8 @@ mod tests {
                 captured_inactive_link.clone(),
             ),
         );
-        dom.rebuild_in_place();
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
 
         let root_attrs = captured_root.borrow();
         assert!(
@@ -696,11 +856,30 @@ mod tests {
                 .any(|(k, v)| k == "data-slot" && v == "navigation-menu"),
             "expected data-slot=navigation-menu, got: {root_attrs:?}"
         );
+
+        let has_positioner_slot = mutations.edits.iter().any(|edit| {
+            matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-slot" && val == "navigation-menu-positioner"
+            )
+        });
+        let has_popup_slot = mutations.edits.iter().any(|edit| {
+            matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-slot" && val == "navigation-menu-popup"
+            )
+        });
         assert!(
-            root_attrs
-                .iter()
-                .any(|(k, v)| k == "data-viewport" && v == "true"),
-            "expected data-viewport=true, got: {root_attrs:?}"
+            has_positioner_slot && has_popup_slot,
+            "open NavigationMenu must mount auto-rendered Positioner > Popup > Viewport"
         );
 
         let active_attrs = captured_active_link.borrow();
@@ -714,7 +893,7 @@ mod tests {
             active_attrs
                 .iter()
                 .any(|(k, v)| k == "data-active" && v == "true"),
-            "expected data-active=true on active link, got: {active_attrs:?}"
+            "expected data-active=true on active link per NM-D1, got: {active_attrs:?}"
         );
 
         let inactive_attrs = captured_inactive_link.borrow();

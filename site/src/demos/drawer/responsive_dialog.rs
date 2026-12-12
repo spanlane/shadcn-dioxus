@@ -109,7 +109,7 @@ pub fn DrawerResponsiveDialog() -> Element {
                     }
                 }
                 ProfileForm {
-                    class: "px-4",
+                    class: "p-4",
                     on_save: move |_| open.set(false),
                 }
                 DrawerFooter {

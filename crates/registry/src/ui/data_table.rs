@@ -207,7 +207,7 @@ impl DataTableState {
         self.build_projected_core(data, columns, None, true).filtered_indices().to_vec()
     }
     #[must_use] pub fn sorted_indices<T: 'static>(&self, data: &[T], columns: &[DataTableColumn<T>]) -> Vec<usize> {
-        let custom_cmp = self.sorting.is_sorted().then(|| self.sorting.column_id.as_deref()).flatten().and_then(|id| columns.iter().find(|c| c.id == id && c.sortable)).and_then(|c| c.comparator);
+        let custom_cmp = self.sorting.is_sorted().then_some(self.sorting.column_id.as_deref()).flatten().and_then(|id| columns.iter().find(|c| c.id == id && c.sortable)).and_then(|c| c.comparator);
         if let Some(cmp) = custom_cmp {
             let mut idx = self.filtered_indices(data, columns);
             let desc = self.sorting.direction == SortDirection::Desc;
@@ -802,7 +802,8 @@ mod tests {
         assert_ne!(a, b);
         assert_ne!(a, c);
         assert_ne!(c, d);
-        let (fn_a, fn_b): (fn(&Payment) -> Element, fn(&Payment) -> Element) = (render_status_cell, render_email_cell);
+        type PaymentCellFn = fn(&Payment) -> Element;
+        let (fn_a, fn_b): (PaymentCellFn, PaymentCellFn) = (render_status_cell, render_email_cell);
         assert_eq!(CellRenderer::from(fn_a), CellRenderer::from_fn(render_status_cell));
         assert_ne!(CellRenderer::from(fn_a), CellRenderer::from(fn_b));
         assert_eq!(CellRenderer::keyed("k", |r: &Payment| rsx! { "{r.id}" }), CellRenderer::keyed("k", |r: &Payment| rsx! { "{r.email}" }));

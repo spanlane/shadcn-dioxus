@@ -33,11 +33,10 @@ fn dialog_content_class(class: Option<&str>) -> String {
             const { std::cell::RefCell::new(None) };
     }
     CACHE.with(|cache| {
-        if let Some((cached_extra, cached_merged)) = cache.borrow().as_ref() {
-            if cached_extra == extra {
+        if let Some((cached_extra, cached_merged)) = cache.borrow().as_ref()
+            && cached_extra == extra {
                 return cached_merged.clone();
             }
-        }
         let merged = crate::utils::cn2(DIALOG_CONTENT_CLASS, Some(extra));
         *cache.borrow_mut() = Some((extra.to_owned(), merged.clone()));
         merged

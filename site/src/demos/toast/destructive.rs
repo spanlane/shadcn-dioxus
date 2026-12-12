@@ -1,22 +1,22 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Button, ButtonVariant, ToastActionData, ToastOptions, use_toast_manager};
+use shadcn_dioxus::toast::toast;
+use shadcn_dioxus::{Button, ButtonVariant, ToastActionData, ToastOptions, ToastPriority};
 
 #[component]
 pub fn ToastDestructive() -> Element {
-    let manager = use_toast_manager();
-
     rsx! {
         Button {
             variant: ButtonVariant::Destructive,
             on_click: move |_| {
-                let _ = manager.error(
+                let _ = toast().error(
                     "Uh oh! Something went wrong.",
                     Some(ToastOptions {
                         description: Some("There was a problem with your request.".to_string()),
+                        priority: ToastPriority::High,
                         action: Some(
                             ToastActionData::new("Try again", "Retry failed request").with_handler(
                                 move || {
-                                    let _ = manager.success("Request retried.", None);
+                                    let _ = toast().success("Request retried.", None);
                                 },
                             ),
                         ),

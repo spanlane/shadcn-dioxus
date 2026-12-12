@@ -250,25 +250,23 @@ pub fn run(args: AddArgs) -> Result<()> {
         if mod_updates_count > 0 {
             println!("  updated {mod_updates_count} mod.rs declaration(s)");
         }
-        if let Some(report) = &cargo_report {
-            if report.written {
+        if let Some(report) = &cargo_report
+            && report.written {
                 println!(
                     "  updated Cargo.toml ({} dep(s), {} dev-dep(s))",
                     report.added_deps.len(),
                     report.added_dev_deps.len()
                 );
             }
-        }
         if css_report.written {
             println!("  updated CSS {}", paths.tailwind_css.display());
         }
-        if let Some(report) = &font_report {
-            if report.written {
+        if let Some(report) = &font_report
+            && report.written {
                 println!("  updated fonts in {}", paths.tailwind_css.display());
             }
-        }
-        if let Some(report) = &env_report {
-            if report.written {
+        if let Some(report) = &env_report
+            && report.written {
                 println!(
                     "  updated {} ({} var(s) added, {} existing skipped)",
                     report.env_path.display(),
@@ -276,7 +274,6 @@ pub fn run(args: AddArgs) -> Result<()> {
                     report.skipped_existing.len()
                 );
             }
-        }
         if !tree.docs.trim().is_empty() {
             println!("\n{}", tree.docs.trim());
         }

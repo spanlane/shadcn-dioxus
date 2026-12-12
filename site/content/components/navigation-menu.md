@@ -98,14 +98,14 @@ NavigationMenu
 │   │       └── NavigationMenuLink
 │   └── NavigationMenuItem
 │       └── NavigationMenuLink
-└── NavigationMenuIndicator
+└── NavigationMenuPositioner (auto-rendered: Portal > Positioner > Popup > Viewport)
 ```
 
-When `viewport` is `true` (default), `NavigationMenu` renders a shared animated `NavigationMenuViewport` automatically. Pass `viewport: false` for lightweight inline dropdown panels positioned directly beneath each item.
+`NavigationMenu` automatically renders a portaled Floating UI `NavigationMenuPositioner` (`side: Bottom`, `side_offset: 8.0`, `align: Start`) with inset positioning, collision clamping (`--available-width`), and directional content transitions (`data-activation-direction`).
 
 ## Simple
 
-Set `viewport: false` for compact navigation bars with inline dropdown panels.
+A compact navigation bar with a single dropdown panel and direct links.
 
 <ComponentPreview
   name="navigation-menu-simple"
@@ -157,11 +157,12 @@ To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/
 
 | Component | Key Props |
 | --- | --- |
-| `NavigationMenu` | `viewport` (`true`), `value`, `default_value`, `on_value_change`, `delay_duration`, `skip_delay_duration`, `dir`, `orientation`, `activation_mode`, `aria_label`, `class` |
+| `NavigationMenu` | `align` (`Start`), `portal_host`, `portal_disabled`, `value`, `default_value`, `on_value_change`, `delay`, `close_delay`, `dir`, `orientation`, `activation_mode`, `aria_label`, `class` |
 | `NavigationMenuList` | `child`, `class` |
 | `NavigationMenuItem` | `value`, `open_on_hover`, `child`, `class` |
 | `NavigationMenuTrigger` | `disabled`, `child`, `class` |
-| `NavigationMenuContent` | `force_mount`, `escape_keydown_behavior`, `interact_outside_behavior`, `child`, `class` |
-| `NavigationMenuLink` | `href`, `target`, `rel`, `active`, `on_select`, `child`, `class` |
+| `NavigationMenuContent` | `keep_mounted`, `force_mount`, `escape_keydown_behavior`, `interact_outside_behavior`, `child`, `class` |
+| `NavigationMenuPositioner` | `side`, `side_offset`, `align`, `align_offset`, `avoid_collisions`, `collision_padding`, `portal_host`, `portal_disabled`, `class` |
+| `NavigationMenuLink` | `href`, `target`, `rel`, `active`, `close_on_click`, `on_select`, `child`, `class` |
 | `NavigationMenuViewport` | `force_mount`, `child`, `class` |
 | `NavigationMenuIndicator` | `force_mount`, `child`, `class` |

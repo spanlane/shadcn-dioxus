@@ -164,7 +164,7 @@ mod tests {
         };
 
         // Plan & dry-run does not write to disk
-        let plans = plan_file_updates(dir.path(), &cfg, &[file.clone()], &ctx, false).unwrap();
+        let plans = plan_file_updates(dir.path(), &cfg, std::slice::from_ref(&file), &ctx, false).unwrap();
         assert_eq!(plans.len(), 1);
         assert_eq!(plans[0].action, FileAction::Create);
         assert!(plans[0].new_content.contains("\"flex\""));
@@ -190,7 +190,7 @@ mod tests {
             item_type: RegistryItemType::RegistryUi,
             target: None,
         };
-        let skip_plan = plan_file_updates(dir.path(), &cfg, &[modified.clone()], &ctx, false).unwrap();
+        let skip_plan = plan_file_updates(dir.path(), &cfg, std::slice::from_ref(&modified), &ctx, false).unwrap();
         assert_eq!(skip_plan[0].action, FileAction::SkipExists);
 
         let update_plan = plan_file_updates(dir.path(), &cfg, &[modified], &ctx, true).unwrap();

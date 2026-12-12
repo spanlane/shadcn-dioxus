@@ -166,8 +166,8 @@ impl ImportRewriter<'_> {
                 let first_range = p.ident.span().byte_range();
                 match first.as_str() {
                     "lib" => {
-                        if let Some((second_range, is_utils)) = match_second_segment(&p.tree, "utils") {
-                            if is_utils {
+                        if let Some((second_range, is_utils)) = match_second_segment(&p.tree, "utils")
+                            && is_utils {
                                 self.push_if_changed(
                                     first_range.start..second_range.end,
                                     "lib::utils",
@@ -175,7 +175,6 @@ impl ImportRewriter<'_> {
                                 );
                                 return;
                             }
-                        }
                         self.push_if_changed(first_range, "lib", &self.targets.lib_subpath);
                     }
                     "components" => {
@@ -285,13 +284,12 @@ impl ImportRewriter<'_> {
                                 (TokenTree::Punct(p1), TokenTree::Punct(p2))
                                     if p1.as_char() == ':' && p2.as_char() == ':'
                             );
-                            if is_double_colon {
-                                if let TokenTree::Ident(next_ident) = &tokens[cursor + 2] {
+                            if is_double_colon
+                                && let TokenTree::Ident(next_ident) = &tokens[cursor + 2] {
                                     chain.push(next_ident.clone());
                                     cursor += 3;
                                     continue;
                                 }
-                            }
                             break;
                         }
                         if chain.len() >= 2 {
@@ -387,11 +385,10 @@ fn match_second_segment_any<'a>(
 
 impl<'ast> Visit<'ast> for ImportRewriter<'_> {
     fn visit_item_use(&mut self, node: &'ast ItemUse) {
-        if let UseTree::Path(p) = &node.tree {
-            if p.ident == "crate" {
+        if let UseTree::Path(p) = &node.tree
+            && p.ident == "crate" {
                 self.visit_crate_use_tree(&p.tree);
             }
-        }
         visit::visit_item_use(self, node);
     }
 
@@ -633,13 +630,12 @@ impl LiteralCollector {
                     }
                 }
                 TokenTree::Ident(id) if is_class_helper_ident(&id.to_string()) => {
-                    if let Some(TokenTree::Group(group)) = tokens.get(i + 1) {
-                        if group.delimiter() == Delimiter::Parenthesis {
+                    if let Some(TokenTree::Group(group)) = tokens.get(i + 1)
+                        && group.delimiter() == Delimiter::Parenthesis {
                             self.visit_token_stream(group.stream(), true);
                             i += 2;
                             continue;
                         }
-                    }
                     i += 1;
                 }
                 TokenTree::Group(group) => {
@@ -648,11 +644,10 @@ impl LiteralCollector {
                 }
                 TokenTree::Literal(lit) => {
                     let raw = lit.to_string();
-                    if is_rust_string_literal_syntax(&raw) {
-                        if let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
+                    if is_rust_string_literal_syntax(&raw)
+                        && let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
                             self.record(lit.span().byte_range(), lit_str.value(), in_class_context);
                         }
-                    }
                     i += 1;
                 }
                 _ => {
@@ -1029,8 +1024,8 @@ pub(crate) fn apply_byte_edits(
 }
 
 pub(crate) fn encode_rust_string_literal(orig_literal: &str, new_value: &str) -> String {
-    if let Some(after_r) = orig_literal.strip_prefix('r') {
-        if after_r.starts_with('"') || after_r.starts_with('#') {
+    if let Some(after_r) = orig_literal.strip_prefix('r')
+        && (after_r.starts_with('"') || after_r.starts_with('#')) {
             let orig_hashes = after_r.bytes().take_while(|&b| b == b'#').count();
             let mut hashes = orig_hashes;
             loop {
@@ -1056,7 +1051,6 @@ pub(crate) fn encode_rust_string_literal(orig_literal: &str, new_value: &str) ->
                 hashes += 1;
             }
         }
-    }
 
     let mut out = String::with_capacity(new_value.len() + 2);
     out.push('"');
@@ -1120,8 +1114,10 @@ pub fn demo() -> Element {
 
     #[test]
     fn transforms_menu_font_and_cleanup_markers_inside_rsx_and_interpolations() {
-        let mut cfg = ComponentsJson::default();
-        cfg.menu_color = MenuColor::InvertedTranslucent;
+        let cfg = ComponentsJson {
+            menu_color: MenuColor::InvertedTranslucent,
+            ..Default::default()
+        };
         let ctx = TransformContext::new(cfg, ":root { --font-heading: Inter; }");
 
         let src = r#"
@@ -1267,8 +1263,10 @@ pub fn button_view(extra: &str) -> Element {
 
     #[test]
     fn combines_rtl_and_tw_prefix_with_cn_rtl_flip_and_logical_utilities() {
-        let mut cfg = ComponentsJson::default();
-        cfg.rtl = true;
+        let mut cfg = ComponentsJson {
+            rtl: true,
+            ..Default::default()
+        };
         cfg.tailwind.prefix = Some("tw".to_string());
         let ctx = TransformContext::new(cfg, "");
 
@@ -1332,8 +1330,10 @@ fn test_untouched_class() {
         );
 
         // 2. Full pipeline with `rtl = true` and `tailwind.prefix = Some("tw")`
-        let mut cfg = ComponentsJson::default();
-        cfg.rtl = true;
+        let mut cfg = ComponentsJson {
+            rtl: true,
+            ..Default::default()
+        };
         cfg.tailwind.prefix = Some("tw".to_string());
         let ctx = TransformContext::new(cfg, "");
         let combined = transform_rust_source(src, &ctx).expect("combined transform should succeed");

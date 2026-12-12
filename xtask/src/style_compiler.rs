@@ -135,7 +135,7 @@ pub fn expand_rust_source(source: &str, style_map: &StyleMap) -> Result<String> 
         edits.push((range, replacement));
     }
 
-    edits.sort_by(|a, b| b.0.start.cmp(&a.0.start));
+    edits.sort_by_key(|a| std::cmp::Reverse(a.0.start));
 
     let mut out = source.to_string();
     for (range, replacement) in edits {
@@ -479,11 +479,10 @@ impl CnLiteralCollector {
                 }
                 TokenTree::Literal(lit) => {
                     let raw = lit.to_string();
-                    if is_rust_string_literal_syntax(&raw) {
-                        if let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
+                    if is_rust_string_literal_syntax(&raw)
+                        && let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
                             self.record(lit.span().byte_range(), lit_str.value());
                         }
-                    }
                 }
                 _ => {}
             }
@@ -725,8 +724,8 @@ fn expand_static_class_segment(segment: &str, style_map: &StyleMap) -> String {
 }
 
 fn encode_rust_string_literal(orig_literal: &str, new_value: &str) -> String {
-    if let Some(after_r) = orig_literal.strip_prefix('r') {
-        if after_r.starts_with('"') || after_r.starts_with('#') {
+    if let Some(after_r) = orig_literal.strip_prefix('r')
+        && (after_r.starts_with('"') || after_r.starts_with('#')) {
             let orig_hashes = after_r.bytes().take_while(|&b| b == b'#').count();
             let mut hashes = orig_hashes;
             loop {
@@ -752,7 +751,6 @@ fn encode_rust_string_literal(orig_literal: &str, new_value: &str) -> String {
                 hashes += 1;
             }
         }
-    }
 
     encode_quoted_rust_str(new_value)
 }

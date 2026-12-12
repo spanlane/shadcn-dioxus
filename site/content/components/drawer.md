@@ -7,7 +7,7 @@ order: 335
 
 <ComponentPreview
   name="drawer-demo"
-  description="Slide-in bottom drawer with interactive drag handle, goal adjuster, header, and footer."
+  description="Slide-in delivery time picker drawer with responsive swipe direction, scrollable radio list, and confirmation toast."
 />
 
 ## Installation
@@ -102,21 +102,27 @@ pub fn Example() -> Element {
 
 ## Composition
 
-Use the following composition to build a `Drawer` (and optional `DrawerNestedRoot` or `DrawerOutlet`):
+Use the following composition to build a `Drawer` (and optional nested `Drawer` or `DrawerOutlet`):
 
 ```text
 Drawer
 ├── DrawerTrigger
 ├── DrawerOutlet (optional background scale target)
-└── DrawerContent
-    ├── DrawerHandle (rendered automatically for bottom drawers when show_handle = true)
+└── DrawerContent (Portal > [Overlay] + Viewport > Popup > [SwipeHandle] + Content)
+    ├── DrawerSwipeHandle (rendered automatically when show_swipe_handle = true)
     ├── DrawerHeader
     │   ├── DrawerTitle
     │   └── DrawerDescription
-    ├── DrawerNestedRoot (optional stacked drawer)
+    ├── Drawer (optional nested stacked drawer)
     └── DrawerFooter
         └── DrawerClose
 ```
+
+## Swipe Handle
+
+Set `show_swipe_handle: true` on `Drawer` to render a draggable `DrawerSwipeHandle` inside `DrawerContent`.
+
+<ComponentPreview name="drawer-swipe-handle" />
 
 ## Scrollable Content
 
@@ -126,25 +132,25 @@ Keep header and footer actions visible while the drawer body scrolls internally.
 
 ## Sides
 
-Pass `direction: DrawerDirection::Top | Right | Bottom | Left` to anchor the drawer to any edge of the viewport.
+Pass `swipe_direction: DrawerSwipeDirection::Up | Right | Down | Left` (or compat `direction`) to anchor the drawer to any edge of the viewport.
 
 <ComponentPreview name="drawer-sides" />
 
 ## Nested
 
-Nest `DrawerNestedRoot` inside a parent `DrawerContent` to stack secondary sheets while keeping the parent mounted behind them.
+Nest plain `Drawer` components inside a parent `DrawerContent` to stack up to 4+ sheets while automatically freezing parent height and updating `--nested-drawers` / `--drawer-frontmost-height`.
 
 <ComponentPreview name="drawer-nested" />
 
 ## Non-Modal
 
-Set `modal: false` to allow pointer interaction with background page content while the drawer stays open.
+Set `modal: false` and `disable_pointer_dismissal: true` to allow pointer interaction with background page content while the drawer stays open and closes on `Escape`.
 
 <ComponentPreview name="drawer-non-modal" />
 
 ## Snap Points
 
-Configure `snap_points` with `DrawerSnapPoint::Pixels`, `Fraction`, `Percent`, `Rem`, or `Content` and synchronize `active_snap_point` / `on_snap_point_change`.
+Configure `snap_points` with `DrawerSnapPoint::Rem`, `Pixels`, `Fraction`, `Percent`, or `Content` and `show_swipe_handle: true` to snap between heights.
 
 <ComponentPreview name="drawer-snap-points" />
 
@@ -164,11 +170,11 @@ To enable RTL support across your app, see the [RTL configuration guide](/docs/r
 
 | Component | Key Props | Description |
 |---|---|---|
-| `Drawer` | `open`, `default_open`, `on_open_change`, `direction`, `dir`, `snap_points`, `active_snap_point`, `on_snap_point_change`, `modal`, `dismissible`, `should_scale_background`, `physics` | Root state provider controlling drawer visibility, edge direction, modality, and snap points. |
-| `DrawerNestedRoot` | Same props as `Drawer` (nested automatically) | Stacked child drawer rendered inside a parent `DrawerContent`. |
+| `Drawer` | `open`, `default_open`, `on_open_change`, `swipe_direction`, `direction`, `show_swipe_handle`, `dir`, `snap_points`, `snap_point`, `snap_to_sequential_points`, `on_snap_point_change`, `modal`, `disable_pointer_dismissal`, `dismissible`, `should_scale_background`, `physics` | Root state provider controlling drawer visibility, swipe axis/direction, modality, and snap points. |
+| `DrawerNestedRoot` | Same props as `Drawer` (compat alias) | Compat alias for stacking a nested drawer; plain nested `Drawer` works directly. |
 | `DrawerTrigger` | `disabled`, `child`, `class` | Trigger element opening the drawer; use `child` when composing with `Button`. |
-| `DrawerContent` | `show_handle` (`true`), `force_mount`, `keep_mounted`, `class` | Portaled drawer surface with backdrop overlay and an interactive `DrawerHandle` on bottom drawers. |
-| `DrawerHandle` | `class`, `child` | Interactive drag/keyboard handle for cycling or resizing snap points. |
+| `DrawerContent` | `portal_disabled`, `force_mount`, `keep_mounted`, `class` | Portaled Base UI 3-layer drawer surface (`Portal > Overlay + Viewport > Popup > [SwipeHandle] + Content`). |
+| `DrawerSwipeHandle` | `interactive`, `class`, `child` | Grab handle rendered automatically when `show_swipe_handle: true`, supporting drag gestures and optional keyboard snap stepping. |
 | `DrawerHeader` / `DrawerFooter` | `class` | Structured header and bottom-pinned footer sections. |
 | `DrawerTitle` / `DrawerDescription` | `class`, `child` | Accessible heading (`aria-labelledby`) and description (`aria-describedby`). |
 | `DrawerClose` | `disabled`, `child`, `class` | Control closing the enclosing drawer; use `child` when composing with `Button`. |
@@ -176,4 +182,4 @@ To enable RTL support across your app, see the [RTL configuration guide](/docs/r
 
 ## Accessibility
 
-`Drawer` exposes `role="dialog"` with modal focus trapping, background scroll locking (when `modal: true`), `Escape` and outside-click dismissal, focus restoration on close, and deterministic `aria-labelledby` / `aria-describedby` links. When snap points are configured, `DrawerHandle` supports keyboard stepping (`ArrowUp`, `ArrowDown`, `Home`, `End`) alongside pointer drag gestures.
+`Drawer` exposes `role="dialog"` with modal focus trapping, background scroll locking (when `modal: DrawerMode::Modal`), `Escape` and outside-click dismissal (configurable via `disable_pointer_dismissal`), focus restoration on close, and deterministic `aria-labelledby` / `aria-describedby` links. When snap points are configured, `DrawerSwipeHandle` supports drag gestures alongside optional interactive keyboard stepping (`ArrowUp`, `ArrowDown`, `Home`, `End`).

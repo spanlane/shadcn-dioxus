@@ -92,13 +92,11 @@ pub fn update_fonts_from_items(
             theme_font_vars.insert(var_name, font.family.trim().to_string());
         }
 
-        if font.provider.eq_ignore_ascii_case("google") {
-            if let Some(spec) = google_family_spec_from_font_spec(font) {
-                if !family_specs.contains(&spec) {
+        if font.provider.eq_ignore_ascii_case("google")
+            && let Some(spec) = google_family_spec_from_font_spec(font)
+                && !family_specs.contains(&spec) {
                     family_specs.push(spec);
                 }
-            }
-        }
     }
 
     let import_url = if family_specs.is_empty() {
@@ -135,13 +133,12 @@ fn apply_fonts_update(
     let mut written = false;
 
     if changed && !dry_run {
-        if let Some(parent) = css_path.parent() {
-            if !parent.as_os_str().is_empty() {
+        if let Some(parent) = css_path.parent()
+            && !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent).with_context(|| {
                     format!("failed to create directory {}", parent.display())
                 })?;
             }
-        }
         fs::write(css_path, &updated_content)
             .with_context(|| format!("failed to write CSS file {}", css_path.display()))?;
         written = true;

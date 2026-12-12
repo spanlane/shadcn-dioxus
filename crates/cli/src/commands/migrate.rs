@@ -326,11 +326,10 @@ fn run_migrate_rtl(args: &MigrateArgs) -> Result<()> {
                 fs::write(&file_path, &transformed)
                     .with_context(|| format!("failed to write {}", file_path.display()))?;
             }
-            if let Some(file_name) = file_path.file_name().and_then(|n| n.to_str()) {
-                if MANUAL_RTL_REVIEW_FILES.contains(&file_name) {
+            if let Some(file_name) = file_path.file_name().and_then(|n| n.to_str())
+                && MANUAL_RTL_REVIEW_FILES.contains(&file_name) {
                     manual_review.push(file_name.to_string());
                 }
-            }
             changed_files.push(file_path);
         }
     }

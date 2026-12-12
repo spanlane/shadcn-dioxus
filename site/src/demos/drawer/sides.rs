@@ -1,14 +1,14 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Button, ButtonVariant, Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerDirection,
-    DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger,
+    Button, ButtonVariant, Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter,
+    DrawerHeader, DrawerSwipeDirection, DrawerTitle, DrawerTrigger,
 };
 
-const DRAWER_SIDES: &[(DrawerDirection, &str)] = &[
-    (DrawerDirection::Top, "top"),
-    (DrawerDirection::Right, "right"),
-    (DrawerDirection::Bottom, "bottom"),
-    (DrawerDirection::Left, "left"),
+const DRAWER_SIDES: &[(DrawerSwipeDirection, &str)] = &[
+    (DrawerSwipeDirection::Up, "top"),
+    (DrawerSwipeDirection::Right, "right"),
+    (DrawerSwipeDirection::Down, "bottom"),
+    (DrawerSwipeDirection::Left, "left"),
 ];
 
 #[component]
@@ -16,10 +16,10 @@ pub fn DrawerSides() -> Element {
     rsx! {
         div {
             class: "flex flex-wrap gap-2",
-            for (side, label) in DRAWER_SIDES.iter().copied() {
+            for (swipe_dir, label) in DRAWER_SIDES.iter().copied() {
                 Drawer {
                     key: "{label}",
-                    direction: side,
+                    swipe_direction: Some(swipe_dir),
                     DrawerTrigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
@@ -33,13 +33,12 @@ pub fn DrawerSides() -> Element {
                         }),
                     }
                     DrawerContent {
-                        class: "data-[vaul-drawer-direction=bottom]:max-h-[50vh] data-[vaul-drawer-direction=top]:max-h-[50vh]",
                         DrawerHeader {
                             DrawerTitle { "Move Goal" }
                             DrawerDescription { "Set your daily activity goal." }
                         }
                         div {
-                            class: "no-scrollbar overflow-y-auto px-4",
+                            class: "no-scrollbar flex-1 overflow-y-auto px-4",
                             for idx in 0..10 {
                                 p {
                                     key: "{idx}",

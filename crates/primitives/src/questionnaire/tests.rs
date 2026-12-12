@@ -140,7 +140,7 @@ fn per_input_disabled_and_multiple_inputs_work_independently() {
             .with_has_input(true)
             .with_choices(vec![QuestionnaireChoiceDefinition::new("opt1")]),
     ];
-    let mut single_state = QuestionnaireState::new(single_defs.drain(..).collect());
+    let mut single_state = QuestionnaireState::new(std::mem::take(&mut single_defs));
     single_state.register_input_entry("hybrid", DEFAULT_INPUT_ID, QuestionnaireInputType::Text, true, None);
     let ci = single_state.choice_input_attrs(&rels, "hybrid", "opt1").unwrap();
     assert!(

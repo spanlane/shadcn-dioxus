@@ -11,6 +11,7 @@ use dioxus::prelude::*;
 use dioxus_native_dom::DioxusDocument;
 use shadcn_dioxus::icons::{ArrowDown, Check, ChevronDown, ChevronLeft, Star};
 use shadcn_dioxus::sonner::{Toaster, toast as sonner_toast};
+use shadcn_dioxus::toast::toast as base_toast;
 use shadcn_dioxus::{
     Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertAction,
     AlertDescription, AlertTitle, Badge, BadgeVariant, BarChart, Button, ButtonGroup,
@@ -28,8 +29,8 @@ use shadcn_dioxus::{
     ResizableHandle, ResizableOrientation, ResizablePanel, ResizablePanelGroup, RowIdFn,
     SHADCN_BASE_CSS, Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetSide,
     SheetTitle, SheetTrigger, Sidebar, SidebarContent, SidebarInset, SidebarProvider, Switch, Tabs,
-    TabsContent, TabsList, TabsTrigger, TimeField, TimeFieldInput, TimeFieldLabel, Toolbar,
-    ToolbarButton,
+    TabsContent, TabsList, TabsTrigger, TimeField, TimeFieldInput, TimeFieldLabel, ToastOptions,
+    ToastPriority, ToastToaster, Toolbar, ToolbarButton,
 };
 
 const PRETENDARD_CSS: &str = include_str!("../assets/pretendard.css");
@@ -111,7 +112,9 @@ textarea { min-width: 120px; min-height: 44px; padding: 4px 8px; }
     width: 100%;
     height: 100%;
 }
-.cn-drawer-content { width: 100%; min-height: 140px; padding: 12px; }
+.cn-drawer-popup { width: 100%; min-height: 140px; padding: 12px; }
+.cn-drawer-content-base { width: 100%; min-height: 120px; }
+.cn-toast { width: 320px; min-height: 56px; padding: 12px; }
 .cn-resizable-handle { width: 8px; height: 100%; flex-shrink: 0; }
 .cn-questionnaire-choice { position: relative; display: flex; min-height: 32px; padding: 6px 10px; }
 .cn-questionnaire-choice-input { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -119,9 +122,11 @@ textarea { min-width: 120px; min-height: 44px; padding: 4px 8px; }
 "#;
 
 fn mount_native(app: fn() -> Element) -> Harness<DioxusDocument> {
-    let mut opts = blitz_test_harness::HarnessOptions::default();
-    opts.width = 1280;
-    opts.height = 900;
+    let opts = blitz_test_harness::HarnessOptions {
+        width: 1280,
+        height: 900,
+        ..Default::default()
+    };
     let mut doc = DioxusDocument::new(
         VirtualDom::new(app),
         blitz_dom::DocumentConfig {
@@ -734,12 +739,17 @@ fn blitz_native_parity_zero_layout_collapse_matrix() {
         .expect("#parity-drawer-content must mount after clicking #parity-drawer-trigger");
     {
         let doc = harness.doc.inner();
-        let node = doc.get_node(drawer_content_id).expect("drawer content node");
-        let elem = node.element_data().expect("drawer content element");
+        let node = doc.get_node(drawer_content_id).expect("drawer popup node");
+        let elem = node.element_data().expect("drawer popup element");
         assert_eq!(
-            elem.attr(blitz_dom::LocalName::from("data-state")),
-            Some("open"),
-            "expected #parity-drawer-content data-state=\"open\""
+            elem.attr(blitz_dom::LocalName::from("data-slot")),
+            Some("drawer-popup"),
+            "expected #parity-drawer-content data-slot=\"drawer-popup\""
+        );
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-open")),
+            Some(""),
+            "expected #parity-drawer-content data-open=\"\""
         );
         let layout = node.final_layout();
         assert!(
@@ -924,6 +934,21 @@ fn ParityToastAndMenuApp() -> Element {
                 },
                 "Show Parity Toast"
             }
+            Button {
+                id: "parity-base-toast-btn",
+                variant: ButtonVariant::Outline,
+                on_press: move |_| {
+                    let _ = base_toast().error(
+                        "Base UI parity toast",
+                        Some(ToastOptions {
+                            description: Some("Isolated Base UI toast stack".to_string()),
+                            priority: ToastPriority::High,
+                            ..Default::default()
+                        }),
+                    );
+                },
+                "Show Base UI Toast"
+            }
             DropdownMenu {
                 DropdownMenuTrigger {
                     id: "parity-translucent-menu-trigger",
@@ -937,6 +962,7 @@ fn ParityToastAndMenuApp() -> Element {
                 }
             }
             Toaster {}
+            ToastToaster { portal_disabled: true }
         }
     }
 }
@@ -946,14 +972,27 @@ fn blitz_native_parity_toast_and_translucent_menu_legibility() {
     let mut harness = mount_native(ParityToastAndMenuApp);
     harness.doc.vdom.in_scope(dioxus::core::ScopeId::ROOT, || {
         sonner_toast::dismiss(None);
+        base_toast().close(None);
     });
     drain_polls(&mut harness);
 
-    // 1. Trigger Sonner toast and verify mount state + positive Taffy layout bounds.
+    // 1. Trigger Sonner toast and verify ol[data-sonner-toaster] + [data-sonner-toast] parity
+    //    with zero cross-interference into Base UI [data-slot="toast"].
     click_selector(&mut harness, "#parity-toast-btn");
     advance_frame(&mut harness, 0.016);
     advance_frame(&mut harness, 0.05);
     advance_frame(&mut harness, 0.25);
+
+    let sonner_ol_id = harness
+        .doc
+        .inner()
+        .query_selector("ol[data-sonner-toaster]")
+        .expect("valid selector")
+        .expect("ol[data-sonner-toaster] must exist");
+    assert!(
+        harness.doc.inner().get_node(sonner_ol_id).is_some(),
+        "expected mounted ol[data-sonner-toaster]"
+    );
 
     let toast_id = harness
         .doc
@@ -979,6 +1018,53 @@ fn blitz_native_parity_toast_and_translucent_menu_legibility() {
         assert!(
             layout.size.width > 80.0 && layout.size.height > 18.0,
             "expected positive Taffy layout bounds (>80x18) on [data-sonner-toast], got {:?}",
+            layout.size
+        );
+        assert!(
+            doc.query_selector("[data-slot=\"toast\"]")
+                .expect("valid selector")
+                .is_none(),
+            "Sonner toast dispatch must not fire into Base UI ToastToaster"
+        );
+    }
+
+    // 1b. Trigger Base UI Toast alongside Sonner and verify isolation & zero data-sonner-toast attrs.
+    click_selector(&mut harness, "#parity-base-toast-btn");
+    advance_frame(&mut harness, 0.016);
+    advance_frame(&mut harness, 0.05);
+
+    let base_toast_id = harness
+        .doc
+        .inner()
+        .query_selector("[data-slot=\"toast\"]")
+        .expect("valid selector")
+        .expect("[data-slot=\"toast\"] must mount after clicking #parity-base-toast-btn");
+    {
+        let doc = harness.doc.inner();
+        let node = doc.get_node(base_toast_id).expect("base toast node");
+        let elem = node.element_data().expect("base toast element");
+        assert!(
+            elem.attr(blitz_dom::LocalName::from("data-sonner-toast"))
+                .is_none(),
+            "Base UI [data-slot=\"toast\"] must never emit data-sonner-toast"
+        );
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-type")),
+            Some("error"),
+            "expected Base UI toast data-type=\"error\""
+        );
+        let sonner_count = doc
+            .query_selector_all("[data-sonner-toast]")
+            .expect("valid selector")
+            .len();
+        assert_eq!(
+            sonner_count, 1,
+            "Base UI toast dispatch must not add entries to Sonner toaster"
+        );
+        let layout = node.final_layout();
+        assert!(
+            layout.size.width > 80.0 && layout.size.height > 18.0,
+            "expected positive Taffy layout bounds on Base UI [data-slot=\"toast\"], got {:?}",
             layout.size
         );
     }
@@ -1020,6 +1106,7 @@ fn blitz_native_parity_toast_and_translucent_menu_legibility() {
 
     harness.doc.vdom.in_scope(dioxus::core::ScopeId::ROOT, || {
         sonner_toast::dismiss(None);
+        base_toast().close(None);
     });
 }
 

@@ -71,11 +71,10 @@ impl RegistryClient {
     }
 
     fn lookup_env(&self, key: &str) -> Option<String> {
-        if let Some(overrides) = &self.env_overrides {
-            if let Some(val) = overrides.get(key) {
+        if let Some(overrides) = &self.env_overrides
+            && let Some(val) = overrides.get(key) {
                 return Some(val.clone());
             }
-        }
         std::env::var(key).ok()
     }
 

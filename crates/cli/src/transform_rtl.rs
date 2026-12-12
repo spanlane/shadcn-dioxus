@@ -415,8 +415,8 @@ fn transform_rtl_token(token: &str) -> Vec<String> {
 
     // 4. Slide animations inside logical side variants.
     for &(variant_pattern, physical, logical) in RTL_LOGICAL_SIDE_SLIDE_MAPPINGS {
-        if parsed.variant.is_some_and(|v| v.contains(variant_pattern)) {
-            if let Some(rest) = parsed.value.strip_prefix(physical) {
+        if parsed.variant.is_some_and(|v| v.contains(variant_pattern))
+            && let Some(rest) = parsed.value.strip_prefix(physical) {
                 let mapped_value = format!("{logical}{rest}");
                 return vec![reassemble_class(
                     false,
@@ -427,7 +427,6 @@ fn transform_rtl_token(token: &str) -> Vec<String> {
                     parsed.trailing_important,
                 )];
             }
-        }
     }
 
     // 5. Direct physical-to-logical replacement across all 38 RTL_MAPPINGS.

@@ -287,6 +287,7 @@ register_demos! {
             "drawer-scrollable-content" => scrollable_content::DrawerScrollableContent,
             "drawer-sides" => sides::DrawerSides,
             "drawer-snap-points" => snap_points::DrawerSnapPoints,
+            "drawer-swipe-handle" => swipe_handle::DrawerSwipeHandleDemo,
         },
         dropdown_menu {
             "dropdown-menu-avatar" => avatar::DropdownMenuAvatar,
@@ -652,9 +653,11 @@ register_demos! {
             "toast-action" => action::ToastActionDemo,
             "toast-demo" => demo::ToastDemo,
             "toast-destructive" => destructive::ToastDestructive,
+            "toast-promise" => promise::ToastPromise,
             "toast-rtl" => rtl::ToastRtl,
             "toast-simple" => simple::ToastSimple,
             "toast-title" => title::ToastTitleDemo,
+            "toast-types" => types::ToastTypes,
         },
         toggle {
             "toggle-demo" => demo::ToggleDemo,

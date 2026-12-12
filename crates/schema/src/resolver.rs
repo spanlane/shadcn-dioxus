@@ -136,15 +136,15 @@ pub fn resolve_topological_order<T: ResolvableItem>(items: Vec<T>) -> Topologica
                     .and_then(|matches| matches.first().cloned())
             };
 
-            if let Some(dep_hash) = dep_hash {
-                if node_items.contains_key(&dep_hash) {
-                    adjacency
-                        .entry(dep_hash)
-                        .or_default()
-                        .push(item_hash.clone());
-                    if let Some(deg) = in_degree.get_mut(item_hash) {
-                        *deg += 1;
-                    }
+            if let Some(dep_hash) = dep_hash
+                && node_items.contains_key(&dep_hash)
+            {
+                adjacency
+                    .entry(dep_hash)
+                    .or_default()
+                    .push(item_hash.clone());
+                if let Some(deg) = in_degree.get_mut(item_hash) {
+                    *deg += 1;
                 }
             }
         }

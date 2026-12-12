@@ -329,13 +329,12 @@ impl<'a> DepCollector<'a> {
                                 (TokenTree::Punct(p1), TokenTree::Punct(p2))
                                     if p1.as_char() == ':' && p2.as_char() == ':'
                             );
-                            if is_double_colon {
-                                if let TokenTree::Ident(next_ident) = &tokens[cursor + 2] {
+                            if is_double_colon
+                                && let TokenTree::Ident(next_ident) = &tokens[cursor + 2] {
                                     chain.push(next_ident.clone());
                                     cursor += 3;
                                     continue;
                                 }
-                            }
                             break;
                         }
 

@@ -195,10 +195,10 @@ pub fn first_visible_message_item<'a>(
 
 /// Returns the first newly appended item (at or after `previous_item_count`)
 /// marked with `scroll_anchor == true`.
-pub fn new_scroll_anchor<'a>(
-    items: &'a [ItemGeometry],
+pub fn new_scroll_anchor(
+    items: &[ItemGeometry],
     previous_item_count: usize,
-) -> Option<&'a ItemGeometry> {
+) -> Option<&ItemGeometry> {
     if previous_item_count >= items.len() {
         return None;
     }
@@ -228,7 +228,7 @@ pub fn has_multiple_new_scroll_anchors(
 }
 
 /// Returns the last item in `items` marked with `scroll_anchor == true`.
-pub fn last_scroll_anchor<'a>(items: &'a [ItemGeometry]) -> Option<&'a ItemGeometry> {
+pub fn last_scroll_anchor(items: &[ItemGeometry]) -> Option<&ItemGeometry> {
     items.iter().rev().find(|item| item.scroll_anchor)
 }
 

@@ -763,11 +763,9 @@ mod tests {
         let trigger_capture = trigger_attrs.clone();
         let content_capture = content_attrs.clone();
 
+        type AttrLog = Rc<RefCell<Vec<(String, String)>>>;
         let mut dom = VirtualDom::new_with_props(
-            |(trigger_out, content_out): (
-                Rc<RefCell<Vec<(String, String)>>>,
-                Rc<RefCell<Vec<(String, String)>>>,
-            )| {
+            |(trigger_out, content_out): (AttrLog, AttrLog)| {
                 rsx! {
                     Select {
                         default_open: true,

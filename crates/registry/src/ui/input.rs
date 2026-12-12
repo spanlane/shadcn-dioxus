@@ -32,11 +32,10 @@ pub fn Input(props: InputProps) -> Element {
         .map(|control| control.to_global_attributes())
         .unwrap_or_default();
 
-    if field_control.is_none() {
-        if let Some(id) = props.id {
+    if field_control.is_none()
+        && let Some(id) = props.id {
             base.push(Attribute::new("id", id, None, false));
         }
-    }
 
     base.push(Attribute::new("data-slot", "input", None, false));
     if let Some(input_type) = props.r#type {

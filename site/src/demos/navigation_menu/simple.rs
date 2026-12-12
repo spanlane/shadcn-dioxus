@@ -7,7 +7,7 @@ use shadcn_dioxus::{
 #[component]
 pub fn NavigationMenuSimple() -> Element {
     rsx! {
-        NavigationMenu { viewport: false,
+        NavigationMenu {
             NavigationMenuList {
                 NavigationMenuItem { value: "guides",
                     NavigationMenuTrigger { "Guides" }

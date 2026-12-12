@@ -15,9 +15,11 @@ use shadcn_dioxus::{
 };
 
 fn mount_native(app: fn() -> Element) -> Harness<DioxusDocument> {
-    let mut opts = blitz_test_harness::HarnessOptions::default();
-    opts.width = 1280;
-    opts.height = 900;
+    let opts = blitz_test_harness::HarnessOptions {
+        width: 1280,
+        height: 900,
+        ..Default::default()
+    };
     let mut doc = DioxusDocument::new(
         VirtualDom::new(app),
         blitz_dom::DocumentConfig {

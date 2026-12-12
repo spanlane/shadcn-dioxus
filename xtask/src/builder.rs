@@ -302,12 +302,11 @@ fn resolve_schema_dir(output_dir: &Path) -> PathBuf {
 }
 
 fn write_json_pretty<T: Serialize>(path: &Path, value: &T) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)
                 .with_context(|| format!("failed to create directory {}", parent.display()))?;
         }
-    }
     let mut json = serde_json::to_string_pretty(value)
         .with_context(|| format!("failed to serialize JSON for {}", path.display()))?;
     json.push('\n');

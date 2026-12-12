@@ -941,11 +941,9 @@ mod tests {
         let plain_cap = plain_attrs.clone();
         let inset_cap = inset_attrs.clone();
 
+        type AttrLog = Rc<RefCell<Vec<(String, String)>>>;
         let mut dom = VirtualDom::new_with_props(
-            |(plain_out, inset_out): (
-                Rc<RefCell<Vec<(String, String)>>>,
-                Rc<RefCell<Vec<(String, String)>>>,
-            )| {
+            |(plain_out, inset_out): (AttrLog, AttrLog)| {
                 rsx! {
                     ContextMenu {
                         default_open: true,

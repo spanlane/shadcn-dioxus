@@ -110,12 +110,11 @@ fn write_merged_json(path: &Path, patch: Value, ensure_opencode_schema: bool) ->
         json!({})
     };
 
-    if ensure_opencode_schema {
-        if let Some(obj) = base.as_object_mut() {
+    if ensure_opencode_schema
+        && let Some(obj) = base.as_object_mut() {
             obj.entry("$schema".to_string())
                 .or_insert_with(|| Value::String(OPENCODE_SCHEMA_URL.to_string()));
         }
-    }
 
     deep_merge_json(&mut base, patch);
 

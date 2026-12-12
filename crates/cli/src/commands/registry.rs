@@ -545,8 +545,8 @@ fn validate_items_slice(
                     );
                 }
 
-                if let Some(target) = &file.target {
-                    if !is_safe_target(target, &cwd_str) {
+                if let Some(target) = &file.target
+                    && !is_safe_target(target, &cwd_str) {
                         report.push_error(
                             source_label,
                             format!(
@@ -555,7 +555,6 @@ fn validate_items_slice(
                             ),
                         );
                     }
-                }
 
                 if check_missing_sources && file.content.is_none() {
                     let from_base = base_dir.join(&file.path);

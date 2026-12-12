@@ -487,8 +487,10 @@ mod tests {
             assert!(!spec.shapes.is_empty(), "icon {} has no shapes", spec.name);
             assert_eq!(find_icon(spec.name), Some(*spec));
         }
-        assert!(STAR_HALF.rtl_flip);
-        assert!(!ARROW_DOWN.rtl_flip);
+        const {
+            assert!(STAR_HALF.rtl_flip);
+            assert!(!ARROW_DOWN.rtl_flip);
+        }
         assert!(find_icon("does-not-exist").is_none());
     }
 }

@@ -193,11 +193,9 @@ mod tests {
         let captured_root: Rc<RefCell<Vec<(String, String)>>> = Rc::new(RefCell::new(Vec::new()));
         let captured_bar: Rc<RefCell<Vec<(String, String)>>> = Rc::new(RefCell::new(Vec::new()));
 
+        type AttrLog = Rc<RefCell<Vec<(String, String)>>>;
         let mut dom = VirtualDom::new_with_props(
-            |(root_cap, bar_cap): (
-                Rc<RefCell<Vec<(String, String)>>>,
-                Rc<RefCell<Vec<(String, String)>>>,
-            )| {
+            |(root_cap, bar_cap): (AttrLog, AttrLog)| {
                 rsx! {
                     ScrollArea {
                         r#type: ScrollAreaType::Always,

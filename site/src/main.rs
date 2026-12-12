@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 use monoxus::tooltip::TooltipProvider;
-use shadcn_dioxus::Toaster;
+use shadcn_dioxus::{ToastToaster, Toaster};
 
 use shadcn_dioxus_site::design_system::DesignSystemProvider;
 use shadcn_dioxus_site::routes::Route;
@@ -28,8 +28,14 @@ fn NativeHostedApp() -> Element {
         dioxus_native::winit::event::WindowEvent::Occluded(occluded) => {
             oxidase::dom::document().set_document_hidden(*occluded);
         }
+        dioxus_native::winit::event::WindowEvent::Focused(true) => {
+            oxidase::dom::document().dispatch_window_focus();
+        }
         dioxus_native::winit::event::WindowEvent::Focused(false) => {
             oxidase::dom::document().dispatch_window_blur();
+        }
+        dioxus_native::winit::event::WindowEvent::SurfaceResized(_) => {
+            oxidase::dom::document().dispatch_window_resize();
         }
         _ => {}
     });
@@ -190,6 +196,7 @@ fn App() -> Element {
         NativeStyleShell {
             Router::<Route> {}
             Toaster {}
+            ToastToaster {}
         }
     };
 
@@ -197,6 +204,7 @@ fn App() -> Element {
     let routed_content = rsx! {
         Router::<Route> {}
         Toaster {}
+        ToastToaster {}
     };
 
     const GEIST_FONT: Asset = asset!("/assets/fonts/geist-latin-wght-normal.woff2");

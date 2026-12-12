@@ -35,11 +35,10 @@ pub fn Textarea(props: TextareaProps) -> Element {
         .map(|control| control.to_global_attributes())
         .unwrap_or_default();
 
-    if field_control.is_none() {
-        if let Some(id) = props.id {
+    if field_control.is_none()
+        && let Some(id) = props.id {
             base.push(Attribute::new("id", id, None, false));
         }
-    }
 
     base.push(Attribute::new("data-slot", "textarea", None, false));
     if let Some(rows) = props.rows {

@@ -88,11 +88,10 @@ fn input_group_class(
             const { std::cell::RefCell::new(None) };
     }
     CACHE.with(|cache| {
-        if let Some((cached_idx, cached_extra, cached_merged)) = cache.borrow().as_ref() {
-            if *cached_idx == idx && cached_extra == extra {
+        if let Some((cached_idx, cached_extra, cached_merged)) = cache.borrow().as_ref()
+            && *cached_idx == idx && cached_extra == extra {
                 return cached_merged.clone();
             }
-        }
         let merged = crate::utils::cn2(base, Some(extra));
         *cache.borrow_mut() = Some((idx, extra.to_owned(), merged.clone()));
         merged

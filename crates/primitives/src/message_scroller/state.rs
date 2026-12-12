@@ -760,39 +760,39 @@ impl MessageScrollerState {
             return self.restore_prepended_anchor(items, viewport);
         }
 
-        if items.len() > previous_item_count {
-            if let Some(anchor) = new_scroll_anchor(items, previous_item_count) {
-                if self.auto_scroll
-                    && self.mode == MessageScrollerMode::FollowingBottom
-                    && has_multiple_new_scroll_anchors(items, previous_item_count)
-                {
-                    return self.scroll_to_end(viewport, ScrollOptions::new());
-                }
-
-                self.handled_scroll_anchors.insert(anchor.key);
-                return self.scroll_to_item(
-                    anchor,
-                    items,
-                    viewport,
-                    padding,
-                    ScrollOptions::new().with_align(ScrollAlign::Start),
-                    true,
-                );
+        if items.len() > previous_item_count
+            && let Some(anchor) = new_scroll_anchor(items, previous_item_count)
+        {
+            if self.auto_scroll
+                && self.mode == MessageScrollerMode::FollowingBottom
+                && has_multiple_new_scroll_anchors(items, previous_item_count)
+            {
+                return self.scroll_to_end(viewport, ScrollOptions::new());
             }
+
+            self.handled_scroll_anchors.insert(anchor.key);
+            return self.scroll_to_item(
+                anchor,
+                items,
+                viewport,
+                padding,
+                ScrollOptions::new().with_align(ScrollAlign::Start),
+                true,
+            );
         }
 
-        if items.len() == previous_item_count {
-            if let Some(anchor) = unanchored_scroll_anchor(items, &self.handled_scroll_anchors) {
-                self.handled_scroll_anchors.insert(anchor.key);
-                return self.scroll_to_item(
-                    anchor,
-                    items,
-                    viewport,
-                    padding,
-                    ScrollOptions::new().with_align(ScrollAlign::Start),
-                    true,
-                );
-            }
+        if items.len() == previous_item_count
+            && let Some(anchor) = unanchored_scroll_anchor(items, &self.handled_scroll_anchors)
+        {
+            self.handled_scroll_anchors.insert(anchor.key);
+            return self.scroll_to_item(
+                anchor,
+                items,
+                viewport,
+                padding,
+                ScrollOptions::new().with_align(ScrollAlign::Start),
+                true,
+            );
         }
 
         if self.mode == MessageScrollerMode::FollowingBottom && self.auto_scroll {

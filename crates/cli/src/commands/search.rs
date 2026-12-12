@@ -56,11 +56,10 @@ pub fn run(args: SearchArgs) -> Result<()> {
         };
 
         for item in catalog {
-            if let Some(expected_type) = type_filter {
-                if item.item_type != expected_type {
+            if let Some(expected_type) = type_filter
+                && item.item_type != expected_type {
                     continue;
                 }
-            }
 
             if let Some(ref q) = query_lower {
                 let name_hit = item.name.to_ascii_lowercase().contains(q);
@@ -129,7 +128,7 @@ pub fn run(args: SearchArgs) -> Result<()> {
         return Ok(());
     }
 
-    println!("{:<24} {:<20} {}", "NAME", "TYPE", "DESCRIPTION");
+    println!("{:<24} {:<20} DESCRIPTION", "NAME", "TYPE");
     for item in &results.items {
         let ty = item.item_type.as_deref().unwrap_or("-");
         let desc = item.description.as_deref().unwrap_or("");

@@ -148,10 +148,10 @@ where
     F: Fn(&str) -> Option<String>,
 {
     let mut base_url = registry_config.url().replacen("{name}", item, 1);
-    if let Some(style) = style {
-        if base_url.contains("{style}") {
-            base_url = base_url.replacen("{style}", style, 1);
-        }
+    if let Some(style) = style
+        && base_url.contains("{style}")
+    {
+        base_url = base_url.replacen("{style}", style, 1);
     }
     base_url = expand_env_vars(&base_url, &lookup);
 

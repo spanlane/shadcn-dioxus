@@ -15,9 +15,11 @@ use shadcn_dioxus_primitives::message_scroller::{
 };
 
 fn mount_native(app: fn() -> Element) -> Harness<DioxusDocument> {
-    let mut opts = blitz_test_harness::HarnessOptions::default();
-    opts.width = 1024;
-    opts.height = 768;
+    let opts = blitz_test_harness::HarnessOptions {
+        width: 1024,
+        height: 768,
+        ..Default::default()
+    };
     let mut doc = DioxusDocument::new(
         VirtualDom::new(app),
         blitz_dom::DocumentConfig {

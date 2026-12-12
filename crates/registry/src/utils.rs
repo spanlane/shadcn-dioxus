@@ -70,11 +70,10 @@ fn resolve_logical_collisions(classes: &str) -> String {
 
     let mut out = Vec::with_capacity(tokens.len());
     for (idx, tok) in tokens.iter().enumerate() {
-        if let Some(key) = keys[idx] {
-            if keys[idx + 1..].iter().any(|later| *later == Some(key)) {
+        if let Some(key) = keys[idx]
+            && keys[idx + 1..].contains(&Some(key)) {
                 continue;
             }
-        }
         out.push(*tok);
     }
     out.join(" ")

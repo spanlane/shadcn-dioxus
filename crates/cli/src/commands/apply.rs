@@ -102,8 +102,8 @@ pub fn run(args: ApplyArgs) -> Result<()> {
         }
 
         let mut theme_only_vars = resolved.css_vars.clone();
-        if !targets.font {
-            if let Some(theme_map) = &mut theme_only_vars.theme {
+        if !targets.font
+            && let Some(theme_map) = &mut theme_only_vars.theme {
                 theme_map.retain(|k, _| {
                     let t = k.trim();
                     !t.starts_with("--font-") && !t.starts_with("font-")
@@ -112,7 +112,6 @@ pub fn run(args: ApplyArgs) -> Result<()> {
                     theme_only_vars.theme = None;
                 }
             }
-        }
 
         let css_report = update_css_file(
             &paths.tailwind_css,
@@ -374,11 +373,10 @@ fn parse_url_query_params(url: &str) -> BTreeMap<String, String> {
         if pair.is_empty() {
             continue;
         }
-        if let Some((k, v)) = pair.split_once('=') {
-            if !k.is_empty() {
+        if let Some((k, v)) = pair.split_once('=')
+            && !k.is_empty() {
                 out.insert(k.to_string(), v.to_string());
             }
-        }
     }
     out
 }

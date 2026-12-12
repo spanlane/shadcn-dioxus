@@ -41,11 +41,10 @@ pub struct ToolContext {
 
 impl ToolContext {
     fn lookup_env(&self, key: &str) -> Option<String> {
-        if let Some(overrides) = &self.env_overrides {
-            if let Some(val) = overrides.get(key) {
+        if let Some(overrides) = &self.env_overrides
+            && let Some(val) = overrides.get(key) {
                 return Some(val.clone());
             }
-        }
         std::env::var(key).ok()
     }
 
@@ -453,14 +452,13 @@ fn tool_view_items_in_registries(
 
     for specifier in &items_arg {
         if let Ok(ItemAddress::Namespace { namespace, .. }) = resolve_item_address(specifier) {
-            if let Some(reg_cfg) = config.registries.get(&namespace) {
-                if let Err(err) =
+            if let Some(reg_cfg) = config.registries.get(&namespace)
+                && let Err(err) =
                     validate_registry_config(&namespace, reg_cfg, |k| ctx.lookup_env(k))
                 {
                     emit_registry_validation_log(log, LogLevel::Error, &namespace, &err);
                     return tool_text_result(format!("Error: {err}"), true);
                 }
-            }
         } else if let Ok(ItemAddress::GitHub { .. }) = resolve_item_address(specifier) {
             maybe_emit_github_token_notice(ctx, log);
         }
@@ -679,8 +677,8 @@ fn fetch_multi_registry_catalogs(
         // Pre-validate configured namespace env vars so missing `${ENV_VAR}` diagnostics
         // are always emitted via MCP `notifications/message`.
         if is_valid_namespace(reg) {
-            if let Some(reg_cfg) = config.registries.get(reg) {
-                if let Err(err) = validate_registry_config(reg, reg_cfg, |k| ctx.lookup_env(k)) {
+            if let Some(reg_cfg) = config.registries.get(reg)
+                && let Err(err) = validate_registry_config(reg, reg_cfg, |k| ctx.lookup_env(k)) {
                     emit_registry_validation_log(log, log_level, reg, &err);
                     let message = err.to_string();
                     if continue_on_error {
@@ -692,7 +690,6 @@ fn fetch_multi_registry_catalogs(
                     }
                     return Err(format!("Error loading registry `{reg}`: {message}"));
                 }
-            }
         } else if matches!(resolve_github_registry_source(reg), Ok(Some(_))) {
             maybe_emit_github_token_notice(ctx, log);
         }

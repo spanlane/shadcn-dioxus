@@ -956,11 +956,9 @@ mod tests {
         let captured_normal: Rc<RefCell<Vec<(String, String)>>> = Rc::new(RefCell::new(Vec::new()));
         let captured_inset: Rc<RefCell<Vec<(String, String)>>> = Rc::new(RefCell::new(Vec::new()));
 
+        type AttrLog = Rc<RefCell<Vec<(String, String)>>>;
         let mut dom = VirtualDom::new_with_props(
-            |(normal_cap, inset_cap): (
-                Rc<RefCell<Vec<(String, String)>>>,
-                Rc<RefCell<Vec<(String, String)>>>,
-            )| {
+            |(normal_cap, inset_cap): (AttrLog, AttrLog)| {
                 rsx! {
                     Menubar {
                         default_value: "file",

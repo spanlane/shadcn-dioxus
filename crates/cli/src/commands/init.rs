@@ -42,12 +42,14 @@ pub fn run(args: InitArgs) -> Result<()> {
         }
     }
 
-    let mut config = ComponentsJson::default();
-    config.style = args.style.clone();
+    let mut config = ComponentsJson {
+        style: args.style.clone(),
+        rtl: args.rtl,
+        ..Default::default()
+    };
     config.tailwind.base_color = args.base_color.clone();
     config.tailwind.css = args.css.clone();
     config.tailwind.css_variables = !args.no_css_variables;
-    config.rtl = args.rtl;
 
     if let Some(alias) = &args.components_alias {
         config.aliases.components = alias.clone();

@@ -76,19 +76,17 @@ pub fn transform_css_content(
         css = insert_after_last_at_rule(&css, "@import", CUSTOM_VARIANT_DARK);
     }
 
-    if let Some(light) = &css_vars.light {
-        if !light.is_empty() {
+    if let Some(light) = &css_vars.light
+        && !light.is_empty() {
             let normalized = normalize_var_map(light);
             css = upsert_block_declarations(&css, ":root", &normalized, overwrite_vars);
         }
-    }
 
-    if let Some(dark) = &css_vars.dark {
-        if !dark.is_empty() {
+    if let Some(dark) = &css_vars.dark
+        && !dark.is_empty() {
             let normalized = normalize_var_map(dark);
             css = upsert_block_declarations(&css, ".dark", &normalized, overwrite_vars);
         }
-    }
 
     let mut theme_decls = BTreeMap::new();
     if let Some(theme) = &css_vars.theme {
@@ -464,8 +462,8 @@ fn find_declaration_value_range(body: &str, prop: &str) -> Option<Range<usize>> 
     for line in body.split_inclusive('\n') {
         let line_len = line.len();
         let trimmed = line.trim();
-        if brace_depth == 0 && !trimmed.starts_with("/*") && !trimmed.starts_with("//") {
-            if let Some(colon_rel) = line.find(':') {
+        if brace_depth == 0 && !trimmed.starts_with("/*") && !trimmed.starts_with("//")
+            && let Some(colon_rel) = line.find(':') {
                 let lhs = line[..colon_rel].trim();
                 if lhs == prop {
                     let after_colon = &line[colon_rel + 1..];
@@ -478,7 +476,6 @@ fn find_declaration_value_range(body: &str, prop: &str) -> Option<Range<usize>> 
                     return Some(start..end);
                 }
             }
-        }
         for b in line.bytes() {
             if b == b'{' {
                 brace_depth += 1;

@@ -179,13 +179,13 @@ pub fn resolve_github_registry_source(
         return Ok(None);
     }
 
-    if let Some(r) = git_ref {
-        if !is_valid_github_ref(r) {
-            return Err(SchemaError::InvalidGitHubRef {
-                address: source.to_string(),
-                git_ref: r.to_string(),
-            });
-        }
+    if let Some(r) = git_ref
+        && !is_valid_github_ref(r)
+    {
+        return Err(SchemaError::InvalidGitHubRef {
+            address: source.to_string(),
+            git_ref: r.to_string(),
+        });
     }
 
     Ok(Some(GitHubRegistrySource {
@@ -217,13 +217,13 @@ fn resolve_github_item_address(address: &str) -> Result<Option<ItemAddress>, Sch
         return Ok(None);
     }
 
-    if let Some(r) = git_ref {
-        if !is_valid_github_ref(r) {
-            return Err(SchemaError::InvalidGitHubRef {
-                address: address.to_string(),
-                git_ref: r.to_string(),
-            });
-        }
+    if let Some(r) = git_ref
+        && !is_valid_github_ref(r)
+    {
+        return Err(SchemaError::InvalidGitHubRef {
+            address: address.to_string(),
+            git_ref: r.to_string(),
+        });
     }
 
     Ok(Some(ItemAddress::GitHub {

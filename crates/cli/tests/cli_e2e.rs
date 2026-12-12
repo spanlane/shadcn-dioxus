@@ -1694,9 +1694,11 @@ pub struct IconProps {
     let project = TempDir::new().unwrap();
     write_demo_cargo_toml(project.path());
 
-    let mut cfg = ComponentsJson::default();
-    cfg.rtl = true;
-    cfg.icon_library = Some("tabler".to_string());
+    let mut cfg = ComponentsJson {
+        rtl: true,
+        icon_library: Some("tabler".to_string()),
+        ..Default::default()
+    };
     cfg.tailwind.prefix = Some("tw".to_string());
     fs::write(
         project.path().join("components.json"),

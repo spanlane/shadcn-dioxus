@@ -198,10 +198,86 @@ fn blitz_native_ac4_sonner_and_navigation_menu_transitions_and_outline_none() {
         );
     }
 
-    // 3. Click NavigationMenuTrigger -> verify #ac4-nav-content opens with positive layout bounds
-    //    and NavigationMenuLink emits data-active="true".
+    // 3. Click NavigationMenuTrigger -> verify Base UI Positioner > Popup > Viewport > Content
+    //    mount with inset positioning (no transform: translate), --available-width, data-popup-open,
+    //    positive layout bounds, and NavigationMenuLink preserves data-active="true" (NM-D1 / GAP-08).
     click_selector(&mut harness, "#ac4-nav-trigger");
     advance_frame(&mut harness, 0.05);
+    advance_frame(&mut harness, 0.05);
+
+    let trigger_id = harness
+        .doc
+        .inner()
+        .query_selector("#ac4-nav-trigger")
+        .expect("valid selector")
+        .expect("#ac4-nav-trigger must exist");
+    {
+        let doc = harness.doc.inner();
+        let node = doc.get_node(trigger_id).expect("nav trigger node");
+        let elem = node.element_data().expect("nav trigger element");
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("aria-expanded")),
+            Some("true"),
+            "expected #ac4-nav-trigger aria-expanded=\"true\""
+        );
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-popup-open")),
+            Some(""),
+            "expected #ac4-nav-trigger data-popup-open=\"\""
+        );
+    }
+
+    let pos_id = harness
+        .doc
+        .inner()
+        .query_selector("[data-slot=\"navigation-menu-positioner\"]")
+        .expect("valid selector")
+        .expect("[data-slot=\"navigation-menu-positioner\"] must mount after trigger click");
+    {
+        let doc = harness.doc.inner();
+        let node = doc.get_node(pos_id).expect("positioner node");
+        let elem = node.element_data().expect("positioner element");
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-open")),
+            Some(""),
+            "expected positioner data-open=\"\""
+        );
+        let style_attr = elem
+            .attr(blitz_dom::LocalName::from("style"))
+            .unwrap_or_default();
+        assert!(
+            style_attr.contains("--available-width:")
+                && (style_attr.contains("left:") || style_attr.contains("top:")),
+            "expected Base UI inset positioning & --available-width on positioner, got `{style_attr}`"
+        );
+        assert!(
+            !style_attr.contains("translate(") && !style_attr.contains("translate3d("),
+            "expected Base UI inset positioning without transform translate on positioner, got `{style_attr}`"
+        );
+    }
+
+    let popup_id = harness
+        .doc
+        .inner()
+        .query_selector("[data-slot=\"navigation-menu-popup\"]")
+        .expect("valid selector")
+        .expect("[data-slot=\"navigation-menu-popup\"] must mount after trigger click");
+    {
+        let doc = harness.doc.inner();
+        let node = doc.get_node(popup_id).expect("popup node");
+        let elem = node.element_data().expect("popup element");
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-open")),
+            Some(""),
+            "expected popup data-open=\"\""
+        );
+        let layout = node.final_layout();
+        assert!(
+            layout.size.width > 100.0 && layout.size.height > 10.0,
+            "expected non-zero Taffy bounds for nav popup, got {:?}",
+            layout.size
+        );
+    }
 
     let nav_id = harness
         .doc
@@ -214,9 +290,9 @@ fn blitz_native_ac4_sonner_and_navigation_menu_transitions_and_outline_none() {
         let node = doc.get_node(nav_id).expect("nav content node");
         let elem = node.element_data().expect("nav content element");
         assert_eq!(
-            elem.attr(blitz_dom::LocalName::from("data-state")),
-            Some("open"),
-            "expected #ac4-nav-content data-state=\"open\""
+            elem.attr(blitz_dom::LocalName::from("data-open")),
+            Some(""),
+            "expected #ac4-nav-content data-open=\"\""
         );
         let layout = node.final_layout();
         assert!(
@@ -239,7 +315,7 @@ fn blitz_native_ac4_sonner_and_navigation_menu_transitions_and_outline_none() {
         assert_eq!(
             elem.attr(blitz_dom::LocalName::from("data-active")),
             Some("true"),
-            "expected NavigationMenuLink data-active=\"true\""
+            "expected NavigationMenuLink data-active=\"true\" (NM-D1)"
         );
     }
 

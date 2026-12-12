@@ -144,12 +144,11 @@ pub fn emit_style_tables(
          }\n",
     );
 
-    if let Some(parent) = out_path.parent() {
-        if !parent.as_os_str().is_empty() {
+    if let Some(parent) = out_path.parent()
+        && !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)
                 .with_context(|| format!("failed to create {}", parent.display()))?;
         }
-    }
     fs::write(out_path, &out)
         .with_context(|| format!("failed to write style tables to {}", out_path.display()))?;
 
@@ -215,11 +214,10 @@ fn extract_style_metrics(style_name: &str, style_map: &style_compiler::StyleMap)
                 if let Some(px) = parse_width_or_size_px(rest) {
                     m.switch_thumb_default_px = px;
                 }
-            } else if let Some(rest) = tok.strip_prefix("group-data-[size=sm]/switch:") {
-                if let Some(px) = parse_width_or_size_px(rest) {
+            } else if let Some(rest) = tok.strip_prefix("group-data-[size=sm]/switch:")
+                && let Some(px) = parse_width_or_size_px(rest) {
                     m.switch_thumb_sm_px = px;
                 }
-            }
         }
     }
 
@@ -260,10 +258,9 @@ fn format_px(px: f64) -> String {
 fn eval_switch_thumb_calc(base_px: f64, utility: &str) -> Option<String> {
     let (neg, rest) = if let Some(r) = utility.strip_prefix("-translate-x-[calc(100%") {
         (true, r)
-    } else if let Some(r) = utility.strip_prefix("translate-x-[calc(100%") {
-        (false, r)
     } else {
-        return None;
+        let r = utility.strip_prefix("translate-x-[calc(100%")?;
+        (false, r)
     };
     let delta_str = rest.strip_suffix("px)]")?;
     let delta: f64 = delta_str.parse().ok()?;
@@ -280,12 +277,11 @@ fn flatten_style_rule(rule_key: &str, raw_classes: &str, metrics: &StylePresetMe
     for raw_tok in raw_classes.split_whitespace() {
         // Rewrite `.cn-switch-thumb` parent `group-data-[size=*]/switch:` into self `data-[size=*]:`
         // and statically evaluate per-style `calc(100%±Kpx)` translations.
-        if is_switch_thumb {
-            if let Some(rewritten) = rewrite_switch_thumb_token(raw_tok, metrics) {
+        if is_switch_thumb
+            && let Some(rewritten) = rewrite_switch_thumb_token(raw_tok, metrics) {
                 out.push(rewritten);
                 continue;
             }
-        }
 
         // Expand `--card-spacing` on card rules (plus `data-[size=sm]:` overrides on `.cn-card`).
         if let Some(expanded) = expand_card_spacing_token(raw_tok, metrics, is_card) {
@@ -293,11 +289,10 @@ fn flatten_style_rule(rule_key: &str, raw_classes: &str, metrics: &StylePresetMe
             continue;
         }
 
-        if let Some(mapped) = map_flat_utility_token(raw_tok, metrics) {
-            if !mapped.is_empty() {
+        if let Some(mapped) = map_flat_utility_token(raw_tok, metrics)
+            && !mapped.is_empty() {
                 out.push(mapped);
             }
-        }
     }
 
     out.join(" ")
@@ -434,6 +429,18 @@ fn is_dynamic_runtime_css_var_utility(utility: &str) -> bool {
         || utility.contains("--monoxus-")
         || utility.contains("--drawer-")
         || utility.contains("--nested-drawers")
+        || utility.contains("--translate-x")
+        || utility.contains("--translate-y")
+        || utility.contains("--stack-scale")
+        || utility.contains("--stack-height")
+        || utility.contains("--closed-transform")
+        || utility.contains("--positioner-height")
+        || utility.contains("--positioner-width")
+        || utility.contains("--available-width")
+        || utility.contains("--available-height")
+        || utility.contains("--popup-height")
+        || utility.contains("--popup-width")
+        || utility.contains("--transform-origin")
         || utility.contains("var(--gap)")
         || utility.contains("var(--skeleton-width)")
         || utility.contains("var(--sidebar-")
@@ -845,15 +852,12 @@ fn rewrite_paths_and_rsx(
     // Collect `const FOO: &str = "...cn-...";` names containing non-allowlisted `.cn-*` tokens.
     let mut cn_consts: BTreeSet<String> = BTreeSet::new();
     for item in &file.items {
-        if let syn::Item::Const(item_const) = item {
-            if let syn::Expr::Lit(expr_lit) = item_const.expr.as_ref() {
-                if let syn::Lit::Str(ref lit_str) = expr_lit.lit {
-                    if has_expandable_cn_token(&lit_str.value()) {
+        if let syn::Item::Const(item_const) = item
+            && let syn::Expr::Lit(expr_lit) = item_const.expr.as_ref()
+                && let syn::Lit::Str(ref lit_str) = expr_lit.lit
+                    && has_expandable_cn_token(&lit_str.value()) {
                         cn_consts.insert(item_const.ident.to_string());
                     }
-                }
-            }
-        }
     }
 
     let mut collector = PathAndRsxCollector {
@@ -939,9 +943,9 @@ impl<'a> PathAndRsxCollector<'a> {
                             }
                             TokenTree::Literal(lit) => {
                                 let raw = lit.to_string();
-                                if raw.starts_with('"') || raw.starts_with("r\"") || raw.starts_with("r#") {
-                                    if let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
-                                        if has_expandable_cn_token(&lit_str.value())
+                                if (raw.starts_with('"') || raw.starts_with("r\"") || raw.starts_with("r#"))
+                                    && let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw)
+                                        && has_expandable_cn_token(&lit_str.value())
                                             && !lit_str.value().contains('{')
                                         {
                                             let r = lit.span().byte_range();
@@ -953,8 +957,6 @@ impl<'a> PathAndRsxCollector<'a> {
                                             i += 3;
                                             continue;
                                         }
-                                    }
-                                }
                             }
                             _ => {}
                         }
@@ -984,14 +986,13 @@ impl<'ast> Visit<'ast> for PathAndRsxCollector<'_> {
     }
 
     fn visit_path(&mut self, path: &'ast syn::Path) {
-        if let Some(first) = path.segments.first() {
-            if first.ident == "monoxus" && path.segments.len() >= 2 {
+        if let Some(first) = path.segments.first()
+            && first.ident == "monoxus" && path.segments.len() >= 2 {
                 self.edits.push((
                     first.ident.span().byte_range(),
                     self.primitive_crate.to_string(),
                 ));
             }
-        }
         syn::visit::visit_path(self, path);
     }
 
@@ -1041,6 +1042,8 @@ fn flatten_component_literals(source: &str, metrics: &StylePresetMetrics) -> Res
 }
 
 fn flatten_literal_preserving_interpolations(value: &str, metrics: &StylePresetMetrics) -> String {
+    let leading_space = value.starts_with(char::is_whitespace);
+    let trailing_space = value.ends_with(char::is_whitespace);
     let bytes = value.as_bytes();
     let mut out = String::with_capacity(value.len());
     let mut start = 0usize;
@@ -1087,17 +1090,25 @@ fn flatten_literal_preserving_interpolations(value: &str, metrics: &StylePresetM
         }
     }
 
-    out.trim().to_string()
+    let mut trimmed = out.trim().to_string();
+    if !trimmed.is_empty() {
+        if leading_space {
+            trimmed.insert(0, ' ');
+        }
+        if trailing_space {
+            trimmed.push(' ');
+        }
+    }
+    trimmed
 }
 
 fn flatten_class_segment(segment: &str, metrics: &StylePresetMetrics) -> String {
     let mut out = Vec::new();
     for tok in segment.split_whitespace() {
-        if let Some(mapped) = map_flat_utility_token(tok, metrics) {
-            if !mapped.is_empty() {
+        if let Some(mapped) = map_flat_utility_token(tok, metrics)
+            && !mapped.is_empty() {
                 out.push(mapped);
             }
-        }
     }
     out.join(" ")
 }
@@ -1159,11 +1170,10 @@ impl LiteralRangeCollector {
                 TokenTree::Group(g) => self.visit_token_stream(g.stream()),
                 TokenTree::Literal(lit) => {
                     let raw = lit.to_string();
-                    if raw.starts_with('"') || raw.starts_with("r\"") || raw.starts_with("r#") {
-                        if let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
+                    if (raw.starts_with('"') || raw.starts_with("r\"") || raw.starts_with("r#"))
+                        && let Ok(lit_str) = syn::parse_str::<syn::LitStr>(&raw) {
                             self.literals.push((lit.span().byte_range(), lit_str.value()));
                         }
-                    }
                 }
                 _ => {}
             }
@@ -1385,6 +1395,38 @@ mod tests {
         assert!(!out.contains("mod tests"));
         assert!(
             flat_lint::lint_rust_source("demo.rs", &out)
+                .expect("lint parse")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn strips_base_ui_runtime_css_vars_and_preserves_concat_boundary_spaces() {
+        let sample = r#"
+            const POPUP_CLASS: &str = concat!(
+                "cn-drawer-popup fixed z-50 transform-[translate3d(var(--translate-x,0px),var(--translate-y,0px),0)_scale(var(--stack-scale))] ",
+                "data-starting-style:transform-(--closed-transform) data-ending-style:transform-(--closed-transform) data-[swipe-axis=y]:data-nested-drawer-open:h-(--stack-height) ",
+                "data-[swipe-axis=y]:inset-x-0"
+            );
+            const POS_CLASS: &str = "cn-navigation-menu-positioner isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width)";
+            const NAV_POPUP_CLASS: &str = "cn-navigation-menu-popup relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin)";
+        "#;
+
+        let out = transform_component_source(
+            "drawer",
+            sample,
+            "alt_primitives",
+            &BTreeSet::new(),
+            &StylePresetMetrics::default(),
+        )
+        .expect("transform should succeed");
+
+        syn::parse_file(&out).expect("output must parse with syn");
+        assert!(out.contains("\"cn-drawer-popup fixed z-50 \""), "expected trailing space preserved:\n{out}");
+        assert!(out.contains("\"cn-navigation-menu-positioner isolate z-50\""));
+        assert!(out.contains("\"cn-navigation-menu-popup relative\""));
+        assert!(
+            flat_lint::lint_rust_source("drawer.rs", &out)
                 .expect("lint parse")
                 .is_empty()
         );

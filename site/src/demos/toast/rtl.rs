@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Button, ButtonVariant, ToastActionData, ToastOptions, use_toast_manager};
+use shadcn_dioxus::toast::toast;
+use shadcn_dioxus::{Button, ButtonVariant, ToastActionData, ToastOptions};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -36,7 +37,6 @@ pub fn ToastRtl() -> Element {
     let lang = use_current_language(Language::Ar);
     let t = TRANSLATIONS.get(lang);
     let dir_str = lang.dir_str();
-    let manager = use_toast_manager();
 
     let title = t.title;
     let description = t.description;
@@ -48,7 +48,7 @@ pub fn ToastRtl() -> Element {
             Button {
                 variant: ButtonVariant::Outline,
                 on_click: move |_| {
-                    let _ = manager.add(
+                    let _ = toast().add(
                         title,
                         Some(ToastOptions {
                             description: Some(description.to_string()),
