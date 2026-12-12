@@ -178,3 +178,33 @@ fn main() -> Result<()> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cli_shadcn_css_matches_registry_shadcn_css_byte_for_byte() {
+        let root = workspace_root();
+        let registry_css_path = root.join("crates/registry/assets/shadcn.css");
+        let cli_css_path = root.join("crates/cli/assets/shadcn.css");
+
+        let registry_bytes = fs::read(&registry_css_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", registry_css_path.display()));
+        let cli_bytes = fs::read(&cli_css_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", cli_css_path.display()));
+
+        assert!(
+            !registry_bytes.is_empty(),
+            "{} must not be empty",
+            registry_css_path.display()
+        );
+        assert_eq!(
+            cli_bytes,
+            registry_bytes,
+            "{} drifted from {} — keep them byte-identical",
+            cli_css_path.display(),
+            registry_css_path.display()
+        );
+    }
+}
