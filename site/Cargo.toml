@@ -101,9 +101,6 @@ codegen-units = 1
 panic = "abort"
 
 [patch.crates-io]
-monoxus = { path = "../../monoxus" }
-monoxus-core = { path = "../../monoxus/crates/monoxus-core" }
-ui-sdk = { path = "../../ui-sdk" }
 const-array-vec = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
 const-serialize = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
 const-serialize-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
