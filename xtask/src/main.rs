@@ -2,9 +2,12 @@
 
 mod builder;
 mod dep_extractor;
+mod flat_emitter;
+mod flat_lint;
 mod style_compiler;
 mod themes_colors;
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -15,11 +18,47 @@ use clap::{Parser, Subcommand};
 #[command(
     name = "xtask",
     version,
-    about = "Workspace registry compiler and 8-style .cn-* expander for shadcn-dioxus."
+    about = "Workspace registry compiler, 8-style .cn-* expander, and target-neutral flat-utility AST emitter."
 )]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
+
+    /// Emit deterministic sorted 8-style flat-utility lookup tables to this Rust file path.
+    #[arg(long, value_name = "OUT_RS")]
+    emit_style_tables: Option<PathBuf>,
+
+    /// Emit AST-rewritten component modules + `mod.rs` into this directory.
+    #[arg(long, value_name = "OUT_DIR")]
+    emit_components: Option<PathBuf>,
+
+    /// Target primitive crate identifier replacing `monoxus::` paths (required with `--emit-components`).
+    #[arg(long, value_name = "IDENT")]
+    primitive_crate: Option<String>,
+
+    /// Comma-separated list of component module stems to exclude from `--emit-components`.
+    #[arg(long, value_name = "CSV")]
+    exclude: Option<String>,
+
+    /// Comma-separated list of primitive props to omit when emitting components (e.g. `agent`).
+    #[arg(long, value_name = "CSV")]
+    omit_primitive_props: Option<String>,
+
+    /// Comma-separated list of crate-internal shim modules re-exported as `pub(crate) use crate::<m>;` in `mod.rs`.
+    #[arg(long, value_name = "CSV")]
+    internal_shim: Option<String>,
+
+    /// Enforce fail-closed flat-utility CSSOM lint on emitted style tables and/or component sources.
+    #[arg(long)]
+    lint_flat_utility: bool,
+
+    /// Optional path to the registry crate directory (defaults to `<workspace>/crates/registry`).
+    #[arg(long)]
+    registry_dir: Option<PathBuf>,
+
+    /// Optional path to the style CSS directory (defaults to `<workspace>/crates/registry/styles`).
+    #[arg(long)]
+    styles_dir: Option<PathBuf>,
 }
 
 #[derive(Debug, Subcommand)]
@@ -49,6 +88,19 @@ fn workspace_root() -> PathBuf {
         .parent()
         .map(Path::to_path_buf)
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn parse_csv_set(raw: Option<&str>) -> BTreeSet<String> {
+    let mut set = BTreeSet::new();
+    if let Some(csv) = raw {
+        for part in csv.split(',') {
+            let trimmed = part.trim();
+            if !trimmed.is_empty() {
+                set.insert(trimmed.to_string());
+            }
+        }
+    }
+    set
 }
 
 fn parse_styles_arg(raw: &str) -> Result<Vec<String>> {
@@ -149,34 +201,102 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let root = workspace_root();
 
-    match cli.command {
-        Command::BuildRegistry {
-            output,
-            styles,
-            registry_dir,
-        } => {
-            let resolved_styles = parse_styles_arg(&styles)?;
-            let registry_dir = registry_dir.unwrap_or_else(|| root.join("crates/registry"));
-            let summary = builder::build_registry(&builder::BuildOptions {
+    if let Some(command) = cli.command {
+        return match command {
+            Command::BuildRegistry {
+                output,
+                styles,
                 registry_dir,
-                output_dir: output.clone(),
-                styles: resolved_styles,
-            })?;
-            println!(
-                "Built registry into {}: {} styles, {} items/style, {} base colors, {} themes.",
-                output.display(),
-                summary.styles_built,
-                summary.items_per_style,
-                summary.base_colors_written,
-                summary.themes_written,
-            );
-            Ok(())
-        }
-        Command::AuditStyles { styles_dir } => {
-            let styles_dir = styles_dir.unwrap_or_else(|| root.join("crates/registry/styles"));
-            run_audit_styles(&styles_dir)
-        }
+            } => {
+                let resolved_styles = parse_styles_arg(&styles)?;
+                let registry_dir = registry_dir.unwrap_or_else(|| root.join("crates/registry"));
+                let summary = builder::build_registry(&builder::BuildOptions {
+                    registry_dir,
+                    output_dir: output.clone(),
+                    styles: resolved_styles,
+                })?;
+                println!(
+                    "Built registry into {}: {} styles, {} items/style, {} base colors, {} themes.",
+                    output.display(),
+                    summary.styles_built,
+                    summary.items_per_style,
+                    summary.base_colors_written,
+                    summary.themes_written,
+                );
+                Ok(())
+            }
+            Command::AuditStyles { styles_dir } => {
+                let styles_dir =
+                    styles_dir.unwrap_or_else(|| root.join("crates/registry/styles"));
+                run_audit_styles(&styles_dir)
+            }
+        };
     }
+
+    let mut ran_any = false;
+    let styles_dir = cli
+        .styles_dir
+        .unwrap_or_else(|| root.join("crates/registry/styles"));
+    let registry_dir = cli
+        .registry_dir
+        .unwrap_or_else(|| root.join("crates/registry"));
+
+    if let Some(out_rs) = cli.emit_style_tables {
+        let summary = flat_emitter::emit_style_tables(&styles_dir, &out_rs, true)?;
+        println!(
+            "Emitted {} sorted flat-utility style tables ({} rules) to {}.",
+            summary.styles_emitted,
+            summary.total_rules,
+            summary.output_path.display()
+        );
+        ran_any = true;
+    }
+
+    if let Some(out_dir) = cli.emit_components {
+        let primitive_crate = cli.primitive_crate.ok_or_else(|| {
+            anyhow::anyhow!("--primitive-crate <ident> is required with --emit-components")
+        })?;
+        let exclude = parse_csv_set(cli.exclude.as_deref());
+        let omit_primitive_props = parse_csv_set(cli.omit_primitive_props.as_deref());
+        let internal_shims = parse_csv_set(cli.internal_shim.as_deref());
+        let summary = flat_emitter::emit_components(&flat_emitter::ComponentEmitOptions {
+            registry_dir: registry_dir.clone(),
+            out_dir,
+            primitive_crate,
+            exclude,
+            omit_primitive_props,
+            internal_shims,
+            lint: true,
+        })?;
+        println!(
+            "Emitted {}/{} components ({} excluded) to {}.",
+            summary.emitted_modules.len(),
+            summary.total_registry_modules,
+            summary.excluded_modules.len(),
+            summary.output_dir.display()
+        );
+        ran_any = true;
+    }
+
+    if cli.lint_flat_utility && !ran_any {
+        // Standalone flat-utility lint check across all 8 style sheets in memory.
+        let tmp = std::env::temp_dir().join("xtask_flat_lint_styles.rs");
+        let summary = flat_emitter::emit_style_tables(&styles_dir, &tmp, true)?;
+        let _ = fs::remove_file(&tmp);
+        println!(
+            "Flat-utility lint passed across {} styles ({} rules).",
+            summary.styles_emitted, summary.total_rules
+        );
+        ran_any = true;
+    }
+
+    if !ran_any {
+        bail!(
+            "no subcommand or emitter flag provided; run `xtask --help` for usage"
+        );
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]

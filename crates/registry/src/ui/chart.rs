@@ -130,22 +130,7 @@ pub fn build_radial_arc_stroke_path(cx: f64, cy: f64, radius: f64, start_deg: f6
 // Styled Shell Enums
 // ---------------------------------------------------------------------------
 
-/// Visual indicator style rendered next to each row in [`ChartTooltipContent`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ChartTooltipIndicator {
-    #[default]
-    Dot,
-    Line,
-    Dashed,
-}
-
-/// Vertical alignment for [`ChartLegendContent`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ChartLegendAlign {
-    Top,
-    #[default]
-    Bottom,
-}
+pub use shadcn_core::variants::{ChartTooltipIndicator, ChartLegendAlign};
 
 // ---------------------------------------------------------------------------
 // ChartContainer & ChartStyle

@@ -18,23 +18,11 @@ const ALERT_DIALOG_MEDIA_CLASS: &str = "cn-alert-dialog-media";
 const ALERT_DIALOG_TITLE_CLASS: &str = "cn-alert-dialog-title cn-font-heading";
 const ALERT_DIALOG_DESCRIPTION_CLASS: &str = "cn-alert-dialog-description";
 
-/// Size variants for [`AlertDialogContent`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AlertDialogSize {
-    #[default]
-    Default,
-    Sm,
-}
+pub use shadcn_core::variants::AlertDialogSize;
 
-impl AlertDialogSize {
-    /// Returns the canonical `data-size` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-        }
-    }
+#[derive(Clone, Copy)]
+struct AlertDialogStyleContext {
+    size: Signal<AlertDialogSize>,
 }
 
 fn alert_dialog_content_class(class: Option<&str>) -> String {
@@ -251,6 +239,12 @@ pub struct AlertDialogContentProps {
 /// Portaled modal alert dialog surface with backdrop overlay.
 #[component]
 pub fn AlertDialogContent(props: AlertDialogContentProps) -> Element {
+    let mut size_sig = use_signal(|| props.size);
+    if *size_sig.peek() != props.size {
+        size_sig.set(props.size);
+    }
+    use_context_provider(|| AlertDialogStyleContext { size: size_sig });
+
     let merged_class = alert_dialog_content_class(props.class.as_deref());
     let attributes = merge_props(
         vec![
@@ -332,7 +326,18 @@ pub struct AlertDialogFooterProps {
 /// Footer action row inside [`AlertDialogContent`].
 #[component]
 pub fn AlertDialogFooter(props: AlertDialogFooterProps) -> Element {
-    let merged_class = crate::utils::cn2(ALERT_DIALOG_FOOTER_CLASS, props.class.as_deref());
+    let size = try_use_context::<AlertDialogStyleContext>()
+        .map(|ctx| *ctx.size.read())
+        .unwrap_or(AlertDialogSize::Default);
+    let size_class = match size {
+        AlertDialogSize::Sm => "grid grid-cols-2",
+        AlertDialogSize::Default => "",
+    };
+    let merged_class = crate::utils::cn([
+        ALERT_DIALOG_FOOTER_CLASS,
+        size_class,
+        props.class.as_deref().unwrap_or_default(),
+    ]);
 
     rsx! {
         div {

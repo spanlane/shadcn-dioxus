@@ -1,4 +1,5 @@
-//! Authentic Lucide v1.14.0 SVG icons rendered as pure Dioxus RSX components.
+//! Authentic Lucide v1.14.0 SVG icons rendered as pure Dioxus RSX components,
+//! backed by canonical `#![no_std]` vector descriptors in [`shadcn_core::icons`].
 //!
 //! # Attribution & License
 //!
@@ -14,6 +15,7 @@
 //! browsers and Blitz (`usvg`) native rendering.
 
 use dioxus::prelude::*;
+use shadcn_core::icons::{self as core_icons, SvgIconSpec, SvgShape};
 
 use crate::utils::cn2;
 
@@ -28,460 +30,37 @@ pub struct IconProps {
     pub attributes: Vec<Attribute>,
 }
 
-/// Lucide `arrow-down` icon.
-#[component]
-pub fn ArrowDown(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M12 5v14" }
-            path { d: "m19 12-7 7-7-7" }
-        }
+fn render_svg_shape(shape: &SvgShape) -> Element {
+    match *shape {
+        SvgShape::Path { d } => rsx! { path { d } },
+        SvgShape::Circle { cx, cy, r } => rsx! { circle { cx, cy, r } },
+        SvgShape::Rect {
+            width,
+            height,
+            x,
+            y,
+            rx,
+            ry,
+        } => rsx! { rect { width, height, x, y, rx, ry } },
+        SvgShape::Line { x1, x2, y1, y2 } => rsx! { line { x1, x2, y1, y2 } },
+        SvgShape::Polyline { points } => rsx! { polyline { points } },
+        SvgShape::Polygon { points } => rsx! { polygon { points } },
+        SvgShape::Ellipse { cx, cy, rx, ry } => rsx! { ellipse { cx, cy, rx, ry } },
     }
 }
 
-/// Lucide `check` icon.
-#[component]
-pub fn Check(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M20 6 9 17l-5-5" }
-        }
-    }
-}
-
-/// Lucide `chevron-down` icon.
-#[component]
-pub fn ChevronDown(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "m6 9 6 6 6-6" }
-        }
-    }
-}
-
-/// Lucide `chevron-left` icon.
-#[component]
-pub fn ChevronLeft(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "m15 18-6-6 6-6" }
-        }
-    }
-}
-
-/// Lucide `chevron-right` icon.
-#[component]
-pub fn ChevronRight(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "m9 18 6-6-6-6" }
-        }
-    }
-}
-
-/// Lucide `chevron-up` icon.
-#[component]
-pub fn ChevronUp(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "m18 15-6-6-6 6" }
-        }
-    }
-}
-
-/// Lucide `circle-check` icon.
-#[component]
-pub fn CircleCheck(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            circle { cx: "12", cy: "12", r: "10" }
-            path { d: "m9 12 2 2 4-4" }
-        }
-    }
-}
-
-/// Lucide `info` icon.
-#[component]
-pub fn Info(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            circle { cx: "12", cy: "12", r: "10" }
-            path { d: "M12 16v-4" }
-            path { d: "M12 8h.01" }
-        }
-    }
-}
-
-/// Lucide `loader-2` (`loader-circle`) icon.
-#[component]
-pub fn Loader2(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M21 12a9 9 0 1 1-6.219-8.56" }
-        }
-    }
-}
-
-/// Lucide `minus` icon.
-#[component]
-pub fn Minus(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M5 12h14" }
-        }
-    }
-}
-
-/// Lucide `more-horizontal` (`ellipsis`) icon.
-#[component]
-pub fn MoreHorizontal(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            circle { cx: "12", cy: "12", r: "1" }
-            circle { cx: "19", cy: "12", r: "1" }
-            circle { cx: "5", cy: "12", r: "1" }
-        }
-    }
-}
-
-/// Lucide `octagon-x` icon.
-#[component]
-pub fn OctagonX(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "m15 9-6 6" }
-            path { d: "M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z" }
-            path { d: "m9 9 6 6" }
-        }
-    }
-}
-
-/// Lucide `panel-left` icon.
-#[component]
-pub fn PanelLeft(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            rect { width: "18", height: "18", x: "3", y: "3", rx: "2" }
-            path { d: "M9 3v18" }
-        }
-    }
-}
-
-/// Lucide `search` icon.
-#[component]
-pub fn Search(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "m21 21-4.34-4.34" }
-            circle { cx: "11", cy: "11", r: "8" }
-        }
-    }
-}
-
-/// Lucide `triangle-alert` icon.
-#[component]
-pub fn TriangleAlert(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" }
-            path { d: "M12 9v4" }
-            path { d: "M12 17h.01" }
-        }
-    }
-}
-
-/// Lucide `x` icon.
-#[component]
-pub fn X(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M18 6 6 18" }
-            path { d: "m6 6 12 12" }
-        }
-    }
-}
-
-/// Lucide `circle` icon.
-#[component]
-pub fn Circle(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            circle { cx: "12", cy: "12", r: "10" }
-        }
-    }
-}
-
-/// Lucide `grip-vertical` icon.
-#[component]
-pub fn GripVertical(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            circle { cx: "9", cy: "12", r: "1" }
-            circle { cx: "9", cy: "5", r: "1" }
-            circle { cx: "9", cy: "19", r: "1" }
-            circle { cx: "15", cy: "12", r: "1" }
-            circle { cx: "15", cy: "5", r: "1" }
-            circle { cx: "15", cy: "19", r: "1" }
-        }
-    }
-}
-
-/// Lucide `chevrons-up-down` icon.
-#[component]
-pub fn ChevronsUpDown(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "m7 15 5 5 5-5" }
-            path { d: "m7 9 5-5 5 5" }
-        }
-    }
-}
-
-/// Lucide `calendar` icon.
-#[component]
-pub fn Calendar(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M8 2v4" }
-            path { d: "M16 2v4" }
-            rect { width: "18", height: "18", x: "3", y: "4", rx: "2" }
-            path { d: "M3 10h18" }
-        }
-    }
-}
-
-/// Lucide `star` icon.
-#[component]
-pub fn Star(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" }
-        }
-    }
-}
-
-/// Lucide `star-half` icon.
-#[component]
-pub fn StarHalf(props: IconProps) -> Element {
-    let base = if props
-        .class
-        .as_deref()
-        .is_some_and(|c| c.split_whitespace().any(|t| t == "cn-rtl-flip"))
+fn render_icon(spec: &'static SvgIconSpec, props: IconProps) -> Element {
+    let base = if spec.rtl_flip
+        && !props
+            .class
+            .as_deref()
+            .is_some_and(|c| c.split_whitespace().any(|t| t == "cn-rtl-flip"))
     {
-        "shrink-0"
-    } else {
         "shrink-0 cn-rtl-flip"
+    } else {
+        "shrink-0"
     };
+
     rsx! {
         svg {
             xmlns: "http://www.w3.org/2000/svg",
@@ -494,207 +73,209 @@ pub fn StarHalf(props: IconProps) -> Element {
             "aria-hidden": "true",
             class: cn2(base, props.class.as_deref()),
             ..props.attributes,
-            path { d: "M12 18.338a2.1 2.1 0 0 0-.987.244L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16l2.309-4.679A.53.53 0 0 1 12 2" }
+            for shape in spec.shapes {
+                {render_svg_shape(shape)}
+            }
         }
     }
+}
+
+/// Lucide `arrow-down` icon.
+#[component]
+pub fn ArrowDown(props: IconProps) -> Element {
+    render_icon(&core_icons::ARROW_DOWN, props)
+}
+
+/// Lucide `check` icon.
+#[component]
+pub fn Check(props: IconProps) -> Element {
+    render_icon(&core_icons::CHECK, props)
+}
+
+/// Lucide `chevron-down` icon.
+#[component]
+pub fn ChevronDown(props: IconProps) -> Element {
+    render_icon(&core_icons::CHEVRON_DOWN, props)
+}
+
+/// Lucide `chevron-left` icon.
+#[component]
+pub fn ChevronLeft(props: IconProps) -> Element {
+    render_icon(&core_icons::CHEVRON_LEFT, props)
+}
+
+/// Lucide `chevron-right` icon.
+#[component]
+pub fn ChevronRight(props: IconProps) -> Element {
+    render_icon(&core_icons::CHEVRON_RIGHT, props)
+}
+
+/// Lucide `chevron-up` icon.
+#[component]
+pub fn ChevronUp(props: IconProps) -> Element {
+    render_icon(&core_icons::CHEVRON_UP, props)
+}
+
+/// Lucide `circle-check` icon.
+#[component]
+pub fn CircleCheck(props: IconProps) -> Element {
+    render_icon(&core_icons::CIRCLE_CHECK, props)
+}
+
+/// Lucide `info` icon.
+#[component]
+pub fn Info(props: IconProps) -> Element {
+    render_icon(&core_icons::INFO, props)
+}
+
+/// Lucide `loader-2` (`loader-circle`) icon.
+#[component]
+pub fn Loader2(props: IconProps) -> Element {
+    render_icon(&core_icons::LOADER_2, props)
+}
+
+/// Lucide `minus` icon.
+#[component]
+pub fn Minus(props: IconProps) -> Element {
+    render_icon(&core_icons::MINUS, props)
+}
+
+/// Lucide `more-horizontal` (`ellipsis`) icon.
+#[component]
+pub fn MoreHorizontal(props: IconProps) -> Element {
+    render_icon(&core_icons::MORE_HORIZONTAL, props)
+}
+
+/// Lucide `octagon-x` icon.
+#[component]
+pub fn OctagonX(props: IconProps) -> Element {
+    render_icon(&core_icons::OCTAGON_X, props)
+}
+
+/// Lucide `panel-left` icon.
+#[component]
+pub fn PanelLeft(props: IconProps) -> Element {
+    render_icon(&core_icons::PANEL_LEFT, props)
+}
+
+/// Lucide `search` icon.
+#[component]
+pub fn Search(props: IconProps) -> Element {
+    render_icon(&core_icons::SEARCH, props)
+}
+
+/// Lucide `triangle-alert` icon.
+#[component]
+pub fn TriangleAlert(props: IconProps) -> Element {
+    render_icon(&core_icons::TRIANGLE_ALERT, props)
+}
+
+/// Lucide `x` icon.
+#[component]
+pub fn X(props: IconProps) -> Element {
+    render_icon(&core_icons::X, props)
+}
+
+/// Lucide `circle` icon.
+#[component]
+pub fn Circle(props: IconProps) -> Element {
+    render_icon(&core_icons::CIRCLE, props)
+}
+
+/// Lucide `grip-vertical` icon.
+#[component]
+pub fn GripVertical(props: IconProps) -> Element {
+    render_icon(&core_icons::GRIP_VERTICAL, props)
+}
+
+/// Lucide `chevrons-up-down` icon.
+#[component]
+pub fn ChevronsUpDown(props: IconProps) -> Element {
+    render_icon(&core_icons::CHEVRONS_UP_DOWN, props)
+}
+
+/// Lucide `calendar` icon.
+#[component]
+pub fn Calendar(props: IconProps) -> Element {
+    render_icon(&core_icons::CALENDAR, props)
+}
+
+/// Lucide `star` icon.
+#[component]
+pub fn Star(props: IconProps) -> Element {
+    render_icon(&core_icons::STAR, props)
+}
+
+/// Lucide `star-half` icon.
+#[component]
+pub fn StarHalf(props: IconProps) -> Element {
+    render_icon(&core_icons::STAR_HALF, props)
 }
 
 /// Lucide `arrow-up-right` icon.
 #[component]
 pub fn ArrowUpRight(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M7 7h10v10" }
-            path { d: "M7 17 17 7" }
-        }
-    }
+    render_icon(&core_icons::ARROW_UP_RIGHT, props)
 }
 
 /// Lucide `bold` icon.
 #[component]
 pub fn Bold(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8" }
-        }
-    }
+    render_icon(&core_icons::BOLD, props)
 }
 
 /// Lucide `bookmark` icon.
 #[component]
 pub fn Bookmark(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" }
-        }
-    }
+    render_icon(&core_icons::BOOKMARK, props)
 }
 
 /// Lucide `globe` icon.
 #[component]
 pub fn Globe(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            circle { cx: "12", cy: "12", r: "10" }
-            path { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" }
-            path { d: "M2 12h20" }
-        }
-    }
+    render_icon(&core_icons::GLOBE, props)
 }
 
 /// Lucide `italic` icon.
 #[component]
 pub fn Italic(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            line { x1: "19", x2: "10", y1: "4", y2: "4" }
-            line { x1: "14", x2: "5", y1: "20", y2: "20" }
-            line { x1: "15", x2: "9", y1: "4", y2: "20" }
-        }
-    }
+    render_icon(&core_icons::ITALIC, props)
 }
 
 /// Lucide `plus` icon.
 #[component]
 pub fn Plus(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M5 12h14" }
-            path { d: "M12 5v14" }
-        }
-    }
+    render_icon(&core_icons::PLUS, props)
 }
 
 /// Lucide `save` icon.
 #[component]
 pub fn Save(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" }
-            path { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" }
-            path { d: "M7 3v4a1 1 0 0 0 1 1h7" }
-        }
-    }
+    render_icon(&core_icons::SAVE, props)
 }
 
 /// Lucide `terminal` icon.
 #[component]
 pub fn Terminal(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M12 19h8" }
-            path { d: "m4 17 6-6-6-6" }
-        }
-    }
+    render_icon(&core_icons::TERMINAL, props)
 }
 
 /// Lucide `underline` icon.
 #[component]
 pub fn Underline(props: IconProps) -> Element {
-    rsx! {
-        svg {
-            xmlns: "http://www.w3.org/2000/svg",
-            view_box: "0 0 24 24",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "2",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            class: cn2("shrink-0", props.class.as_deref()),
-            ..props.attributes,
-            path { d: "M6 4v6a6 6 0 0 0 12 0V4" }
-            line { x1: "4", x2: "20", y1: "20", y2: "20" }
-        }
-    }
+    render_icon(&core_icons::UNDERLINE, props)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn assert_valid_icon_vnode(name: &str, element: Element) {
-        let vnode = element.expect("icon component must render a VNode");
+    fn assert_valid_icon_vnode(
+        name: &str,
+        expected_shapes: usize,
+        component: fn(IconProps) -> Element,
+    ) {
+        let vnode = component(IconProps::default()).expect("icon component must render a VNode");
         let svg = vnode
             .template()
             .static_element(0)
@@ -750,50 +331,80 @@ mod tests {
             None,
             "{name}: must not hardcode height attribute"
         );
+        let mut dom = VirtualDom::new_with_props(component, IconProps::default());
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+        let has_shape_element = mutations.edits.iter().any(|m| {
+            matches!(
+                m,
+                dioxus::core::Mutation::CreateElement { tag, .. }
+                    if matches!(
+                        tag.as_str(),
+                        "path" | "circle" | "rect" | "line" | "polyline" | "polygon" | "ellipse"
+                    )
+            )
+        });
         assert!(
-            svg.children().count() > 0,
-            "{name}: must contain at least one SVG shape child"
+            has_shape_element,
+            "{name}: must create at least one SVG shape element"
+        );
+        // Dioxus clones repeated shape templates (`Clone`), so count per-shape
+        // primary geometry attribute mutations (`d`, `r`, `width`, `x1`, `points`).
+        let shape_attr_count = mutations
+            .edits
+            .iter()
+            .filter(|m| {
+                matches!(
+                    m,
+                    dioxus::core::Mutation::SetAttribute { name, .. }
+                        if matches!(name.as_str(), "d" | "r" | "width" | "x1" | "points")
+                )
+            })
+            .count();
+        assert_eq!(
+            shape_attr_count, expected_shapes,
+            "{name}: rendered SVG shape count must match shadcn_core::icons descriptor"
         );
     }
 
     #[test]
     fn all_31_icons_render_valid_svg_templates() {
-        let icons: [(&str, fn(IconProps) -> Element); 31] = [
-            ("ArrowDown", ArrowDown),
-            ("ArrowUpRight", ArrowUpRight),
-            ("Bold", Bold),
-            ("Bookmark", Bookmark),
-            ("Calendar", Calendar),
-            ("Check", Check),
-            ("ChevronDown", ChevronDown),
-            ("ChevronLeft", ChevronLeft),
-            ("ChevronRight", ChevronRight),
-            ("ChevronUp", ChevronUp),
-            ("CircleCheck", CircleCheck),
-            ("Globe", Globe),
-            ("Info", Info),
-            ("Italic", Italic),
-            ("Loader2", Loader2),
-            ("Minus", Minus),
-            ("MoreHorizontal", MoreHorizontal),
-            ("OctagonX", OctagonX),
-            ("PanelLeft", PanelLeft),
-            ("Plus", Plus),
-            ("Save", Save),
-            ("Search", Search),
-            ("Star", Star),
-            ("StarHalf", StarHalf),
-            ("Terminal", Terminal),
-            ("TriangleAlert", TriangleAlert),
-            ("Underline", Underline),
-            ("X", X),
-            ("Circle", Circle),
-            ("GripVertical", GripVertical),
-            ("ChevronsUpDown", ChevronsUpDown),
+        let icons: [(&str, &SvgIconSpec, fn(IconProps) -> Element); 31] = [
+            ("ArrowDown", &core_icons::ARROW_DOWN, ArrowDown),
+            ("ArrowUpRight", &core_icons::ARROW_UP_RIGHT, ArrowUpRight),
+            ("Bold", &core_icons::BOLD, Bold),
+            ("Bookmark", &core_icons::BOOKMARK, Bookmark),
+            ("Calendar", &core_icons::CALENDAR, Calendar),
+            ("Check", &core_icons::CHECK, Check),
+            ("ChevronDown", &core_icons::CHEVRON_DOWN, ChevronDown),
+            ("ChevronLeft", &core_icons::CHEVRON_LEFT, ChevronLeft),
+            ("ChevronRight", &core_icons::CHEVRON_RIGHT, ChevronRight),
+            ("ChevronUp", &core_icons::CHEVRON_UP, ChevronUp),
+            ("CircleCheck", &core_icons::CIRCLE_CHECK, CircleCheck),
+            ("Globe", &core_icons::GLOBE, Globe),
+            ("Info", &core_icons::INFO, Info),
+            ("Italic", &core_icons::ITALIC, Italic),
+            ("Loader2", &core_icons::LOADER_2, Loader2),
+            ("Minus", &core_icons::MINUS, Minus),
+            ("MoreHorizontal", &core_icons::MORE_HORIZONTAL, MoreHorizontal),
+            ("OctagonX", &core_icons::OCTAGON_X, OctagonX),
+            ("PanelLeft", &core_icons::PANEL_LEFT, PanelLeft),
+            ("Plus", &core_icons::PLUS, Plus),
+            ("Save", &core_icons::SAVE, Save),
+            ("Search", &core_icons::SEARCH, Search),
+            ("Star", &core_icons::STAR, Star),
+            ("StarHalf", &core_icons::STAR_HALF, StarHalf),
+            ("Terminal", &core_icons::TERMINAL, Terminal),
+            ("TriangleAlert", &core_icons::TRIANGLE_ALERT, TriangleAlert),
+            ("Underline", &core_icons::UNDERLINE, Underline),
+            ("X", &core_icons::X, X),
+            ("Circle", &core_icons::CIRCLE, Circle),
+            ("GripVertical", &core_icons::GRIP_VERTICAL, GripVertical),
+            ("ChevronsUpDown", &core_icons::CHEVRONS_UP_DOWN, ChevronsUpDown),
         ];
 
-        for (name, component) in icons {
-            assert_valid_icon_vnode(name, component(IconProps::default()));
+        for (name, spec, component) in icons {
+            assert_valid_icon_vnode(name, spec.shapes.len(), component);
         }
     }
 

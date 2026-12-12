@@ -21,9 +21,10 @@ pub use self::registry::*;
 pub use self::resolver::*;
 pub use self::safety::*;
 pub use self::themes::{
-    BASE_COLOR_NAMES, ResolvedThemeVars, STYLE_METADATA, StyleMetadata, THEME_DEFS, ThemeDef,
-    all_themes, base_color_names, find_theme, font_css_family, google_fonts_url,
-    radius_css_value, resolve_theme_vars,
+    BASE_COLOR_NAMES, DEFAULT_DESTRUCTIVE_FOREGROUND_RGBA8, ResolvedThemeVars, STYLE_METADATA,
+    SemanticPalette, SemanticToken, StyleMetadata, THEME_DEFS, ThemeDef, ThemeDefExt, all_themes,
+    base_color_names, find_theme, font_css_family, google_fonts_url, oklch_to_srgb_rgba8,
+    radius_css_value, resolve_preset_palette, resolve_theme_vars,
 };
 
 #[cfg(test)]

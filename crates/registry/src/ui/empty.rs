@@ -7,33 +7,7 @@ use dioxus::prelude::*;
 
 use crate::utils::cn;
 
-/// Visual variants for [`EmptyMedia`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum EmptyMediaVariant {
-    #[default]
-    Default,
-    Icon,
-}
-
-impl EmptyMediaVariant {
-    /// Returns the lowercase variant name emitted in `data-variant`.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Icon => "icon",
-        }
-    }
-
-    /// Returns the `.cn-*` variant marker class for this variant.
-    #[must_use]
-    pub const fn variant_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-empty-media-default",
-            Self::Icon => "cn-empty-media-icon",
-        }
-    }
-}
+pub use shadcn_core::variants::EmptyMediaVariant;
 
 /// Properties for [`Empty`].
 #[derive(Props, Clone, PartialEq)]

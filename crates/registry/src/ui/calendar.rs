@@ -33,15 +33,7 @@ const CALENDAR_DAY_CLASS: &str = "relative isolate z-10 flex aspect-square size-
 const CALENDAR_SELECT_TRIGGER_CLASS: &str = "cn-calendar-dropdown-root cn-calendar-caption-label h-(--cell-size) gap-1 rounded-(--cell-radius) py-0 ps-2 pe-1.5 text-sm font-medium [&>svg]:size-3.5";
 const CALENDAR_SELECT_CONTENT_CLASS: &str = "max-h-60 min-w-24";
 
-/// Caption layout mode for [`Calendar`] and [`crate::ui::range_calendar::RangeCalendar`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum CalendarCaptionLayout {
-    #[default]
-    Label,
-    Dropdown,
-    DropdownMonths,
-    DropdownYears,
-}
+pub use shadcn_core::variants::CalendarCaptionLayout;
 
 fn calendar_root_class(class: Option<&str>) -> String {
     crate::utils::cn2(CALENDAR_ROOT_CLASS, class)

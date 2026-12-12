@@ -18,7 +18,7 @@ use crate::ui::button::{Button, ButtonSize, ButtonVariant};
 use crate::ui::direction::{Direction, use_direction};
 use crate::ui::input::Input;
 use crate::ui::separator::{Separator, SeparatorOrientation};
-use crate::ui::sheet::{Sheet, SheetContent, SheetDescription, SheetHeader, SheetSide, SheetTitle};
+use crate::ui::sheet::{Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle};
 use crate::ui::skeleton::Skeleton;
 use crate::ui::tooltip::{
     Tooltip, TooltipAlign, TooltipContent, TooltipProvider, TooltipSide, TooltipTrigger,
@@ -42,171 +42,7 @@ const SKELETON_WIDTHS: &[&str] = &["70%", "55%", "85%", "62%", "78%"];
 
 const SIDEBAR_MENU_BUTTON_BASE_CLASS: &str = "cn-sidebar-menu-button peer/menu-button group/menu-button flex w-full items-center overflow-hidden outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate";
 
-/// Expanded or collapsed visual state of a [`Sidebar`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SidebarState {
-    Expanded,
-    Collapsed,
-}
-
-impl SidebarState {
-    /// Returns the canonical `data-state` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Expanded => "expanded",
-            Self::Collapsed => "collapsed",
-        }
-    }
-}
-
-/// Edge of the viewport to which [`Sidebar`] attaches.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SidebarSide {
-    #[default]
-    Left,
-    Right,
-}
-
-impl SidebarSide {
-    /// Returns the canonical `data-side` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Left => "left",
-            Self::Right => "right",
-        }
-    }
-
-    /// Converts this sidebar edge into the matching [`SheetSide`] for mobile drawers.
-    #[must_use]
-    pub const fn to_sheet_side(self) -> SheetSide {
-        match self {
-            Self::Left => SheetSide::Left,
-            Self::Right => SheetSide::Right,
-        }
-    }
-}
-
-/// Visual presentation variant for [`Sidebar`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SidebarVariant {
-    #[default]
-    Sidebar,
-    Floating,
-    Inset,
-}
-
-impl SidebarVariant {
-    /// Returns the canonical `data-variant` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Sidebar => "sidebar",
-            Self::Floating => "floating",
-            Self::Inset => "inset",
-        }
-    }
-}
-
-/// Collapse behavior for [`Sidebar`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SidebarCollapsible {
-    #[default]
-    Offcanvas,
-    Icon,
-    None,
-}
-
-impl SidebarCollapsible {
-    /// Returns the canonical `data-collapsible` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Offcanvas => "offcanvas",
-            Self::Icon => "icon",
-            Self::None => "none",
-        }
-    }
-}
-
-/// Visual style variants for [`SidebarMenuButton`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SidebarMenuButtonVariant {
-    #[default]
-    Default,
-    Outline,
-}
-
-impl SidebarMenuButtonVariant {
-    /// Returns the canonical variant string.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Outline => "outline",
-        }
-    }
-
-    /// Returns the `.cn-*` style marker class for this variant.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-sidebar-menu-button-variant-default",
-            Self::Outline => "cn-sidebar-menu-button-variant-outline",
-        }
-    }
-}
-
-/// Size variants for [`SidebarMenuButton`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SidebarMenuButtonSize {
-    #[default]
-    Default,
-    Sm,
-    Lg,
-}
-
-impl SidebarMenuButtonSize {
-    /// Returns the canonical `data-size` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-            Self::Lg => "lg",
-        }
-    }
-
-    /// Returns the `.cn-*` style marker class for this size.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-sidebar-menu-button-size-default",
-            Self::Sm => "cn-sidebar-menu-button-size-sm",
-            Self::Lg => "cn-sidebar-menu-button-size-lg",
-        }
-    }
-}
-
-/// Size variants for [`SidebarMenuSubButton`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SidebarMenuSubButtonSize {
-    Sm,
-    #[default]
-    Md,
-}
-
-impl SidebarMenuSubButtonSize {
-    /// Returns the canonical `data-size` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Sm => "sm",
-            Self::Md => "md",
-        }
-    }
-}
+pub use shadcn_core::variants::{SidebarState, SidebarSide, SidebarVariant, SidebarCollapsible, SidebarMenuButtonVariant, SidebarMenuButtonSize, SidebarMenuSubButtonSize};
 
 /// Computes the merged Tailwind class list for a [`SidebarMenuButton`].
 #[must_use]
@@ -1676,6 +1512,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::*;
+    use crate::ui::sheet::SheetSide;
 
     #[test]
     fn sidebar_enums_and_constants_match_defaults() {

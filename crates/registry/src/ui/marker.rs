@@ -7,36 +7,7 @@ use monoxus::foundation::compose::merge_props;
 
 use crate::utils::cn;
 
-/// Visual variants for [`Marker`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum MarkerVariant {
-    #[default]
-    Default,
-    Separator,
-    Border,
-}
-
-impl MarkerVariant {
-    /// Returns the lowercase variant name emitted in `data-variant`.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Separator => "separator",
-            Self::Border => "border",
-        }
-    }
-
-    /// Returns the `.cn-*` variant marker class for this variant.
-    #[must_use]
-    pub const fn variant_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-marker-variant-default",
-            Self::Separator => "cn-marker-variant-separator",
-            Self::Border => "cn-marker-variant-border",
-        }
-    }
-}
+pub use shadcn_core::variants::MarkerVariant;
 
 /// Computes the merged Tailwind class list for a [`Marker`].
 #[must_use]

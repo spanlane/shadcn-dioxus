@@ -16,26 +16,7 @@ pub type ContextMenuSide = PlacementSide;
 /// Placement alignment for [`ContextMenuContent`] and [`ContextMenuSubContent`].
 pub type ContextMenuAlign = PlacementAlign;
 
-/// Visual variants for [`ContextMenuItem`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ContextMenuItemVariant {
-    /// Standard menu item styling (`data-variant="default"`).
-    #[default]
-    Default,
-    /// Destructive action styling (`data-variant="destructive"`).
-    Destructive,
-}
-
-impl ContextMenuItemVariant {
-    /// Returns the `data-variant` attribute value for this variant.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Destructive => "destructive",
-        }
-    }
-}
+pub use shadcn_core::variants::ContextMenuItemVariant;
 
 const CONTEXT_MENU_TRIGGER_BASE_CLASS: &str = "cn-context-menu-trigger select-none";
 const CONTEXT_MENU_CONTENT_BASE_CLASS: &str = "cn-context-menu-content cn-menu-target cn-menu-translucent z-50 max-h-(--radix-context-menu-content-available-height) origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto";

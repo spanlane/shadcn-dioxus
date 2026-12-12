@@ -56,15 +56,22 @@ impl ColumnFilter {
     #[must_use] pub fn new(column_id: impl Into<String>, value: impl Into<String>) -> Self { Self { column_id: column_id.into(), value: value.into() } }
 }
 
-/// Horizontal cell alignment for [`DataTableColumn`] headers and cells.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum DataTableAlign { #[default] Left, Center, Right }
+pub use shadcn_core::variants::DataTableAlign;
 
-impl DataTableAlign {
-    #[must_use] pub const fn text_class(self) -> &'static str { match self { Self::Left => "text-start", Self::Center => "text-center", Self::Right => "text-end" } }
-    #[must_use] pub const fn justify_class(self) -> &'static str { match self { Self::Left => "justify-start", Self::Center => "justify-center", Self::Right => "justify-end" } }
-    const fn to_column_align(self) -> ColumnAlign { match self { Self::Left => ColumnAlign::Start, Self::Center => ColumnAlign::Center, Self::Right => ColumnAlign::End } }
-    const fn from_column_align(a: ColumnAlign) -> Self { match a { ColumnAlign::Start => Self::Left, ColumnAlign::Center => Self::Center, ColumnAlign::End => Self::Right } }
+const fn data_table_align_to_column_align(align: DataTableAlign) -> ColumnAlign {
+    match align {
+        DataTableAlign::Left => ColumnAlign::Start,
+        DataTableAlign::Center => ColumnAlign::Center,
+        DataTableAlign::Right => ColumnAlign::End,
+    }
+}
+
+const fn data_table_align_from_column_align(align: ColumnAlign) -> DataTableAlign {
+    match align {
+        ColumnAlign::Start => DataTableAlign::Left,
+        ColumnAlign::Center => DataTableAlign::Center,
+        ColumnAlign::End => DataTableAlign::Right,
+    }
 }
 
 /// Row-ID extractor function pointer wrapper using [`core::ptr::fn_addr_eq`] equality.
@@ -149,7 +156,7 @@ impl<T: 'static> DataTableColumn<T> {
     fn to_column_def(&self) -> ColumnDef<T> {
         let acc = self.accessor_text;
         let mut def = ColumnDef::accessor(self.id.clone(), self.header.clone(), move |row: &T| CellValue::Text(acc(row)))
-            .with_align(self.align.to_column_align()).with_sortable(self.sortable).with_hideable(self.hideable);
+            .with_align(data_table_align_to_column_align(self.align)).with_sortable(self.sortable).with_hideable(self.hideable);
         if let Some(cmp) = self.comparator { def = def.with_custom_sort(cmp); }
         def
     }
@@ -628,7 +635,7 @@ pub fn DataTable<T: Clone + PartialEq + 'static>(props: DataTableProps<T>) -> El
                                     {
                                         let th = table.th_attrs(header);
                                         let col_id = header.column_id.clone();
-                                        let align = DataTableAlign::from_column_align(header.align);
+                                        let align = data_table_align_from_column_align(header.align);
                                         let (can_sort, sort_dir) = (table.can_sort_column(&col_id), table.column_sort_direction(&col_id));
                                         rsx! {
                                             TableHead {
@@ -667,7 +674,7 @@ pub fn DataTable<T: Clone + PartialEq + 'static>(props: DataTableProps<T>) -> El
                                                 }
                                             }
                                             for col in visible_cols.iter() {
-                                                TableCell { key: "{col.id}", class: DataTableAlign::from_column_align(col.align).text_class(), {table.render_cell(data_idx, &col.id)} }
+                                                TableCell { key: "{col.id}", class: data_table_align_from_column_align(col.align).text_class(), {table.render_cell(data_idx, &col.id)} }
                                             }
                                         }
                                     }

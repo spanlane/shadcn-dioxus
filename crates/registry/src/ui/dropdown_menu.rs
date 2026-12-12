@@ -16,26 +16,7 @@ pub type DropdownMenuSide = PlacementSide;
 /// Placement alignment for [`DropdownMenuContent`] and [`DropdownMenuSubContent`].
 pub type DropdownMenuAlign = PlacementAlign;
 
-/// Visual variants for [`DropdownMenuItem`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum DropdownMenuItemVariant {
-    /// Standard menu item styling (`data-variant="default"`).
-    #[default]
-    Default,
-    /// Destructive action styling (`data-variant="destructive"`).
-    Destructive,
-}
-
-impl DropdownMenuItemVariant {
-    /// Returns the `data-variant` attribute value for this variant.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Destructive => "destructive",
-        }
-    }
-}
+pub use shadcn_core::variants::DropdownMenuItemVariant;
 
 const DROPDOWN_MENU_CONTENT_BASE_CLASS: &str = "cn-dropdown-menu-content cn-menu-target cn-menu-translucent z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden";
 const DROPDOWN_MENU_ITEM_BASE_CLASS: &str = "cn-dropdown-menu-item group/dropdown-menu-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";

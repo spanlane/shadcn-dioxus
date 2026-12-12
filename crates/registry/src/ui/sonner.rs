@@ -22,26 +22,7 @@ pub use monoxus::toast::{
     ToastUpdate, toast, use_toast_runtime, use_toast_runtime_for,
 };
 
-/// Color theme mode for [`Toaster`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SonnerTheme {
-    Light,
-    Dark,
-    #[default]
-    System,
-}
-
-impl SonnerTheme {
-    /// Returns the canonical `data-sonner-theme` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Light => "light",
-            Self::Dark => "dark",
-            Self::System => "system",
-        }
-    }
-}
+pub use shadcn_core::variants::SonnerTheme;
 
 /// Optional per-state icon overrides for [`Toaster`].
 ///

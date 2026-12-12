@@ -14,37 +14,7 @@ const BUTTON_GROUP_TEXT_BASE_CLASS: &str =
     "cn-button-group-text flex items-center [&_svg]:pointer-events-none";
 const BUTTON_GROUP_SEPARATOR_BASE_CLASS: &str = "cn-button-group-separator relative self-stretch data-horizontal:mx-px data-horizontal:w-auto data-vertical:my-px data-vertical:h-auto";
 
-/// Layout orientation for [`ButtonGroup`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ButtonGroupOrientation {
-    #[default]
-    Horizontal,
-    Vertical,
-}
-
-impl ButtonGroupOrientation {
-    /// Returns the canonical `data-orientation` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Horizontal => "horizontal",
-            Self::Vertical => "vertical",
-        }
-    }
-
-    /// Returns the orientation classes for this button group.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Horizontal => {
-                "cn-button-group-orientation-horizontal [&>*:not(:first-child)]:rounded-s-none [&>*:not(:first-child)]:border-s-0 [&>*:not(:last-child)]:rounded-e-none"
-            }
-            Self::Vertical => {
-                "cn-button-group-orientation-vertical flex-col [&>*:not(:first-child)]:rounded-t-none [&>*:not(:first-child)]:border-t-0 [&>*:not(:last-child)]:rounded-b-none"
-            }
-        }
-    }
-}
+pub use shadcn_core::variants::ButtonGroupOrientation;
 
 /// Computes the merged Tailwind class list for [`ButtonGroup`].
 #[must_use]

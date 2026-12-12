@@ -21,89 +21,7 @@ const ATTACHMENT_TRIGGER_BASE_CLASS: &str =
     "cn-attachment-trigger absolute inset-0 z-10 outline-none";
 const ATTACHMENT_GROUP_BASE_CLASS: &str = "cn-attachment-group flex min-w-0 snap-x snap-mandatory no-scrollbar overflow-x-auto overscroll-x-contain *:data-[slot=attachment]:flex-none *:data-[slot=attachment]:snap-start";
 
-/// Transfer or processing lifecycle state for [`Attachment`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AttachmentState {
-    Idle,
-    Uploading,
-    Processing,
-    Error,
-    #[default]
-    Done,
-}
-
-impl AttachmentState {
-    /// Returns the canonical `data-state` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Idle => "idle",
-            Self::Uploading => "uploading",
-            Self::Processing => "processing",
-            Self::Error => "error",
-            Self::Done => "done",
-        }
-    }
-}
-
-/// Density size variants for [`Attachment`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AttachmentSize {
-    #[default]
-    Default,
-    Sm,
-    Xs,
-}
-
-impl AttachmentSize {
-    /// Returns the canonical `data-size` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-            Self::Xs => "xs",
-        }
-    }
-
-    /// Returns the `.cn-*` size marker class.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-attachment-size-default",
-            Self::Sm => "cn-attachment-size-sm",
-            Self::Xs => "cn-attachment-size-xs",
-        }
-    }
-}
-
-/// Layout orientation for [`Attachment`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AttachmentOrientation {
-    #[default]
-    Horizontal,
-    Vertical,
-}
-
-impl AttachmentOrientation {
-    /// Returns the canonical `data-orientation` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Horizontal => "horizontal",
-            Self::Vertical => "vertical",
-        }
-    }
-
-    /// Returns the orientation classes for this attachment.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Horizontal => "cn-attachment-orientation-horizontal items-center",
-            Self::Vertical => "cn-attachment-orientation-vertical flex-col",
-        }
-    }
-}
+pub use shadcn_core::variants::{AttachmentState, AttachmentSize, AttachmentOrientation, AttachmentMediaVariant};
 
 /// Computes the merged Tailwind class list for [`Attachment`].
 #[must_use]
@@ -212,36 +130,6 @@ pub fn Attachment(props: AttachmentProps) -> Element {
         div {
             ..merged,
             {props.children}
-        }
-    }
-}
-
-/// Visual variants for [`AttachmentMedia`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AttachmentMediaVariant {
-    #[default]
-    Icon,
-    Image,
-}
-
-impl AttachmentMediaVariant {
-    /// Returns the canonical `data-variant` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Icon => "icon",
-            Self::Image => "image",
-        }
-    }
-
-    /// Returns the variant classes for this media slot.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Icon => "cn-attachment-media-variant-icon",
-            Self::Image => {
-                "cn-attachment-media-variant-image *:[img]:aspect-square *:[img]:w-full *:[img]:object-cover"
-            }
         }
     }
 }

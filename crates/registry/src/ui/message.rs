@@ -5,26 +5,7 @@ use monoxus::foundation::compose::merge_props;
 
 use crate::utils::cn;
 
-/// Horizontal alignment of a [`Message`] row.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum MessageAlign {
-    /// Align message to the inline start (incoming).
-    #[default]
-    Start,
-    /// Align message to the inline end (outgoing).
-    End,
-}
-
-impl MessageAlign {
-    /// Returns the `data-align` attribute string value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Start => "start",
-            Self::End => "end",
-        }
-    }
-}
+pub use shadcn_core::variants::MessageAlign;
 
 /// Properties for [`MessageGroup`].
 #[derive(Props, Clone, PartialEq)]

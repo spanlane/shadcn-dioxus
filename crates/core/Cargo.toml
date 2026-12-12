@@ -1,0 +1,18 @@
+[package]
+name = "shadcn-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/shadcn-core"
+description = "Host-agnostic, #![no_std] design tokens, OKLCH themes, preset codec, component variants, data-slot constants, and Lucide SVG descriptors for shadcn."
+keywords = ["shadcn", "design-tokens", "oklch", "no-std", "ui"]
+categories = ["gui", "no-std", "web-programming"]
+
+[features]
+default = []
+serde = ["dep:serde"]
+
+[dependencies]
+serde = { version = "1.0", default-features = false, features = ["derive", "alloc"], optional = true }

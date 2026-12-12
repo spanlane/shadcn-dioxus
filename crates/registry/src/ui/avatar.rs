@@ -13,36 +13,11 @@ const AVATAR_BADGE_BASE_CLASS: &str = "cn-avatar-badge absolute end-0 bottom-0 z
 const AVATAR_GROUP_BASE_CLASS: &str = "cn-avatar-group group/avatar-group flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background";
 const AVATAR_GROUP_COUNT_BASE_CLASS: &str = "cn-avatar-group-count relative flex shrink-0 items-center justify-center ring-2 ring-background";
 
-/// Size variants for [`Avatar`] and [`AvatarGroupCount`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AvatarSize {
-    #[default]
-    Default,
-    Sm,
-    Lg,
-}
+pub use shadcn_core::variants::AvatarSize;
 
-impl AvatarSize {
-    /// Returns the canonical `data-size` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-            Self::Lg => "lg",
-        }
-    }
-
-    /// Returns explicit sizing classes for [`AvatarGroupCount`] as a Blitz
-    /// Native fallback for `group-has-data-[size=*]/avatar-group:*` (`DEC-B2-05`).
-    #[must_use]
-    const fn group_count_fallback_class(self) -> &'static str {
-        match self {
-            Self::Default => "size-8 [&>svg]:size-4",
-            Self::Sm => "size-6 [&>svg]:size-3",
-            Self::Lg => "size-10 [&>svg]:size-5",
-        }
-    }
+#[derive(Clone, Copy)]
+struct AvatarStyleContext {
+    size: Signal<AvatarSize>,
 }
 
 #[must_use]
@@ -79,6 +54,12 @@ pub struct AvatarProps {
 /// Styled avatar root container wrapping `monoxus::avatar::AvatarRoot`.
 #[component]
 pub fn Avatar(props: AvatarProps) -> Element {
+    let mut size_sig = use_signal(|| props.size);
+    if *size_sig.peek() != props.size {
+        size_sig.set(props.size);
+    }
+    use_context_provider(|| AvatarStyleContext { size: size_sig });
+
     let merged_class = crate::utils::cn2(AVATAR_BASE_CLASS, props.class.as_deref());
     let attributes = merge_props(
         vec![
@@ -173,9 +154,23 @@ pub struct AvatarFallbackProps {
 /// Styled avatar fallback wrapping `monoxus::avatar::AvatarFallback`.
 #[component]
 pub fn AvatarFallback(props: AvatarFallbackProps) -> Element {
-    let merged_class = crate::utils::cn2(AVATAR_FALLBACK_BASE_CLASS, props.class.as_deref());
+    let avatar_size = try_use_context::<AvatarStyleContext>()
+        .map(|ctx| *ctx.size.read())
+        .unwrap_or(AvatarSize::Default);
+    let size_text_class = match avatar_size {
+        AvatarSize::Sm => "text-xs",
+        AvatarSize::Default | AvatarSize::Lg => "",
+    };
+    let merged_class = crate::utils::cn([
+        AVATAR_FALLBACK_BASE_CLASS,
+        size_text_class,
+        props.class.as_deref().unwrap_or_default(),
+    ]);
     let attributes = merge_props(
-        vec![Attribute::new("data-slot", "avatar-fallback", None, false)],
+        vec![
+            Attribute::new("data-slot", "avatar-fallback", None, false),
+            Attribute::new("data-size", avatar_size.as_str(), None, false),
+        ],
         props.attributes,
     );
 
@@ -206,11 +201,24 @@ pub struct AvatarBadgeProps {
 /// Small status badge anchored to the bottom-right corner of an [`Avatar`].
 #[component]
 pub fn AvatarBadge(props: AvatarBadgeProps) -> Element {
-    let class = crate::utils::cn2(AVATAR_BADGE_BASE_CLASS, props.class.as_deref());
+    let avatar_size = try_use_context::<AvatarStyleContext>()
+        .map(|ctx| *ctx.size.read())
+        .unwrap_or(AvatarSize::Default);
+    let badge_size_class = match avatar_size {
+        AvatarSize::Sm => "size-2",
+        AvatarSize::Default => "size-2.5",
+        AvatarSize::Lg => "size-3",
+    };
+    let class = crate::utils::cn([
+        AVATAR_BADGE_BASE_CLASS,
+        badge_size_class,
+        props.class.as_deref().unwrap_or_default(),
+    ]);
 
     rsx! {
         span {
             "data-slot": "avatar-badge",
+            "data-size": avatar_size.as_str(),
             class: "{class}",
             ..props.attributes,
             {props.children}

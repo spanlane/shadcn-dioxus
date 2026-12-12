@@ -7,45 +7,7 @@ use monoxus::foundation::compose::merge_props;
 
 use crate::utils::cn;
 
-/// Visual variants for [`Badge`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum BadgeVariant {
-    #[default]
-    Default,
-    Secondary,
-    Destructive,
-    Outline,
-    Ghost,
-    Link,
-}
-
-impl BadgeVariant {
-    /// Returns the lowercase variant name emitted in `data-variant`.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Secondary => "secondary",
-            Self::Destructive => "destructive",
-            Self::Outline => "outline",
-            Self::Ghost => "ghost",
-            Self::Link => "link",
-        }
-    }
-
-    /// Returns the `.cn-*` variant marker class for this variant.
-    #[must_use]
-    pub const fn variant_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-badge-variant-default",
-            Self::Secondary => "cn-badge-variant-secondary",
-            Self::Destructive => "cn-badge-variant-destructive",
-            Self::Outline => "cn-badge-variant-outline",
-            Self::Ghost => "cn-badge-variant-ghost",
-            Self::Link => "cn-badge-variant-link",
-        }
-    }
-}
+pub use shadcn_core::variants::BadgeVariant;
 
 /// Computes the merged Tailwind class list for a [`Badge`].
 #[must_use]

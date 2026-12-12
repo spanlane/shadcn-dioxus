@@ -23,67 +23,7 @@ const ITEM_ACTIONS_BASE_CLASS: &str = "cn-item-actions flex items-center";
 const ITEM_HEADER_BASE_CLASS: &str = "cn-item-header flex basis-full items-center justify-between";
 const ITEM_FOOTER_BASE_CLASS: &str = "cn-item-footer flex basis-full items-center justify-between";
 
-/// Visual style variants for [`Item`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ItemVariant {
-    #[default]
-    Default,
-    Outline,
-    Muted,
-}
-
-impl ItemVariant {
-    /// Returns the canonical `data-variant` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Outline => "outline",
-            Self::Muted => "muted",
-        }
-    }
-
-    /// Returns the `.cn-*` variant marker class.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-item-variant-default",
-            Self::Outline => "cn-item-variant-outline",
-            Self::Muted => "cn-item-variant-muted",
-        }
-    }
-}
-
-/// Density size variants for [`Item`] and [`ItemGroup`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ItemSize {
-    #[default]
-    Default,
-    Sm,
-    Xs,
-}
-
-impl ItemSize {
-    /// Returns the canonical `data-size` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-            Self::Xs => "xs",
-        }
-    }
-
-    /// Returns the `.cn-*` size marker class.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-item-size-default",
-            Self::Sm => "cn-item-size-sm",
-            Self::Xs => "cn-item-size-xs",
-        }
-    }
-}
+pub use shadcn_core::variants::{ItemVariant, ItemSize, ItemMediaVariant};
 
 /// Computes the merged Tailwind class list for [`Item`].
 #[must_use]
@@ -94,37 +34,6 @@ pub fn item_variants(variant: ItemVariant, size: ItemSize, class: Option<&str>) 
         size.cn_class(),
         class.unwrap_or_default(),
     ])
-}
-
-/// Visual variants for [`ItemMedia`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ItemMediaVariant {
-    #[default]
-    Default,
-    Icon,
-    Image,
-}
-
-impl ItemMediaVariant {
-    /// Returns the canonical `data-variant` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Icon => "icon",
-            Self::Image => "image",
-        }
-    }
-
-    /// Returns the `.cn-*` variant marker class.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-item-media-variant-default",
-            Self::Icon => "cn-item-media-variant-icon",
-            Self::Image => "cn-item-media-variant-image",
-        }
-    }
 }
 
 /// Computes the merged Tailwind class list for [`ItemMedia`].

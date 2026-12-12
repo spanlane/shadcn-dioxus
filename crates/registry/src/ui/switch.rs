@@ -8,24 +8,7 @@ const SWITCH_BASE_CLASS: &str = "cn-switch peer group/switch relative inline-fle
 const SWITCH_THUMB_CLASS: &str =
     "cn-switch-thumb pointer-events-none block ring-0 transition-transform";
 
-/// Size variants for [`Switch`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SwitchSize {
-    #[default]
-    Default,
-    Sm,
-}
-
-impl SwitchSize {
-    /// Returns the canonical `data-size` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-        }
-    }
-}
+pub use shadcn_core::variants::SwitchSize;
 
 /// Properties for [`Switch`].
 #[derive(Clone, PartialEq, Props)]
@@ -99,7 +82,10 @@ pub fn Switch(props: SwitchProps) -> Element {
             attributes: attributes,
             monoxus::switch::SwitchThumb {
                 class: thumb_class,
-                attributes: vec![Attribute::new("data-slot", "switch-thumb", None, false)],
+                attributes: vec![
+                    Attribute::new("data-slot", "switch-thumb", None, false),
+                    Attribute::new("data-size", props.size.as_str(), None, false),
+                ],
             }
         }
     }
@@ -188,5 +174,37 @@ mod tests {
             }
         });
         dom.rebuild_in_place();
+    }
+
+    #[test]
+    fn switch_thumb_emits_data_size_matching_switch_size() {
+        for (size, expected) in [(SwitchSize::Default, "default"), (SwitchSize::Sm, "sm")] {
+            let mut dom = VirtualDom::new_with_props(
+                |sz: SwitchSize| {
+                    rsx! {
+                        Switch { size: sz, default_checked: true }
+                    }
+                },
+                size,
+            );
+            let mut mutations = dioxus::core::Mutations::default();
+            dom.rebuild(&mut mutations);
+            let size_attrs: Vec<&str> = mutations
+                .edits
+                .iter()
+                .filter_map(|m| match m {
+                    dioxus::core::Mutation::SetAttribute {
+                        name,
+                        value: dioxus::core::AttributeValue::Text(val),
+                        ..
+                    } if *name == "data-size" => Some(val.as_str()),
+                    _ => None,
+                })
+                .collect();
+            assert!(
+                size_attrs.len() >= 2 && size_attrs.iter().all(|v| *v == expected),
+                "expected both SwitchRoot and SwitchThumb to emit data-size={expected}, got: {size_attrs:?}"
+            );
+        }
     }
 }

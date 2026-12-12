@@ -5,64 +5,7 @@ use monoxus::foundation::compose::merge_props;
 
 const TOGGLE_BASE_CLASS: &str = "cn-toggle group/toggle inline-flex items-center justify-center whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
-/// Visual style variants for [`Toggle`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ToggleVariant {
-    #[default]
-    Default,
-    Outline,
-}
-
-impl ToggleVariant {
-    /// Returns the canonical variant name.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Outline => "outline",
-        }
-    }
-
-    /// Returns the `.cn-*` style marker token for this variant.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-toggle-variant-default",
-            Self::Outline => "cn-toggle-variant-outline",
-        }
-    }
-}
-
-/// Size variants for [`Toggle`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ToggleSize {
-    #[default]
-    Default,
-    Sm,
-    Lg,
-}
-
-impl ToggleSize {
-    /// Returns the canonical size name.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-            Self::Lg => "lg",
-        }
-    }
-
-    /// Returns the `.cn-*` style marker token for this size.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-toggle-size-default",
-            Self::Sm => "cn-toggle-size-sm",
-            Self::Lg => "cn-toggle-size-lg",
-        }
-    }
-}
+pub use shadcn_core::variants::{ToggleVariant, ToggleSize};
 
 /// Computes the merged Tailwind class list for a toggle given its variant, size,
 /// and optional caller class override.

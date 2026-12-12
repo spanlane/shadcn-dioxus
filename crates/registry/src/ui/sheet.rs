@@ -17,28 +17,7 @@ const SHEET_FOOTER_CLASS: &str = "cn-sheet-footer mt-auto flex flex-col";
 const SHEET_TITLE_CLASS: &str = "cn-sheet-title cn-font-heading";
 const SHEET_DESCRIPTION_CLASS: &str = "cn-sheet-description";
 
-/// Viewport edge from which [`SheetContent`] enters.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SheetSide {
-    Top,
-    #[default]
-    Right,
-    Bottom,
-    Left,
-}
-
-impl SheetSide {
-    /// Returns the canonical `data-side` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Top => "top",
-            Self::Right => "right",
-            Self::Bottom => "bottom",
-            Self::Left => "left",
-        }
-    }
-}
+pub use shadcn_core::variants::SheetSide;
 
 fn sheet_content_class(class: Option<&str>) -> String {
     crate::utils::cn2(SHEET_CONTENT_CLASS, class)

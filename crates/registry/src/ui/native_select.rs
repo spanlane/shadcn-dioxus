@@ -7,26 +7,7 @@ use monoxus::foundation::compose::merge_props;
 use crate::icons::ChevronDown;
 use crate::utils::cn;
 
-/// Size variants for [`NativeSelect`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum NativeSelectSize {
-    /// Standard control height (`data-size="default"`).
-    #[default]
-    Default,
-    /// Compact control height (`data-size="sm"`).
-    Sm,
-}
-
-impl NativeSelectSize {
-    /// Returns the `data-size` attribute string value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-        }
-    }
-}
+pub use shadcn_core::variants::NativeSelectSize;
 
 fn extract_dir_attribute(attributes: &[Attribute]) -> Option<String> {
     attributes.iter().rev().find_map(|attr| {

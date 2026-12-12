@@ -582,6 +582,11 @@ use crate::{utils::cn, icons::ChevronDown, ui::{card::Card, dialog::Dialog}};
         let deps = load_registry_crate_deps(&manifest).expect("load registry crate deps");
         assert!(deps.contains_key("monoxus"), "expected monoxus in {deps:?}");
         assert!(deps.contains_key("tw_merge"), "expected tw_merge in {deps:?}");
+        assert_eq!(
+            deps.get("shadcn_core").map(String::as_str),
+            Some("shadcn-core@0.1.0"),
+            "expected shadcn-core@0.1.0 in {deps:?}"
+        );
         assert!(!deps.contains_key("dioxus"), "dioxus must be excluded");
     }
 }

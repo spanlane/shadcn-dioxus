@@ -32,24 +32,7 @@ pub type MenubarSide = PlacementSide;
 /// Component-prefixed alignment alias for [`MenubarContent`] and [`MenubarSubContent`].
 pub type MenubarAlign = PlacementAlign;
 
-/// Visual emphasis variants for [`MenubarItem`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum MenubarItemVariant {
-    #[default]
-    Default,
-    Destructive,
-}
-
-impl MenubarItemVariant {
-    /// Returns the canonical `data-variant` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Destructive => "destructive",
-        }
-    }
-}
+pub use shadcn_core::variants::MenubarItemVariant;
 
 /// Properties for [`Menubar`].
 #[derive(Clone, PartialEq, Props)]

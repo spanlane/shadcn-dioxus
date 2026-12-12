@@ -7,23 +7,11 @@ use dioxus::prelude::*;
 
 use crate::utils::cn;
 
-/// Size variants for [`Card`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum CardSize {
-    #[default]
-    Default,
-    Sm,
-}
+pub use shadcn_core::variants::CardSize;
 
-impl CardSize {
-    /// Returns the lowercase size name emitted in `data-size`.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-        }
-    }
+#[derive(Clone, Copy)]
+struct CardStyleContext {
+    size: Signal<CardSize>,
 }
 
 fn card_class(has_cover: bool, _has_footer: bool, class: Option<&str>) -> String {
@@ -78,6 +66,12 @@ pub struct CardProps {
 /// Displays a card with header, content, and footer.
 #[component]
 pub fn Card(props: CardProps) -> Element {
+    let mut size_sig = use_signal(|| props.size);
+    if *size_sig.peek() != props.size {
+        size_sig.set(props.size);
+    }
+    use_context_provider(|| CardStyleContext { size: size_sig });
+
     let class = card_class(props.has_cover, props.has_footer, props.class.as_deref());
 
     rsx! {
@@ -147,8 +141,16 @@ pub struct CardTitleProps {
 /// Title element inside a [`CardHeader`].
 #[component]
 pub fn CardTitle(props: CardTitleProps) -> Element {
+    let card_size = try_use_context::<CardStyleContext>()
+        .map(|ctx| *ctx.size.read())
+        .unwrap_or(CardSize::Default);
+    let size_class = match card_size {
+        CardSize::Sm => "text-sm",
+        CardSize::Default => "",
+    };
     let class = cn([
         "cn-card-title cn-font-heading",
+        size_class,
         props.class.as_deref().unwrap_or(""),
     ]);
 

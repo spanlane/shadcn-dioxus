@@ -14,6 +14,7 @@ tabloxus = { workspace = true }
 dioxus = { workspace = true }
 monoxus = { workspace = true }
 oxidase = { workspace = true }
+shadcn-core = { workspace = true }
 shadcn-dioxus-primitives = { workspace = true }
 tw_merge = { workspace = true }
 

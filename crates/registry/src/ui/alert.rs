@@ -6,23 +6,11 @@ use dioxus::prelude::*;
 
 use crate::utils::cn;
 
-/// Visual variants for [`Alert`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AlertVariant {
-    #[default]
-    Default,
-    Destructive,
-}
+pub use shadcn_core::variants::AlertVariant;
 
-impl AlertVariant {
-    /// Returns the `.cn-*` variant marker class for this variant.
-    #[must_use]
-    pub const fn variant_class(self) -> &'static str {
-        match self {
-            Self::Default => "cn-alert-variant-default",
-            Self::Destructive => "cn-alert-variant-destructive",
-        }
-    }
+#[derive(Clone, Copy)]
+struct AlertStyleContext {
+    has_icon: Signal<bool>,
 }
 
 fn alert_class(
@@ -71,6 +59,14 @@ pub struct AlertProps {
 /// Displays a callout for user attention.
 #[component]
 pub fn Alert(props: AlertProps) -> Element {
+    let mut has_icon_sig = use_signal(|| props.has_icon);
+    if *has_icon_sig.peek() != props.has_icon {
+        has_icon_sig.set(props.has_icon);
+    }
+    use_context_provider(|| AlertStyleContext {
+        has_icon: has_icon_sig,
+    });
+
     let class = alert_class(
         props.variant,
         props.has_icon,
@@ -108,8 +104,12 @@ pub struct AlertTitleProps {
 /// Heading inside an [`Alert`].
 #[component]
 pub fn AlertTitle(props: AlertTitleProps) -> Element {
+    let has_icon = try_use_context::<AlertStyleContext>()
+        .map(|ctx| *ctx.has_icon.read())
+        .unwrap_or(false);
     let class = cn([
         "cn-alert-title group-data-[has-icon=true]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+        if has_icon { "col-start-2" } else { "" },
         props.class.as_deref().unwrap_or(""),
     ]);
 

@@ -161,52 +161,7 @@ pub fn InputGroup(props: InputGroupProps) -> Element {
     }
 }
 
-/// Alignment options for [`InputGroupAddon`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum InputGroupAddonAlign {
-    #[default]
-    InlineStart,
-    InlineEnd,
-    BlockStart,
-    BlockEnd,
-}
-
-impl InputGroupAddonAlign {
-    /// Returns the canonical `data-align` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::InlineStart => "inline-start",
-            Self::InlineEnd => "inline-end",
-            Self::BlockStart => "block-start",
-            Self::BlockEnd => "block-end",
-        }
-    }
-
-    const fn index(self) -> usize {
-        match self {
-            Self::InlineStart => 0,
-            Self::InlineEnd => 1,
-            Self::BlockStart => 2,
-            Self::BlockEnd => 3,
-        }
-    }
-
-    /// Returns the alignment classes for this addon position.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::InlineStart => "cn-input-group-addon-align-inline-start order-first",
-            Self::InlineEnd => "cn-input-group-addon-align-inline-end order-last",
-            Self::BlockStart => {
-                "cn-input-group-addon-align-block-start order-first w-full justify-start"
-            }
-            Self::BlockEnd => {
-                "cn-input-group-addon-align-block-end order-last w-full justify-start"
-            }
-        }
-    }
-}
+pub use shadcn_core::variants::{InputGroupAddonAlign, InputGroupButtonSize};
 
 fn cached_input_group_addon_base(align: InputGroupAddonAlign, has_button: bool) -> &'static str {
     static CACHE: [std::sync::OnceLock<String>; 8] = [const { std::sync::OnceLock::new() }; 8];
@@ -301,49 +256,6 @@ pub fn InputGroupAddon(props: InputGroupAddonProps) -> Element {
         div {
             ..merged,
             {props.children}
-        }
-    }
-}
-
-/// Compact size variants for [`InputGroupButton`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum InputGroupButtonSize {
-    #[default]
-    Xs,
-    Sm,
-    IconXs,
-    IconSm,
-}
-
-impl InputGroupButtonSize {
-    /// Returns the canonical `data-size` attribute value.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Xs => "xs",
-            Self::Sm => "sm",
-            Self::IconXs => "icon-xs",
-            Self::IconSm => "icon-sm",
-        }
-    }
-
-    const fn index(self) -> usize {
-        match self {
-            Self::Xs => 0,
-            Self::Sm => 1,
-            Self::IconXs => 2,
-            Self::IconSm => 3,
-        }
-    }
-
-    /// Returns the `.cn-*` size marker token for this button size.
-    #[must_use]
-    pub const fn cn_class(self) -> &'static str {
-        match self {
-            Self::Xs => "cn-input-group-button-size-xs",
-            Self::Sm => "cn-input-group-button-size-sm",
-            Self::IconXs => "cn-input-group-button-size-icon-xs",
-            Self::IconSm => "cn-input-group-button-size-icon-sm",
         }
     }
 }

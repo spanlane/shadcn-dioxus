@@ -5,7 +5,9 @@ use monoxus::foundation::compose::{FloatingContentChildProps, merge_props};
 use monoxus::foundation::overlay::{
     DismissBehavior, PlacementAlign, PlacementSide, PortalHost, StickyStrategy,
 };
-use monoxus::foundation::shared::{Direction, EscapeKeyDownEvent, PointerDownOutsideEvent};
+use monoxus::foundation::shared::{
+    CloseAutoFocusEvent, Direction, EscapeKeyDownEvent, PointerDownOutsideEvent,
+};
 pub use monoxus::select::{SelectItemData, SelectMode, SelectPosition};
 
 /// Placement side for [`SelectContent`].
@@ -14,26 +16,7 @@ pub type SelectSide = PlacementSide;
 /// Placement alignment for [`SelectContent`].
 pub type SelectAlign = PlacementAlign;
 
-/// Size variants for [`SelectTrigger`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SelectTriggerSize {
-    /// Standard trigger height (`data-size="default"`).
-    #[default]
-    Default,
-    /// Compact trigger height (`data-size="sm"`).
-    Sm,
-}
-
-impl SelectTriggerSize {
-    /// Returns the `data-size` attribute value for this variant.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Default => "default",
-            Self::Sm => "sm",
-        }
-    }
-}
+pub use shadcn_core::variants::SelectTriggerSize;
 
 const SELECT_GROUP_BASE_CLASS: &str = "cn-select-group";
 const SELECT_VALUE_BASE_CLASS: &str = "cn-select-value data-placeholder:text-muted-foreground";
@@ -348,7 +331,7 @@ pub struct SelectContentProps {
     #[props(default)]
     pub on_escape_key_down: Option<EventHandler<EscapeKeyDownEvent>>,
     #[props(default)]
-    pub on_close_auto_focus: Option<EventHandler<()>>,
+    pub on_close_auto_focus: Option<EventHandler<CloseAutoFocusEvent>>,
     #[props(default)]
     pub portal_host: Option<PortalHost>,
     #[props(default = false)]

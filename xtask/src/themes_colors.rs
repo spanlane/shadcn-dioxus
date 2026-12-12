@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-pub use shadcn_dioxus_schema::themes::{BASE_COLOR_NAMES, THEMES, ThemeDef, all_themes};
+pub use shadcn_dioxus_schema::themes::{BASE_COLOR_NAMES, THEMES, ThemeDef, ThemeDefExt, all_themes};
 
 /// Returns all 7 canonical base color definitions.
 pub fn base_colors() -> Vec<&'static ThemeDef> {
@@ -28,7 +28,7 @@ pub fn base_color_json(name: &str) -> Option<Value> {
     base_colors()
         .into_iter()
         .find(|c| c.name == name)
-        .map(ThemeDef::to_base_color_json)
+        .map(ThemeDefExt::to_base_color_json)
 }
 
 /// Emits the JSON payload for `themes/<name>.json` as a serialized `RegistryItem`.
