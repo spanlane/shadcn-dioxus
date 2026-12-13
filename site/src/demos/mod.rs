@@ -2,27 +2,59 @@ use dioxus::prelude::*;
 
 pub use crate::docs_data::demo_source;
 
+#[cfg(not(all(
+    feature = "demo-core",
+    feature = "demo-forms",
+    feature = "demo-overlays",
+    feature = "demo-navigation",
+    feature = "demo-data",
+)))]
+fn render_disabled_demo(name: &str, feature: &str) -> Element {
+    rsx! {
+        div {
+            class: "text-sm text-muted-foreground",
+            "Demo `{name}` disabled in current feature build (enable `{feature}`)."
+        }
+    }
+}
+
 macro_rules! register_demos {
     (
         flat {
-            $( $flat_name:literal => $flat_module:ident :: $flat_component:ident ),* $(,)?
+            $( $flat_name:literal [feature = $flat_feature:literal] => $flat_module:ident :: $flat_component:ident ),* $(,)?
         }
         groups {
             $(
-                $group_module:ident {
+                $group_module:ident [feature = $group_feature:literal] {
                     $( $sub_name:literal => $sub_module:ident :: $sub_component:ident ),* $(,)?
                 }
             ),* $(,)?
         }
     ) => {
-        $( pub mod $flat_module; )*
-        $( pub mod $group_module; )*
+        $(
+            #[cfg(feature = $flat_feature)]
+            pub mod $flat_module;
+        )*
+        $(
+            #[cfg(feature = $group_feature)]
+            pub mod $group_module;
+        )*
 
         pub fn render_demo(name: &str) -> Element {
             match name {
-                $( $flat_name => rsx! { $flat_module::$flat_component {} }, )*
                 $(
-                    $( $sub_name => rsx! { $group_module::$sub_module::$sub_component {} }, )*
+                    #[cfg(feature = $flat_feature)]
+                    $flat_name => rsx! { $flat_module::$flat_component {} },
+                    #[cfg(not(feature = $flat_feature))]
+                    $flat_name => render_disabled_demo(name, $flat_feature),
+                )*
+                $(
+                    $(
+                        #[cfg(feature = $group_feature)]
+                        $sub_name => rsx! { $group_module::$sub_module::$sub_component {} },
+                        #[cfg(not(feature = $group_feature))]
+                        $sub_name => render_disabled_demo(name, $group_feature),
+                    )*
                 )*
                 _ => rsx! {
                     div {
@@ -37,10 +69,10 @@ macro_rules! register_demos {
 
 register_demos! {
     flat {
-        "forms-demo" => forms_demo::FormsDemo,
+        "forms-demo" [feature = "demo-forms"] => forms_demo::FormsDemo,
     }
     groups {
-        accordion {
+        accordion [feature = "demo-core"] {
             "accordion-demo" => demo::AccordionDemo,
             "accordion-basic" => basic::AccordionBasic,
             "accordion-borders" => borders::AccordionBorders,
@@ -49,7 +81,7 @@ register_demos! {
             "accordion-multiple" => multiple::AccordionMultiple,
             "accordion-rtl" => rtl::AccordionRtl,
         },
-        alert {
+        alert [feature = "demo-core"] {
             "alert-demo" => demo::AlertDemo,
             "alert-action" => action::AlertActionExample,
             "alert-basic" => basic::AlertBasic,
@@ -57,7 +89,7 @@ register_demos! {
             "alert-destructive" => destructive::AlertDestructive,
             "alert-rtl" => rtl::AlertRtl,
         },
-        alert_dialog {
+        alert_dialog [feature = "demo-overlays"] {
             "alert-dialog-demo" => demo::AlertDialogDemo,
             "alert-dialog-basic" => basic::AlertDialogBasic,
             "alert-dialog-destructive" => destructive::AlertDialogDestructive,
@@ -66,13 +98,13 @@ register_demos! {
             "alert-dialog-small" => small::AlertDialogSmall,
             "alert-dialog-small-media" => small_media::AlertDialogSmallWithMedia,
         },
-        aspect_ratio {
+        aspect_ratio [feature = "demo-core"] {
             "aspect-ratio-demo" => demo::AspectRatioDemo,
             "aspect-ratio-portrait" => portrait::AspectRatioPortrait,
             "aspect-ratio-rtl" => rtl::AspectRatioRtl,
             "aspect-ratio-square" => square::AspectRatioSquare,
         },
-        attachment {
+        attachment [feature = "demo-data"] {
             "attachment-demo" => demo::AttachmentDemo,
             "attachment-group" => group::AttachmentGroupDemo,
             "attachment-image" => image::AttachmentImage,
@@ -80,7 +112,7 @@ register_demos! {
             "attachment-states" => states::AttachmentStates,
             "attachment-trigger" => trigger::AttachmentTriggerDemo,
         },
-        avatar {
+        avatar [feature = "demo-core"] {
             "avatar-demo" => demo::AvatarDemo,
             "avatar-badge" => badge::AvatarWithBadge,
             "avatar-badge-icon" => badge_icon::AvatarBadgeIconExample,
@@ -92,7 +124,7 @@ register_demos! {
             "avatar-rtl" => rtl::AvatarRtl,
             "avatar-size" => size::AvatarSizeExample,
         },
-        badge {
+        badge [feature = "demo-core"] {
             "badge-demo" => demo::BadgeDemo,
             "badge-colors" => colors::BadgeCustomColors,
             "badge-icon" => icon::BadgeWithIcon,
@@ -101,7 +133,7 @@ register_demos! {
             "badge-spinner" => spinner::BadgeWithSpinner,
             "badge-variants" => variants::BadgeVariants,
         },
-        breadcrumb {
+        breadcrumb [feature = "demo-navigation"] {
             "breadcrumb-demo" => demo::BreadcrumbDemo,
             "breadcrumb-basic" => basic::BreadcrumbBasic,
             "breadcrumb-dropdown" => dropdown::BreadcrumbDropdown,
@@ -110,7 +142,7 @@ register_demos! {
             "breadcrumb-rtl" => rtl::BreadcrumbRtl,
             "breadcrumb-separator" => separator::BreadcrumbSeparatorDemo,
         },
-        bubble {
+        bubble [feature = "demo-data"] {
             "bubble-demo" => demo::BubbleDemo,
             "bubble-alignment" => alignment::BubbleAlignmentDemo,
             "bubble-collapsible" => collapsible::BubbleCollapsible,
@@ -121,7 +153,7 @@ register_demos! {
             "bubble-tooltip" => tooltip::BubbleTooltipDemo,
             "bubble-variants" => variants::BubbleVariantsDemo,
         },
-        button {
+        button [feature = "demo-core"] {
             "button-as-child" => as_child::ButtonAsChild,
             "button-default" => default::ButtonDefault,
             "button-demo" => demo::ButtonDemo,
@@ -137,7 +169,7 @@ register_demos! {
             "button-spinner" => spinner::ButtonSpinner,
             "button-with-icon" => with_icon::ButtonWithIcon,
         },
-        button_group {
+        button_group [feature = "demo-core"] {
             "button-group-demo" => demo::ButtonGroupDemo,
             "button-group-dropdown" => dropdown::ButtonGroupDropdown,
             "button-group-input" => input::ButtonGroupInput,
@@ -151,7 +183,7 @@ register_demos! {
             "button-group-size" => size::ButtonGroupSize,
             "button-group-split" => split::ButtonGroupSplit,
         },
-        calendar {
+        calendar [feature = "demo-forms"] {
             "calendar-basic" => basic::CalendarBasic,
             "calendar-booked-dates" => booked_dates::CalendarBookedDates,
             "calendar-custom-cell-size" => custom_cell_size::CalendarCustomCellSize,
@@ -162,13 +194,13 @@ register_demos! {
             "calendar-range" => range::CalendarRange,
             "calendar-rtl" => rtl::CalendarRtl,
         },
-        card {
+        card [feature = "demo-core"] {
             "card-demo" => demo::CardDemo,
             "card-image" => image::CardImage,
             "card-rtl" => rtl::CardRtl,
             "card-small" => small::CardSmall,
         },
-        carousel {
+        carousel [feature = "demo-data"] {
             "carousel-api" => api::CarouselApiDemo,
             "carousel-demo" => demo::CarouselDemo,
             "carousel-orientation" => orientation::CarouselOrientationDemo,
@@ -176,14 +208,14 @@ register_demos! {
             "carousel-size" => size::CarouselSize,
             "carousel-spacing" => spacing::CarouselSpacing,
         },
-        chart {
+        chart [feature = "demo-data"] {
             "chart-axis" => axis::ChartAxisDemo,
             "chart-bar" => bar::ChartBarDemo,
             "chart-demo" => demo::ChartDemo,
             "chart-legend" => legend::ChartLegendDemo,
             "chart-tooltip" => tooltip::ChartTooltipDemo,
         },
-        checkbox {
+        checkbox [feature = "demo-forms"] {
             "checkbox-basic" => basic::CheckboxBasic,
             "checkbox-demo" => demo::CheckboxDemo,
             "checkbox-description" => description::CheckboxDescription,
@@ -194,14 +226,14 @@ register_demos! {
             "checkbox-rtl" => rtl::CheckboxRtl,
             "checkbox-table" => table::CheckboxTable,
         },
-        collapsible {
+        collapsible [feature = "demo-core"] {
             "collapsible-basic" => basic::CollapsibleBasic,
             "collapsible-demo" => demo::CollapsibleDemo,
             "collapsible-file-tree" => file_tree::CollapsibleFileTree,
             "collapsible-rtl" => rtl::CollapsibleRtl,
             "collapsible-settings" => settings::CollapsibleSettings,
         },
-        combobox {
+        combobox [feature = "demo-forms"] {
             "combobox-auto-highlight" => auto_highlight::ComboboxAutoHighlightDemo,
             "combobox-basic" => basic::ComboboxBasic,
             "combobox-clear" => clear::ComboboxClearDemo,
@@ -215,7 +247,7 @@ register_demos! {
             "combobox-popup" => popup::ComboboxPopup,
             "combobox-rtl" => rtl::ComboboxRtl,
         },
-        command {
+        command [feature = "demo-overlays"] {
             "command-basic" => basic::CommandBasic,
             "command-demo" => demo::CommandDemo,
             "command-dialog" => dialog::CommandDialogDemo,
@@ -224,7 +256,7 @@ register_demos! {
             "command-scrollable" => scrollable::CommandScrollable,
             "command-shortcuts" => shortcuts::CommandShortcuts,
         },
-        context_menu {
+        context_menu [feature = "demo-overlays"] {
             "context-menu-basic" => basic::ContextMenuBasic,
             "context-menu-checkboxes" => checkboxes::ContextMenuCheckboxes,
             "context-menu-demo" => demo::ContextMenuDemo,
@@ -237,11 +269,11 @@ register_demos! {
             "context-menu-sides" => sides::ContextMenuSides,
             "context-menu-submenu" => submenu::ContextMenuSubmenu,
         },
-        data_table {
+        data_table [feature = "demo-data"] {
             "data-table-demo" => demo::DataTableDemo,
             "data-table-rtl" => rtl::DataTableRtl,
         },
-        date_field {
+        date_field [feature = "demo-forms"] {
             "date-field-controlled" => controlled::DateFieldControlled,
             "date-field-demo" => demo::DateFieldDemo,
             "date-field-disabled" => disabled::DateFieldDisabled,
@@ -249,7 +281,7 @@ register_demos! {
             "date-field-locale" => locale::DateFieldLocale,
             "date-field-validation" => validation::DateFieldValidation,
         },
-        date_picker {
+        date_picker [feature = "demo-forms"] {
             "date-picker-basic" => basic::DatePickerBasic,
             "date-picker-demo" => demo::DatePickerDemo,
             "date-picker-dob" => dob::DatePickerDob,
@@ -259,7 +291,7 @@ register_demos! {
             "date-picker-rtl" => rtl::DatePickerRtl,
             "date-picker-time" => time::DatePickerTime,
         },
-        date_range_field {
+        date_range_field [feature = "demo-forms"] {
             "date-range-field-controlled" => controlled::DateRangeFieldControlled,
             "date-range-field-demo" => demo::DateRangeFieldDemo,
             "date-range-field-disabled" => disabled::DateRangeFieldDisabled,
@@ -267,7 +299,7 @@ register_demos! {
             "date-range-field-locale" => locale::DateRangeFieldLocale,
             "date-range-field-validation" => validation::DateRangeFieldValidation,
         },
-        dialog {
+        dialog [feature = "demo-overlays"] {
             "dialog-custom-close-button" => custom_close_button::DialogCustomCloseButton,
             "dialog-demo" => demo::DialogDemo,
             "dialog-no-close-button" => no_close_button::DialogNoCloseButton,
@@ -275,10 +307,10 @@ register_demos! {
             "dialog-scrollable-content" => scrollable_content::DialogScrollableContent,
             "dialog-sticky-footer" => sticky_footer::DialogStickyFooter,
         },
-        direction {
+        direction [feature = "demo-core"] {
             "direction-demo" => demo::DirectionDemo,
         },
-        drawer {
+        drawer [feature = "demo-overlays"] {
             "drawer-demo" => demo::DrawerDemo,
             "drawer-nested" => nested::DrawerNested,
             "drawer-non-modal" => non_modal::DrawerNonModal,
@@ -289,7 +321,7 @@ register_demos! {
             "drawer-snap-points" => snap_points::DrawerSnapPoints,
             "drawer-swipe-handle" => swipe_handle::DrawerSwipeHandleDemo,
         },
-        dropdown_menu {
+        dropdown_menu [feature = "demo-overlays"] {
             "dropdown-menu-avatar" => avatar::DropdownMenuAvatar,
             "dropdown-menu-basic" => basic::DropdownMenuBasic,
             "dropdown-menu-checkboxes" => checkboxes::DropdownMenuCheckboxes,
@@ -304,7 +336,7 @@ register_demos! {
             "dropdown-menu-shortcuts" => shortcuts::DropdownMenuShortcuts,
             "dropdown-menu-submenu" => submenu::DropdownMenuSubmenu,
         },
-        empty {
+        empty [feature = "demo-core"] {
             "empty-avatar" => avatar::EmptyAvatar,
             "empty-avatar-group" => avatar_group::EmptyAvatarGroup,
             "empty-background" => background::EmptyBackground,
@@ -313,7 +345,7 @@ register_demos! {
             "empty-outline" => outline::EmptyOutline,
             "empty-rtl" => rtl::EmptyRtl,
         },
-        field {
+        field [feature = "demo-forms"] {
             "field-checkbox" => checkbox::FieldCheckbox,
             "field-choice-card" => choice_card::FieldChoiceCard,
             "field-demo" => demo::FieldDemo,
@@ -328,12 +360,12 @@ register_demos! {
             "field-switch" => switch::FieldSwitch,
             "field-textarea" => textarea::FieldTextarea,
         },
-        hover_card {
+        hover_card [feature = "demo-overlays"] {
             "hover-card-demo" => demo::HoverCardDemo,
             "hover-card-rtl" => rtl::HoverCardRtl,
             "hover-card-sides" => sides::HoverCardSides,
         },
-        input {
+        input [feature = "demo-forms"] {
             "input-badge" => badge::InputBadge,
             "input-basic" => basic::InputBasic,
             "input-button-group" => button_group::InputButtonGroup,
@@ -350,7 +382,7 @@ register_demos! {
             "input-required" => required::InputRequired,
             "input-rtl" => rtl::InputRtl,
         },
-        input_group {
+        input_group [feature = "demo-forms"] {
             "input-group-block-end" => block_end::InputGroupBlockEnd,
             "input-group-block-start" => block_start::InputGroupBlockStart,
             "input-group-button" => button::InputGroupButtonExample,
@@ -369,7 +401,7 @@ register_demos! {
             "input-group-textarea" => textarea::InputGroupTextareaExample,
             "input-group-tooltip" => tooltip::InputGroupTooltip,
         },
-        input_otp {
+        input_otp [feature = "demo-forms"] {
             "input-otp-alphanumeric" => alphanumeric::InputOtpAlphanumeric,
             "input-otp-controlled" => controlled::InputOtpControlled,
             "input-otp-demo" => demo::InputOtpDemo,
@@ -381,7 +413,7 @@ register_demos! {
             "input-otp-rtl" => rtl::InputOtpRtl,
             "input-otp-separator" => separator::InputOtpSeparator,
         },
-        item {
+        item [feature = "demo-core"] {
             "item-avatar" => avatar::ItemAvatar,
             "item-demo" => demo::ItemDemo,
             "item-dropdown" => dropdown::ItemDropdown,
@@ -394,7 +426,7 @@ register_demos! {
             "item-size" => size::ItemSizeDemo,
             "item-variant" => variant::ItemVariantDemo,
         },
-        kbd {
+        kbd [feature = "demo-core"] {
             "kbd-button" => button::KbdButton,
             "kbd-demo" => demo::KbdDemo,
             "kbd-group" => group::KbdGroupExample,
@@ -402,12 +434,12 @@ register_demos! {
             "kbd-rtl" => rtl::KbdRtl,
             "kbd-tooltip" => tooltip::KbdTooltip,
         },
-        label {
+        label [feature = "demo-core"] {
             "label-demo" => demo::LabelDemo,
             "label-disabled" => disabled::LabelDisabled,
             "label-rtl" => rtl::LabelRtl,
         },
-        marker {
+        marker [feature = "demo-core"] {
             "marker-border" => border::MarkerBorder,
             "marker-button" => button::MarkerButton,
             "marker-demo" => demo::MarkerDemo,
@@ -418,7 +450,7 @@ register_demos! {
             "marker-status" => status::MarkerStatus,
             "marker-variants" => variants::MarkerVariants,
         },
-        menubar {
+        menubar [feature = "demo-navigation"] {
             "menubar-checkbox" => checkbox::MenubarCheckbox,
             "menubar-demo" => demo::MenubarDemo,
             "menubar-icons" => icons::MenubarIcons,
@@ -426,7 +458,7 @@ register_demos! {
             "menubar-rtl" => rtl::MenubarRtl,
             "menubar-submenu" => submenu::MenubarSubmenu,
         },
-        message {
+        message [feature = "demo-data"] {
             "message-actions" => actions::MessageActions,
             "message-attachments" => attachments::MessageAttachments,
             "message-avatar" => avatar::MessageAvatarDemo,
@@ -437,7 +469,7 @@ register_demos! {
             "message-thread" => thread::MessageThread,
             "message-variants" => variants::MessageVariants,
         },
-        message_scroller {
+        message_scroller [feature = "demo-data"] {
             "message-scroller-anchoring" => anchoring::MessageScrollerAnchoring,
             "message-scroller-auto-scroll" => auto_scroll::MessageScrollerAutoScroll,
             "message-scroller-commands" => commands::MessageScrollerCommands,
@@ -447,14 +479,14 @@ register_demos! {
             "message-scroller-scroll-button" => scroll_button::MessageScrollerScrollButton,
             "message-scroller-streaming" => streaming::MessageScrollerStreaming,
         },
-        meter {
+        meter [feature = "demo-core"] {
             "meter-custom-colors" => custom_colors::MeterCustomColors,
             "meter-demo" => demo::MeterDemo,
             "meter-label" => label::MeterLabel,
             "meter-rtl" => rtl::MeterRtl,
             "meter-thresholds" => thresholds::MeterThresholds,
         },
-        native_select {
+        native_select [feature = "demo-forms"] {
             "native-select-demo" => demo::NativeSelectDemo,
             "native-select-disabled" => disabled::NativeSelectDisabled,
             "native-select-groups" => groups::NativeSelectGroups,
@@ -462,32 +494,32 @@ register_demos! {
             "native-select-rtl" => rtl::NativeSelectRtl,
             "native-select-sizes" => sizes::NativeSelectSizes,
         },
-        navigation_menu {
+        navigation_menu [feature = "demo-navigation"] {
             "navigation-menu-demo" => demo::NavigationMenuDemo,
             "navigation-menu-rtl" => rtl::NavigationMenuRtl,
             "navigation-menu-simple" => simple::NavigationMenuSimple,
         },
-        pagination {
+        pagination [feature = "demo-navigation"] {
             "pagination-demo" => demo::PaginationDemo,
             "pagination-icons-only" => icons_only::PaginationIconsOnly,
             "pagination-rtl" => rtl::PaginationRtl,
             "pagination-simple" => simple::PaginationSimple,
             "pagination-stateful" => stateful::PaginationStateful,
         },
-        popover {
+        popover [feature = "demo-overlays"] {
             "popover-align" => align::PopoverAlignDemo,
             "popover-basic" => basic::PopoverBasic,
             "popover-demo" => demo::PopoverDemo,
             "popover-form" => form::PopoverForm,
             "popover-rtl" => rtl::PopoverRtl,
         },
-        progress {
+        progress [feature = "demo-core"] {
             "progress-controlled" => controlled::ProgressControlled,
             "progress-demo" => demo::ProgressDemo,
             "progress-label" => label::ProgressWithLabel,
             "progress-rtl" => rtl::ProgressRtl,
         },
-        questionnaire {
+        questionnaire [feature = "demo-forms"] {
             "questionnaire-animated" => animated::QuestionnaireAnimated,
             "questionnaire-card" => card::QuestionnaireCard,
             "questionnaire-conditional" => conditional::QuestionnaireConditional,
@@ -503,7 +535,7 @@ register_demos! {
             "questionnaire-skip" => skip::QuestionnaireSkipExample,
             "questionnaire-validation" => validation::QuestionnaireValidation,
         },
-        radio_group {
+        radio_group [feature = "demo-forms"] {
             "radio-group-choice-card" => choice_card::RadioGroupChoiceCard,
             "radio-group-demo" => demo::RadioGroupDemo,
             "radio-group-description" => description::RadioGroupDescription,
@@ -512,7 +544,7 @@ register_demos! {
             "radio-group-invalid" => invalid::RadioGroupInvalid,
             "radio-group-rtl" => rtl::RadioGroupRtl,
         },
-        range_calendar {
+        range_calendar [feature = "demo-forms"] {
             "range-calendar-controlled" => controlled::RangeCalendarControlled,
             "range-calendar-demo" => demo::RangeCalendarDemo,
             "range-calendar-disabled-dates" => disabled_dates::RangeCalendarDisabledDates,
@@ -521,7 +553,7 @@ register_demos! {
             "range-calendar-multiple-months" => multiple_months::RangeCalendarMultipleMonths,
             "range-calendar-rtl" => rtl::RangeCalendarRtl,
         },
-        rating_group {
+        rating_group [feature = "demo-forms"] {
             "rating-group-custom-max" => custom_max::RatingGroupCustomMax,
             "rating-group-demo" => demo::RatingGroupDemo,
             "rating-group-disabled" => disabled::RatingGroupDisabled,
@@ -530,18 +562,18 @@ register_demos! {
             "rating-group-rtl" => rtl::RatingGroupRtl,
             "rating-group-sizes" => sizes::RatingGroupSizes,
         },
-        resizable {
+        resizable [feature = "demo-core"] {
             "resizable-demo" => demo::ResizableDemo,
             "resizable-handle" => handle::ResizableHandleDemo,
             "resizable-rtl" => rtl::ResizableRtl,
             "resizable-vertical" => vertical::ResizableVertical,
         },
-        scroll_area {
+        scroll_area [feature = "demo-core"] {
             "scroll-area-demo" => demo::ScrollAreaDemo,
             "scroll-area-horizontal" => horizontal::ScrollAreaHorizontal,
             "scroll-area-rtl" => rtl::ScrollAreaRtl,
         },
-        select {
+        select [feature = "demo-forms"] {
             "select-align-item" => align_item::SelectAlignItem,
             "select-demo" => demo::SelectDemo,
             "select-disabled" => disabled::SelectDisabled,
@@ -550,23 +582,23 @@ register_demos! {
             "select-rtl" => rtl::SelectRtl,
             "select-scrollable" => scrollable::SelectScrollable,
         },
-        separator {
+        separator [feature = "demo-core"] {
             "separator-demo" => demo::SeparatorDemo,
             "separator-list" => list::SeparatorList,
             "separator-menu" => menu::SeparatorMenu,
             "separator-rtl" => rtl::SeparatorRtl,
             "separator-vertical" => vertical::SeparatorVertical,
         },
-        sheet {
+        sheet [feature = "demo-overlays"] {
             "sheet-demo" => demo::SheetDemo,
             "sheet-no-close-button" => no_close_button::SheetNoCloseButton,
             "sheet-rtl" => rtl::SheetRtl,
             "sheet-side" => side::SheetSideDemo,
         },
-        sidebar {
+        sidebar [feature = "demo-navigation"] {
             "sidebar-demo" => demo::SidebarDemo,
         },
-        skeleton {
+        skeleton [feature = "demo-core"] {
             "skeleton-avatar" => avatar::SkeletonAvatar,
             "skeleton-card" => card::SkeletonCard,
             "skeleton-demo" => demo::SkeletonDemo,
@@ -575,7 +607,7 @@ register_demos! {
             "skeleton-table" => table::SkeletonTable,
             "skeleton-text" => text::SkeletonText,
         },
-        slider {
+        slider [feature = "demo-forms"] {
             "slider-controlled" => controlled::SliderControlled,
             "slider-demo" => demo::SliderDemo,
             "slider-disabled" => disabled::SliderDisabled,
@@ -584,14 +616,14 @@ register_demos! {
             "slider-rtl" => rtl::SliderRtl,
             "slider-vertical" => vertical::SliderVertical,
         },
-        sonner {
+        sonner [feature = "demo-overlays"] {
             "sonner-demo" => demo::SonnerDemo,
             "sonner-description" => description::SonnerDescription,
             "sonner-position" => position::SonnerPosition,
             "sonner-rtl" => rtl::SonnerRtl,
             "sonner-types" => types::SonnerTypes,
         },
-        spinner {
+        spinner [feature = "demo-core"] {
             "spinner-badge" => badge::SpinnerBadge,
             "spinner-button" => button::SpinnerButton,
             "spinner-color" => color::SpinnerColor,
@@ -602,7 +634,7 @@ register_demos! {
             "spinner-rtl" => rtl::SpinnerRtl,
             "spinner-size" => size::SpinnerSize,
         },
-        switch {
+        switch [feature = "demo-forms"] {
             "switch-choice-card" => choice_card::SwitchChoiceCard,
             "switch-demo" => demo::SwitchDemo,
             "switch-description" => description::SwitchDescription,
@@ -611,13 +643,13 @@ register_demos! {
             "switch-rtl" => rtl::SwitchRtl,
             "switch-size" => size::SwitchSizeDemo,
         },
-        table {
+        table [feature = "demo-data"] {
             "table-actions" => actions::TableActions,
             "table-demo" => demo::TableDemo,
             "table-footer" => footer::TableFooterDemo,
             "table-rtl" => rtl::TableRtl,
         },
-        tabs {
+        tabs [feature = "demo-navigation"] {
             "tabs-demo" => demo::TabsDemo,
             "tabs-disabled" => disabled::TabsDisabled,
             "tabs-icons" => icons::TabsIcons,
@@ -625,7 +657,7 @@ register_demos! {
             "tabs-rtl" => rtl::TabsRtl,
             "tabs-vertical" => vertical::TabsVertical,
         },
-        textarea {
+        textarea [feature = "demo-forms"] {
             "textarea-button" => button::TextareaButton,
             "textarea-demo" => demo::TextareaDemo,
             "textarea-disabled" => disabled::TextareaDisabled,
@@ -633,7 +665,7 @@ register_demos! {
             "textarea-invalid" => invalid::TextareaInvalid,
             "textarea-rtl" => rtl::TextareaRtl,
         },
-        time_field {
+        time_field [feature = "demo-forms"] {
             "time-field-controlled" => controlled::TimeFieldControlled,
             "time-field-demo" => demo::TimeFieldDemo,
             "time-field-disabled" => disabled::TimeFieldDisabled,
@@ -641,7 +673,7 @@ register_demos! {
             "time-field-hour-cycle" => hour_cycle::TimeFieldHourCycle,
             "time-field-min-max" => min_max::TimeFieldMinMax,
         },
-        time_range_field {
+        time_range_field [feature = "demo-forms"] {
             "time-range-field-controlled" => controlled::TimeRangeFieldControlled,
             "time-range-field-demo" => demo::TimeRangeFieldDemo,
             "time-range-field-disabled" => disabled::TimeRangeFieldDisabled,
@@ -649,7 +681,7 @@ register_demos! {
             "time-range-field-hour-cycle" => hour_cycle::TimeRangeFieldHourCycle,
             "time-range-field-min-max" => min_max::TimeRangeFieldMinMax,
         },
-        toast {
+        toast [feature = "demo-overlays"] {
             "toast-action" => action::ToastActionDemo,
             "toast-demo" => demo::ToastDemo,
             "toast-destructive" => destructive::ToastDestructive,
@@ -659,7 +691,7 @@ register_demos! {
             "toast-title" => title::ToastTitleDemo,
             "toast-types" => types::ToastTypes,
         },
-        toggle {
+        toggle [feature = "demo-core"] {
             "toggle-demo" => demo::ToggleDemo,
             "toggle-disabled" => disabled::ToggleDisabled,
             "toggle-outline" => outline::ToggleOutline,
@@ -667,7 +699,7 @@ register_demos! {
             "toggle-size" => size::ToggleSizeDemo,
             "toggle-with-text" => with_text::ToggleWithText,
         },
-        toggle_group {
+        toggle_group [feature = "demo-core"] {
             "toggle-group-custom" => custom::ToggleGroupCustom,
             "toggle-group-demo" => demo::ToggleGroupDemo,
             "toggle-group-disabled" => disabled::ToggleGroupDisabled,
@@ -678,21 +710,21 @@ register_demos! {
             "toggle-group-spacing" => spacing::ToggleGroupSpacing,
             "toggle-group-vertical" => vertical::ToggleGroupVertical,
         },
-        toolbar {
+        toolbar [feature = "demo-navigation"] {
             "toolbar-demo" => demo::ToolbarDemo,
             "toolbar-disabled" => disabled::ToolbarDisabled,
             "toolbar-formatting" => formatting::ToolbarFormatting,
             "toolbar-rtl" => rtl::ToolbarRtl,
             "toolbar-vertical" => vertical::ToolbarVertical,
         },
-        tooltip {
+        tooltip [feature = "demo-overlays"] {
             "tooltip-demo" => demo::TooltipDemo,
             "tooltip-disabled" => disabled::TooltipDisabled,
             "tooltip-kbd" => kbd::TooltipKbd,
             "tooltip-rtl" => rtl::TooltipRtl,
             "tooltip-sides" => sides::TooltipSides,
         },
-        typography {
+        typography [feature = "demo-core"] {
             "typography-blockquote" => blockquote::TypographyBlockquote,
             "typography-demo" => demo::TypographyDemo,
             "typography-h1" => h1::TypographyH1,

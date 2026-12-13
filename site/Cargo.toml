@@ -9,7 +9,21 @@ description = "Official documentation, interactive showcase, and static registry
 license = "MIT"
 
 [features]
-default = []
+default = ["all-demos"]
+all-demos = [
+    "demo-core",
+    "demo-forms",
+    "demo-overlays",
+    "demo-navigation",
+    "demo-data",
+    "demo-examples",
+]
+demo-core = []
+demo-forms = []
+demo-overlays = []
+demo-navigation = []
+demo-data = []
+demo-examples = []
 web = ["dioxus/web"]
 server = ["dioxus/server", "dep:tokio"]
 native = [

@@ -8,10 +8,7 @@ use crate::components::{
     PageHeaderDescription, PageHeaderHeading, PageNav, ThemeSelector,
 };
 use crate::design_system::{ExtraStyleSheet, normalize_style, use_design_system};
-use crate::examples::{
-    AuthenticationExample, DashboardExample, PlaygroundExample, RtlExample, TasksExample,
-    find_example,
-};
+use crate::examples::{find_example, render_example};
 use crate::routes::Route;
 
 /// Redirects `/examples` to `/examples/dashboard` on client navigation.
@@ -96,13 +93,7 @@ pub fn ExamplePage(slug: String) -> Element {
                         class: "flex flex-col overflow-hidden rounded-lg border bg-background bg-clip-padding has-[[data-slot=rtl-components]]:overflow-visible has-[[data-slot=rtl-components]]:border-0 has-[[data-slot=rtl-components]]:bg-transparent md:flex-1 xl:rounded-xl",
                         MonoxusConfig {
                             default_portal_to: Some(PortalHost::named("examples-theme-portal")),
-                            match meta.slug {
-                                "tasks" => rsx! { TasksExample {} },
-                                "playground" => rsx! { PlaygroundExample {} },
-                                "authentication" => rsx! { AuthenticationExample {} },
-                                "rtl" => rsx! { RtlExample {} },
-                                _ => rsx! { DashboardExample {} },
-                            }
+                            {render_example(meta.slug)}
                         }
                     }
                 }

@@ -1,13 +1,25 @@
+use dioxus::prelude::*;
+
+#[cfg(feature = "demo-examples")]
 pub mod authentication;
+#[cfg(feature = "demo-examples")]
 pub mod dashboard;
+#[cfg(feature = "demo-examples")]
 pub mod playground;
+#[cfg(feature = "demo-examples")]
 pub mod rtl;
+#[cfg(feature = "demo-examples")]
 pub mod tasks;
 
+#[cfg(feature = "demo-examples")]
 pub use authentication::AuthenticationExample;
+#[cfg(feature = "demo-examples")]
 pub use dashboard::DashboardExample;
+#[cfg(feature = "demo-examples")]
 pub use playground::PlaygroundExample;
+#[cfg(feature = "demo-examples")]
 pub use rtl::RtlExample;
+#[cfg(feature = "demo-examples")]
 pub use tasks::TasksExample;
 
 /// Static metadata for a full-page interactive showcase under `/examples/:slug`.
@@ -65,4 +77,28 @@ pub fn find_example(slug: &str) -> &'static ExampleMeta {
         .iter()
         .find(|item| item.slug == slug)
         .unwrap_or(&EXAMPLES[0])
+}
+
+/// Renders the interactive showcase example for `slug`, or a placeholder when
+/// the `demo-examples` Cargo feature is disabled.
+#[cfg(feature = "demo-examples")]
+pub fn render_example(slug: &str) -> Element {
+    match slug {
+        "tasks" => rsx! { TasksExample {} },
+        "playground" => rsx! { PlaygroundExample {} },
+        "authentication" => rsx! { AuthenticationExample {} },
+        "rtl" => rsx! { RtlExample {} },
+        _ => rsx! { DashboardExample {} },
+    }
+}
+
+/// Renders a lightweight placeholder when `demo-examples` is disabled.
+#[cfg(not(feature = "demo-examples"))]
+pub fn render_example(slug: &str) -> Element {
+    rsx! {
+        div {
+            class: "flex min-h-[240px] items-center justify-center p-8 text-sm text-muted-foreground",
+            "Example `{slug}` disabled in current feature build (enable `demo-examples`)."
+        }
+    }
 }
