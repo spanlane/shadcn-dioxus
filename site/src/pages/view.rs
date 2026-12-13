@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+#[cfg(feature = "demo-examples")]
 use shadcn_dioxus_registry::blocks::{
     dashboard_01::Dashboard01,
     login_01::Login01,
@@ -34,6 +35,7 @@ fn validate_style(style: &str) -> &str {
     }
 }
 
+#[cfg(feature = "demo-examples")]
 pub(crate) fn render_block(name: &str) -> Option<Element> {
     match name {
         "dashboard-01" => Some(rsx! { Dashboard01 {} }),
@@ -56,6 +58,11 @@ pub(crate) fn render_block(name: &str) -> Option<Element> {
         "sidebar-07" => Some(rsx! { Sidebar07 {} }),
         _ => None,
     }
+}
+
+#[cfg(not(feature = "demo-examples"))]
+pub(crate) fn render_block(_name: &str) -> Option<Element> {
+    None
 }
 
 #[cfg(target_arch = "wasm32")]

@@ -42,7 +42,7 @@ tw_merge = "0.1"
 shadcn-core = { path = "crates/core", version = "0.1.0" }
 shadcn-dioxus-schema = { path = "crates/schema", version = "0.2.1" }
 shadcn-dioxus-primitives = { path = "crates/primitives", version = "0.2.1" }
-shadcn-dioxus-registry = { path = "crates/registry", version = "0.2.1" }
+shadcn-dioxus-registry = { path = "crates/registry", version = "0.2.1", default-features = false }
 
 [package]
 name = "shadcn-dioxus"
@@ -72,7 +72,15 @@ shadcn-dioxus-primitives = { workspace = true }
 shadcn-dioxus-registry = { workspace = true }
 
 [features]
-default = []
+default = ["all"]
+all = ["core", "forms", "overlays", "navigation", "data", "charts", "blocks"]
+core = ["shadcn-dioxus-registry/core"]
+overlays = ["core", "shadcn-dioxus-registry/overlays"]
+navigation = ["core", "overlays", "shadcn-dioxus-registry/navigation"]
+forms = ["core", "overlays", "shadcn-dioxus-registry/forms"]
+data = ["core", "forms", "overlays", "shadcn-dioxus-registry/data"]
+charts = ["core", "shadcn-dioxus-registry/charts"]
+blocks = ["core", "forms", "overlays", "navigation", "data", "charts", "shadcn-dioxus-registry/blocks"]
 native = [
     "monoxus/native",
     "shadcn-dioxus-primitives/native",
@@ -114,41 +122,89 @@ path = "examples/playground/main.rs"
 debug = "line-tables-only"
 
 [profile.dev.package."*"]
-opt-level = 3
 debug = false
 
-[profile.dev.package.monoxus]
-opt-level = 0
-
-[profile.dev.package.monoxus-core]
-opt-level = 0
-
-[profile.dev.package.monoxus-dom-foundation]
-opt-level = 0
-
-[profile.dev.package.monoxus-dom-overlays-core]
-opt-level = 0
-
-[profile.dev.package.monoxus-dom-overlays]
-opt-level = 0
-
-[profile.dev.package.monoxus-dom-menus]
-opt-level = 0
-
-[profile.dev.package.monoxus-dom-select]
-opt-level = 0
-
-[profile.dev.package.monoxus-dom-forms]
-opt-level = 0
-
-[profile.dev.package.monoxus-dom-navigation]
-opt-level = 0
-
-[profile.dev.package.monoxus-dom-datetime]
-opt-level = 0
-
-[profile.dev.package.shadcn-core]
-opt-level = 0
+# Hot-path opt-level = 3 whitelist (rendering, layout, text shaping, image/SVG, GPU)
+[profile.dev.package.vello]
+opt-level = 3
+[profile.dev.package.vello_cpu]
+opt-level = 3
+[profile.dev.package.vello_common]
+opt-level = 3
+[profile.dev.package.vello_encoding]
+opt-level = 3
+[profile.dev.package.vello_gpu]
+opt-level = 3
+[profile.dev.package.anyrender_vello_cpu]
+opt-level = 3
+[profile.dev.package.anyrender_vello_gpu]
+opt-level = 3
+[profile.dev.package.tiny-skia]
+opt-level = 3
+[profile.dev.package.tiny-skia-path]
+opt-level = 3
+[profile.dev.package.kurbo]
+opt-level = 3
+[profile.dev.package.peniko]
+opt-level = 3
+[profile.dev.package.parley]
+opt-level = 3
+[profile.dev.package.harfrust]
+opt-level = 3
+[profile.dev.package.skrifa]
+opt-level = 3
+[profile.dev.package.read-fonts]
+opt-level = 3
+[profile.dev.package.fontique]
+opt-level = 3
+[profile.dev.package.ab_glyph]
+opt-level = 3
+[profile.dev.package.ab_glyph_rasterizer]
+opt-level = 3
+[profile.dev.package.ttf-parser]
+opt-level = 3
+[profile.dev.package.taffy]
+opt-level = 3
+[profile.dev.package.stylo_taffy]
+opt-level = 3
+[profile.dev.package.stylo]
+opt-level = 3
+[profile.dev.package.selectors]
+opt-level = 3
+[profile.dev.package.cssparser]
+opt-level = 3
+[profile.dev.package.usvg]
+opt-level = 3
+[profile.dev.package.anyrender_svg]
+opt-level = 3
+[profile.dev.package.blitz-dom]
+opt-level = 3
+[profile.dev.package.blitz-paint]
+opt-level = 3
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+[profile.dev.package.image-webp]
+opt-level = 3
+[profile.dev.package.gif]
+opt-level = 3
+[profile.dev.package.flate2]
+opt-level = 3
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+[profile.dev.package.fdeflate]
+opt-level = 3
+[profile.dev.package.simd-adler32]
+opt-level = 3
+[profile.dev.package.wgpu-core]
+opt-level = 3
+[profile.dev.package.wgpu-hal]
+opt-level = 3
+[profile.dev.package.naga]
+opt-level = 3
 
 [patch.crates-io]
 blitz-shell = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }

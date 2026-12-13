@@ -9,8 +9,8 @@ documentation.workspace = true
 description = "Component registry sources for shadcn-dioxus."
 
 [dependencies]
-chartoxus = { workspace = true }
-tabloxus = { workspace = true }
+chartoxus = { workspace = true, optional = true }
+tabloxus = { workspace = true, optional = true }
 dioxus = { workspace = true }
 monoxus = { workspace = true }
 oxidase = { workspace = true }
@@ -23,5 +23,13 @@ web-sys = { version = "0.3", features = ["Window", "MediaQueryList", "Event", "E
 wasm-bindgen = "0.2"
 
 [features]
-default = []
+default = ["all"]
+all = ["core", "forms", "overlays", "navigation", "data", "charts", "blocks"]
+core = []
+overlays = ["core"]
+navigation = ["core", "overlays"]
+forms = ["core", "overlays"]
+data = ["core", "forms", "overlays", "dep:tabloxus"]
+charts = ["core", "dep:chartoxus"]
+blocks = ["core", "forms", "overlays", "navigation", "data", "charts"]
 native = ["monoxus/native", "oxidase/native", "shadcn-dioxus-primitives/native"]

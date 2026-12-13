@@ -1,5 +1,6 @@
 pub mod active_theme;
 pub mod callout;
+#[cfg(feature = "demo-examples")]
 pub mod cards;
 pub mod code_block;
 pub mod command_menu;
@@ -25,7 +26,24 @@ pub mod theme_selector;
 
 pub use active_theme::{ActiveTheme, ActiveThemeContext, use_active_theme};
 pub use callout::Callout;
+#[cfg(feature = "demo-examples")]
 pub use cards::CardsDemo;
+#[cfg(not(feature = "demo-examples"))]
+mod cards_disabled {
+    use dioxus::prelude::*;
+
+    #[component]
+    pub fn CardsDemo() -> Element {
+        rsx! {
+            div {
+                class: "text-sm text-muted-foreground p-6",
+                "Cards showcase disabled in current feature build (enable `demo-examples`)."
+            }
+        }
+    }
+}
+#[cfg(not(feature = "demo-examples"))]
+pub use cards_disabled::CardsDemo;
 pub use code_block::{CodeBlock, CodeCollapsibleWrapper, CodeTabs};
 pub use command_menu::CommandMenu;
 pub use component_preview::ComponentPreview;
