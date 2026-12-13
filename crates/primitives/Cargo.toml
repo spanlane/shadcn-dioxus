@@ -1,6 +1,6 @@
 [package]
 name = "shadcn-dioxus-primitives"
-version = "0.2.0"
+version = "0.2.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -15,7 +15,7 @@ native = ["oxidase/native"]
 [dependencies]
 dioxus = { workspace = true }
 oxidase = { workspace = true }
-ui-sdk = { version = "0.3.0", default-features = false, features = ["std", "foundation"] }
+ui-sdk = { version = "0.4.0", default-features = false, features = ["std", "foundation"] }
 futures-timer = { version = "3.0", features = ["wasm-bindgen"] }
 serde = { workspace = true }
 

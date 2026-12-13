@@ -1,4 +1,5 @@
 pub mod action;
+pub mod anchored;
 pub mod demo;
 pub mod destructive;
 pub mod promise;

@@ -6,9 +6,11 @@ use monoxus::foundation::compose::{merge_props, push_attr_opt};
 use monoxus::foundation::overlay::PortalHost;
 
 pub use monoxus::drawer::{
-    DrawerCloseFocusPolicy, DrawerDirection, DrawerDragPhysics, DrawerMode, DrawerOpenFocusPolicy,
-    DrawerSnapPoint, DrawerSwipeDirection,
+    AnyDrawerHandle, DrawerCloseFocusPolicy, DrawerDirection, DrawerDragPhysics, DrawerHandle,
+    DrawerHandleProp, DrawerKind, DrawerMode, DrawerOpenFocusPolicy, DrawerSnapPoint,
+    DrawerSwipeDirection, use_drawer_handle, use_drawer_payload,
 };
+pub use monoxus::foundation::overlay::OverlayPayload;
 
 const DRAWER_OVERLAY_CLASS: &str = "cn-drawer-overlay fixed inset-0 z-50 min-h-dvh opacity-[max(var(--drawer-overlay-min-opacity,0),calc(1-var(--drawer-swipe-progress)))] transition-opacity duration-450 ease-[cubic-bezier(0.32,0.72,0,1)] select-none data-ending-style:pointer-events-none data-ending-style:opacity-0 data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)] data-snap-points:[--drawer-overlay-min-opacity:0.5] data-starting-style:opacity-0 data-swiping:duration-0 supports-[-webkit-touch-callout:none]:absolute";
 const DRAWER_VIEWPORT_CLASS: &str =
@@ -41,6 +43,7 @@ const DRAWER_POPUP_CLASS: &str = concat!(
 );
 const DRAWER_CONTENT_BASE_CLASS: &str = "cn-drawer-content-base flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain rounded-[inherit] transition-opacity duration-300 ease-[cubic-bezier(0.45,1.005,0,1.005)] select-text group-data-nested-drawer-open/drawer-popup:opacity-0 group-data-nested-drawer-swiping/drawer-popup:opacity-100 group-data-swiping/drawer-popup:select-none";
 const DRAWER_SWIPE_HANDLE_CLASS: &str = "cn-drawer-swipe-handle relative z-10 flex shrink-0 cursor-grab transition-opacity duration-200 group-data-nested-drawer-open/drawer-popup:opacity-0 group-data-nested-drawer-swiping/drawer-popup:opacity-100 group-data-[swipe-direction=left]/drawer-popup:order-last group-data-[swipe-direction=up]/drawer-popup:order-last active:cursor-grabbing";
+const DRAWER_SWIPE_AREA_CLASS: &str = "fixed z-40 select-none";
 const DRAWER_HEADER_CLASS: &str =
     "cn-drawer-header-base flex shrink-0 flex-col group-data-[swipe-axis=y]/drawer-popup:text-center";
 const DRAWER_FOOTER_CLASS: &str = "cn-drawer-footer-base mt-auto flex shrink-0 flex-col";
@@ -134,6 +137,12 @@ pub struct DrawerProps {
     pub nested: bool,
     #[props(default)]
     pub physics: Option<DrawerDragPhysics>,
+    #[props(default, into)]
+    pub handle: DrawerHandleProp,
+    #[props(default, into)]
+    pub trigger_id: Option<String>,
+    #[props(default, into)]
+    pub default_trigger_id: Option<String>,
     #[props(default)]
     pub children: Element,
 }
@@ -199,6 +208,9 @@ pub fn Drawer(props: DrawerProps) -> Element {
             should_scale_background: props.should_scale_background,
             nested: props.nested,
             physics: props.physics,
+            handle: props.handle,
+            trigger_id: props.trigger_id,
+            default_trigger_id: props.default_trigger_id,
             {props.children}
         }
     }
@@ -260,6 +272,12 @@ pub struct DrawerNestedRootProps {
     pub should_scale_background: bool,
     #[props(default)]
     pub physics: Option<DrawerDragPhysics>,
+    #[props(default, into)]
+    pub handle: DrawerHandleProp,
+    #[props(default, into)]
+    pub trigger_id: Option<String>,
+    #[props(default, into)]
+    pub default_trigger_id: Option<String>,
     #[props(default)]
     pub children: Element,
 }
@@ -296,6 +314,9 @@ pub fn DrawerNestedRoot(props: DrawerNestedRootProps) -> Element {
             should_scale_background: props.should_scale_background,
             nested: true,
             physics: props.physics,
+            handle: props.handle,
+            trigger_id: props.trigger_id,
+            default_trigger_id: props.default_trigger_id,
             {props.children}
         }
     }
@@ -344,6 +365,12 @@ pub fn DrawerOutlet(props: DrawerOutletProps) -> Element {
 pub struct DrawerTriggerProps {
     #[props(default, into)]
     pub id: Option<String>,
+    /// Optional detached drawer handle binding this trigger outside [`Drawer`].
+    #[props(default, into)]
+    pub handle: DrawerHandleProp,
+    /// Optional payload associated with this trigger when activated via a handle.
+    #[props(default)]
+    pub payload: Option<OverlayPayload>,
     #[props(default, into)]
     pub class: Option<String>,
     #[props(default, into)]
@@ -376,6 +403,8 @@ pub fn DrawerTrigger(props: DrawerTriggerProps) -> Element {
     rsx! {
         monoxus::drawer::DrawerTrigger {
             id: props.id,
+            handle: props.handle,
+            payload: props.payload,
             class: merged_class,
             style: props.style,
             disabled: props.disabled,
@@ -511,6 +540,55 @@ pub fn DrawerOverlay(props: DrawerOverlayProps) -> Element {
             force_mount: props.force_mount,
             keep_mounted: props.keep_mounted,
             force_render: props.force_render,
+            child: props.child,
+            attributes: attributes,
+            children: props.children,
+        }
+    }
+}
+
+/// Properties for [`DrawerSwipeArea`].
+#[derive(Clone, PartialEq, Props)]
+pub struct DrawerSwipeAreaProps {
+    #[props(default, into)]
+    pub id: Option<String>,
+    #[props(default, into)]
+    pub class: Option<String>,
+    #[props(default, into)]
+    pub style: Option<String>,
+    /// Disables edge swipe-to-open gestures when `true`.
+    #[props(default = false)]
+    pub disabled: bool,
+    /// Optional swipe-open gesture direction override (defaults to the opposite of the root drawer's dismiss direction).
+    #[props(default)]
+    pub swipe_direction: Option<DrawerSwipeDirection>,
+    #[props(default)]
+    pub on_mounted: Option<EventHandler<MountedEvent>>,
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
+    #[props(extends = GlobalAttributes)]
+    pub attributes: Vec<Attribute>,
+    #[props(default)]
+    pub children: Option<Element>,
+}
+
+/// Edge swipe-to-open gesture zone wrapping `monoxus::drawer::DrawerSwipeArea`.
+#[component]
+pub fn DrawerSwipeArea(props: DrawerSwipeAreaProps) -> Element {
+    let merged_class = crate::utils::cn2(DRAWER_SWIPE_AREA_CLASS, props.class.as_deref());
+    let attributes = merge_props(
+        vec![Attribute::new("data-slot", "drawer-swipe-area", None, false)],
+        props.attributes,
+    );
+
+    rsx! {
+        monoxus::drawer::DrawerSwipeArea {
+            id: props.id,
+            class: merged_class,
+            style: props.style,
+            disabled: props.disabled,
+            swipe_direction: props.swipe_direction,
+            on_mounted: props.on_mounted,
             child: props.child,
             attributes: attributes,
             children: props.children,
@@ -1031,6 +1109,171 @@ mod tests {
             count_slot(&muts_trap.edits, "drawer-overlay"),
             0,
             "DrawerMode::TrapFocus must suppress DrawerOverlay"
+        );
+    }
+
+    #[test]
+    fn drawer_swipe_area_renders_slot_and_flat_utility_safe_classes() {
+        for forbidden in ["var(--", "calc(", "group-data-", "after:", "before:"] {
+            assert!(
+                !DRAWER_SWIPE_AREA_CLASS.contains(forbidden),
+                "DRAWER_SWIPE_AREA_CLASS must not contain `{forbidden}`"
+            );
+        }
+
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                Drawer {
+                    swipe_direction: DrawerSwipeDirection::Down,
+                    DrawerSwipeArea {
+                        id: "edge-swipe-zone",
+                        class: "inset-x-0 bottom-0 h-8",
+                    }
+                    DrawerContent {
+                        portal_disabled: true,
+                        DrawerHeader {
+                            DrawerTitle { "Edge Drawer" }
+                        }
+                    }
+                }
+            }
+        });
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-slot" && val == "drawer-swipe-area"
+            )),
+            "DrawerSwipeArea must emit data-slot=\"drawer-swipe-area\""
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "id" && val == "edge-swipe-zone"
+            )),
+            "DrawerSwipeArea must forward props.id"
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "role" && val == "presentation"
+            )),
+            "DrawerSwipeArea must emit role=\"presentation\""
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-swipe-direction" && val == "up"
+            )),
+            "DrawerSwipeArea must default swipe direction to opposite of root dismiss direction"
+        );
+    }
+
+    #[test]
+    fn drawer_detached_handle_and_payload_forwarding() {
+        #[component]
+        fn DetachedScenario() -> Element {
+            let handle = use_drawer_handle::<String>();
+            let active_payload = use_drawer_payload::<String>();
+            let title_text = handle.payload().or(active_payload).unwrap_or_default();
+            let nested_handle = use_drawer_handle::<String>();
+
+            rsx! {
+                div {
+                    DrawerTrigger {
+                        id: "ext-trigger-a",
+                        handle: handle.clone(),
+                        payload: Some(OverlayPayload::new("Alpha".to_string())),
+                        "Open Alpha"
+                    }
+                    DrawerTrigger {
+                        id: "ext-trigger-b",
+                        handle: handle.clone(),
+                        payload: Some(OverlayPayload::new("Beta".to_string())),
+                        "Open Beta"
+                    }
+                    Drawer {
+                        handle: handle.clone(),
+                        default_open: true,
+                        default_trigger_id: Some("ext-trigger-a".to_string()),
+                        DrawerContent {
+                            id: "detached-drawer-popup",
+                            portal_disabled: true,
+                            DrawerHeader {
+                                DrawerTitle {
+                                    "{title_text}"
+                                }
+                            }
+                            DrawerNestedRoot {
+                                handle: nested_handle.clone(),
+                                trigger_id: Some("nested-trigger".to_string()),
+                                DrawerContent {
+                                    portal_disabled: true,
+                                    DrawerHeader {
+                                        DrawerTitle { "Nested" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut dom = VirtualDom::new(DetachedScenario);
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "id" && val == "ext-trigger-a"
+            )),
+            "external DrawerTrigger A must render outside Drawer"
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "id" && val == "ext-trigger-b"
+            )),
+            "external DrawerTrigger B must render outside Drawer"
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "id" && val == "detached-drawer-popup"
+            )),
+            "Drawer with handle must mount DrawerContent popup"
         );
     }
 }

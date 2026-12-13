@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 
 //! Base UI-style composable toast primitives (`ToastToaster`, `ToastProvider`,
-//! `ToastViewport`, `ToastPortal`, `Toast`, `ToastContent`, `ToastTitle`,
-//! `ToastDescription`, `ToastAction`, `ToastClose`, `ToastManager`, `toast`,
+//! `ToastViewport`, `ToastPortal`, `ToastPositioner`, `ToastArrow`, `Toast`, `ToastContent`,
+//! `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`, `ToastManager`, `toast`,
 //! `create_toast_manager`, `use_toast_manager`) backed directly by `monoxus::toast`
 //! and aligned 1:1 with upstream Base UI (`shadcn-ui/base/ui/toast.tsx`).
 
@@ -11,6 +11,9 @@ use std::time::Duration;
 
 use dioxus::prelude::*;
 use monoxus::foundation::compose::merge_props;
+use monoxus::foundation::overlay::{
+    FloatingCollisionAvoidance, FloatingPositionMethod, PlacementAlign, PlacementSide,
+};
 use monoxus::toast::normalize_toaster_id;
 
 use crate::icons::{CircleCheck, Info, Loader2, OctagonX, TriangleAlert, X};
@@ -22,8 +25,8 @@ pub use monoxus::foundation::shared::Direction;
 pub use monoxus::toast::{
     ScopedToaster, SwipeDirection, ToastActionData, ToastActionEvent, ToastConfig, ToastDirection,
     ToastId, ToastItem, ToastManager, ToastOffset, ToastOptions, ToastPhase, ToastPosition,
-    ToastPriority, ToastPromiseState, ToastRuntime, ToastTransitionStatus, ToastType, ToastUpdate,
-    create_toast_manager, use_toast_manager,
+    ToastPositionerConfig, ToastPriority, ToastPromiseState, ToastRuntime, ToastTransitionStatus,
+    ToastType, ToastUpdate, create_toast_manager, use_toast_manager,
 };
 
 /// Legacy isolation identifier constant retained for backward compatibility.
@@ -190,6 +193,168 @@ pub fn ToastViewport(props: ToastViewportProps) -> Element {
             style: props.style,
             attributes: attrs,
             children: props.children,
+        }
+    }
+}
+
+const TOAST_POSITIONER_BASE_CLASS: &str = "z-[calc(1000-var(--toast-index,0))] max-w-(--available-width) outline-none data-anchor-hidden:invisible data-anchor-hidden:pointer-events-none";
+const TOAST_ARROW_BASE_CLASS: &str = "pointer-events-none flex size-2.5 items-center justify-center data-[side=top]:-bottom-[5px] data-[side=top]:rotate-0 data-[side=bottom]:-top-[5px] data-[side=bottom]:rotate-180 data-[side=left]:-right-[5px] data-[side=left]:-rotate-90 data-[side=right]:-left-[5px] data-[side=right]:rotate-90";
+
+/// Properties for [`ToastPositioner`].
+#[derive(Props, Clone, PartialEq)]
+pub struct ToastPositionerProps {
+    /// Target toast ID bound to this positioner.
+    pub toast_id: ToastId,
+    /// Optional explicit DOM `id` for the positioner element.
+    #[props(default, into)]
+    pub id: Option<String>,
+    /// Optional toaster isolation identifier (`None` inherits from enclosing [`ToastProvider`]).
+    #[props(default, into)]
+    pub toaster_id: Option<String>,
+    /// Optional anchor element DOM `id` override (takes precedence over `ToastOptions::positioner_props`).
+    #[props(default, into)]
+    pub anchor: Option<String>,
+    /// Optional CSS positioning method override (`Absolute` or `Fixed`).
+    #[props(default)]
+    pub position_method: Option<FloatingPositionMethod>,
+    /// Optional preferred side relative to the anchor.
+    #[props(default)]
+    pub side: Option<PlacementSide>,
+    /// Optional preferred alignment along the anchor edge.
+    #[props(default)]
+    pub align: Option<PlacementAlign>,
+    /// Optional main-axis offset in pixels from the anchor.
+    #[props(default)]
+    pub side_offset: Option<f32>,
+    /// Optional cross-axis offset in pixels along the anchor.
+    #[props(default)]
+    pub align_offset: Option<f32>,
+    /// Optional collision boundary element DOM `id`.
+    #[props(default, into)]
+    pub collision_boundary: Option<String>,
+    /// Optional collision padding in pixels.
+    #[props(default)]
+    pub collision_padding: Option<f32>,
+    /// Optional arrow padding in pixels.
+    #[props(default)]
+    pub arrow_padding: Option<f32>,
+    /// Optional sticky flag preserving visibility when anchor clips out of view.
+    #[props(default)]
+    pub sticky: Option<bool>,
+    /// Optional flag disabling continuous anchor tracking after initial measurement.
+    #[props(default)]
+    pub disable_anchor_tracking: Option<bool>,
+    /// Optional collision avoidance strategy override.
+    #[props(default)]
+    pub collision_avoidance: Option<FloatingCollisionAvoidance>,
+    /// Additional CSS classes merged onto the positioner wrapper.
+    #[props(default, into)]
+    pub class: Option<String>,
+    /// Additional inline CSS styles appended onto the positioner wrapper.
+    #[props(default, into)]
+    pub style: Option<String>,
+    /// Optional mount callback.
+    #[props(default)]
+    pub on_mounted: Option<EventHandler<MountedEvent>>,
+    /// Optional composition override.
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
+    /// Additional HTML attributes forwarded onto the positioner wrapper.
+    #[props(extends = GlobalAttributes)]
+    pub attributes: Vec<Attribute>,
+    /// Anchored toast card and optional [`ToastArrow`] children.
+    pub children: Element,
+}
+
+/// Floating anchor positioner wrapping `monoxus::toast::ToastPositioner` (`data-slot="toast-positioner"`).
+#[component]
+pub fn ToastPositioner(props: ToastPositionerProps) -> Element {
+    let class = cn2(TOAST_POSITIONER_BASE_CLASS, props.class.as_deref());
+    let base_attrs = vec![Attribute::new(
+        "data-slot",
+        "toast-positioner",
+        None,
+        false,
+    )];
+    let attrs = merge_props(base_attrs, props.attributes);
+
+    rsx! {
+        monoxus::toast::ToastPositioner {
+            toast_id: props.toast_id,
+            id: props.id,
+            toaster_id: props.toaster_id,
+            anchor: props.anchor,
+            position_method: props.position_method,
+            side: props.side,
+            align: props.align,
+            side_offset: props.side_offset,
+            align_offset: props.align_offset,
+            collision_boundary: props.collision_boundary,
+            collision_padding: props.collision_padding,
+            arrow_padding: props.arrow_padding,
+            sticky: props.sticky,
+            disable_anchor_tracking: props.disable_anchor_tracking,
+            collision_avoidance: props.collision_avoidance,
+            class: class,
+            style: props.style,
+            on_mounted: props.on_mounted,
+            child: props.child,
+            attributes: attrs,
+            {props.children}
+        }
+    }
+}
+
+/// Properties for [`ToastArrow`].
+#[derive(Props, Clone, PartialEq)]
+pub struct ToastArrowProps {
+    /// Optional explicit DOM `id` for the arrow element.
+    #[props(default, into)]
+    pub id: Option<String>,
+    /// Additional CSS classes merged onto the arrow element.
+    #[props(default, into)]
+    pub class: Option<String>,
+    /// Additional inline CSS styles appended onto the arrow element.
+    #[props(default, into)]
+    pub style: Option<String>,
+    /// Optional composition override.
+    #[props(default)]
+    pub child: Option<Callback<Vec<Attribute>, Element>>,
+    /// Optional mount callback.
+    #[props(default)]
+    pub on_mounted: Option<EventHandler<MountedEvent>>,
+    /// Additional HTML attributes forwarded onto the arrow element.
+    #[props(extends = GlobalAttributes)]
+    pub attributes: Vec<Attribute>,
+    /// Optional custom arrow graphic children (defaults to a bordered diamond indicator).
+    #[props(default)]
+    pub children: Option<Element>,
+}
+
+/// Decorative floating arrow wrapping `monoxus::toast::ToastArrow` (`data-slot="toast-arrow"`).
+#[component]
+pub fn ToastArrow(props: ToastArrowProps) -> Element {
+    let class = cn2(TOAST_ARROW_BASE_CLASS, props.class.as_deref());
+    let base_attrs = vec![Attribute::new("data-slot", "toast-arrow", None, false)];
+    let attrs = merge_props(base_attrs, props.attributes);
+    let children = props.children.or_else(|| {
+        Some(rsx! {
+            span {
+                class: "block size-2.5 rotate-45 border-r border-b border-border bg-popover",
+                "aria-hidden": "true",
+            }
+        })
+    });
+
+    rsx! {
+        monoxus::toast::ToastArrow {
+            id: props.id,
+            class: class,
+            style: props.style,
+            child: props.child,
+            on_mounted: props.on_mounted,
+            attributes: attrs,
+            children: children,
         }
     }
 }
@@ -907,5 +1072,97 @@ mod tests {
         let _: crate::ui::time_field::CalendarLocale = crate::ui::time_range_field::CalendarLocale::EnUs;
         let _: fn(i32, u8, u8) -> Option<crate::ui::date_field::CalendarDate> =
             crate::ui::date_range_field::CalendarDate::new;
+        let _: fn() -> crate::ui::toast::ToastPositionerConfig =
+            crate::ui::toast::ToastPositionerConfig::default;
+    }
+
+    #[test]
+    fn toast_positioner_and_arrow_render_expected_slots_and_attrs() {
+        let manager = create_toast_manager();
+        let manager_for_dom = manager.clone();
+        let mut dom = VirtualDom::new_with_props(
+            |mgr: ToastManager| {
+                let toast_id = ToastId(77);
+                rsx! {
+                    ToastProvider {
+                        toast_manager: Some(mgr),
+                        button { id: "toast-anchor-btn", "Anchor" }
+                        ToastPortal {
+                            disabled: true,
+                            ToastViewport {
+                                children: Some(rsx! {
+                                    ToastPositioner {
+                                        id: "anchored-pos-77",
+                                        toast_id: toast_id,
+                                        anchor: Some("toast-anchor-btn".to_string()),
+                                        side: Some(PlacementSide::Top),
+                                        align: Some(PlacementAlign::Center),
+                                        side_offset: Some(8.0),
+                                        Toast {
+                                            id: toast_id,
+                                            class: "relative static w-auto",
+                                            ToastArrow {
+                                                id: "anchored-arrow-77",
+                                            }
+                                            ToastContent {
+                                                ToastTitle { "Copied" }
+                                            }
+                                        }
+                                    }
+                                }),
+                            }
+                        }
+                    }
+                }
+            },
+            manager_for_dom,
+        );
+        let mut mutations = dioxus::core::Mutations::default();
+        dom.rebuild(&mut mutations);
+
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-slot" && val == "toast-positioner"
+            )),
+            "ToastPositioner must emit data-slot=\"toast-positioner\""
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "role" && val == "presentation"
+            )),
+            "ToastPositioner must emit role=\"presentation\""
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "data-slot" && val == "toast-arrow"
+            )),
+            "ToastArrow must emit data-slot=\"toast-arrow\""
+        );
+        assert!(
+            mutations.edits.iter().any(|edit| matches!(
+                edit,
+                dioxus::core::Mutation::SetAttribute {
+                    name,
+                    value: dioxus::core::AttributeValue::Text(val),
+                    ..
+                } if name == "id" && val == "anchored-arrow-77"
+            )),
+            "ToastArrow must forward props.id"
+        );
     }
 }

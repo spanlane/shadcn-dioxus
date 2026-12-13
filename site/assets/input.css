@@ -35,6 +35,8 @@
 @custom-variant data-expanded (&:where([data-expanded]:not([data-expanded="false"])));
 @custom-variant data-limited (&:where([data-limited]:not([data-limited="false"])));
 @custom-variant data-behind (&:where([data-behind]:not([data-behind="false"])));
+@custom-variant data-anchor-hidden (&:where([data-anchor-hidden]:not([data-anchor-hidden="false"])));
+@custom-variant data-uncentered (&:where([data-uncentered]:not([data-uncentered="false"])));
 @custom-variant style-vega (&:where(.style-vega *));
 @custom-variant style-nova (&:where(.style-nova *));
 @custom-variant style-lyra (&:where(.style-lyra *));

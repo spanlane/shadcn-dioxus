@@ -312,6 +312,7 @@ register_demos! {
         },
         drawer [feature = "demo-overlays"] {
             "drawer-demo" => demo::DrawerDemo,
+            "drawer-detached-handle" => detached_handle::DrawerDetachedHandle,
             "drawer-nested" => nested::DrawerNested,
             "drawer-non-modal" => non_modal::DrawerNonModal,
             "drawer-responsive-dialog" => responsive_dialog::DrawerResponsiveDialog,
@@ -319,6 +320,7 @@ register_demos! {
             "drawer-scrollable-content" => scrollable_content::DrawerScrollableContent,
             "drawer-sides" => sides::DrawerSides,
             "drawer-snap-points" => snap_points::DrawerSnapPoints,
+            "drawer-swipe-area" => swipe_area::DrawerSwipeAreaDemo,
             "drawer-swipe-handle" => swipe_handle::DrawerSwipeHandleDemo,
         },
         dropdown_menu [feature = "demo-overlays"] {
@@ -683,6 +685,7 @@ register_demos! {
         },
         toast [feature = "demo-overlays"] {
             "toast-action" => action::ToastActionDemo,
+            "toast-anchored" => anchored::ToastAnchored,
             "toast-demo" => demo::ToastDemo,
             "toast-destructive" => destructive::ToastDestructive,
             "toast-promise" => promise::ToastPromise,

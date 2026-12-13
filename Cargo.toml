@@ -31,7 +31,7 @@ documentation = "https://docs.rs/shadcn-dioxus"
 chartoxus = "0.1.0"
 tabloxus = "0.1.0"
 dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset"] }
-monoxus = "0.3.0"
+monoxus = "0.4.0"
 oxidase = "0.4.14"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -40,13 +40,13 @@ thiserror = "2.0"
 sha2 = "0.10"
 tw_merge = "0.1"
 shadcn-core = { path = "crates/core", version = "0.1.0" }
-shadcn-dioxus-schema = { path = "crates/schema", version = "0.2.0" }
-shadcn-dioxus-primitives = { path = "crates/primitives", version = "0.2.0" }
-shadcn-dioxus-registry = { path = "crates/registry", version = "0.2.0" }
+shadcn-dioxus-schema = { path = "crates/schema", version = "0.2.1" }
+shadcn-dioxus-primitives = { path = "crates/primitives", version = "0.2.1" }
+shadcn-dioxus-registry = { path = "crates/registry", version = "0.2.1" }
 
 [package]
 name = "shadcn-dioxus"
-version = "0.2.0"
+version = "0.2.1"
 edition.workspace = true
 description = "Beautifully designed, accessible components for Dioxus built on Monoxus primitives."
 readme = "README.md"
@@ -124,6 +124,9 @@ opt-level = 0
 opt-level = 0
 
 [patch.crates-io]
+ui-sdk = { path = "../ui-sdk" }
+monoxus-core = { path = "../monoxus/crates/monoxus-core" }
+monoxus = { path = "../monoxus" }
 blitz-shell = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
 blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
 blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }

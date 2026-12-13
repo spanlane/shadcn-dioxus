@@ -56,6 +56,8 @@ mod tests {
             "@custom-variant data-expanded",
             "@custom-variant data-limited",
             "@custom-variant data-behind",
+            "@custom-variant data-anchor-hidden",
+            "@custom-variant data-uncentered",
             "@custom-variant style-vega",
             "@custom-variant style-nova",
             "@custom-variant style-lyra",
@@ -93,6 +95,8 @@ mod tests {
             ":not([data-expanded=\"false\"])",
             ":not([data-limited=\"false\"])",
             ":not([data-behind=\"false\"])",
+            ":not([data-anchor-hidden=\"false\"])",
+            ":not([data-uncentered=\"false\"])",
         ] {
             assert!(
                 SHADCN_BASE_CSS.contains(false_guard),

@@ -117,12 +117,14 @@ Use `ToastToaster` for a pre-wired setup, or compose the individual primitives d
 ToastProvider
 └── ToastPortal
     └── ToastViewport
-        └── Toast
-            └── ToastContent
-                ├── ToastTitle
-                ├── ToastDescription
-                ├── ToastAction
-                └── ToastClose
+        └── ToastPositioner (optional floating anchor wrapper)
+            └── Toast
+                ├── ToastArrow (optional anchor arrow inside ToastPositioner)
+                └── ToastContent
+                    ├── ToastTitle
+                    ├── ToastDescription
+                    ├── ToastAction
+                    └── ToastClose
 ```
 
 ## Types
@@ -155,6 +157,12 @@ Attach an interactive button with `ToastActionData` and `.with_handler(...)`.
 
 <ComponentPreview name="toast-action" />
 
+## Anchored
+
+Compose `ToastPositioner` and `ToastArrow` with `ToastPositionerConfig` to anchor toasts to a specific DOM element ID, detect dynamic anchor unmounts via `data-anchor-hidden`, and reposition live with `ToastManager::update(...)`. Use a dedicated `ToastProvider` + `create_toast_manager()` instance when combining anchored and stacked toasts on the same page.
+
+<ComponentPreview name="toast-anchored" />
+
 ## Destructive
 
 Use `manager.error(...)` for failed operations and retry prompts.
@@ -181,6 +189,13 @@ To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/
 | `expand` | `bool` | `false` | Whether the toast stack starts expanded by default. |
 | `close_button` | `bool` | `true` | Renders a dismiss button on each dismissible toast. |
 | `portal_disabled` | `bool` | `false` | Renders the viewport inline instead of teleporting into a portal. |
+
+### ToastPositioner & ToastArrow
+
+| Component | Key Props | Description |
+| --- | --- | --- |
+| `ToastPositioner` | `toast_id`, `anchor`, `position_method`, `side`, `align`, `side_offset`, `align_offset`, `collision_boundary`, `collision_padding`, `arrow_padding`, `sticky`, `disable_anchor_tracking`, `collision_avoidance` | Floating anchor wrapper (`data-slot="toast-positioner"`) resolving `explicit prop > ToastOptions::positioner_props > defaults`. |
+| `ToastArrow` | `id`, `class`, `style`, `child` | Decorative floating arrow (`data-slot="toast-arrow"`, `aria-hidden="true"`, `data-side`, `data-align`, `data-uncentered`) rendered inside `ToastPositioner`. |
 
 ### ToastManager
 

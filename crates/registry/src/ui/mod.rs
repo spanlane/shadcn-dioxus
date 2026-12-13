@@ -221,13 +221,15 @@ pub use dialog::{
 };
 pub use direction::{Direction, DirectionProvider, DirectionProviderProps, use_direction};
 pub use drawer::{
-    Drawer, DrawerClose, DrawerCloseFocusPolicy, DrawerCloseProps, DrawerContent,
+    AnyDrawerHandle, Drawer, DrawerClose, DrawerCloseFocusPolicy, DrawerCloseProps, DrawerContent,
     DrawerContentProps, DrawerDescription, DrawerDescriptionProps, DrawerDirection,
-    DrawerDragPhysics, DrawerFooter, DrawerFooterProps, DrawerHeader, DrawerHeaderProps,
-    DrawerMode, DrawerNestedRoot, DrawerNestedRootProps, DrawerOpenFocusPolicy, DrawerOutlet,
-    DrawerOutletProps, DrawerOverlay, DrawerOverlayProps, DrawerPortal, DrawerPortalProps,
-    DrawerProps, DrawerSnapPoint, DrawerSwipeDirection, DrawerSwipeHandle, DrawerSwipeHandleProps,
-    DrawerTitle, DrawerTitleProps, DrawerTrigger, DrawerTriggerProps,
+    DrawerDragPhysics, DrawerFooter, DrawerFooterProps, DrawerHandle, DrawerHandleProp,
+    DrawerHeader, DrawerHeaderProps, DrawerKind, DrawerMode, DrawerNestedRoot,
+    DrawerNestedRootProps, DrawerOpenFocusPolicy, DrawerOutlet, DrawerOutletProps, DrawerOverlay,
+    DrawerOverlayProps, DrawerPortal, DrawerPortalProps, DrawerProps, DrawerSnapPoint,
+    DrawerSwipeArea, DrawerSwipeAreaProps, DrawerSwipeDirection, DrawerSwipeHandle,
+    DrawerSwipeHandleProps, DrawerTitle, DrawerTitleProps, DrawerTrigger, DrawerTriggerProps,
+    OverlayPayload, use_drawer_handle, use_drawer_payload,
 };
 pub use dropdown_menu::{
     DropdownMenu, DropdownMenuAlign, DropdownMenuCheckboxItem, DropdownMenuCheckboxItemProps,
@@ -445,12 +447,13 @@ pub use time_range_field::{
     TimeRangeFieldStartInput,
 };
 pub use toast::{
-    DEFAULT_TOAST_ID, SwipeDirection, Toast, ToastAction, ToastActionProps, ToastClose,
-    ToastCloseProps, ToastContent, ToastContentProps, ToastDescription, ToastDescriptionProps,
-    ToastManager, ToastPortal, ToastPortalProps, ToastPriority, ToastPromiseState, ToastProps,
-    ToastProvider, ToastProviderProps, ToastTitle, ToastTitleProps, ToastToaster, ToastToasterProps,
-    ToastTransitionStatus, ToastViewport, ToastViewportProps, create_toast_manager,
-    use_toast_manager,
+    DEFAULT_TOAST_ID, SwipeDirection, Toast, ToastAction, ToastActionProps, ToastArrow,
+    ToastArrowProps, ToastClose, ToastCloseProps, ToastContent, ToastContentProps,
+    ToastDescription, ToastDescriptionProps, ToastManager, ToastPortal, ToastPortalProps,
+    ToastPositioner, ToastPositionerConfig, ToastPositionerProps, ToastPriority, ToastPromiseState,
+    ToastProps, ToastProvider, ToastProviderProps, ToastTitle, ToastTitleProps, ToastToaster,
+    ToastToasterProps, ToastTransitionStatus, ToastViewport, ToastViewportProps,
+    create_toast_manager, use_toast_manager,
 };
 pub use toggle::{Toggle, ToggleProps, ToggleSize, ToggleVariant, toggle_variants};
 pub use toggle_group::{
