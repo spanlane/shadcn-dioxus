@@ -62,12 +62,16 @@ demo-examples = [
 ]
 web = ["dioxus/web"]
 server = ["dioxus/server", "dep:tokio"]
+lens = ["dep:lensoxus"]
+lens-native = ["lens", "lensoxus/blitz-native", "lensoxus/blitz-capture", "lensoxus/hub-client"]
+lens-web = ["lens", "lensoxus/web-dom"]
 native = [
     "shadcn-dioxus/native",
     "monoxus/native",
     "dep:dioxus-native",
     "dep:oxidase",
     "oxidase/native",
+    "lens-native",
 ]
 
 [dependencies]
@@ -75,7 +79,8 @@ dioxus = { version = "0.8.0-alpha.4", features = ["fullstack", "router"] }
 dioxus-icons = "0.2.0-alpha.4"
 formoxus = { git = "https://github.com/spanlane/formoxus.git", rev = "cfc6d67" }
 futures-timer = { version = "3.0", features = ["wasm-bindgen"] }
-monoxus = "0.4.0"
+monoxus = "0.4.2"
+lensoxus = { git = "https://github.com/spanlane/lensoxus.git", rev = "a7f0526", default-features = false, optional = true }
 shadcn-dioxus = { path = "..", default-features = false }
 shadcn-dioxus-registry = { path = "../crates/registry", default-features = false }
 shadcn-dioxus-schema = { path = "../crates/schema" }
@@ -84,7 +89,7 @@ tokio = { version = "1", default-features = false, features = ["sync"], optional
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 dioxus-native = { version = "0.8.0-alpha.4", optional = true }
-oxidase = { version = "0.4.14", features = ["native"], optional = true }
+oxidase = { version = "0.4.15", features = ["native"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"

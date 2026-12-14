@@ -19,14 +19,14 @@ server = ["dioxus/server"]
 
 [dependencies]
 dioxus = { version = "0.8.0-alpha.4", features = ["fullstack", "router"] }
-monoxus = "0.2.3"
+monoxus = "0.4.2"
 tw_merge = "0.1"
 ```
 
 ### Initialize the project
 
 ```bash
-shadcn-dioxus init
+shadcn-dioxus init -t fullstack
 shadcn-dioxus add button
 ```
 

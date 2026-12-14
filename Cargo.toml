@@ -28,11 +28,11 @@ homepage = "https://github.com/spanlane/shadcn-dioxus"
 documentation = "https://docs.rs/shadcn-dioxus"
 
 [workspace.dependencies]
-chartoxus = "0.1.0"
+chartoxus = "0.1.1"
 tabloxus = "0.1.0"
 dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset"] }
-monoxus = "0.4.0"
-oxidase = "0.4.14"
+monoxus = "0.4.2"
+oxidase = "0.4.15"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 schemars = "0.8"
@@ -42,11 +42,11 @@ tw_merge = "0.1"
 shadcn-core = { path = "crates/core", version = "0.1.0" }
 shadcn-dioxus-schema = { path = "crates/schema", version = "0.2.1" }
 shadcn-dioxus-primitives = { path = "crates/primitives", version = "0.2.1" }
-shadcn-dioxus-registry = { path = "crates/registry", version = "0.2.1", default-features = false }
+shadcn-dioxus-registry = { path = "crates/registry", version = "0.2.2", default-features = false }
 
 [package]
 name = "shadcn-dioxus"
-version = "0.2.1"
+version = "0.2.2"
 edition.workspace = true
 description = "Beautifully designed, accessible components for Dioxus built on Monoxus primitives."
 readme = "README.md"

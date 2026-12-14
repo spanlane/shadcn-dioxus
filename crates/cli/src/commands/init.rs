@@ -296,7 +296,7 @@ edition = "2024"
 [dependencies]
 dioxus = "0.8.0-alpha.4"
 tw_merge = "0.1"
-monoxus = "0.2.4"
+monoxus = "0.4.2"
 
 [features]
 default = ["web"]
@@ -312,7 +312,7 @@ edition = "2024"
 [dependencies]
 dioxus = {{ version = "0.8.0-alpha.4", features = ["fullstack"] }}
 tw_merge = "0.1"
-monoxus = "0.2.4"
+monoxus = "0.4.2"
 
 [features]
 default = ["web"]
@@ -329,11 +329,31 @@ edition = "2024"
 [dependencies]
 dioxus = "0.8.0-alpha.4"
 tw_merge = "0.1"
-monoxus = "0.2.4"
+monoxus = "0.4.2"
+oxidase = "0.4.15"
 
 [features]
 default = ["native"]
-native = ["dioxus/native", "monoxus/native"]
+native = ["dioxus/native", "monoxus/native", "oxidase/native"]
+
+[patch.crates-io]
+blitz-shell = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
+blitz-dom = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
+blitz-traits = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
+blitz-paint = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
+dioxus-native = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
+dioxus-native-dom = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
+stylo = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+stylo_traits = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+stylo_atoms = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+stylo_static_prefs = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+stylo_dom = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+selectors = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+servo_arc = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+stylo_malloc_size_of = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+to_shmem = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+to_shmem_derive = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+stylo_derive = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
 "#
         ),
     }
@@ -355,7 +375,7 @@ title = "{pkg_name}"
 
 fn render_template_main_rs(pkg_name: &str, template: InitTemplate) -> String {
     match template {
-        InitTemplate::Web | InitTemplate::Native => format!(
+        InitTemplate::Web => format!(
             r#"mod components;
 mod lib;
 
@@ -363,6 +383,30 @@ use dioxus::prelude::*;
 
 const TAILWIND_CSS: Asset = asset!("/assets/tailwind.css");
 
+fn main() {{
+    dioxus::launch(App);
+}}
+
+#[component]
+fn App() -> Element {{
+    rsx! {{
+        document::Link {{ rel: "stylesheet", href: TAILWIND_CSS }}
+        main {{ class: "min-h-screen bg-background text-foreground p-8",
+            h1 {{ class: "text-2xl font-bold", "{pkg_name}" }}
+        }}
+    }}
+}}
+"#
+        ),
+        InitTemplate::Native => format!(
+            r#"mod components;
+mod lib;
+
+use dioxus::prelude::*;
+
+const TAILWIND_CSS: Asset = asset!("/assets/tailwind.css");
+
+#[oxidase::main]
 fn main() {{
     dioxus::launch(App);
 }}
@@ -420,5 +464,52 @@ async fn echo_server(input: String) -> Result<String, ServerFnError> {{
 }}
 "#
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn web_template_omits_native_bootstrap_and_uses_monoxus_0_4_1() {
+        let cargo_toml = render_template_cargo_toml("my-web-app", InitTemplate::Web);
+        let main_rs = render_template_main_rs("my-web-app", InitTemplate::Web);
+
+        assert!(cargo_toml.contains(r#"monoxus = "0.4.2""#));
+        assert!(!cargo_toml.contains("oxidase"));
+        assert!(!cargo_toml.contains("[patch.crates-io]"));
+        assert!(!main_rs.contains("#[oxidase::main]"));
+        assert!(main_rs.contains("fn main() {\n    dioxus::launch(App);\n}"));
+    }
+
+    #[test]
+    fn fullstack_template_uses_monoxus_0_4_1_without_native_bootstrap() {
+        let cargo_toml = render_template_cargo_toml("my-fs-app", InitTemplate::Fullstack);
+        let main_rs = render_template_main_rs("my-fs-app", InitTemplate::Fullstack);
+
+        assert!(cargo_toml.contains(r#"monoxus = "0.4.2""#));
+        assert!(!cargo_toml.contains("oxidase"));
+        assert!(!cargo_toml.contains("[patch.crates-io]"));
+        assert!(!main_rs.contains("#[oxidase::main]"));
+    }
+
+    #[test]
+    fn native_template_includes_oxidase_main_patches_and_monoxus_0_4_1() {
+        let cargo_toml = render_template_cargo_toml("my-native-app", InitTemplate::Native);
+        let main_rs = render_template_main_rs("my-native-app", InitTemplate::Native);
+
+        assert!(cargo_toml.contains(r#"monoxus = "0.4.2""#));
+        assert!(cargo_toml.contains(r#"oxidase = "0.4.15""#));
+        assert!(
+            cargo_toml.contains(r#"native = ["dioxus/native", "monoxus/native", "oxidase/native"]"#)
+        );
+        assert!(cargo_toml.contains("[patch.crates-io]"));
+        assert_eq!(cargo_toml.matches("spanlane-main-v0.3.14").count(), 6);
+        assert_eq!(
+            cargo_toml.matches("spanlane-stylo-v0.25.0-dogfood.1").count(),
+            11
+        );
+        assert!(main_rs.contains("#[oxidase::main]\nfn main() {\n    dioxus::launch(App);\n}"));
     }
 }

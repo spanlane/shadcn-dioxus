@@ -1908,10 +1908,15 @@ pub struct IconProps {
 
 #[test]
 fn e2e_init_templates_web_fullstack_and_native() {
-    for (template, expected_cargo_snippet, expect_server_fn) in [
-        ("web", r#"web = ["dioxus/web"]"#, false),
-        ("fullstack", r#"server = ["dioxus/server"]"#, true),
-        ("native", r#"native = ["dioxus/native", "monoxus/native"]"#, false),
+    for (template, expected_cargo_snippet, expect_server_fn, expect_native_bootstrap) in [
+        ("web", r#"web = ["dioxus/web"]"#, false, false),
+        ("fullstack", r#"server = ["dioxus/server"]"#, true, false),
+        (
+            "native",
+            r#"native = ["dioxus/native", "monoxus/native", "oxidase/native"]"#,
+            false,
+            true,
+        ),
     ] {
         let project = TempDir::new().unwrap();
         assert_ok(
@@ -1926,7 +1931,7 @@ fn e2e_init_templates_web_fullstack_and_native() {
         assert!(cargo_toml.contains(r#"edition = "2024""#));
         assert!(cargo_toml.contains(r#"0.8.0-alpha.4"#));
         assert!(cargo_toml.contains(r#"tw_merge = "0.1""#));
-        assert!(cargo_toml.contains(r#"monoxus = "0.2.4""#));
+        assert!(cargo_toml.contains(r#"monoxus = "0.4.2""#));
         assert!(
             cargo_toml.contains(expected_cargo_snippet),
             "template `{template}` Cargo.toml missing `{expected_cargo_snippet}`:\n{cargo_toml}"
@@ -1941,6 +1946,17 @@ fn e2e_init_templates_web_fullstack_and_native() {
             .unwrap_or_else(|e| panic!("template `{template}` src/main.rs failed syn parse: {e}"));
         if expect_server_fn {
             assert!(main_rs.contains("#[server]"));
+        }
+        if expect_native_bootstrap {
+            assert!(cargo_toml.contains(r#"oxidase = "0.4.15""#));
+            assert!(cargo_toml.contains("[patch.crates-io]"));
+            assert!(cargo_toml.contains("spanlane-main-v0.3.14"));
+            assert!(cargo_toml.contains("spanlane-stylo-v0.25.0-dogfood.1"));
+            assert!(main_rs.contains("#[oxidase::main]"));
+        } else {
+            assert!(!cargo_toml.contains("oxidase"));
+            assert!(!cargo_toml.contains("[patch.crates-io]"));
+            assert!(!main_rs.contains("#[oxidase::main]"));
         }
     }
 

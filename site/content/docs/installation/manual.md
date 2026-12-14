@@ -14,7 +14,7 @@ If you prefer not to run the CLI, you can copy utilities and components directly
 ```toml title="Cargo.toml" showLineNumbers
 [dependencies]
 dioxus = "0.8.0-alpha.4"
-monoxus = "0.2.3"
+monoxus = "0.4.2"
 tw_merge = "0.1"
 ```
 
@@ -45,3 +45,7 @@ Import Tailwind CSS v4 and define `:root` / `.dark` custom properties in `assets
 Copy any component's source from the **Manual** tab on its documentation page into `src/components/ui/`.
 
 </Steps>
+
+<Callout variant="note" icon="info">
+Targeting Blitz Native? See the [Dioxus Native](/docs/installation/native) guide for the required `oxidase = "0.4.15"` dependency, `#[oxidase::main]` entry point, and workspace-root `[patch.crates-io]` entries.
+</Callout>
