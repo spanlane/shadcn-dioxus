@@ -11,6 +11,9 @@ use syn::{ExprPath, ItemUse, Macro, Path as SynPath, TypePath, UseTree};
 /// Exact translucent menu utility classes from upstream `transform-menu.ts:6-7`.
 pub const TRANSLUCENT_CLASSES: &str = "animate-none! relative bg-popover/70 before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:backdrop-blur-2xl before:backdrop-saturate-150 **:data-[slot$=-item]:focus:bg-foreground/10 **:data-[slot$=-item]:data-highlighted:bg-foreground/10 **:data-[slot$=-separator]:bg-foreground/5 **:data-[slot$=-trigger]:focus:bg-foreground/10 **:data-[slot$=-trigger]:aria-expanded:bg-foreground/10! **:data-[variant=destructive]:focus:bg-foreground/10! **:data-[variant=destructive]:text-accent-foreground! **:data-[variant=destructive]:**:text-accent-foreground!";
 
+/// Exact translucent ARIA menu focus class matching `.cn-menu-translucent-aria` in `style-*.css`.
+pub const TRANSLUCENT_ARIA_CLASSES: &str = "**:data-[slot$=-item]:data-focused:bg-foreground/10";
+
 /// Context passed into the lossless Rust source transformer pipeline.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TransformContext {
@@ -72,26 +75,32 @@ struct AliasTargets {
 
 impl AliasTargets {
     fn from_config(config: &ComponentsJson) -> Self {
-        let components_subpath = alias_to_crate_subpath(&config.aliases.components);
-        let utils_subpath = alias_to_crate_subpath(&config.aliases.utils);
+        let src_root = config
+            .aliases
+            .src_root
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or("src");
+        let components_subpath = alias_to_crate_subpath(&config.aliases.components, src_root);
+        let utils_subpath = alias_to_crate_subpath(&config.aliases.utils, src_root);
         let icons_subpath = format!("{components_subpath}::icons");
         let ui_subpath = config
             .aliases
             .ui
             .as_deref()
-            .map(alias_to_crate_subpath)
+            .map(|a| alias_to_crate_subpath(a, src_root))
             .unwrap_or_else(|| format!("{components_subpath}::ui"));
         let hooks_subpath = config
             .aliases
             .hooks
             .as_deref()
-            .map(alias_to_crate_subpath)
+            .map(|a| alias_to_crate_subpath(a, src_root))
             .unwrap_or_else(|| "hooks".to_string());
         let lib_subpath = config
             .aliases
             .lib
             .as_deref()
-            .map(alias_to_crate_subpath)
+            .map(|a| alias_to_crate_subpath(a, src_root))
             .unwrap_or_else(|| "lib".to_string());
 
         Self {
@@ -114,7 +123,7 @@ impl AliasTargets {
     }
 }
 
-fn alias_to_crate_subpath(alias: &str) -> String {
+fn alias_to_crate_subpath(alias: &str, src_root: &str) -> String {
     let trimmed = alias.trim();
     let without_prefix = trimmed
         .strip_prefix("crate::")
@@ -123,13 +132,22 @@ fn alias_to_crate_subpath(alias: &str) -> String {
         .or_else(|| trimmed.strip_prefix("./"))
         .or_else(|| trimmed.strip_prefix('/'))
         .unwrap_or(trimmed);
-    let normalized = without_prefix.replace('\\', "/").replace('/', "::");
-    normalized
-        .split("::")
-        .filter(|s| !s.is_empty())
+    let normalized = without_prefix.replace("::", "/").replace('\\', "/");
+    let mut segments: Vec<String> = normalized
+        .split('/')
+        .filter(|s| !s.is_empty() && *s != ".")
         .map(|s| s.replace('-', "_"))
-        .collect::<Vec<_>>()
-        .join("::")
+        .collect();
+    let src_segments: Vec<String> = src_root
+        .replace('\\', "/")
+        .split('/')
+        .filter(|s| !s.is_empty() && *s != ".")
+        .map(|s| s.replace('-', "_"))
+        .collect();
+    if !src_segments.is_empty() && segments.starts_with(&src_segments) {
+        segments.drain(..src_segments.len());
+    }
+    segments.join("::")
 }
 
 fn transform_imports(source: &str, config: &ComponentsJson) -> Result<String> {
@@ -140,6 +158,7 @@ fn transform_imports(source: &str, config: &ComponentsJson) -> Result<String> {
 
     let file = syn::parse_file(source).context("failed to parse Rust source for import transform")?;
     let mut visitor = ImportRewriter {
+        source,
         targets: &targets,
         edits: Vec::new(),
     };
@@ -148,6 +167,7 @@ fn transform_imports(source: &str, config: &ComponentsJson) -> Result<String> {
 }
 
 struct ImportRewriter<'a> {
+    source: &'a str,
     targets: &'a AliasTargets,
     edits: Vec<(Range<usize>, String)>,
 }
@@ -159,13 +179,32 @@ impl ImportRewriter<'_> {
         }
     }
 
-    fn visit_crate_use_tree(&mut self, tree: &UseTree) {
+    fn visit_crate_use_tree(&mut self, tree: &UseTree, inside_outer_group: bool) {
         match tree {
             UseTree::Path(p) => {
                 let first = p.ident.to_string();
                 let first_range = p.ident.span().byte_range();
                 match first.as_str() {
                     "lib" => {
+                        if let UseTree::Group(g) = &*p.tree {
+                            let needs_split = self.targets.utils_subpath
+                                != format!("{}::utils", self.targets.lib_subpath)
+                                && g.items.iter().any(|item| {
+                                    match_second_segment(item, "utils")
+                                        .is_some_and(|(_, is_utils)| is_utils)
+                                });
+                            if needs_split {
+                                let rewritten = self.rewrite_grouped_children(
+                                    g,
+                                    &self.targets.lib_subpath,
+                                    &[("utils", self.targets.utils_subpath.as_str())],
+                                    inside_outer_group,
+                                );
+                                let group_end = g.brace_token.span.close().byte_range().end;
+                                self.edits.push((first_range.start..group_end, rewritten));
+                                return;
+                            }
+                        }
                         if let Some((second_range, is_utils)) = match_second_segment(&p.tree, "utils")
                             && is_utils {
                                 self.push_if_changed(
@@ -178,6 +217,33 @@ impl ImportRewriter<'_> {
                         self.push_if_changed(first_range, "lib", &self.targets.lib_subpath);
                     }
                     "components" => {
+                        if let UseTree::Group(g) = &*p.tree {
+                            let icons_diverged = self.targets.icons_subpath
+                                != format!("{}::icons", self.targets.components_subpath);
+                            let ui_diverged = self.targets.ui_subpath
+                                != format!("{}::ui", self.targets.components_subpath);
+                            let needs_split = g.items.iter().any(|item| {
+                                match match_second_segment_any(item, &["icons", "ui"]) {
+                                    Some((_, "icons")) => icons_diverged,
+                                    Some((_, "ui")) => ui_diverged,
+                                    _ => false,
+                                }
+                            });
+                            if needs_split {
+                                let rewritten = self.rewrite_grouped_children(
+                                    g,
+                                    &self.targets.components_subpath,
+                                    &[
+                                        ("icons", self.targets.icons_subpath.as_str()),
+                                        ("ui", self.targets.ui_subpath.as_str()),
+                                    ],
+                                    inside_outer_group,
+                                );
+                                let group_end = g.brace_token.span.close().byte_range().end;
+                                self.edits.push((first_range.start..group_end, rewritten));
+                                return;
+                            }
+                        }
                         if let Some((second_range, matched)) =
                             match_second_segment_any(&p.tree, &["icons", "ui"])
                         {
@@ -215,10 +281,44 @@ impl ImportRewriter<'_> {
             }
             UseTree::Group(g) => {
                 for item in &g.items {
-                    self.visit_crate_use_tree(item);
+                    self.visit_crate_use_tree(item, true);
                 }
             }
             _ => {}
+        }
+    }
+
+    fn rewrite_grouped_children(
+        &self,
+        group: &syn::UseGroup,
+        default_parent: &str,
+        overrides: &[(&str, &str)],
+        inside_outer_group: bool,
+    ) -> String {
+        let mut parts = Vec::with_capacity(group.items.len());
+        for item in &group.items {
+            let item_range = use_tree_byte_range(item);
+            let item_src = &self.source[item_range.clone()];
+
+            if let Some((ident_range, matched_override)) = overrides.iter().find_map(|&(key, target)| {
+                let (r, is_match) = match_second_segment(item, key)?;
+                is_match.then_some((r, target))
+            }) {
+                let tail = &self.source[ident_range.end..item_range.end];
+                parts.push(format!("{matched_override}{tail}"));
+            } else if let Some((ident_range, true)) = match_second_segment(item, "self") {
+                let tail = &self.source[ident_range.end..item_range.end];
+                parts.push(format!("{default_parent}{tail}"));
+            } else {
+                parts.push(format!("{default_parent}::{item_src}"));
+            }
+        }
+
+        let joined = parts.join(", ");
+        if inside_outer_group {
+            joined
+        } else {
+            format!("{{{joined}}}")
         }
     }
 
@@ -356,6 +456,28 @@ impl ImportRewriter<'_> {
     }
 }
 
+fn use_tree_byte_range(tree: &UseTree) -> Range<usize> {
+    match tree {
+        UseTree::Path(p) => {
+            let start = p.ident.span().byte_range().start;
+            let end = use_tree_byte_range(&p.tree).end;
+            start..end
+        }
+        UseTree::Name(n) => n.ident.span().byte_range(),
+        UseTree::Rename(r) => {
+            let start = r.ident.span().byte_range().start;
+            let end = r.rename.span().byte_range().end;
+            start..end
+        }
+        UseTree::Glob(g) => g.star_token.span.byte_range(),
+        UseTree::Group(g) => {
+            let start = g.brace_token.span.open().byte_range().start;
+            let end = g.brace_token.span.close().byte_range().end;
+            start..end
+        }
+    }
+}
+
 fn match_second_segment(tree: &UseTree, expected: &str) -> Option<(Range<usize>, bool)> {
     match tree {
         UseTree::Path(p) => Some((p.ident.span().byte_range(), p.ident == expected)),
@@ -387,7 +509,7 @@ impl<'ast> Visit<'ast> for ImportRewriter<'_> {
     fn visit_item_use(&mut self, node: &'ast ItemUse) {
         if let UseTree::Path(p) = &node.tree
             && p.ident == "crate" {
-                self.visit_crate_use_tree(&p.tree);
+                self.visit_crate_use_tree(&p.tree, false);
             }
         visit::visit_item_use(self, node);
     }
@@ -539,9 +661,12 @@ fn transform_class_literals(source: &str, ctx: &TransformContext) -> Result<Stri
     let mut edits: Vec<(Range<usize>, String)> = Vec::new();
 
     for ((start, end), (value, in_class_context)) in collector.literals {
+        if !in_class_context {
+            continue;
+        }
         let range = start..end;
         let has_cn = contains_cn_token(&value);
-        if !has_cn && !((has_tw_prefix || is_rtl) && in_class_context) {
+        if !has_cn && !has_tw_prefix && !is_rtl {
             continue;
         }
         if range.start > range.end
@@ -615,14 +740,7 @@ impl LiteralCollector {
                     );
                     if is_single_colon {
                         let val_start = i + 2;
-                        let mut val_end = val_start;
-                        while val_end < tokens.len() {
-                            if matches!(&tokens[val_end], TokenTree::Punct(p) if p.as_char() == ',')
-                            {
-                                break;
-                            }
-                            val_end += 1;
-                        }
+                        let val_end = find_class_attr_value_end(tokens, val_start);
                         self.visit_token_slice(&tokens[val_start..val_end], true);
                         i = val_end;
                     } else {
@@ -666,12 +784,179 @@ fn is_class_fn_ident(ident: &str) -> bool {
     ident.ends_with("_class") || ident.ends_with("_classes")
 }
 
+fn find_class_attr_value_end(tokens: &[TokenTree], val_start: usize) -> usize {
+    let mut val_end = val_start;
+    let mut in_ctrl_header = false;
+
+    while val_end < tokens.len() {
+        let tok = &tokens[val_end];
+        if matches!(tok, TokenTree::Punct(p) if p.as_char() == ',' || p.as_char() == ';') {
+            break;
+        }
+
+        if val_end > val_start {
+            let prev = &tokens[val_end - 1];
+            let prev_is_atom = is_complete_expr_atom(prev);
+
+            if prev_is_atom {
+                match tok {
+                    TokenTree::Punct(p)
+                        if p.as_char() == '.'
+                            && matches!(
+                                tokens.get(val_end + 1),
+                                Some(TokenTree::Punct(p2)) if p2.as_char() == '.'
+                            ) =>
+                    {
+                        // RSX spread attribute `..props.attributes`
+                        break;
+                    }
+                    TokenTree::Punct(_) => {}
+                    TokenTree::Group(g) if g.delimiter() == Delimiter::Brace => {
+                        if in_ctrl_header {
+                            in_ctrl_header = false;
+                            val_end += 1;
+                            continue;
+                        }
+                        break;
+                    }
+                    TokenTree::Group(g)
+                        if matches!(g.delimiter(), Delimiter::Parenthesis | Delimiter::Bracket) =>
+                    {
+                        if matches!(prev, TokenTree::Literal(_)) {
+                            break;
+                        }
+                    }
+                    TokenTree::Literal(_) => {
+                        break;
+                    }
+                    TokenTree::Ident(next_id) => {
+                        let s = next_id.to_string();
+                        if !matches!(s.as_str(), "else" | "as") {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        match tok {
+            TokenTree::Ident(id) if id == "if" || id == "match" => {
+                in_ctrl_header = true;
+            }
+            TokenTree::Group(g) if g.delimiter() == Delimiter::Brace => {
+                in_ctrl_header = false;
+            }
+            _ => {}
+        }
+
+        val_end += 1;
+    }
+
+    val_end
+}
+
+fn is_complete_expr_atom(tok: &TokenTree) -> bool {
+    match tok {
+        TokenTree::Literal(_) | TokenTree::Group(_) => true,
+        TokenTree::Ident(id) => !matches!(
+            id.to_string().as_str(),
+            "if" | "else"
+                | "match"
+                | "in"
+                | "as"
+                | "ref"
+                | "mut"
+                | "move"
+                | "async"
+                | "unsafe"
+                | "return"
+                | "break"
+                | "continue"
+                | "let"
+                | "dyn"
+                | "const"
+        ),
+        TokenTree::Punct(_) => false,
+    }
+}
+
 fn has_test_attr(attrs: &[syn::Attribute]) -> bool {
-    attrs.iter().any(|a| a.path().is_ident("test"))
+    attrs.iter().any(|a| {
+        a.path().is_ident("test")
+            || a.path()
+                .segments
+                .last()
+                .is_some_and(|seg| seg.ident == "test")
+    })
+}
+
+fn has_cfg_test_attr(attrs: &[syn::Attribute]) -> bool {
+    attrs.iter().any(is_cfg_test_attr)
+}
+
+fn is_cfg_test_attr(attr: &syn::Attribute) -> bool {
+    if !attr.path().is_ident("cfg") {
+        return false;
+    }
+    let Ok(meta) = attr.parse_args::<syn::Meta>() else {
+        return false;
+    };
+    meta_requires_test(&meta)
+}
+
+fn meta_requires_test(meta: &syn::Meta) -> bool {
+    match meta {
+        syn::Meta::Path(path) => path.is_ident("test"),
+        syn::Meta::List(list) if list.path.is_ident("all") || list.path.is_ident("any") => {
+            let Ok(nested) = list.parse_args_with(
+                syn::punctuated::Punctuated::<syn::Meta, syn::Token![,]>::parse_terminated,
+            ) else {
+                return false;
+            };
+            nested.iter().any(meta_requires_test)
+        }
+        _ => false,
+    }
+}
+
+fn is_test_only_attrs(attrs: &[syn::Attribute]) -> bool {
+    has_test_attr(attrs) || has_cfg_test_attr(attrs)
+}
+
+fn item_attrs(item: &syn::Item) -> &[syn::Attribute] {
+    match item {
+        syn::Item::Const(i) => &i.attrs,
+        syn::Item::Enum(i) => &i.attrs,
+        syn::Item::ExternCrate(i) => &i.attrs,
+        syn::Item::Fn(i) => &i.attrs,
+        syn::Item::ForeignMod(i) => &i.attrs,
+        syn::Item::Impl(i) => &i.attrs,
+        syn::Item::Macro(i) => &i.attrs,
+        syn::Item::Mod(i) => &i.attrs,
+        syn::Item::Static(i) => &i.attrs,
+        syn::Item::Struct(i) => &i.attrs,
+        syn::Item::Trait(i) => &i.attrs,
+        syn::Item::TraitAlias(i) => &i.attrs,
+        syn::Item::Type(i) => &i.attrs,
+        syn::Item::Union(i) => &i.attrs,
+        syn::Item::Use(i) => &i.attrs,
+        _ => &[],
+    }
+}
+
+fn impl_item_attrs(item: &syn::ImplItem) -> &[syn::Attribute] {
+    match item {
+        syn::ImplItem::Const(i) => &i.attrs,
+        syn::ImplItem::Fn(i) => &i.attrs,
+        syn::ImplItem::Type(i) => &i.attrs,
+        syn::ImplItem::Macro(i) => &i.attrs,
+        _ => &[],
+    }
 }
 
 fn is_class_helper_ident(ident: &str) -> bool {
-    ident.starts_with("cn") || ident.starts_with("tw_merge")
+    ident.starts_with("cn") || ident.starts_with("tw_merge") || ident == "merge_classes"
 }
 
 fn is_class_helper_call(func: &syn::Expr) -> bool {
@@ -688,6 +973,20 @@ fn is_class_helper_call(func: &syn::Expr) -> bool {
 impl<'ast> Visit<'ast> for LiteralCollector {
     fn visit_attribute(&mut self, _attr: &'ast syn::Attribute) {
         // Never mutate attribute literals (`#[doc = ...]`, `#[cfg(...)]`, `#[props(...)]`).
+    }
+
+    fn visit_item(&mut self, node: &'ast syn::Item) {
+        if is_test_only_attrs(item_attrs(node)) {
+            return;
+        }
+        visit::visit_item(self, node);
+    }
+
+    fn visit_impl_item(&mut self, node: &'ast syn::ImplItem) {
+        if is_test_only_attrs(impl_item_attrs(node)) {
+            return;
+        }
+        visit::visit_impl_item(self, node);
     }
 
     fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
@@ -932,6 +1231,7 @@ fn transform_static_class_segment(segment: &str, ctx: &TransformContext) -> Stri
 
     let mut tokens: Vec<&str> = Vec::new();
     let mut saw_translucent = false;
+    let mut saw_translucent_aria = false;
 
     for token in segment.split_whitespace() {
         match token {
@@ -942,6 +1242,9 @@ fn transform_static_class_segment(segment: &str, ctx: &TransformContext) -> Stri
             }
             "cn-menu-translucent" => {
                 saw_translucent = true;
+            }
+            "cn-menu-translucent-aria" => {
+                saw_translucent_aria = true;
             }
             "cn-font-heading" => {
                 if has_font_heading {
@@ -963,12 +1266,18 @@ fn transform_static_class_segment(segment: &str, ctx: &TransformContext) -> Stri
     }
 
     let joined = tokens.join(" ");
-    let after_cleanup = if saw_translucent && is_translucent {
-        if joined.is_empty() {
-            tw_merge::merge::tw_merge_slice(&[TRANSLUCENT_CLASSES])
-        } else {
-            tw_merge::merge::tw_merge_slice(&[joined.as_str(), TRANSLUCENT_CLASSES])
+    let after_cleanup = if is_translucent && (saw_translucent || saw_translucent_aria) {
+        let mut parts: Vec<&str> = Vec::with_capacity(3);
+        if !joined.is_empty() {
+            parts.push(joined.as_str());
         }
+        if saw_translucent {
+            parts.push(TRANSLUCENT_CLASSES);
+        }
+        if saw_translucent_aria {
+            parts.push(TRANSLUCENT_ARIA_CLASSES);
+        }
+        merge_with_named_marker_shield(&parts.join(" "))
     } else {
         joined
     };
@@ -984,6 +1293,72 @@ fn transform_static_class_segment(segment: &str, ctx: &TransformContext) -> Stri
     } else {
         after_rtl
     }
+}
+
+fn contains_named_marker(input: &str) -> bool {
+    input.contains("group/") || input.contains("peer/") || input.contains("@container/")
+}
+
+fn is_named_marker_token(token: &str) -> bool {
+    let raw = match find_last_top_level_colon(token) {
+        Some(idx) => &token[idx + 1..],
+        None => token,
+    };
+    let core = raw.trim_start_matches('!').trim_end_matches('!');
+    core.strip_prefix("group/")
+        .or_else(|| core.strip_prefix("peer/"))
+        .or_else(|| core.strip_prefix("@container/"))
+        .is_some_and(|suffix| !suffix.is_empty())
+}
+
+/// Shields Tailwind v4 named markers (`group/<name>`, `peer/<name>`, `@container/<name>`)
+/// from `tw_merge 0.1` collisions with unnamed `group` / `peer` / `@container` tokens.
+fn merge_with_named_marker_shield(input: &str) -> String {
+    if !contains_named_marker(input) {
+        return tw_merge::merge::tw_merge_slice(&[input]);
+    }
+
+    let tokens: Vec<&str> = input.split_whitespace().collect();
+    let mut markers: Vec<(String, &str)> = Vec::new();
+    let mut shielded_tokens: Vec<String> = Vec::with_capacity(tokens.len());
+    let mut sentinel_id = 0usize;
+
+    for (idx, &tok) in tokens.iter().enumerate() {
+        if is_named_marker_token(tok) {
+            if tokens[idx + 1..].contains(&tok) {
+                continue;
+            }
+            let sentinel = loop {
+                let candidate = format!("twm-marker-shield-{sentinel_id}");
+                sentinel_id += 1;
+                if !input.contains(&candidate) {
+                    break candidate;
+                }
+            };
+            shielded_tokens.push(sentinel.clone());
+            markers.push((sentinel, tok));
+        } else {
+            shielded_tokens.push(tok.to_owned());
+        }
+    }
+
+    if markers.is_empty() {
+        return tw_merge::merge::tw_merge_slice(&[input]);
+    }
+
+    let shielded = shielded_tokens.join(" ");
+    let merged = tw_merge::merge::tw_merge_slice(&[shielded.as_str()]);
+
+    let restored: Vec<&str> = merged
+        .split_whitespace()
+        .map(|tok| {
+            markers
+                .iter()
+                .find(|(sentinel, _)| sentinel == tok)
+                .map_or(tok, |(_, orig)| *orig)
+        })
+        .collect();
+    restored.join(" ")
 }
 
 pub(crate) fn apply_byte_edits(
@@ -1149,13 +1524,14 @@ pub fn menu(extra: &str) -> Element {
         let ctx = TransformContext::new(cfg, ":root { --background: white; }");
 
         let src = r#"
-pub fn plain() -> &'static str {
-    "flex cn-menu-target cn-menu-translucent cn-font-heading cn-logical-sides gap-2"
+pub fn plain_class() -> &'static str {
+    "flex cn-menu-target cn-menu-translucent cn-menu-translucent-aria cn-font-heading cn-logical-sides gap-2"
 }
 "#;
 
         let out = transform_rust_source(src, &ctx).unwrap();
         assert!(out.contains("\"flex gap-2\""));
+        assert!(!out.contains("cn-menu-translucent-aria"));
     }
 
     #[test]
@@ -1224,7 +1600,8 @@ const DIALOG_ROLE: &str = "dialog";
 pub fn button_view(extra: &str) -> Element {
     let merged = cn(["px-4 py-2", extra]);
     let merged2 = tw_merge_slice(&["text-sm", "font-medium"]);
-    let menu_cls = "bg-popover cn-menu-target cn-font-heading";
+    let menu_cls = cn(["bg-popover cn-menu-target cn-font-heading"]);
+    let non_class_cn = "bg-popover cn-menu-target cn-rtl-flip";
     rsx! {
         div {
             id: "main-dialog",
@@ -1247,7 +1624,8 @@ pub fn button_view(extra: &str) -> Element {
         assert!(out.contains(r#"static CARD_CLASS: &str = "tw:rounded-lg tw:border";"#));
         assert!(out.contains(r#"let merged = cn(["tw:px-4 tw:py-2", extra]);"#));
         assert!(out.contains(r#"let merged2 = tw_merge_slice(&["tw:text-sm", "tw:font-medium"]);"#));
-        assert!(out.contains(r#"let menu_cls = "tw:bg-popover dark tw:font-heading";"#));
+        assert!(out.contains(r#"let menu_cls = cn(["tw:bg-popover dark tw:font-heading"]);"#));
+        assert!(out.contains(r#"let non_class_cn = "bg-popover cn-menu-target cn-rtl-flip";"#));
         assert!(out.contains(
             r#"class: "tw:flex tw:gap-2 {extra} tw:data-[state=open]:bg-accent","#
         ));
@@ -1350,5 +1728,184 @@ fn test_untouched_class() {
             combined.contains(r#"let _ = "pr-2 pl-2";"#),
             "#[test] fn must remain untouched:\n{combined}"
         );
+    }
+
+    #[test]
+    fn strips_src_root_from_aliases_and_rewrites_grouped_use_trees() {
+        let mut cfg = ComponentsJson::default();
+        cfg.aliases.components = "src/kit".to_string();
+        cfg.aliases.ui = Some("src/design/ui".to_string());
+        cfg.aliases.utils = "src/utils".to_string();
+        cfg.aliases.hooks = Some("src/app_hooks".to_string());
+
+        let src = r#"
+use crate::components::{icons::Check, ui::button::Button};
+use crate::{lib::{utils::cn, helpers::Fmt}, components::{icons::{X, ChevronDown}, ui::{card::Card}}};
+use crate::hooks::use_mobile::use_is_mobile;
+"#;
+
+        let ctx = TransformContext::new(cfg, "");
+        let out = transform_rust_source(src, &ctx).unwrap();
+        syn::parse_file(&out).expect("rewritten grouped imports must parse cleanly");
+
+        assert!(
+            out.contains("use crate::{kit::icons::Check, design::ui::button::Button};"),
+            "unexpected grouped components rewrite:\n{out}"
+        );
+        assert!(
+            out.contains("use crate::{utils::cn, lib::helpers::Fmt, kit::icons::{X, ChevronDown}, design::ui::{card::Card}};"),
+            "unexpected nested crate group rewrite:\n{out}"
+        );
+        assert!(
+            out.contains("use crate::app_hooks::use_mobile::use_is_mobile;"),
+            "unexpected hooks rewrite:\n{out}"
+        );
+        assert!(
+            !out.contains("crate::src::"),
+            "src_root prefix must never leak into crate:: paths:\n{out}"
+        );
+    }
+
+    #[test]
+    fn recognizes_merge_classes_and_terminates_commaless_rsx_class_context() {
+        let mut cfg = ComponentsJson {
+            rtl: true,
+            ..Default::default()
+        };
+        cfg.tailwind.prefix = Some("tw".to_string());
+        let ctx = TransformContext::new(cfg, "");
+
+        let src = r#"
+pub fn demo(cond: bool, extra: &str) -> Element {
+    let cls = merge_classes(&["ml-2 pr-4", extra]);
+    rsx! {
+        div {
+            class: "ml-2 cn-logical-sides"
+            div { "ml-2 untouched child text" }
+        }
+        section {
+            class: if cond { "pl-2" } else { "pr-2" }
+            span { "pl-2 untouched sibling text" }
+        }
+        p {
+            class: "mr-2"
+            {extra}
+        }
+    }
+}
+"#;
+
+        let out = transform_rust_source(src, &ctx).unwrap();
+        syn::parse_file(&out).expect("output must parse cleanly");
+
+        assert!(
+            out.contains(r#"merge_classes(&["tw:ms-2 tw:pe-4", extra])"#),
+            "merge_classes must be treated as class context:\n{out}"
+        );
+        assert!(
+            out.contains(r#"class: "tw:ms-2""#),
+            "commaless class attr must still transform:\n{out}"
+        );
+        assert!(
+            out.contains(r#"div { "ml-2 untouched child text" }"#),
+            "child element after commaless class attr must stay untouched:\n{out}"
+        );
+        assert!(
+            out.contains(r#"class: if cond { "tw:ps-2" } else { "tw:pe-2" }"#),
+            "if/else class expr must transform:\n{out}"
+        );
+        assert!(
+            out.contains(r#"span { "pl-2 untouched sibling text" }"#),
+            "child element after if/else class expr must stay untouched:\n{out}"
+        );
+        assert!(
+            out.contains(r#"class: "tw:me-2""#),
+            "class before brace child must transform:\n{out}"
+        );
+    }
+
+    #[test]
+    fn preserves_non_class_cn_literals_and_skips_cfg_test_and_test_items() {
+        let mut cfg = ComponentsJson {
+            rtl: true,
+            menu_color: MenuColor::InvertedTranslucent,
+            ..Default::default()
+        };
+        cfg.tailwind.prefix = Some("tw".to_string());
+        let ctx = TransformContext::new(cfg, "");
+
+        let src = r#"
+fn render_icon(props_class: Option<&str>) -> bool {
+    let shield = format!("twm-marker-shield-0");
+    let legacy_shield = "cn-marker-shield-0";
+    let _ = (shield, legacy_shield);
+    props_class.is_some_and(|c| c.split_whitespace().any(|t| t == "cn-rtl-flip"))
+}
+
+#[test]
+fn standalone_test_keeps_cn_and_rsx_literals() {
+    let cls = cn(["ml-2 cn-menu-target cn-menu-translucent"]);
+    let _ = rsx! { div { class: "ml-2 cn-rtl-flip" } };
+    let _ = cls;
+}
+
+#[cfg(test)]
+mod tests {
+    const TEST_CLASS: &str = "ml-2 cn-menu-target cn-rtl-flip";
+
+    fn helper_class() -> &'static str {
+        "pr-4 cn-logical-sides"
+    }
+
+    #[test]
+    fn asserts_markers() {
+        let _ = cn(["ml-2 cn-menu-translucent"]);
+    }
+}
+"#;
+
+        let out = transform_rust_source(src, &ctx).unwrap();
+        syn::parse_file(&out).expect("output must parse cleanly");
+        assert_eq!(
+            out, src,
+            "non-class literals, #[test] fns, and #[cfg(test)] mods must remain completely untouched"
+        );
+    }
+
+    #[test]
+    fn shields_named_markers_during_translucent_merge_and_handles_translucent_aria() {
+        let src = r#"
+const COMBOBOX_CONTENT_BASE_CLASS: &str = "cn-combobox-content cn-menu-target cn-menu-translucent cn-menu-translucent-aria group/combobox-content peer/menu @container/panel relative z-50 bg-popover";
+"#;
+
+        // 1. Default (solid) mode: strips cn-menu-target, cn-menu-translucent, cn-menu-translucent-aria
+        let default_ctx = TransformContext::new(ComponentsJson::default(), "");
+        let solid_out = transform_rust_source(src, &default_ctx).unwrap();
+        assert!(solid_out.contains("group/combobox-content"), "got:\n{solid_out}");
+        assert!(solid_out.contains("peer/menu"), "got:\n{solid_out}");
+        assert!(solid_out.contains("@container/panel"), "got:\n{solid_out}");
+        assert!(!solid_out.contains("cn-menu-translucent"), "got:\n{solid_out}");
+        assert!(!solid_out.contains("cn-menu-translucent-aria"), "got:\n{solid_out}");
+        assert!(!solid_out.contains("data-focused:bg-foreground/10"), "got:\n{solid_out}");
+
+        // 2. InvertedTranslucent mode: preserves group/combobox-content, peer/menu, @container/panel
+        //    and expands both TRANSLUCENT_CLASSES and TRANSLUCENT_ARIA_CLASSES
+        let translucent_cfg = ComponentsJson {
+            menu_color: MenuColor::InvertedTranslucent,
+            ..Default::default()
+        };
+        let translucent_ctx = TransformContext::new(translucent_cfg, "");
+        let trans_out = transform_rust_source(src, &translucent_ctx).unwrap();
+        assert!(trans_out.contains("group/combobox-content"), "group/combobox-content dropped:\n{trans_out}");
+        assert!(trans_out.contains("peer/menu"), "peer/menu dropped:\n{trans_out}");
+        assert!(trans_out.contains("@container/panel"), "@container/panel dropped:\n{trans_out}");
+        assert!(trans_out.contains("dark"), "dark missing:\n{trans_out}");
+        assert!(trans_out.contains("bg-popover/70"), "translucent bg missing:\n{trans_out}");
+        assert!(
+            trans_out.contains("**:data-[slot$=-item]:data-focused:bg-foreground/10"),
+            "cn-menu-translucent-aria expansion missing:\n{trans_out}"
+        );
+        assert!(!trans_out.contains("cn-menu-translucent"), "got:\n{trans_out}");
+        assert!(!trans_out.contains("twm-marker-shield-"), "shield sentinel leaked:\n{trans_out}");
     }
 }

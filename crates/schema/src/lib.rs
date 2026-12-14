@@ -10,6 +10,7 @@ pub mod registry;
 pub mod resolver;
 pub mod safety;
 pub mod themes;
+pub mod urls;
 
 pub use self::address::*;
 pub use self::config::*;
@@ -26,6 +27,7 @@ pub use self::themes::{
     base_color_names, find_theme, font_css_family, google_fonts_url, oklch_to_srgb_rgba8,
     radius_css_value, resolve_preset_palette, resolve_theme_vars,
 };
+pub use self::urls::*;
 
 #[cfg(test)]
 mod tests {
@@ -453,5 +455,200 @@ mod tests {
         let item = registry_item_json_schema();
         assert_eq!(item["title"], "RegistryItem");
         assert!(item["properties"]["type"].is_object());
+        assert!(item["properties"]["cargoDependencies"].is_object());
+    }
+
+    #[test]
+    fn cargo_dependency_serde_roundtrip_and_legacy_compat() {
+        // Without cargoDependencies: omitted from serialized JSON
+        let plain = RegistryItem::new("button", RegistryItemType::RegistryUi);
+        let plain_val = serde_json::to_value(&plain).expect("serialize plain item");
+        assert!(plain_val.get("cargoDependencies").is_none());
+
+        // Legacy JSON omitting cargoDependencies deserializes cleanly
+        let legacy_json = r#"{
+            "name": "button",
+            "type": "registry:ui",
+            "dependencies": ["monoxus@0.4.2"]
+        }"#;
+        let legacy_item: RegistryItem =
+            serde_json::from_str(legacy_json).expect("deserialize legacy item");
+        assert_eq!(legacy_item.dependencies, Some(vec!["monoxus@0.4.2".to_string()]));
+        assert_eq!(legacy_item.cargo_dependencies, None);
+
+        // With cargoDependencies: camelCase serialization and full round-trip
+        let mut with_cargo = RegistryItem::new("sidebar", RegistryItemType::RegistryUi);
+        with_cargo.cargo_dependencies = Some(vec![
+            CargoDependency {
+                name: "web-sys".to_string(),
+                version: "0.3.107".to_string(),
+                features: vec!["Document".to_string(), "Window".to_string()],
+                default_features: None,
+                target: Some("cfg(target_arch = \"wasm32\")".to_string()),
+            },
+            CargoDependency {
+                name: "serde".to_string(),
+                version: "1".to_string(),
+                features: vec![],
+                default_features: Some(false),
+                target: None,
+            },
+        ]);
+
+        let serialized = serde_json::to_value(&with_cargo).expect("serialize with cargoDeps");
+        let arr = serialized["cargoDependencies"]
+            .as_array()
+            .expect("cargoDependencies array");
+        assert_eq!(arr.len(), 2);
+        assert_eq!(arr[0]["name"], "web-sys");
+        assert_eq!(arr[0]["target"], "cfg(target_arch = \"wasm32\")");
+        assert!(arr[0].get("defaultFeatures").is_none());
+        assert_eq!(arr[1]["defaultFeatures"], false);
+        assert!(arr[1].get("features").is_none());
+        assert!(arr[1].get("target").is_none());
+
+        let roundtripped: RegistryItem =
+            serde_json::from_value(serialized).expect("round-trip RegistryItem");
+        assert_eq!(roundtripped, with_cargo);
+    }
+
+    #[test]
+    fn merge_registry_items_deduplicates_cargo_dependencies_by_name_and_target() {
+        let mut use_mobile = RegistryItem::new("use-mobile", RegistryItemType::RegistryHook);
+        use_mobile.cargo_dependencies = Some(vec![
+            CargoDependency {
+                name: "web-sys".to_string(),
+                version: "0.3.107".to_string(),
+                features: vec![
+                    "Window".to_string(),
+                    "MediaQueryList".to_string(),
+                    "Window".to_string(),
+                ],
+                default_features: Some(false),
+                target: Some("cfg(target_arch = \"wasm32\")".to_string()),
+            },
+            CargoDependency {
+                name: "foo".to_string(),
+                version: "*".to_string(),
+                features: vec!["b".to_string()],
+                default_features: Some(false),
+                target: None,
+            },
+        ]);
+
+        let mut sidebar = RegistryItem::new("sidebar", RegistryItemType::RegistryUi);
+        sidebar.cargo_dependencies = Some(vec![
+            CargoDependency {
+                name: "web-sys".to_string(),
+                version: "0.3.107".to_string(),
+                features: vec![
+                    "HtmlDocument".to_string(),
+                    "Window".to_string(),
+                    "Document".to_string(),
+                ],
+                default_features: Some(false),
+                target: Some("cfg(target_arch = \"wasm32\")".to_string()),
+            },
+            // Same crate name under a different target stays distinct
+            CargoDependency {
+                name: "web-sys".to_string(),
+                version: "0.3.107".to_string(),
+                features: vec!["Element".to_string()],
+                default_features: None,
+                target: None,
+            },
+            // Same (name, target) where one needs default features -> default_features becomes None,
+            // and explicit version replaces wildcard "*"
+            CargoDependency {
+                name: "foo".to_string(),
+                version: "1.2".to_string(),
+                features: vec!["a".to_string()],
+                default_features: None,
+                target: None,
+            },
+        ]);
+
+        let merged = merge_registry_items(&[use_mobile, sidebar]);
+        assert_eq!(merged.cargo_dependencies.len(), 3);
+
+        assert_eq!(
+            merged.cargo_dependencies[0],
+            CargoDependency {
+                name: "web-sys".to_string(),
+                version: "0.3.107".to_string(),
+                features: vec![
+                    "Document".to_string(),
+                    "HtmlDocument".to_string(),
+                    "MediaQueryList".to_string(),
+                    "Window".to_string(),
+                ],
+                default_features: Some(false),
+                target: Some("cfg(target_arch = \"wasm32\")".to_string()),
+            }
+        );
+
+        assert_eq!(
+            merged.cargo_dependencies[1],
+            CargoDependency {
+                name: "foo".to_string(),
+                version: "1.2".to_string(),
+                features: vec!["a".to_string(), "b".to_string()],
+                default_features: None,
+                target: None,
+            }
+        );
+
+        assert_eq!(
+            merged.cargo_dependencies[2],
+            CargoDependency {
+                name: "web-sys".to_string(),
+                version: "0.3.107".to_string(),
+                features: vec!["Element".to_string()],
+                default_features: None,
+                target: None,
+            }
+        );
+    }
+
+    #[test]
+    fn tailwind_config_default_css_avoids_output_collision() {
+        let cfg = TailwindConfig::default();
+        assert_eq!(cfg.css, "assets/input.css");
+        assert_eq!(ComponentsJson::default().tailwind.css, "assets/input.css");
+    }
+
+    #[test]
+    fn default_site_origin_derives_all_url_constants() {
+        assert_eq!(
+            DEFAULT_SITE_ORIGIN,
+            "https://shadcn-dioxus-site.gocoder7.workers.dev"
+        );
+        assert_eq!(
+            DEFAULT_REGISTRY_URL,
+            format!("{DEFAULT_SITE_ORIGIN}/r")
+        );
+        assert_eq!(
+            REGISTRY_SCHEMA_URL,
+            format!("{DEFAULT_SITE_ORIGIN}/schema/registry.json")
+        );
+        assert_eq!(
+            REGISTRY_ITEM_SCHEMA_URL,
+            format!("{DEFAULT_SITE_ORIGIN}/schema/registry-item.json")
+        );
+        assert_eq!(
+            COMPONENTS_SCHEMA_URL,
+            format!("{DEFAULT_SITE_ORIGIN}/schema/components.json")
+        );
+        assert_eq!(
+            DEFAULT_REGISTRY_STYLE_TEMPLATE,
+            format!("{DEFAULT_SITE_ORIGIN}/r/styles/{{style}}/{{name}}.json")
+        );
+
+        // ThemeDef::to_registry_item uses the SSoT REGISTRY_ITEM_SCHEMA_URL
+        let neutral = find_theme("neutral").expect("neutral theme");
+        assert_eq!(
+            neutral.to_registry_item().schema.as_deref(),
+            Some(REGISTRY_ITEM_SCHEMA_URL)
+        );
     }
 }

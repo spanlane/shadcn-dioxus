@@ -74,7 +74,7 @@ monoxus = "0.4.2"
 tw_merge = "0.1"
 ```
 
-```rust
+```rust,no_run
 // src/main.rs
 use dioxus::prelude::*;
 
@@ -116,7 +116,7 @@ blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-
 dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
 ```
 
-```rust
+```rust,ignore
 // src/main.rs
 use dioxus::prelude::*;
 

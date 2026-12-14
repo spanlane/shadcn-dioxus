@@ -8,10 +8,14 @@ use crate::cli::UpdateArgs;
 use crate::commands::resolve_cwd;
 use crate::config::{ResolvedPaths, load_config, resolve_item_file_target};
 use crate::fetcher::RegistryClient;
+use crate::resolver::resolve_registry_tree;
+use crate::transform_icons::{
+    filter_icon_pack_cargo_dependencies, filter_icon_pack_dependencies,
+};
 use crate::transformers::TransformContext;
 use crate::updaters::{
     FileAction, PlannedFileUpdate, apply_file_updates, ensure_mod_declarations, plan_file_updates,
-    resolve_env_file_path, update_cargo_dependencies, update_css_file, update_env_vars,
+    resolve_env_file_path, update_cargo_dependencies_with_cargo, update_css_file, update_env_vars,
     update_fonts_from_items,
 };
 
@@ -59,9 +63,10 @@ pub fn run(args: UpdateArgs) -> Result<()> {
         return Ok(());
     }
 
-    let mut checked: Vec<CheckedItem> = Vec::with_capacity(targets.len());
-    for name in targets {
-        let (item, _) = client.fetch_item(&name)?;
+    let tree = resolve_registry_tree(&mut client, &targets)?;
+    let mut checked: Vec<CheckedItem> = Vec::with_capacity(tree.items.len());
+    for item in tree.items {
+        let name = item.name.clone();
         let files = item.files.clone().unwrap_or_default();
         let plans = plan_file_updates(&cwd, &config, &files, &transform_ctx, true)?;
         let outdated = plans
@@ -138,15 +143,28 @@ pub fn run(args: UpdateArgs) -> Result<()> {
     }
 
     let merged = merge_registry_items(&outdated_items);
+    let effective_deps = filter_icon_pack_dependencies(
+        config.icon_library.as_deref(),
+        &outdated_items,
+        &merged.dependencies,
+    );
+    let effective_cargo_deps = filter_icon_pack_cargo_dependencies(
+        config.icon_library.as_deref(),
+        &outdated_items,
+        &merged.cargo_dependencies,
+    );
 
     let cargo_path = cwd.join("Cargo.toml");
     let cargo_report = if cargo_path.exists()
-        && (!merged.dependencies.is_empty() || !merged.dev_dependencies.is_empty())
+        && (!effective_deps.is_empty()
+            || !merged.dev_dependencies.is_empty()
+            || !effective_cargo_deps.is_empty())
     {
-        Some(update_cargo_dependencies(
+        Some(update_cargo_dependencies_with_cargo(
             &cargo_path,
-            &merged.dependencies,
+            &effective_deps,
             &merged.dev_dependencies,
+            &effective_cargo_deps,
             args.no_deps_install,
             false,
         )?)
@@ -166,7 +184,9 @@ pub fn run(args: UpdateArgs) -> Result<()> {
         let overwrite_css_vars = outdated_items.iter().any(|item| {
             matches!(
                 item.item_type,
-                RegistryItemType::RegistryTheme | RegistryItemType::RegistryStyle
+                RegistryItemType::RegistryTheme
+                    | RegistryItemType::RegistryStyle
+                    | RegistryItemType::RegistryBase
             )
         });
         let css_report = update_css_file(

@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	CANONICAL_BASE_COLOR_NAMES,
+	COMPONENTS_SCHEMA_URL,
 	DEFAULT_PRESET_CONFIG,
 	REGISTRY_ITEM_SCHEMA_URL,
+	SITE_ORIGIN,
 	THEME_DEFS,
 	buildInitMarkdown,
 	buildRegistryBase,
@@ -194,13 +196,19 @@ test("buildRegistryBase supports default, only=theme, and only=font", () => {
 
 	const base = buildRegistryBase(parsed.value);
 	assert.equal(base.$schema, REGISTRY_ITEM_SCHEMA_URL);
+	assert.equal(base.$schema, `${SITE_ORIGIN}/schema/registry-item.json`);
 	assert.equal(base.name, "vega");
 	assert.equal(base.extends, "none");
 	assert.equal(base.type, "registry:base");
 	assert.equal(base.config?.style, "vega");
 	assert.equal(base.config?.rtl, true);
-	assert.deepEqual(base.dependencies, ["monoxus", "tw_merge"]);
+	assert.deepEqual(base.dependencies, ["monoxus@0.4.2", "tw_merge@0.1"]);
 	assert.deepEqual(base.registryDependencies, ["utils"]);
+	assert.deepEqual(base.meta, {
+		preset: parsed.value.code,
+		font: parsed.value.config.font,
+		fontHeading: parsed.value.config.fontHeading,
+	});
 	assert.ok(base.cssVars.light?.primary.startsWith("oklch("));
 	assert.ok(base.cssVars.dark?.primary.startsWith("oklch("));
 	assert.ok(base.cssVars.theme?.["font-sans"]);
@@ -229,6 +237,9 @@ test("buildInitMarkdown emits CLI command, axes table, components.json, and :roo
 
 	const md = buildInitMarkdown(parsed.value);
 	assert.match(md, /shadcn-dioxus init --preset b4rvdY0k5R/);
+	assert.ok(md.includes(`shadcn-dioxus init ${SITE_ORIGIN}/init?preset=b4rvdY0k5R`));
+	assert.ok(md.includes(`"$schema": "${COMPONENTS_SCHEMA_URL}"`));
+	assert.ok(md.includes('"css": "assets/input.css"'));
 	assert.match(md, /\| style \|/);
 	assert.match(md, /"style":/);
 	assert.match(md, /:root \{/);

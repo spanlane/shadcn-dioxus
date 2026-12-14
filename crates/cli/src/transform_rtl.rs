@@ -145,13 +145,7 @@ pub fn transform_rtl_source_with_prefix(source: &str, tw_prefix: Option<&str>) -
 
     let mut edits: Vec<(Range<usize>, String)> = Vec::new();
     for ((start, end), (value, in_class_context)) in collector.literals {
-        let has_rtl_flip = value.split_whitespace().any(|t| {
-            let inner = prefix
-                .and_then(|p| t.strip_prefix(p).and_then(|r| r.strip_prefix(':')))
-                .unwrap_or(t);
-            inner == RTL_FLIP_MARKER
-        });
-        if !in_class_context && !has_rtl_flip {
+        if !in_class_context {
             continue;
         }
 
@@ -675,6 +669,33 @@ pub fn demo(extra: &str) -> Element {
         assert_eq!(
             apply_rtl_classes_with_prefix("group tw:cursor-w-resize tw:flex", Some("tw")),
             "group tw:cursor-w-resize tw:rtl:cursor-e-resize tw:flex"
+        );
+    }
+
+    #[test]
+    fn preserves_icons_rs_non_class_cn_rtl_flip_comparison_while_rewriting_class_attrs() {
+        let src = r#"
+fn render_icon(props_class: Option<&str>) -> Element {
+    let has_flip = props_class
+        .is_some_and(|c| c.split_whitespace().any(|t| t == "cn-rtl-flip"));
+    let _ = has_flip;
+    rsx! {
+        svg {
+            class: "cn-rtl-flip ml-2",
+        }
+    }
+}
+"#;
+
+        let out = transform_rtl_source(src).expect("RTL transform should succeed");
+        syn::parse_file(&out).expect("output must be valid Rust");
+        assert!(
+            out.contains(r#"t == "cn-rtl-flip""#),
+            "non-class cn-rtl-flip comparison must be preserved untouched:\n{out}"
+        );
+        assert!(
+            out.contains(r#"class: "rtl:rotate-180 ms-2","#),
+            "class attribute must rewrite cn-rtl-flip and ml-2:\n{out}"
         );
     }
 }

@@ -6,6 +6,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use shadcn_dioxus_schema::{CssArrayItem, CssTree, CssValue, RegistryItemCssVars};
 
+const IMPORT_TAILWINDCSS: &str = r#"@import "tailwindcss";"#;
 const CUSTOM_VARIANT_DARK: &str = "@custom-variant dark (&:is(.dark *));";
 
 /// Result of planning or applying a Tailwind v4 CSS file update.
@@ -72,6 +73,14 @@ pub fn transform_css_content(
 
     let mut css = existing.to_string();
 
+    if !has_tailwindcss_import(&css) {
+        if css.is_empty() {
+            css = format!("{IMPORT_TAILWINDCSS}\n");
+        } else {
+            css = format!("{IMPORT_TAILWINDCSS}\n{css}");
+        }
+    }
+
     if !css.contains("@custom-variant dark") {
         css = insert_after_last_at_rule(&css, "@import", CUSTOM_VARIANT_DARK);
     }
@@ -107,6 +116,14 @@ pub fn transform_css_content(
         css.push('\n');
     }
     css
+}
+
+fn has_tailwindcss_import(css: &str) -> bool {
+    css.lines().any(|line| {
+        let trimmed = line.trim();
+        trimmed.starts_with("@import")
+            && (trimmed.contains("\"tailwindcss\"") || trimmed.contains("'tailwindcss'"))
+    })
 }
 
 fn normalize_var_map(raw: &BTreeMap<String, String>) -> BTreeMap<String, String> {
@@ -861,5 +878,48 @@ mod tests {
         let overwrite = update_css_file(&css_path, &css_vars, &css_tree, true, false).unwrap();
         assert!(overwrite.changed);
         assert!(overwrite.updated_content.contains("--background: hsl(0 0% 100%);"));
+    }
+
+    #[test]
+    fn prepends_tailwindcss_import_when_absent_and_respects_single_quotes() {
+        let dir = TempDir::new().unwrap();
+        let css_path = dir.path().join("main.css");
+        fs::write(&css_path, "body {\n  color: #fff;\n}\n").unwrap();
+
+        let css_vars = RegistryItemCssVars {
+            light: Some(BTreeMap::from([(
+                "--background".to_string(),
+                "oklch(1 0 0)".to_string(),
+            )])),
+            ..Default::default()
+        };
+
+        let report =
+            update_css_file(&css_path, &css_vars, &CssTree::new(), false, false).unwrap();
+        assert!(report.changed);
+        assert!(report.written);
+
+        let content = fs::read_to_string(&css_path).unwrap();
+        assert!(
+            content.starts_with("@import \"tailwindcss\";\n"),
+            "expected leading @import \"tailwindcss\"; in:\n{content}"
+        );
+        let import_pos = content.find("@import \"tailwindcss\";").unwrap();
+        let variant_pos = content.find("@custom-variant dark").unwrap();
+        let root_pos = content.find(":root").unwrap();
+        let theme_pos = content.find("@theme inline").unwrap();
+        assert!(import_pos < variant_pos);
+        assert!(variant_pos < root_pos);
+        assert!(root_pos < theme_pos);
+        assert!(content.contains("body {\n  color: #fff;\n}"));
+
+        // Single-quoted @import 'tailwindcss'; is preserved without duplication
+        let single_quote_path = dir.path().join("single.css");
+        fs::write(&single_quote_path, "@import 'tailwindcss';\n\nbody { margin: 0; }\n").unwrap();
+        let sq_report =
+            update_css_file(&single_quote_path, &css_vars, &CssTree::new(), false, false).unwrap();
+        assert!(sq_report.changed);
+        assert!(!sq_report.updated_content.contains("@import \"tailwindcss\";"));
+        assert_eq!(sq_report.updated_content.matches("@import 'tailwindcss';").count(), 1);
     }
 }

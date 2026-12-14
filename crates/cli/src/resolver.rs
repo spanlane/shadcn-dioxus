@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashSet, VecDeque};
 
 use anyhow::Result;
 use shadcn_dioxus_schema::{
-    CssTree, RegistryItem, RegistryItemCssVars, RegistryItemFile, SourcedItem,
+    CargoDependency, CssTree, RegistryItem, RegistryItemCssVars, RegistryItemFile, SourcedItem,
     merge_registry_items, resolve_topological_order,
 };
 
@@ -14,6 +14,7 @@ pub struct ResolvedTree {
     pub items: Vec<RegistryItem>,
     pub dependencies: Vec<String>,
     pub dev_dependencies: Vec<String>,
+    pub cargo_dependencies: Vec<CargoDependency>,
     pub css_vars: RegistryItemCssVars,
     pub css: CssTree,
     pub env_vars: BTreeMap<String, String>,
@@ -66,6 +67,7 @@ pub fn resolve_registry_tree(
         items: ordered_items,
         dependencies: dedup_preserve_order(merged.dependencies),
         dev_dependencies: dedup_preserve_order(merged.dev_dependencies),
+        cargo_dependencies: merged.cargo_dependencies,
         css_vars: merged.css_vars,
         css: merged.css,
         env_vars: merged.env_vars,
@@ -110,12 +112,19 @@ mod tests {
 
         let mut separator = RegistryItem::new("separator", RegistryItemType::RegistryUi);
         separator.registry_dependencies = Some(vec!["utils".to_string()]);
-        separator.dependencies = Some(vec!["monoxus@0.2.3".to_string()]);
+        separator.dependencies = Some(vec!["monoxus@0.4.2".to_string()]);
         write_item(dir.path(), &separator);
 
         let mut button_group = RegistryItem::new("button-group", RegistryItemType::RegistryUi);
         button_group.registry_dependencies = Some(vec!["separator".to_string(), "utils".to_string()]);
-        button_group.dependencies = Some(vec!["monoxus@0.2.3".to_string()]);
+        button_group.dependencies = Some(vec!["monoxus@0.4.2".to_string()]);
+        button_group.cargo_dependencies = Some(vec![CargoDependency {
+            name: "web-sys".to_string(),
+            version: "0.3".to_string(),
+            features: vec!["Window".to_string()],
+            default_features: None,
+            target: Some(r#"cfg(target_arch = "wasm32")"#.to_string()),
+        }]);
         write_item(dir.path(), &button_group);
 
         let mut theme = RegistryItem::new("theme-neutral", RegistryItemType::RegistryTheme);
@@ -141,7 +150,14 @@ mod tests {
         assert!(tree.cyclic_items.is_empty());
         let names: Vec<&str> = tree.items.iter().map(|i| i.name.as_str()).collect();
         assert_eq!(names, vec!["theme-neutral", "utils", "separator", "button-group"]);
-        assert_eq!(tree.dependencies, vec!["tw_merge@0.1", "monoxus@0.2.3"]);
+        assert_eq!(tree.dependencies, vec!["tw_merge@0.1", "monoxus@0.4.2"]);
+        assert_eq!(tree.cargo_dependencies.len(), 1);
+        assert_eq!(tree.cargo_dependencies[0].name, "web-sys");
+        assert_eq!(tree.cargo_dependencies[0].features, vec!["Window"]);
+        assert_eq!(
+            tree.cargo_dependencies[0].target.as_deref(),
+            Some(r#"cfg(target_arch = "wasm32")"#)
+        );
 
         // Cycle guard test
         let mut cyc_a = RegistryItem::new("cyc-a", RegistryItemType::RegistryUi);

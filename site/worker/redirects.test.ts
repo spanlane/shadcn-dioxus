@@ -53,9 +53,9 @@ test("leaves real pages, markdown twins, and registry paths alone", () => {
 	}
 });
 
-test("wrangler.jsonc run_worker_first covers every redirect rule, /r/*, /init, and /init.md", () => {
+test("wrangler.jsonc run_worker_first covers every redirect rule, /r/*, /init, /init/, and /init.md", () => {
 	const config = fs.readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
-	for (const prefix of [...REDIRECT_PATHS, "/r/*", "/init", "/init.md"]) {
+	for (const prefix of [...REDIRECT_PATHS, "/r/*", "/init", "/init/", "/init.md"]) {
 		assert.ok(config.includes(`"${prefix}"`), `wrangler.jsonc run_worker_first lacks ${prefix}`);
 	}
 

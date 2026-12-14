@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use pulldown_cmark::{CodeBlockKind, CowStr, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 
-const SITE_ORIGIN: &str = "https://shadcn-dioxus.com";
+const SITE_ORIGIN: &str = shadcn_dioxus_schema::urls::DEFAULT_SITE_ORIGIN;
 
 struct TocEntryData {
     id: String,
@@ -415,8 +415,51 @@ fn scan_demos(manifest_dir: &Path) -> BTreeMap<String, SourceBundle> {
     map
 }
 
+fn compile_manual_component_source(
+    raw: &str,
+    style_map: &registry_compiler::StyleMap,
+    path: &Path,
+) -> String {
+    let stripped = registry_compiler::strip_cfg_test_items(raw).unwrap_or_else(|err| {
+        panic!(
+            "failed to strip #[cfg(test)] from {}: {err}",
+            path.display()
+        )
+    });
+    let rewritten = registry_compiler::rewrite_registry_imports(&stripped).unwrap_or_else(|err| {
+        panic!(
+            "failed to rewrite registry imports in {}: {err}",
+            path.display()
+        )
+    });
+    let expanded =
+        registry_compiler::expand_rust_source(&rewritten, style_map).unwrap_or_else(|err| {
+            panic!(
+                "failed to expand Nova .cn-* styles in {}: {err}",
+                path.display()
+            )
+        });
+    registry_compiler::strip_manual_cn_markers(&expanded).unwrap_or_else(|err| {
+        panic!(
+            "failed to strip manual cn-* markers in {}: {err}",
+            path.display()
+        )
+    })
+}
+
 fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle> {
     let mut map = BTreeMap::new();
+
+    let nova_css_path = manifest_dir.join("../crates/registry/styles/style-nova.css");
+    println!("cargo:rerun-if-changed={}", nova_css_path.display());
+    let nova_css = fs::read_to_string(&nova_css_path).unwrap_or_else(|err| {
+        panic!(
+            "failed to read Nova style CSS at {}: {err}",
+            nova_css_path.display()
+        )
+    });
+    let nova_style_map = registry_compiler::parse_style_css("nova", &nova_css)
+        .unwrap_or_else(|err| panic!("failed to parse Nova style CSS: {err}"));
 
     // 1. Registry core helpers (utils, icons)
     let registry_src = manifest_dir.join("../crates/registry/src");
@@ -425,8 +468,15 @@ fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle>
         if path.exists() {
             println!("cargo:rerun-if-changed={}", path.display());
             if let Ok(raw) = fs::read_to_string(&path) {
-                let highlighted = highlight_code_lines("rust", &raw, &HashSet::new());
-                map.insert(helper.to_string(), SourceBundle { raw, highlighted });
+                let compiled = compile_manual_component_source(&raw, &nova_style_map, &path);
+                let highlighted = highlight_code_lines("rust", &compiled, &HashSet::new());
+                map.insert(
+                    helper.to_string(),
+                    SourceBundle {
+                        raw: compiled,
+                        highlighted,
+                    },
+                );
             }
         }
     }
@@ -446,8 +496,15 @@ fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle>
             };
             println!("cargo:rerun-if-changed={}", path.display());
             if let Ok(raw) = fs::read_to_string(&path) {
-                let highlighted = highlight_code_lines("rust", &raw, &HashSet::new());
-                map.insert(name, SourceBundle { raw, highlighted });
+                let compiled = compile_manual_component_source(&raw, &nova_style_map, &path);
+                let highlighted = highlight_code_lines("rust", &compiled, &HashSet::new());
+                map.insert(
+                    name,
+                    SourceBundle {
+                        raw: compiled,
+                        highlighted,
+                    },
+                );
             }
         }
     }
@@ -485,8 +542,15 @@ fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle>
             };
             println!("cargo:rerun-if-changed={}", path.display());
             if let Ok(raw) = fs::read_to_string(&path) {
-                let highlighted = highlight_code_lines("rust", &raw, &HashSet::new());
-                map.insert(name, SourceBundle { raw, highlighted });
+                let compiled = compile_manual_component_source(&raw, &nova_style_map, &path);
+                let highlighted = highlight_code_lines("rust", &compiled, &HashSet::new());
+                map.insert(
+                    name,
+                    SourceBundle {
+                        raw: compiled,
+                        highlighted,
+                    },
+                );
             }
         }
     }

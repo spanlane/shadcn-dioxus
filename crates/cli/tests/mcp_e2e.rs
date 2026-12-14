@@ -23,7 +23,7 @@ fn build_offline_mcp_fixture() -> TempDir {
     button.title = Some("Button".to_string());
     button.description = Some("Interactive button component".to_string());
     button.categories = Some(vec!["forms".to_string()]);
-    button.dependencies = Some(vec!["monoxus@0.2.3".to_string()]);
+    button.dependencies = Some(vec!["monoxus@0.4.2".to_string()]);
     button.files = Some(vec![RegistryItemFile {
         path: "ui/button.rs".to_string(),
         content: Some(
@@ -272,6 +272,7 @@ fn mcp_stdio_server_e2e_stdout_purity_all_seven_tools_and_logging() {
     assert_eq!(init_resp["result"]["serverInfo"]["name"], "shadcn-dioxus");
     assert!(init_resp["result"]["capabilities"]["logging"].is_object());
     assert!(init_resp["result"]["capabilities"]["tools"].is_object());
+    assert!(init_resp["result"]["capabilities"].get("resources").is_none());
 
     assert_eq!(find_by_id(2)["result"], json!({}));
 
@@ -303,6 +304,9 @@ fn mcp_stdio_server_e2e_stdout_purity_all_seven_tools_and_logging() {
     assert!(t4.contains("@shadcn"));
     assert!(t4.contains("@local"));
     assert!(t4.contains("@private"));
+    assert!(t4.contains("shadcn-dioxus search @shadcn"), "t4: {t4}");
+    assert!(t4.contains("shadcn-dioxus view @shadcn/button"), "t4: {t4}");
+    assert!(!t4.contains("shadcn-dioxus view @shadcn`"), "t4: {t4}");
 
     // Logging notification gate: notifications/message for MISSING_MCP_TOKEN emitted prior to id=5 response
     let notif_pos = frames

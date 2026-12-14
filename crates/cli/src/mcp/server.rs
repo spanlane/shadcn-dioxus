@@ -73,7 +73,6 @@ impl<R: BufRead, W: Write> McpServer<R, W> {
                     "protocolVersion": protocol_version,
                     "capabilities": {
                         "logging": {},
-                        "resources": {},
                         "tools": {},
                     },
                     "serverInfo": {

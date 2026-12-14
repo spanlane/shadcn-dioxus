@@ -1,7 +1,7 @@
 {
-  "$schema": "https://shadcn-dioxus.com/schema/registry.json",
+  "$schema": "https://shadcn-dioxus-site.gocoder7.workers.dev/schema/registry.json",
   "name": "shadcn-dioxus",
-  "homepage": "https://shadcn-dioxus.com",
+  "homepage": "https://shadcn-dioxus-site.gocoder7.workers.dev",
   "items": [
     {
       "name": "utils",
@@ -31,7 +31,7 @@
       "name": "styles",
       "type": "registry:style",
       "title": "Base Styles",
-      "description": "Canonical Tailwind v4 OKLCH tokens, monoxus v0.2.3 custom variants, keyframes, and Blitz dual-host CSS guardrails.",
+      "description": "Canonical Tailwind v4 OKLCH tokens, monoxus v0.4.2 custom variants, keyframes, and Blitz dual-host CSS guardrails.",
       "files": [
         {
           "path": "assets/shadcn.css",

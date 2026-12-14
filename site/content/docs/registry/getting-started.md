@@ -24,7 +24,7 @@ Ensure `/r/*` responses include `Access-Control-Allow-Origin: *` and handle `OPT
 ### Install from your registry
 
 ```bash
-shadcn-dioxus add https://example.com/r/styles/new-york/button.json
+shadcn-dioxus add https://example.com/r/styles/nova/button.json
 ```
 
 </Steps>

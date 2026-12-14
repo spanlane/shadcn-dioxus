@@ -6,21 +6,25 @@ use anyhow::{Context, Result, bail};
 use shadcn_dioxus_schema::{RegistryItemFile, RegistryItemType, is_safe_target};
 
 use crate::cli::AddArgs;
+use crate::commands::init::{apply_registry_base_config, apply_registry_base_fonts};
 use crate::commands::resolve_cwd;
-use crate::config::{ResolvedPaths, kebab_to_snake_case, load_config};
+use crate::config::{ResolvedPaths, kebab_to_snake_case, load_config, save_config};
 use crate::fetcher::RegistryClient;
 use crate::resolver::resolve_registry_tree;
+use crate::transform_icons::{
+    filter_icon_pack_cargo_dependencies, filter_icon_pack_dependencies,
+};
 use crate::transformers::TransformContext;
 use crate::updaters::{
     FileAction, apply_file_updates, ensure_mod_declarations, format_unified_diff,
-    plan_file_updates, resolve_env_file_path, update_cargo_dependencies, update_css_file,
-    update_env_vars, update_fonts_from_items,
+    plan_file_updates, resolve_env_file_path, update_cargo_dependencies_with_cargo,
+    update_css_file, update_env_vars, update_fonts_from_items,
 };
 
 /// Executes `shadcn-dioxus add`.
 pub fn run(args: AddArgs) -> Result<()> {
     let cwd = resolve_cwd(args.cwd.as_ref())?;
-    let config = load_config(&cwd)?;
+    let mut config = load_config(&cwd)?;
     let paths = ResolvedPaths::from_config(&cwd, &config);
 
     // Fail-closed safety check on configured Tailwind CSS path before any reads or writes.
@@ -116,9 +120,27 @@ pub fn run(args: AddArgs) -> Result<()> {
     let overwrite_css_vars = tree.items.iter().any(|item| {
         matches!(
             item.item_type,
-            RegistryItemType::RegistryTheme | RegistryItemType::RegistryStyle
+            RegistryItemType::RegistryTheme
+                | RegistryItemType::RegistryStyle
+                | RegistryItemType::RegistryBase
         )
     });
+
+    let base_source_spec = requested
+        .iter()
+        .find(|spec| spec.contains("preset="))
+        .map(String::as_str);
+
+    let effective_deps = filter_icon_pack_dependencies(
+        config.icon_library.as_deref(),
+        &tree.items,
+        &tree.dependencies,
+    );
+    let effective_cargo_deps = filter_icon_pack_cargo_dependencies(
+        config.icon_library.as_deref(),
+        &tree.items,
+        &tree.cargo_dependencies,
+    );
 
     if dry_run {
         if !args.silent {
@@ -135,17 +157,23 @@ pub fn run(args: AddArgs) -> Result<()> {
 
             let cargo_path = cwd.join("Cargo.toml");
             if cargo_path.exists()
-                && (!tree.dependencies.is_empty() || !tree.dev_dependencies.is_empty())
+                && (!effective_deps.is_empty()
+                    || !tree.dev_dependencies.is_empty()
+                    || !effective_cargo_deps.is_empty())
             {
-                let cargo_report = update_cargo_dependencies(
+                let cargo_report = update_cargo_dependencies_with_cargo(
                     &cargo_path,
-                    &tree.dependencies,
+                    &effective_deps,
                     &tree.dev_dependencies,
+                    &effective_cargo_deps,
                     args.no_deps_install,
                     true,
                 )?;
                 for (name, ver) in &cargo_report.added_deps {
                     println!("  [cargo dep] {name} = \"{ver}\"");
+                }
+                for name in &cargo_report.updated_deps {
+                    println!("  [cargo dep update] {name}");
                 }
                 for (name, ver) in &cargo_report.added_dev_deps {
                     println!("  [cargo dev-dep] {name} = \"{ver}\"");
@@ -166,6 +194,14 @@ pub fn run(args: AddArgs) -> Result<()> {
             if !tree.fonts.is_empty() {
                 let font_report = update_fonts_from_items(&paths.tailwind_css, &tree.fonts, true)?;
                 if font_report.changed {
+                    println!("  [fonts] update {}", paths.tailwind_css.display());
+                }
+            }
+
+            for item in &tree.items {
+                if item.item_type == RegistryItemType::RegistryBase
+                    && apply_registry_base_fonts(&paths.tailwind_css, item, base_source_spec, true)?
+                {
                     println!("  [fonts] update {}", paths.tailwind_css.display());
                 }
             }
@@ -196,15 +232,31 @@ pub fn run(args: AddArgs) -> Result<()> {
         }
     }
 
+    // Apply `registry:base` config patches to components.json when present.
+    let mut config_updated = false;
+    for item in &tree.items {
+        if item.item_type == RegistryItemType::RegistryBase
+            && apply_registry_base_config(&mut config, item)
+        {
+            config_updated = true;
+        }
+    }
+    if config_updated {
+        save_config(&cwd, &config)?;
+    }
+
     // Update Cargo.toml dependencies if present.
     let cargo_path = cwd.join("Cargo.toml");
     let cargo_report = if cargo_path.exists()
-        && (!tree.dependencies.is_empty() || !tree.dev_dependencies.is_empty())
+        && (!effective_deps.is_empty()
+            || !tree.dev_dependencies.is_empty()
+            || !effective_cargo_deps.is_empty())
     {
-        Some(update_cargo_dependencies(
+        Some(update_cargo_dependencies_with_cargo(
             &cargo_path,
-            &tree.dependencies,
+            &effective_deps,
             &tree.dev_dependencies,
+            &effective_cargo_deps,
             args.no_deps_install,
             false,
         )?)
@@ -220,6 +272,15 @@ pub fn run(args: AddArgs) -> Result<()> {
         overwrite_css_vars,
         false,
     )?;
+
+    let mut base_fonts_written = false;
+    for item in &tree.items {
+        if item.item_type == RegistryItemType::RegistryBase
+            && apply_registry_base_fonts(&paths.tailwind_css, item, base_source_spec, false)?
+        {
+            base_fonts_written = true;
+        }
+    }
 
     let font_report = if !tree.fonts.is_empty() {
         Some(update_fonts_from_items(
@@ -261,10 +322,11 @@ pub fn run(args: AddArgs) -> Result<()> {
         if css_report.written {
             println!("  updated CSS {}", paths.tailwind_css.display());
         }
-        if let Some(report) = &font_report
-            && report.written {
-                println!("  updated fonts in {}", paths.tailwind_css.display());
-            }
+        if base_fonts_written
+            || font_report.as_ref().is_some_and(|report| report.written)
+        {
+            println!("  updated fonts in {}", paths.tailwind_css.display());
+        }
         if let Some(report) = &env_report
             && report.written {
                 println!(

@@ -16,7 +16,7 @@ pub trait ThemeDefExt {
 impl ThemeDefExt for ThemeDef {
     fn to_registry_item(&self) -> RegistryItem {
         let mut item = RegistryItem::new(self.name, RegistryItemType::RegistryTheme);
-        item.schema = Some("https://shadcn-dioxus.com/schema/registry-item.json".to_string());
+        item.schema = Some(crate::urls::REGISTRY_ITEM_SCHEMA_URL.to_string());
         item.title = Some(self.title.to_string());
         item.css_vars = Some(RegistryItemCssVars {
             theme: None,

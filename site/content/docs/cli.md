@@ -17,7 +17,7 @@ cargo install shadcn-dioxus-cli
 
 ### `init`
 
-Creates `components.json`, writes `src/utils.rs`, and configures your Tailwind v4 stylesheet.
+Creates `components.json`, writes `src/lib/utils.rs`, and configures your Tailwind v4 stylesheet.
 
 ```bash
 shadcn-dioxus init

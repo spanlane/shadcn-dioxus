@@ -11,8 +11,8 @@ order: 20
 
 ```json title="components.json" showLineNumbers
 {
-  "$schema": "https://shadcn-dioxus.com/schema/components.json",
-  "style": "new-york",
+  "$schema": "https://shadcn-dioxus-site.gocoder7.workers.dev/schema/components.json",
+  "style": "nova",
   "tailwind": {
     "css": "assets/input.css",
     "baseColor": "neutral",
@@ -20,9 +20,12 @@ order: 20
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "src/components",
-    "ui": "src/components/ui",
-    "utils": "src/utils"
+    "components": "crate::components",
+    "utils": "crate::lib::utils",
+    "ui": "crate::components::ui",
+    "lib": "crate::lib",
+    "hooks": "crate::hooks",
+    "srcRoot": "src"
   },
   "registries": {}
 }
@@ -32,7 +35,7 @@ order: 20
 
 ### `style`
 
-Selects the visual preset used when fetching component items from the registry (for example `new-york` or `default`).
+Selects the visual preset used when fetching component items from the registry (for example `nova`, `vega`, `maia`, `lyra`, `mira`, `luma`, `sera`, or `rhea`).
 
 ### `tailwind`
 
@@ -42,7 +45,7 @@ Selects the visual preset used when fetching component items from the registry (
 
 ### `aliases`
 
-Maps logical slots (`components`, `ui`, `utils`) to Rust module directories in your crate. The CLI writes files into these locations and updates `mod.rs` declarations.
+Maps logical slots (`components`, `utils`, `ui`, `lib`, `hooks`) to Rust module paths (`crate::*`) rooted under `srcRoot` (default `"src"`). The CLI writes files into these locations and updates crate-root and `mod.rs` declarations.
 
 ### `registries`
 

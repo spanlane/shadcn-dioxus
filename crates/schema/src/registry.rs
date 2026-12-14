@@ -156,6 +156,21 @@ pub struct FontSpec {
     pub dependency: Option<String>,
 }
 
+/// Structured Cargo dependency entry for a `RegistryItem`, supporting feature flags,
+/// `default-features = false`, and platform target `cfg(...)` tables.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CargoDependency {
+    pub name: String,
+    pub version: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub features: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_features: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+}
+
 /// A single item in a `shadcn` registry.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -177,6 +192,8 @@ pub struct RegistryItem {
     pub dependencies: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dev_dependencies: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cargo_dependencies: Option<Vec<CargoDependency>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub registry_dependencies: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -216,6 +233,7 @@ impl RegistryItem {
             description: None,
             dependencies: None,
             dev_dependencies: None,
+            cargo_dependencies: None,
             registry_dependencies: None,
             files: None,
             tailwind: None,

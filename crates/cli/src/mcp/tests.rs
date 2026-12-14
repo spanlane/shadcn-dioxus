@@ -27,7 +27,7 @@ fn build_fixture_registry() -> TempDir {
     button.title = Some("Button".to_string());
     button.description = Some("Interactive button component".to_string());
     button.categories = Some(vec!["forms".to_string(), "actions".to_string()]);
-    button.dependencies = Some(vec!["monoxus@0.2.3".to_string()]);
+    button.dependencies = Some(vec!["monoxus@0.4.2".to_string()]);
     button.files = Some(vec![RegistryItemFile {
         path: "ui/button.rs".to_string(),
         content: Some("pub fn Button() -> Element { rsx! { button { \"Click\" } } }\n".to_string()),
@@ -239,6 +239,7 @@ fn lifecycle_error_codes_and_logging_level_filtering() {
     assert_eq!(frames[2]["id"], 2);
     assert_eq!(frames[2]["result"]["protocolVersion"], "2025-03-26");
     assert_eq!(frames[2]["result"]["serverInfo"]["name"], "shadcn-dioxus");
+    assert!(frames[2]["result"]["capabilities"].get("resources").is_none());
     assert_eq!(frames[3]["id"], 3);
     assert_eq!(frames[3]["result"], json!({}));
     assert_eq!(frames[4]["id"], 4);
@@ -311,6 +312,9 @@ fn all_seven_tools_and_missing_env_logging_notification() {
     let t2 = r2["result"]["content"][0]["text"].as_str().unwrap();
     assert!(t2.contains("@shadcn"), "t2: {t2}");
     assert!(t2.contains("@private"), "t2: {t2}");
+    assert!(t2.contains("shadcn-dioxus search @shadcn"), "t2: {t2}");
+    assert!(t2.contains("shadcn-dioxus view @shadcn/button"), "t2: {t2}");
+    assert!(!t2.contains("shadcn-dioxus view @shadcn`"), "t2: {t2}");
 
     // 2. notifications/message emitted for MISSING_UNIT_TOKEN prior to id=3 response
     let notif_idx = frames

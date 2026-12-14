@@ -6,10 +6,13 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 use shadcn_dioxus_cli::transformers::TRANSLUCENT_CLASSES;
+use shadcn_dioxus_schema::urls::{
+    DEFAULT_SITE_ORIGIN, REGISTRY_ITEM_SCHEMA_URL, REGISTRY_SCHEMA_URL,
+};
 use shadcn_dioxus_schema::{
-    ComponentsJson, CssValue, FontSpec, MenuAccent, MenuColor, PresetConfig, Registry,
-    RegistryConfigItem, RegistryItem, RegistryItemCssVars, RegistryItemFile, RegistryItemType,
-    SearchResults, encode_preset,
+    CargoDependency, ComponentsJson, CssValue, FontSpec, MenuAccent, MenuColor, PresetConfig,
+    Registry, RegistryConfigItem, RegistryItem, RegistryItemCssVars, RegistryItemFile,
+    RegistryItemType, SearchResults, encode_preset,
 };
 use tempfile::TempDir;
 
@@ -43,7 +46,7 @@ edition = "2024"
 [dependencies]
 # Keep user comment intact
 dioxus = "0.7.0"
-monoxus = { version = "0.2.3", features = ["native"] }
+monoxus = { version = "0.4.2", features = ["native"] }
 "#;
     fs::write(project_root.join("Cargo.toml"), content).unwrap();
     content.to_string()
@@ -61,13 +64,7 @@ fn build_offline_registry_fixture() -> TempDir {
     utils.dependencies = Some(vec!["tw_merge@0.1".to_string()]);
     utils.files = Some(vec![RegistryItemFile {
         path: "lib/utils.rs".to_string(),
-        content: Some(
-            r#"pub fn cn(classes: &[&str]) -> String {
-    tw_merge::merge::tw_merge_slice(classes)
-}
-"#
-            .to_string(),
-        ),
+        content: Some(include_str!("../assets/utils.rs").to_string()),
         item_type: RegistryItemType::RegistryLib,
         target: None,
     }]);
@@ -97,7 +94,7 @@ pub fn check_icon(extra: &str) -> String {
     separator.title = Some("Separator".to_string());
     separator.description = Some("Visually separates content".to_string());
     separator.registry_dependencies = Some(vec!["utils".to_string()]);
-    separator.dependencies = Some(vec!["monoxus@0.2.3".to_string(), "lucide-dioxus@0.1".to_string()]);
+    separator.dependencies = Some(vec!["monoxus@0.4.2".to_string(), "lucide-dioxus@0.1".to_string()]);
     separator.files = Some(vec![RegistryItemFile {
         path: "ui/separator.rs".to_string(),
         content: Some(
@@ -118,7 +115,7 @@ pub fn separator_class(extra: &str) -> String {
     button_group.title = Some("Button Group".to_string());
     button_group.description = Some("Groups related buttons together".to_string());
     button_group.registry_dependencies = Some(vec!["separator".to_string()]);
-    button_group.dependencies = Some(vec!["monoxus@0.2.3".to_string()]);
+    button_group.dependencies = Some(vec!["monoxus@0.4.2".to_string()]);
     button_group.files = Some(vec![RegistryItemFile {
         path: "ui/button-group.rs".to_string(),
         content: Some(
@@ -523,7 +520,7 @@ fn e2e_diff_build_registry_build_info_view_and_search() {
     let info_json: serde_json::Value = serde_json::from_str(&info_stdout).unwrap();
     assert_eq!(info_json["packageName"], "demo-app");
     assert_eq!(info_json["dioxusVersion"], "0.7.0");
-    assert_eq!(info_json["monoxusVersion"], "0.2.3");
+    assert_eq!(info_json["monoxusVersion"], "0.4.2");
     assert_eq!(info_json["hasComponentsJson"], true);
     let ui_mods = info_json["installedUiModules"].as_array().unwrap();
     assert!(ui_mods.iter().any(|v| v == "button_group"));
@@ -908,7 +905,10 @@ fn e2e_preset_decode_resolve_encode_url_open() {
     assert_eq!(b0_json["chartColor"], "neutral");
     assert_eq!(b0_json["canonicalCode"], "b0");
     assert_eq!(b0_json["derived"].as_array().unwrap().len(), 0);
-    assert_eq!(b0_json["url"], "https://shadcn-dioxus.com/create?preset=b0");
+    assert_eq!(
+        b0_json["url"],
+        format!("{DEFAULT_SITE_ORIGIN}/create?preset=b0")
+    );
 
     // 2. Decode V1 code (`a0`) -> derives chartColor = "blue" via v1_chart_color_for_base("neutral")
     let decode_a0 = assert_ok(
@@ -1683,6 +1683,7 @@ pub struct IconProps {
         target: None,
     }]);
 
+    icons.dependencies = Some(vec!["shadcn-core@0.1".to_string()]);
     for item in [&icons, &rtl_card] {
         fs::write(
             styles_dir.join(format!("{}.json", item.name)),
@@ -1724,9 +1725,21 @@ pub struct IconProps {
     let icons_rs = fs::read_to_string(project.path().join("src/components/icons.rs")).unwrap();
     assert!(icons_rs.contains("// shadcn-dioxus-icon-library: tabler"));
     assert!(icons_rs.contains("pub fn ArrowDown(props: IconProps) -> Element"));
+    assert!(icons_rs.contains("pub fn ArrowUpRight(props: IconProps) -> Element"));
     assert!(icons_rs.contains("pub fn ChevronRight(props: IconProps) -> Element"));
-    assert!(icons_rs.contains("tw:size-4 tw:shrink-0"));
+    assert!(icons_rs.contains("pub fn Underline(props: IconProps) -> Element"));
+    assert!(icons_rs.contains(r#"cn2("tw:shrink-0", props.class.as_deref())"#));
+    assert!(!icons_rs.contains("size-4"));
+    assert!(icons_rs.contains(r#"t == "cn-rtl-flip""#));
+    assert!(icons_rs.contains("tw:shrink-0 tw:rtl:rotate-180"));
+    assert!(!icons_rs.contains("shadcn_core"));
     syn::parse_file(&icons_rs).expect("transformed tabler icons.rs must be valid Rust");
+
+    let cargo_toml = fs::read_to_string(project.path().join("Cargo.toml")).unwrap();
+    assert!(
+        !cargo_toml.contains("shadcn-core"),
+        "non-lucide tabler icon pack must omit shadcn-core from Cargo.toml:\n{cargo_toml}"
+    );
 
     let card_rs = fs::read_to_string(project.path().join("src/components/ui/rtl_card.rs")).unwrap();
     assert!(card_rs.contains(
@@ -1978,10 +1991,22 @@ fn e2e_init_templates_web_fullstack_and_native() {
     assert!(cargo_after.contains("# Keep user comment intact"));
     assert!(cargo_after.contains(r#"name = "demo-app""#));
     assert!(!custom_cargo.is_empty());
-    assert_eq!(
-        fs::read_to_string(existing_project.path().join("src/main.rs")).unwrap(),
-        custom_main
+    let main_after = fs::read_to_string(existing_project.path().join("src/main.rs")).unwrap();
+    assert!(
+        main_after.contains("// keep user main.rs intact"),
+        "expected user comment preserved in src/main.rs:\n{main_after}"
     );
+    assert!(
+        main_after.contains("fn main() {}"),
+        "expected user main() body preserved in src/main.rs:\n{main_after}"
+    );
+    assert_eq!(
+        main_after.matches("mod lib;").count(),
+        1,
+        "expected exactly one `mod lib;` wired into src/main.rs:\n{main_after}"
+    );
+    syn::parse_file(&main_after)
+        .unwrap_or_else(|e| panic!("updated existing src/main.rs failed syn parse: {e}"));
     assert!(existing_project.path().join("Dioxus.toml").is_file());
 }
 
@@ -2034,7 +2059,7 @@ fn e2e_real_registry_manifest_installs_under_src_and_updates_mod_rs() {
             .find(|it| it.name == name)
             .unwrap_or_else(|| panic!("expected `{name}` in crates/registry/registry.json"))
             .clone();
-        item.schema = Some("https://shadcn-dioxus.com/schema/registry-item.json".to_string());
+        item.schema = Some(REGISTRY_ITEM_SCHEMA_URL.to_string());
         if let Some(files) = &mut item.files {
             for f in files.iter_mut() {
                 let raw = fs::read_to_string(registry_dir.join(&f.path))
@@ -2059,7 +2084,7 @@ fn e2e_real_registry_manifest_installs_under_src_and_updates_mod_rs() {
     }
 
     let style_catalog = Registry {
-        schema: Some("https://shadcn-dioxus.com/schema/registry.json".to_string()),
+        schema: Some(REGISTRY_SCHEMA_URL.to_string()),
         name: manifest.name.clone(),
         homepage: manifest.homepage.clone(),
         include: None,
@@ -2143,4 +2168,573 @@ fn e2e_real_registry_manifest_installs_under_src_and_updates_mod_rs() {
     assert!(!project.path().join("lib").exists());
     assert!(!project.path().join("hooks").exists());
     assert!(!project.path().join("src/src").exists());
+}
+
+#[test]
+fn e2e_offline_init_writes_full_utils_rs() {
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+
+    assert_ok(
+        &run_cli(project.path(), &["init", "-y", "--defaults"]),
+        "offline init",
+    );
+
+    let utils_src = fs::read_to_string(project.path().join("src/lib/utils.rs")).unwrap();
+    assert!(utils_src.contains("pub fn cn<"), "missing generic cn: {utils_src}");
+    assert!(utils_src.contains("pub fn cn2("), "missing cn2: {utils_src}");
+    assert!(
+        utils_src.contains("pub fn merge_classes("),
+        "missing merge_classes: {utils_src}"
+    );
+    assert!(
+        utils_src.contains("twm-marker-shield-"),
+        "missing twm-marker-shield- sentinel: {utils_src}"
+    );
+    assert!(
+        !utils_src.contains("cn-marker-shield-"),
+        "must not contain legacy cn-marker-shield- sentinel"
+    );
+    syn::parse_file(&utils_src).expect("offline utils.rs must parse as valid Rust");
+}
+
+#[test]
+fn e2e_init_preset_and_base_color_apply_css_vars_and_fonts() {
+    // 1. `init --preset` applies theme CSS vars and Google Fonts `@import`.
+    let preset_cfg = PresetConfig {
+        style: "lyra".to_string(),
+        base_color: "zinc".to_string(),
+        theme: "rose".to_string(),
+        font: "dm-sans".to_string(),
+        font_heading: "playfair-display".to_string(),
+        ..PresetConfig::default()
+    };
+    let code = encode_preset(&preset_cfg);
+
+    let preset_project = TempDir::new().unwrap();
+    assert_ok(
+        &run_cli(preset_project.path(), &["init", "-y", "--preset", &code]),
+        "init --preset",
+    );
+    let preset_css = fs::read_to_string(preset_project.path().join("assets/input.css")).unwrap();
+    assert!(
+        preset_css.contains("https://fonts.googleapis.com/css2?"),
+        "expected Google Fonts @import in preset CSS:\n{preset_css}"
+    );
+    assert!(
+        preset_css.contains("DM+Sans") && preset_css.contains("Playfair+Display"),
+        "expected DM Sans and Playfair Display in Google Fonts @import:\n{preset_css}"
+    );
+    assert!(
+        preset_css.contains("--font-sans:"),
+        "expected --font-sans in preset CSS"
+    );
+    let rose_theme = shadcn_dioxus_schema::find_theme("rose").unwrap();
+    let rose_primary = rose_theme
+        .light
+        .iter()
+        .find(|&&(k, _)| k == "primary")
+        .unwrap()
+        .1;
+    assert!(
+        preset_css.contains(&format!("--primary: {rose_primary};")),
+        "expected rose primary token `{rose_primary}` in preset CSS"
+    );
+
+    // 2. `init --base-color zinc` applies zinc CSS vars.
+    let zinc_project = TempDir::new().unwrap();
+    assert_ok(
+        &run_cli(zinc_project.path(), &["init", "-y", "--base-color", "zinc"]),
+        "init --base-color zinc",
+    );
+    let zinc_css = fs::read_to_string(zinc_project.path().join("assets/input.css")).unwrap();
+    let zinc_theme = shadcn_dioxus_schema::find_theme("zinc").unwrap();
+    let zinc_foreground = zinc_theme
+        .light
+        .iter()
+        .find(|&&(k, _)| k == "foreground")
+        .unwrap()
+        .1;
+    assert!(
+        zinc_css.contains(&format!("--foreground: {zinc_foreground};")),
+        "expected zinc foreground token `{zinc_foreground}` in CSS"
+    );
+}
+
+#[test]
+fn e2e_init_with_src_lib_rs_defaults_utils_alias_without_e0761() {
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+    fs::create_dir_all(project.path().join("src")).unwrap();
+    fs::write(
+        project.path().join("src/lib.rs"),
+        "//! Library crate root.\n#![forbid(unsafe_code)]\n\npub fn hello() {}\n",
+    )
+    .unwrap();
+
+    assert_ok(
+        &run_cli(project.path(), &["init", "-y", "--defaults"]),
+        "init in crate with src/lib.rs",
+    );
+
+    let cfg: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert_eq!(cfg.aliases.utils, "crate::utils");
+    assert!(project.path().join("src/utils.rs").is_file());
+    assert!(!project.path().join("src/lib/utils.rs").exists());
+
+    let lib_rs = fs::read_to_string(project.path().join("src/lib.rs")).unwrap();
+    assert!(
+        lib_rs.contains("pub mod utils;"),
+        "expected `pub mod utils;` in src/lib.rs:\n{lib_rs}"
+    );
+    assert!(
+        !lib_rs.contains("pub mod lib;"),
+        "must not emit `pub mod lib;` (E0761):\n{lib_rs}"
+    );
+    syn::parse_file(&lib_rs).expect("src/lib.rs must parse as valid Rust");
+}
+
+#[test]
+fn e2e_init_existing_css_merges_tailwind_tokens_and_guards_template_css_collision() {
+    // 1. Existing `dx new`-style `assets/main.css` merges SHADCN_BASE_CSS while preserving user rules.
+    let project = TempDir::new().unwrap();
+    fs::create_dir_all(project.path().join("assets")).unwrap();
+    let user_css = "/* custom dx new styles */\nbody {\n    background-color: #0f1116;\n    color: #ffffff;\n}\n";
+    fs::write(project.path().join("assets/main.css"), user_css).unwrap();
+
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["init", "-y", "--css", "assets/main.css"],
+        ),
+        "init --css assets/main.css on existing file",
+    );
+
+    let merged = fs::read_to_string(project.path().join("assets/main.css")).unwrap();
+    assert!(
+        merged.contains(r#"@import "tailwindcss";"#),
+        "expected @import tailwindcss in merged CSS"
+    );
+    assert!(
+        merged.contains("@custom-variant dark"),
+        "expected @custom-variant in merged CSS"
+    );
+    assert!(merged.contains(":root {"), "expected :root tokens in merged CSS");
+    assert!(
+        merged.contains("background-color: #0f1116;"),
+        "expected existing user CSS rules preserved in merged CSS"
+    );
+    assert!(
+        merged.contains("/* custom dx new styles */"),
+        "expected existing user CSS comment preserved"
+    );
+
+    // 2. `init -t web --css assets/tailwind.css` rejects colliding input/output CSS path.
+    let colliding = TempDir::new().unwrap();
+    let out = run_cli(
+        colliding.path(),
+        &["init", "-y", "-t", "web", "--css", "assets/tailwind.css"],
+    );
+    assert!(
+        !out.status.success(),
+        "expected init -t web --css assets/tailwind.css to fail"
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("assets/tailwind.css"),
+        "expected clear collision error in stderr, got:\n{stderr}"
+    );
+}
+
+#[test]
+fn e2e_init_preset_url_applies_registry_base_before_sibling_components() {
+    let reg_dir = TempDir::new().unwrap();
+    let lyra_dir = reg_dir.path().join("styles/lyra");
+    fs::create_dir_all(&lyra_dir).unwrap();
+
+    // `utils` and `button` only exist under `styles/lyra/` (NOT `styles/nova/`),
+    // proving `RegistryBase` `config.style = "lyra"` is applied BEFORE fetching sibling components.
+    let mut utils = RegistryItem::new("utils", RegistryItemType::RegistryLib);
+    utils.files = Some(vec![RegistryItemFile {
+        path: "lib/utils.rs".to_string(),
+        content: Some(include_str!("../assets/utils.rs").to_string()),
+        item_type: RegistryItemType::RegistryLib,
+        target: None,
+    }]);
+    fs::write(
+        lyra_dir.join("utils.json"),
+        serde_json::to_string_pretty(&utils).unwrap(),
+    )
+    .unwrap();
+
+    let mut button = RegistryItem::new("button", RegistryItemType::RegistryUi);
+    button.registry_dependencies = Some(vec!["utils".to_string()]);
+    button.files = Some(vec![RegistryItemFile {
+        path: "ui/button.rs".to_string(),
+        content: Some(
+            r#"use crate::lib::utils::cn;
+
+pub fn button_class() -> String {
+    cn(&["ml-2 text-left cn-rtl-flip"])
+}
+"#
+            .to_string(),
+        ),
+        item_type: RegistryItemType::RegistryUi,
+        target: None,
+    }]);
+    fs::write(
+        lyra_dir.join("button.json"),
+        serde_json::to_string_pretty(&button).unwrap(),
+    )
+    .unwrap();
+
+    // Build a `RegistryBase` preset JSON with `style = "lyra"`, `rtl = true`, `meta.preset`, and custom `cssVars`.
+    let preset_cfg = PresetConfig {
+        style: "lyra".to_string(),
+        base_color: "stone".to_string(),
+        theme: "emerald".to_string(),
+        font: "jetbrains-mono".to_string(),
+        font_heading: "inherit".to_string(),
+        icon_library: "tabler".to_string(),
+        menu_color: "inverted".to_string(),
+        menu_accent: "bold".to_string(),
+        ..PresetConfig::default()
+    };
+    let preset_code = encode_preset(&preset_cfg);
+
+    let mut base_item = RegistryItem::new("lyra", RegistryItemType::RegistryBase);
+    base_item.config = Some(serde_json::json!({
+        "style": "lyra",
+        "tailwind": {
+            "baseColor": "stone",
+            "cssVariables": true
+        },
+        "iconLibrary": "tabler",
+        "menuColor": "inverted",
+        "menuAccent": "bold",
+        "rtl": true
+    }));
+    base_item.meta = Some(BTreeMap::from([(
+        "preset".to_string(),
+        serde_json::json!(preset_code),
+    )]));
+    base_item.css_vars = Some(RegistryItemCssVars {
+        theme: None,
+        light: Some(BTreeMap::from([(
+            "primary".to_string(),
+            "oklch(0.55 0.22 150)".to_string(),
+        )])),
+        dark: None,
+    });
+    base_item.dependencies = Some(vec!["monoxus@0.4.2".to_string(), "tw_merge@0.1".to_string()]);
+    base_item.registry_dependencies = Some(vec!["utils".to_string()]);
+
+    let base_path = reg_dir.path().join("preset-base.json");
+    fs::write(&base_path, serde_json::to_string_pretty(&base_item).unwrap()).unwrap();
+    let base_uri = format!("file://{}?preset={}", base_path.display(), preset_code);
+
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+    let reg_str = reg_dir.path().to_string_lossy().into_owned();
+
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["init", "-y", "--registry", &reg_str, &base_uri, "button"],
+        ),
+        "init <preset-url> button",
+    );
+
+    // 1. components.json reflects RegistryBase config (including rtl = true).
+    let cfg: ComponentsJson =
+        serde_json::from_str(&fs::read_to_string(project.path().join("components.json")).unwrap())
+            .unwrap();
+    assert_eq!(cfg.style, "lyra");
+    assert_eq!(cfg.tailwind.base_color, "stone");
+    assert_eq!(cfg.icon_library.as_deref(), Some("tabler"));
+    assert_eq!(cfg.menu_color, MenuColor::Inverted);
+    assert_eq!(cfg.menu_accent, MenuAccent::Bold);
+    assert!(cfg.rtl, "expected rtl = true from RegistryBase config");
+
+    // 2. CSS vars overwritten and Google Fonts @import written from meta.preset.
+    let css = fs::read_to_string(project.path().join("assets/input.css")).unwrap();
+    assert!(
+        css.contains("--primary: oklch(0.55 0.22 150);"),
+        "expected RegistryBase CSS vars overwritten:\n{css}"
+    );
+    assert!(
+        css.contains("JetBrains+Mono"),
+        "expected Google Fonts @import for JetBrains Mono:\n{css}"
+    );
+
+    // 3. Sibling `button` was fetched from `styles/lyra/button.json` AND transformed with `rtl = true`.
+    let btn_src = fs::read_to_string(project.path().join("src/components/ui/button.rs")).unwrap();
+    assert!(
+        btn_src.contains("ms-2") && btn_src.contains("text-start") && btn_src.contains("rtl:rotate-180"),
+        "expected button transformed with RTL from RegistryBase:\n{btn_src}"
+    );
+}
+
+#[test]
+fn e2e_add_writes_wasm32_cargo_dependencies_with_features() {
+    let reg_dir = TempDir::new().unwrap();
+    let styles_dir = reg_dir.path().join("styles/nova");
+    fs::create_dir_all(&styles_dir).unwrap();
+
+    let mut utils = RegistryItem::new("utils", RegistryItemType::RegistryLib);
+    utils.files = Some(vec![RegistryItemFile {
+        path: "lib/utils.rs".to_string(),
+        content: Some(include_str!("../assets/utils.rs").to_string()),
+        item_type: RegistryItemType::RegistryLib,
+        target: None,
+    }]);
+    fs::write(
+        styles_dir.join("utils.json"),
+        serde_json::to_string_pretty(&utils).unwrap(),
+    )
+    .unwrap();
+
+    let mut use_mobile = RegistryItem::new("use-mobile", RegistryItemType::RegistryHook);
+    use_mobile.dependencies = Some(vec!["web-sys@0.3".to_string()]);
+    use_mobile.cargo_dependencies = Some(vec![CargoDependency {
+        name: "web-sys".to_string(),
+        version: "0.3".to_string(),
+        features: vec!["Window".to_string(), "MediaQueryList".to_string()],
+        default_features: None,
+        target: Some(r#"cfg(target_arch = "wasm32")"#.to_string()),
+    }]);
+    use_mobile.files = Some(vec![RegistryItemFile {
+        path: "hooks/use_mobile.rs".to_string(),
+        content: Some("pub fn use_is_mobile() -> bool { false }\n".to_string()),
+        item_type: RegistryItemType::RegistryHook,
+        target: None,
+    }]);
+    fs::write(
+        styles_dir.join("use-mobile.json"),
+        serde_json::to_string_pretty(&use_mobile).unwrap(),
+    )
+    .unwrap();
+
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+    let reg_str = reg_dir.path().to_string_lossy().into_owned();
+
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["init", "-y", "--defaults", "--registry", &reg_str],
+        ),
+        "init before cargoDependencies add",
+    );
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["add", "use-mobile", "--registry", &reg_str],
+        ),
+        "add use-mobile with cargoDependencies",
+    );
+
+    let cargo_toml = fs::read_to_string(project.path().join("Cargo.toml")).unwrap();
+    assert!(
+        cargo_toml.contains(r#"[target.'cfg(target_arch = "wasm32")'.dependencies]"#),
+        "expected wasm32 target dependencies section in Cargo.toml:\n{cargo_toml}"
+    );
+    assert!(
+        cargo_toml.contains("web-sys")
+            && cargo_toml.contains("\"Window\"")
+            && cargo_toml.contains("\"MediaQueryList\""),
+        "expected web-sys with Window & MediaQueryList features in Cargo.toml:\n{cargo_toml}"
+    );
+}
+
+#[test]
+fn e2e_update_installs_newly_added_transitive_registry_dependencies() {
+    let reg_dir = TempDir::new().unwrap();
+    let styles_dir = reg_dir.path().join("styles/nova");
+    fs::create_dir_all(&styles_dir).unwrap();
+
+    let mut utils = RegistryItem::new("utils", RegistryItemType::RegistryLib);
+    utils.files = Some(vec![RegistryItemFile {
+        path: "lib/utils.rs".to_string(),
+        content: Some(include_str!("../assets/utils.rs").to_string()),
+        item_type: RegistryItemType::RegistryLib,
+        target: None,
+    }]);
+
+    let mut card = RegistryItem::new("card", RegistryItemType::RegistryUi);
+    card.files = Some(vec![RegistryItemFile {
+        path: "ui/card.rs".to_string(),
+        content: Some("pub fn card_v1() -> &'static str { \"v1\" }\n".to_string()),
+        item_type: RegistryItemType::RegistryUi,
+        target: None,
+    }]);
+
+    for item in [&utils, &card] {
+        fs::write(
+            styles_dir.join(format!("{}.json", item.name)),
+            serde_json::to_string_pretty(item).unwrap(),
+        )
+        .unwrap();
+    }
+    let catalog_v1 = Registry {
+        schema: None,
+        name: "update-test".to_string(),
+        homepage: DEFAULT_SITE_ORIGIN.to_string(),
+        include: None,
+        items: vec![utils.clone(), card.clone()],
+        pagination: None,
+    };
+    fs::write(
+        styles_dir.join("registry.json"),
+        serde_json::to_string_pretty(&catalog_v1).unwrap(),
+    )
+    .unwrap();
+
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+    let reg_str = reg_dir.path().to_string_lossy().into_owned();
+
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["init", "-y", "--defaults", "--registry", &reg_str],
+        ),
+        "init before update transitive dep test",
+    );
+    assert_ok(
+        &run_cli(project.path(), &["add", "card", "--registry", &reg_str]),
+        "add card v1",
+    );
+    assert!(!project.path().join("src/components/ui/badge.rs").exists());
+
+    // Now upgrade registry: `card` gains a new transitive `registryDependency` `badge`.
+    let mut badge = RegistryItem::new("badge", RegistryItemType::RegistryUi);
+    badge.files = Some(vec![RegistryItemFile {
+        path: "ui/badge.rs".to_string(),
+        content: Some("pub fn badge() -> &'static str { \"badge\" }\n".to_string()),
+        item_type: RegistryItemType::RegistryUi,
+        target: None,
+    }]);
+    card.registry_dependencies = Some(vec!["badge".to_string()]);
+    card.files = Some(vec![RegistryItemFile {
+        path: "ui/card.rs".to_string(),
+        content: Some("pub fn card_v2() -> &'static str { \"v2\" }\n".to_string()),
+        item_type: RegistryItemType::RegistryUi,
+        target: None,
+    }]);
+    for item in [&card, &badge] {
+        fs::write(
+            styles_dir.join(format!("{}.json", item.name)),
+            serde_json::to_string_pretty(item).unwrap(),
+        )
+        .unwrap();
+    }
+    let catalog_v2 = Registry {
+        schema: None,
+        name: "update-test".to_string(),
+        homepage: DEFAULT_SITE_ORIGIN.to_string(),
+        include: None,
+        items: vec![utils, card, badge],
+        pagination: None,
+    };
+    fs::write(
+        styles_dir.join("registry.json"),
+        serde_json::to_string_pretty(&catalog_v2).unwrap(),
+    )
+    .unwrap();
+
+    assert_ok(
+        &run_cli(project.path(), &["update", "--registry", &reg_str]),
+        "update installs newly added transitive badge",
+    );
+    assert!(
+        project.path().join("src/components/ui/badge.rs").is_file(),
+        "expected newly added transitive registryDependency `badge.rs` to be created on update"
+    );
+    let card_after = fs::read_to_string(project.path().join("src/components/ui/card.rs")).unwrap();
+    assert!(card_after.contains("card_v2"));
+}
+
+#[test]
+fn e2e_diff_no_arg_detects_newly_added_file_create() {
+    let reg_dir = TempDir::new().unwrap();
+    let styles_dir = reg_dir.path().join("styles/nova");
+    fs::create_dir_all(&styles_dir).unwrap();
+
+    let mut utils = RegistryItem::new("utils", RegistryItemType::RegistryLib);
+    utils.files = Some(vec![RegistryItemFile {
+        path: "lib/utils.rs".to_string(),
+        content: Some(include_str!("../assets/utils.rs").to_string()),
+        item_type: RegistryItemType::RegistryLib,
+        target: None,
+    }]);
+
+    // Multi-file item where file 1 exists on disk and file 2 is newly added in the registry.
+    let mut widget = RegistryItem::new("widget", RegistryItemType::RegistryUi);
+    widget.files = Some(vec![
+        RegistryItemFile {
+            path: "ui/widget.rs".to_string(),
+            content: Some("pub fn widget() {}\n".to_string()),
+            item_type: RegistryItemType::RegistryUi,
+            target: None,
+        },
+        RegistryItemFile {
+            path: "ui/widget_extra.rs".to_string(),
+            content: Some("pub fn widget_extra() {}\n".to_string()),
+            item_type: RegistryItemType::RegistryUi,
+            target: None,
+        },
+    ]);
+
+    for item in [&utils, &widget] {
+        fs::write(
+            styles_dir.join(format!("{}.json", item.name)),
+            serde_json::to_string_pretty(item).unwrap(),
+        )
+        .unwrap();
+    }
+    let catalog = Registry {
+        schema: None,
+        name: "diff-test".to_string(),
+        homepage: DEFAULT_SITE_ORIGIN.to_string(),
+        include: None,
+        items: vec![utils, widget],
+        pagination: None,
+    };
+    fs::write(
+        styles_dir.join("registry.json"),
+        serde_json::to_string_pretty(&catalog).unwrap(),
+    )
+    .unwrap();
+
+    let project = TempDir::new().unwrap();
+    write_demo_cargo_toml(project.path());
+    let reg_str = reg_dir.path().to_string_lossy().into_owned();
+
+    assert_ok(
+        &run_cli(
+            project.path(),
+            &["init", "-y", "--defaults", "--registry", &reg_str],
+        ),
+        "init before diff create test",
+    );
+    assert_ok(
+        &run_cli(project.path(), &["add", "widget", "--registry", &reg_str]),
+        "add widget",
+    );
+
+    // Delete the second file to simulate a newly added upstream file (`FileAction::Create`).
+    fs::remove_file(project.path().join("src/components/ui/widget_extra.rs")).unwrap();
+
+    let diff_out = assert_ok(
+        &run_cli(project.path(), &["diff", "--registry", &reg_str]),
+        "diff no-arg scan detects missing new file",
+    );
+    assert!(
+        diff_out.contains("widget"),
+        "expected `diff` no-arg scan to report `widget` when a new file is missing:\n{diff_out}"
+    );
 }

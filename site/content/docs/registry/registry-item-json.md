@@ -11,12 +11,12 @@ Each item served under `/r/styles/<style>/<name>.json` conforms to `registry-ite
 
 ```json title="registry-item.json" showLineNumbers
 {
-  "$schema": "https://shadcn-dioxus.com/schema/registry-item.json",
+  "$schema": "https://shadcn-dioxus-site.gocoder7.workers.dev/schema/registry-item.json",
   "name": "button",
   "type": "registry:ui",
   "title": "Button",
   "description": "Displays a button or a component that looks like a button.",
-  "dependencies": ["dioxus", "monoxus"],
+  "dependencies": ["monoxus@0.4.2"],
   "registryDependencies": ["utils"],
   "files": [
     {

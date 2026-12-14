@@ -158,7 +158,7 @@ mod tests {
 
         let file = RegistryItemFile {
             path: "ui/button.rs".to_string(),
-            content: Some("pub fn button() -> &'static str {\n    \"flex cn-logical-sides\"\n}\n".to_string()),
+            content: Some("pub fn button_class() -> &'static str {\n    \"flex cn-logical-sides\"\n}\n".to_string()),
             item_type: RegistryItemType::RegistryUi,
             target: None,
         };

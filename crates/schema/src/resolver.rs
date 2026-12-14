@@ -5,7 +5,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::address::{ItemAddress, is_local_file, is_url, parse_namespace_and_item, resolve_item_address};
-use crate::registry::{CssTree, CssValue, RegistryItem, RegistryItemCssVars, RegistryItemFile, RegistryItemType};
+use crate::registry::{
+    CargoDependency, CssTree, CssValue, RegistryItem, RegistryItemCssVars, RegistryItemFile,
+    RegistryItemType,
+};
 
 /// Trait implemented by items that can participate in topological dependency resolution.
 pub trait ResolvableItem {
@@ -212,6 +215,8 @@ pub fn resolve_topological_order<T: ResolvableItem>(items: Vec<T>) -> Topologica
 pub struct MergedRegistryItems {
     pub dependencies: Vec<String>,
     pub dev_dependencies: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cargo_dependencies: Vec<CargoDependency>,
     pub files: Vec<RegistryItemFile>,
     pub css_vars: RegistryItemCssVars,
     pub css: CssTree,
@@ -223,11 +228,13 @@ pub struct MergedRegistryItems {
 /// Merges an ordered slice of `RegistryItem`s:
 /// - Deep-merges `css_vars`, `css`, and `env_vars` (later entries win on scalar conflicts).
 /// - Concatenates `dependencies`, `dev_dependencies`, and `docs` (`"{doc}\n"`).
+/// - Deduplicates `cargo_dependencies` by `(name, target)`, unioning sorted unique `features`.
 /// - Deduplicates `files` by resolved key (`target` if non-empty, else `path`) with last-one-wins.
 /// - Collects `registry:font` items with a `font` spec into `fonts`.
 pub fn merge_registry_items(items: &[RegistryItem]) -> MergedRegistryItems {
     let mut merged = MergedRegistryItems::default();
     let mut file_positions: BTreeMap<String, usize> = BTreeMap::new();
+    let mut cargo_dep_positions: BTreeMap<(String, Option<String>), usize> = BTreeMap::new();
 
     for item in items {
         if let Some(deps) = &item.dependencies {
@@ -235,6 +242,20 @@ pub fn merge_registry_items(items: &[RegistryItem]) -> MergedRegistryItems {
         }
         if let Some(dev_deps) = &item.dev_dependencies {
             merged.dev_dependencies.extend(dev_deps.iter().cloned());
+        }
+        if let Some(cargo_deps) = &item.cargo_dependencies {
+            for dep in cargo_deps {
+                let key = (dep.name.clone(), dep.target.clone());
+                if let Some(&idx) = cargo_dep_positions.get(&key) {
+                    merge_cargo_dependency(&mut merged.cargo_dependencies[idx], dep);
+                } else {
+                    let idx = merged.cargo_dependencies.len();
+                    cargo_dep_positions.insert(key, idx);
+                    merged
+                        .cargo_dependencies
+                        .push(normalize_cargo_dependency(dep));
+                }
+            }
         }
         if let Some(css_vars) = &item.css_vars {
             merge_css_vars(&mut merged.css_vars, css_vars);
@@ -274,6 +295,47 @@ pub fn merge_registry_items(items: &[RegistryItem]) -> MergedRegistryItems {
     }
 
     merged
+}
+
+fn normalize_cargo_dependency(dep: &CargoDependency) -> CargoDependency {
+    let features: Vec<String> = dep
+        .features
+        .iter()
+        .cloned()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let default_features = if dep.default_features == Some(false) {
+        Some(false)
+    } else {
+        None
+    };
+    CargoDependency {
+        name: dep.name.clone(),
+        version: dep.version.clone(),
+        features,
+        default_features,
+        target: dep.target.clone(),
+    }
+}
+
+fn merge_cargo_dependency(existing: &mut CargoDependency, incoming: &CargoDependency) {
+    if (existing.version.is_empty() || existing.version == "*")
+        && !incoming.version.is_empty()
+        && incoming.version != "*"
+    {
+        existing.version = incoming.version.clone();
+    } else if existing.version.is_empty() && !incoming.version.is_empty() {
+        existing.version = incoming.version.clone();
+    }
+
+    let mut features: BTreeSet<String> = existing.features.iter().cloned().collect();
+    features.extend(incoming.features.iter().cloned());
+    existing.features = features.into_iter().collect();
+
+    if existing.default_features != Some(false) || incoming.default_features != Some(false) {
+        existing.default_features = None;
+    }
 }
 
 fn merge_css_vars(target: &mut RegistryItemCssVars, incoming: &RegistryItemCssVars) {

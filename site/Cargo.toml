@@ -126,6 +126,8 @@ web-sys = { version = "0.3", features = [
 
 [build-dependencies]
 pulldown-cmark = { version = "0.12", default-features = false, features = ["html"] }
+registry-compiler = { path = "../crates/registry-compiler" }
+shadcn-dioxus-schema = { path = "../crates/schema" }
 
 [profile.dev]
 debug = "line-tables-only"

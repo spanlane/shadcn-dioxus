@@ -1,0 +1,13 @@
+[package]
+name = "registry-compiler"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "Pure Rust AST transforms and 8-style .cn-* compiler shared by xtask and site/build.rs."
+
+[dependencies]
+anyhow = "1.0"
+proc-macro2 = { version = "1.0", features = ["span-locations"] }
+syn = { version = "2.0", features = ["full", "visit"] }
+tw_merge = { workspace = true }

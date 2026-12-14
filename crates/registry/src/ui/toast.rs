@@ -1062,6 +1062,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "forms")]
     fn standalone_pub_uses_compile_across_copy_own_modules() {
         let _: fn() -> crate::ui::toast::ToastOptions = crate::ui::toast::ToastOptions::default;
         let _: fn() -> crate::ui::toast::ToastUpdate = crate::ui::toast::ToastUpdate::new;

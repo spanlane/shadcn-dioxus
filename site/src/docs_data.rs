@@ -107,7 +107,7 @@ pub struct SearchEntry {
     pub keywords: &'static [&'static str],
 }
 
-pub const SITE_ORIGIN: &str = "https://shadcn-dioxus.com";
+pub const SITE_ORIGIN: &str = shadcn_dioxus_schema::urls::DEFAULT_SITE_ORIGIN;
 
 /// Paths marked with the "New" indicator badge in sidebar navigation and `/docs/components`.
 /// Upstream `shadcn-ui` v4 and `shadcn-svelte` mark only `code-block` and `trace`, which are

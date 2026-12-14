@@ -43,7 +43,7 @@ impl Default for TailwindConfig {
     fn default() -> Self {
         Self {
             config: None,
-            css: "assets/tailwind.css".to_string(),
+            css: "assets/input.css".to_string(),
             base_color: "neutral".to_string(),
             css_variables: true,
             prefix: None,

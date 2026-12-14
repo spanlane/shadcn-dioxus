@@ -6,6 +6,7 @@ members = [
     "crates/schema",
     "crates/primitives",
     "crates/registry",
+    "crates/registry-compiler",
     "crates/cli",
     "xtask",
 ]
@@ -15,6 +16,7 @@ default-members = [
     "crates/schema",
     "crates/primitives",
     "crates/registry",
+    "crates/registry-compiler",
     "crates/cli",
     "xtask",
 ]

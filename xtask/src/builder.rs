@@ -5,15 +5,15 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use serde_json::json;
+use shadcn_dioxus_schema::urls::{
+    DEFAULT_REGISTRY_STYLE_TEMPLATE, REGISTRY_ITEM_SCHEMA_URL, REGISTRY_SCHEMA_URL,
+};
 use shadcn_dioxus_schema::{
-    Registry, RegistryItem, components_json_schema, registry_item_json_schema,
+    CargoDependency, Registry, RegistryItem, components_json_schema, registry_item_json_schema,
     registry_json_schema, resolve_topological_order,
 };
 
 use crate::{dep_extractor, style_compiler, themes_colors};
-
-const REGISTRY_SCHEMA_URL: &str = "https://shadcn-dioxus.com/schema/registry.json";
-const REGISTRY_ITEM_SCHEMA_URL: &str = "https://shadcn-dioxus.com/schema/registry-item.json";
 
 /// Configuration for building the static registry artifacts.
 #[derive(Debug, Clone)]
@@ -155,7 +155,7 @@ pub fn build_registry(options: &BuildOptions) -> Result<BuildSummary> {
 
     // Write `<output_dir>/registries.json`.
     let registries_payload = json!({
-        "@shadcn-dioxus": "https://shadcn-dioxus.com/r/styles/{style}/{name}.json"
+        "@shadcn": DEFAULT_REGISTRY_STYLE_TEMPLATE
     });
     write_json_pretty(&options.output_dir.join("registries.json"), &registries_payload)?;
 
@@ -202,7 +202,7 @@ fn validate_catalog(registry: &Registry) -> Result<()> {
 fn compile_item(
     raw_item: &RegistryItem,
     registry_dir: &Path,
-    crate_deps: &BTreeMap<String, String>,
+    crate_deps: &dep_extractor::RegistryCrateDeps,
     style_map: &style_compiler::StyleMap,
 ) -> Result<RegistryItem> {
     let mut item = raw_item.clone();
@@ -214,6 +214,14 @@ fn compile_item(
         .unwrap_or_default()
         .into_iter()
         .collect();
+    let mut merged_cargo_deps: BTreeMap<(String, Option<String>), CargoDependency> = BTreeMap::new();
+    for existing in item.cargo_dependencies.take().unwrap_or_default() {
+        let key = (existing.name.clone(), existing.target.clone());
+        merged_cargo_deps
+            .entry(key)
+            .and_modify(|cur| dep_extractor::merge_cargo_dep(cur, &existing))
+            .or_insert(existing);
+    }
     let mut merged_reg_deps: BTreeSet<String> = item
         .registry_dependencies
         .take()
@@ -228,8 +236,13 @@ fn compile_item(
                 .with_context(|| format!("failed to read item file {}", source_path.display()))?;
 
             if file.path.ends_with(".rs") {
+                let stripped = registry_compiler::strip_cfg_test_items(&raw_content)
+                    .with_context(|| {
+                        format!("failed to strip #[cfg(test)] items in {}", source_path.display())
+                    })?;
+
                 let extracted = dep_extractor::extract_and_rewrite_rust_source(
-                    &raw_content,
+                    &stripped,
                     &item.name,
                     crate_deps,
                 )
@@ -256,6 +269,13 @@ fn compile_item(
                 })?;
 
                 merged_deps.extend(extracted.crate_dependencies);
+                for cargo_dep in extracted.cargo_dependencies {
+                    let key = (cargo_dep.name.clone(), cargo_dep.target.clone());
+                    merged_cargo_deps
+                        .entry(key)
+                        .and_modify(|cur| dep_extractor::merge_cargo_dep(cur, &cargo_dep))
+                        .or_insert(cargo_dep);
+                }
                 merged_reg_deps.extend(extracted.registry_dependencies);
                 file.content = Some(expanded);
             } else {
@@ -270,6 +290,11 @@ fn compile_item(
         None
     } else {
         Some(merged_deps.into_iter().collect())
+    };
+    item.cargo_dependencies = if merged_cargo_deps.is_empty() {
+        None
+    } else {
+        Some(merged_cargo_deps.into_values().collect())
     };
     item.registry_dependencies = if merged_reg_deps.is_empty() {
         None
@@ -303,10 +328,11 @@ fn resolve_schema_dir(output_dir: &Path) -> PathBuf {
 
 fn write_json_pretty<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     if let Some(parent) = path.parent()
-        && !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent)
-                .with_context(|| format!("failed to create directory {}", parent.display()))?;
-        }
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent)
+            .with_context(|| format!("failed to create directory {}", parent.display()))?;
+    }
     let mut json = serde_json::to_string_pretty(value)
         .with_context(|| format!("failed to serialize JSON for {}", path.display()))?;
     json.push('\n');
@@ -347,7 +373,7 @@ mod tests {
             .parent()
             .expect("workspace root");
         let registry_dir = workspace_root.join("crates/registry");
-        let temp_root = workspace_root.join("target/xtask-builder-test");
+        let temp_root = std::env::temp_dir().join("shadcn-dioxus-xtask-builder-test");
         let output_dir = temp_root.join("r");
 
         if temp_root.exists() {
@@ -388,23 +414,32 @@ mod tests {
             }
         }
 
+        let expected_web_sys_features = vec![
+            "Document".to_string(),
+            "Event".to_string(),
+            "EventTarget".to_string(),
+            "HtmlDocument".to_string(),
+            "KeyboardEvent".to_string(),
+            "MediaQueryList".to_string(),
+            "Window".to_string(),
+        ];
+
         // Verify every style's registry.json and individual <item>.json files
         for style in &styles {
             let style_dir = output_dir.join("styles").join(style);
             let reg_raw =
                 fs::read_to_string(style_dir.join("registry.json")).expect("read style registry");
             let reg: Registry = serde_json::from_str(&reg_raw).expect("parse style registry");
+            assert_eq!(reg.schema.as_deref(), Some(REGISTRY_SCHEMA_URL));
             assert_eq!(reg.items.len(), summary.items_per_style);
 
             for meta_item in &reg.items {
-                let item_raw = fs::read_to_string(style_dir.join(format!("{}.json", meta_item.name)))
-                    .expect("read compiled item json");
+                let item_raw =
+                    fs::read_to_string(style_dir.join(format!("{}.json", meta_item.name)))
+                        .expect("read compiled item json");
                 let compiled: RegistryItem =
                     serde_json::from_str(&item_raw).expect("deserialize RegistryItem");
-                assert_eq!(
-                    compiled.schema.as_deref(),
-                    Some(REGISTRY_ITEM_SCHEMA_URL)
-                );
+                assert_eq!(compiled.schema.as_deref(), Some(REGISTRY_ITEM_SCHEMA_URL));
                 let files = compiled.files.as_deref().unwrap_or(&[]);
                 assert!(!files.is_empty(), "expected files for {}", compiled.name);
                 for f in files {
@@ -415,7 +450,74 @@ mod tests {
                     if f.path.ends_with(".rs") {
                         style_compiler::verify_no_leaked_cn_tokens(content)
                             .expect("no leaked cn-* tokens");
+                        assert!(
+                            !content.contains("#[cfg(test)]"),
+                            "emitted {}.json ({style}) must strip #[cfg(test)] blocks",
+                            compiled.name
+                        );
                     }
+                }
+
+                // Item-specific S2 invariants (checked on every style)
+                match compiled.name.as_str() {
+                    "utils" => {
+                        let content = files[0].content.as_deref().unwrap();
+                        assert!(
+                            content.contains("twm-marker-shield-"),
+                            "utils.json must preserve twm-marker-shield-"
+                        );
+                        assert!(
+                            !content.contains("cn-marker-shield-"),
+                            "utils.json must not contain cn-marker-shield-"
+                        );
+                    }
+                    "icons" => {
+                        let content = files[0].content.as_deref().unwrap();
+                        assert!(
+                            content.contains(r#"t == "cn-rtl-flip""#),
+                            "icons.json must preserve t == \"cn-rtl-flip\" comparison verbatim"
+                        );
+                    }
+                    "toast" => {
+                        let reg_deps = compiled.registry_dependencies.as_deref().unwrap_or(&[]);
+                        for forbidden in [
+                            "date-field",
+                            "date-range-field",
+                            "slider",
+                            "sonner",
+                            "time-field",
+                            "time-range-field",
+                        ] {
+                            assert!(
+                                !reg_deps.iter().any(|d| d == forbidden),
+                                "toast.json ({style}) leaked `{forbidden}` into registryDependencies: {reg_deps:?}"
+                            );
+                        }
+                    }
+                    "sidebar" | "use-mobile" => {
+                        let cargo_deps = compiled
+                            .cargo_dependencies
+                            .as_deref()
+                            .unwrap_or_else(|| panic!("{}.json must emit cargoDependencies", compiled.name));
+                        let web_sys = cargo_deps
+                            .iter()
+                            .find(|d| d.name == "web-sys")
+                            .expect("web-sys cargoDependency");
+                        assert_eq!(
+                            web_sys.target.as_deref(),
+                            Some("cfg(target_arch = \"wasm32\")")
+                        );
+                        assert_eq!(web_sys.features, expected_web_sys_features);
+                        let wasm_bindgen = cargo_deps
+                            .iter()
+                            .find(|d| d.name == "wasm-bindgen")
+                            .expect("wasm-bindgen cargoDependency");
+                        assert_eq!(
+                            wasm_bindgen.target.as_deref(),
+                            Some("cfg(target_arch = \"wasm32\")")
+                        );
+                    }
+                    _ => {}
                 }
             }
         }
@@ -425,7 +527,19 @@ mod tests {
         assert!(output_dir.join("colors/index.json").exists());
         assert!(output_dir.join("colors/neutral.json").exists());
         assert!(output_dir.join("themes/amber.json").exists());
-        assert!(output_dir.join("registries.json").exists());
+
+        let registries_raw =
+            fs::read_to_string(output_dir.join("registries.json")).expect("read registries.json");
+        let registries_val: serde_json::Value =
+            serde_json::from_str(&registries_raw).expect("parse registries.json");
+        assert_eq!(
+            registries_val.get("@shadcn").and_then(|v| v.as_str()),
+            Some(DEFAULT_REGISTRY_STYLE_TEMPLATE)
+        );
+        assert!(
+            registries_val.get("@shadcn-dioxus").is_none(),
+            "registries.json must emit @shadcn, not @shadcn-dioxus"
+        );
 
         let schema_dir = temp_root.join("schema");
         assert!(schema_dir.join("components.json").exists());

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import worker, { type Env } from "./index.ts";
+import { COMPONENTS_SCHEMA_URL, REGISTRY_ITEM_SCHEMA_URL, SITE_ORIGIN } from "./preset.ts";
 
 type MockRoute = (request: Request) => Response;
 
@@ -284,12 +285,18 @@ test("GET /init returns default b0 RegistryItem JSON with CORS headers", async (
 	assert.deepEqual(seenUrls, []);
 
 	const body = (await res.json()) as Record<string, unknown>;
-	assert.equal(body.$schema, "https://shadcn-dioxus.com/schema/registry-item.json");
+	assert.equal(body.$schema, REGISTRY_ITEM_SCHEMA_URL);
+	assert.equal(body.$schema, `${SITE_ORIGIN}/schema/registry-item.json`);
 	assert.equal(body.name, "nova");
 	assert.equal(body.extends, "none");
 	assert.equal(body.type, "registry:base");
-	assert.deepEqual(body.dependencies, ["monoxus", "tw_merge"]);
+	assert.deepEqual(body.dependencies, ["monoxus@0.4.2", "tw_merge@0.1"]);
 	assert.deepEqual(body.registryDependencies, ["utils"]);
+	assert.deepEqual(body.meta, {
+		preset: "b0",
+		font: "inter",
+		fontHeading: "inherit",
+	});
 	const cssVars = body.cssVars as Record<string, Record<string, string>>;
 	assert.match(cssVars.light.primary, /^oklch\(/);
 	assert.match(cssVars.dark.primary, /^oklch\(/);
@@ -380,6 +387,9 @@ test("GET /init.md returns text/markdown guide and fails closed on invalid prese
 	assert.equal(okRes.headers.get("Access-Control-Allow-Origin"), "*");
 	const md = await okRes.text();
 	assert.match(md, /shadcn-dioxus init --preset b4rvdY0k5R/);
+	assert.ok(md.includes(`shadcn-dioxus init ${SITE_ORIGIN}/init?preset=b4rvdY0k5R`));
+	assert.ok(md.includes(`"$schema": "${COMPONENTS_SCHEMA_URL}"`));
+	assert.ok(md.includes('"css": "assets/input.css"'));
 	assert.match(md, /## Resolved Preset Axes/);
 	assert.match(md, /## `components\.json`/);
 	assert.match(md, /:root \{/);

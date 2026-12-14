@@ -91,6 +91,12 @@ enum Command {
         #[arg(long)]
         reference_docs_dir: Option<PathBuf>,
     },
+    /// Audit CLI asset parity, SSoT URLs, Worker dep pins, and compiled registry invariants.
+    AuditCliParity {
+        /// Optional path to compiled registry directory (defaults to `<workspace>/site/public/r`).
+        #[arg(long)]
+        registry_output: Option<PathBuf>,
+    },
 }
 
 fn workspace_root() -> PathBuf {
@@ -263,6 +269,10 @@ fn main() -> Result<()> {
                 );
                 Ok(())
             }
+            Command::AuditCliParity { registry_output } => {
+                let registry_out = registry_output.unwrap_or_else(|| root.join("site/public/r"));
+                run_audit_cli_parity(&root, &registry_out)
+            }
         };
     }
 
@@ -332,6 +342,232 @@ fn main() -> Result<()> {
     Ok(())
 }
 
+fn run_audit_cli_parity(root: &Path, registry_out: &Path) -> Result<()> {
+    // 1. `crates/cli/assets/shadcn.css` == `crates/registry/assets/shadcn.css` byte-for-byte.
+    let registry_css_path = root.join("crates/registry/assets/shadcn.css");
+    let cli_css_path = root.join("crates/cli/assets/shadcn.css");
+    let registry_css = fs::read(&registry_css_path)
+        .with_context(|| format!("failed to read {}", registry_css_path.display()))?;
+    let cli_css = fs::read(&cli_css_path)
+        .with_context(|| format!("failed to read {}", cli_css_path.display()))?;
+    if registry_css.is_empty() || cli_css != registry_css {
+        bail!(
+            "{} drifted from {} — keep them byte-identical",
+            cli_css_path.display(),
+            registry_css_path.display()
+        );
+    }
+
+    // 2. `crates/cli/assets/utils.rs` == `strip_cfg_test_items(crates/registry/src/utils.rs)`.
+    let registry_utils_path = root.join("crates/registry/src/utils.rs");
+    let cli_utils_path = root.join("crates/cli/assets/utils.rs");
+    let registry_utils_raw = fs::read_to_string(&registry_utils_path)
+        .with_context(|| format!("failed to read {}", registry_utils_path.display()))?;
+    let expected_utils = registry_compiler::strip_cfg_test_items(&registry_utils_raw)
+        .context("failed to strip #[cfg(test)] from crates/registry/src/utils.rs")?;
+    let cli_utils_raw = fs::read_to_string(&cli_utils_path)
+        .with_context(|| format!("failed to read {}", cli_utils_path.display()))?;
+    if cli_utils_raw.contains("#[cfg(test)]") || cli_utils_raw != expected_utils {
+        bail!(
+            "{} drifted from strip_cfg_test_items({}) — keep them byte-identical",
+            cli_utils_path.display(),
+            registry_utils_path.display()
+        );
+    }
+
+    // 3. SSoT `DEFAULT_SITE_ORIGIN` parity across Worker, registry.json, docs, and Worker dep pins.
+    let origin = shadcn_dioxus_schema::urls::DEFAULT_SITE_ORIGIN;
+    let stale_url = "https://shadcn-dioxus.com";
+
+    let preset_ts_path = root.join("site/worker/preset.ts");
+    let preset_ts = fs::read_to_string(&preset_ts_path)
+        .with_context(|| format!("failed to read {}", preset_ts_path.display()))?;
+    let expected_origin_decl = format!("export const SITE_ORIGIN = \"{origin}\";");
+    if !preset_ts.contains(&expected_origin_decl) || preset_ts.contains(stale_url) {
+        bail!(
+            "{} must declare `{expected_origin_decl}` and contain zero `{stale_url}` references",
+            preset_ts_path.display()
+        );
+    }
+
+    let workspace_toml_path = root.join("Cargo.toml");
+    let workspace_toml = fs::read_to_string(&workspace_toml_path)
+        .with_context(|| format!("failed to read {}", workspace_toml_path.display()))?;
+    for dep_name in ["monoxus", "tw_merge"] {
+        let prefix = format!("{dep_name} = \"");
+        let version = workspace_toml
+            .lines()
+            .find_map(|line| {
+                let rest = line.trim().strip_prefix(&prefix)?;
+                let end = rest.find('"')?;
+                Some(rest[..end].to_string())
+            })
+            .ok_or_else(|| {
+                anyhow::anyhow!(
+                    "could not find `{dep_name} = \"...\"` in {}",
+                    workspace_toml_path.display()
+                )
+            })?;
+        let expected_pin = format!("\"{dep_name}@{version}\"");
+        if !preset_ts.contains(&expected_pin) {
+            bail!(
+                "{} missing expected Worker dependency pin `{expected_pin}`",
+                preset_ts_path.display()
+            );
+        }
+    }
+
+    let registry_json_path = root.join("crates/registry/registry.json");
+    let registry_json_raw = fs::read_to_string(&registry_json_path)
+        .with_context(|| format!("failed to read {}", registry_json_path.display()))?;
+    let registry_json: serde_json::Value = serde_json::from_str(&registry_json_raw)
+        .with_context(|| format!("failed to parse {}", registry_json_path.display()))?;
+    if registry_json["$schema"].as_str() != Some(shadcn_dioxus_schema::urls::REGISTRY_SCHEMA_URL)
+        || registry_json["homepage"].as_str() != Some(origin)
+        || registry_json_raw.contains(stale_url)
+    {
+        bail!(
+            "{} drifted from SSoT DEFAULT_SITE_ORIGIN `{origin}`",
+            registry_json_path.display()
+        );
+    }
+
+    let doc_checks: &[(&str, &str)] = &[
+        (
+            "site/content/docs/components-json.md",
+            shadcn_dioxus_schema::urls::COMPONENTS_SCHEMA_URL,
+        ),
+        (
+            "site/content/docs/rtl.md",
+            shadcn_dioxus_schema::urls::COMPONENTS_SCHEMA_URL,
+        ),
+        (
+            "site/content/docs/registry/registry-json.md",
+            shadcn_dioxus_schema::urls::REGISTRY_SCHEMA_URL,
+        ),
+        (
+            "site/content/docs/registry/registry-item-json.md",
+            shadcn_dioxus_schema::urls::REGISTRY_ITEM_SCHEMA_URL,
+        ),
+    ];
+    for (rel_path, expected_url) in doc_checks {
+        let path = root.join(rel_path);
+        let content = fs::read_to_string(&path)
+            .with_context(|| format!("failed to read {}", path.display()))?;
+        if !content.contains(expected_url) || content.contains(stale_url) {
+            bail!(
+                "{} must reference `{expected_url}` and contain zero `{stale_url}` references",
+                path.display()
+            );
+        }
+    }
+
+    // 4. Compiled `site/public/r/` invariants (when present).
+    let nova_dir = registry_out.join("styles/nova");
+    let mut checked_nova_items = 0usize;
+    if nova_dir.is_dir() {
+        let utils_json: shadcn_dioxus_schema::RegistryItem = serde_json::from_str(
+            &fs::read_to_string(nova_dir.join("utils.json"))
+                .context("failed to read styles/nova/utils.json")?,
+        )?;
+        let utils_content = utils_json
+            .files
+            .as_deref()
+            .and_then(|f| f.first())
+            .and_then(|f| f.content.as_deref())
+            .unwrap_or("");
+        if !utils_content.contains("twm-marker-shield-")
+            || utils_content.contains("cn-marker-shield-")
+        {
+            bail!("styles/nova/utils.json must retain `twm-marker-shield-` and omit `cn-marker-shield-`");
+        }
+
+        let toast_json: shadcn_dioxus_schema::RegistryItem = serde_json::from_str(
+            &fs::read_to_string(nova_dir.join("toast.json"))
+                .context("failed to read styles/nova/toast.json")?,
+        )?;
+        let leaked_toast_deps: Vec<&str> = toast_json
+            .registry_dependencies
+            .as_deref()
+            .unwrap_or(&[])
+            .iter()
+            .map(String::as_str)
+            .filter(|dep| {
+                matches!(
+                    *dep,
+                    "date-field" | "slider" | "sonner" | "time-field" | "time-range-field"
+                )
+            })
+            .collect();
+        if !leaked_toast_deps.is_empty() {
+            bail!(
+                "styles/nova/toast.json leaked test-only registryDependencies: {:?}",
+                leaked_toast_deps
+            );
+        }
+
+        for wasm_item_name in ["sidebar", "use-mobile"] {
+            let item: shadcn_dioxus_schema::RegistryItem = serde_json::from_str(
+                &fs::read_to_string(nova_dir.join(format!("{wasm_item_name}.json")))
+                    .with_context(|| format!("failed to read styles/nova/{wasm_item_name}.json"))?,
+            )?;
+            let has_wasm_web_sys = item
+                .cargo_dependencies
+                .as_deref()
+                .unwrap_or(&[])
+                .iter()
+                .any(|dep| {
+                    dep.name == "web-sys"
+                        && dep
+                            .target
+                            .as_deref()
+                            .is_some_and(|t| t.contains("wasm32"))
+                        && !dep.features.is_empty()
+                });
+            if !has_wasm_web_sys {
+                bail!(
+                    "styles/nova/{wasm_item_name}.json must emit wasm32 `cargoDependencies` for `web-sys` with features"
+                );
+            }
+        }
+
+        for entry in fs::read_dir(&nova_dir)
+            .with_context(|| format!("failed to read {}", nova_dir.display()))?
+        {
+            let entry = entry?;
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("json") {
+                continue;
+            }
+            let file_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if matches!(file_name, "registry.json" | "index.json") {
+                continue;
+            }
+            let raw = fs::read_to_string(&path)
+                .with_context(|| format!("failed to read {}", path.display()))?;
+            let item: shadcn_dioxus_schema::RegistryItem = serde_json::from_str(&raw)
+                .with_context(|| format!("failed to parse {}", path.display()))?;
+            for file in item.files.as_deref().unwrap_or(&[]) {
+                if let Some(content) = &file.content
+                    && content.contains("#[cfg(test)]")
+                {
+                    bail!(
+                        "emitted registry item `{}` (`{}`) contains #[cfg(test)]",
+                        item.name,
+                        file.path
+                    );
+                }
+            }
+            checked_nova_items += 1;
+        }
+    }
+
+    println!(
+        "CLI parity audit passed: shadcn.css & utils.rs byte-identical, SSoT URL `{origin}` & Worker dep pins synced, {checked_nova_items} compiled nova items verified."
+    );
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,6 +594,159 @@ mod tests {
             "{} drifted from {} — keep them byte-identical",
             cli_css_path.display(),
             registry_css_path.display()
+        );
+    }
+
+    #[test]
+    fn cli_utils_rs_matches_stripped_registry_utils_rs_byte_for_byte() {
+        let root = workspace_root();
+        let registry_utils_path = root.join("crates/registry/src/utils.rs");
+        let cli_utils_path = root.join("crates/cli/assets/utils.rs");
+
+        let registry_raw = fs::read_to_string(&registry_utils_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", registry_utils_path.display()));
+        let expected_stripped = registry_compiler::strip_cfg_test_items(&registry_raw)
+            .unwrap_or_else(|e| panic!("failed to strip #[cfg(test)] from utils.rs: {e}"));
+        let cli_raw = fs::read_to_string(&cli_utils_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", cli_utils_path.display()));
+
+        assert!(
+            !expected_stripped.is_empty(),
+            "stripped {} must not be empty",
+            registry_utils_path.display()
+        );
+        assert!(
+            !cli_raw.contains("#[cfg(test)]"),
+            "{} must not contain #[cfg(test)]",
+            cli_utils_path.display()
+        );
+        assert_eq!(
+            cli_raw.as_bytes(),
+            expected_stripped.as_bytes(),
+            "{} drifted from strip_cfg_test_items({}) — keep them byte-identical",
+            cli_utils_path.display(),
+            registry_utils_path.display()
+        );
+    }
+
+    #[test]
+    fn ssot_site_origin_parity_across_worker_registry_and_docs() {
+        let root = workspace_root();
+        let origin = shadcn_dioxus_schema::urls::DEFAULT_SITE_ORIGIN;
+        let stale_url = "https://shadcn-dioxus.com";
+
+        let preset_ts_path = root.join("site/worker/preset.ts");
+        let preset_ts = fs::read_to_string(&preset_ts_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", preset_ts_path.display()));
+        let expected_origin_decl = format!("export const SITE_ORIGIN = \"{origin}\";");
+        assert!(
+            preset_ts.contains(&expected_origin_decl),
+            "{} must declare `{expected_origin_decl}`",
+            preset_ts_path.display()
+        );
+        assert!(
+            !preset_ts.contains(stale_url),
+            "{} must not contain stale origin `{stale_url}`",
+            preset_ts_path.display()
+        );
+
+        let registry_json_path = root.join("crates/registry/registry.json");
+        let registry_json_raw = fs::read_to_string(&registry_json_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", registry_json_path.display()));
+        let registry_json: serde_json::Value = serde_json::from_str(&registry_json_raw)
+            .unwrap_or_else(|e| panic!("failed to parse {}: {e}", registry_json_path.display()));
+        assert_eq!(
+            registry_json["$schema"].as_str(),
+            Some(shadcn_dioxus_schema::urls::REGISTRY_SCHEMA_URL),
+            "{} $schema drifted from REGISTRY_SCHEMA_URL",
+            registry_json_path.display()
+        );
+        assert_eq!(
+            registry_json["homepage"].as_str(),
+            Some(origin),
+            "{} homepage drifted from DEFAULT_SITE_ORIGIN",
+            registry_json_path.display()
+        );
+        assert!(
+            !registry_json_raw.contains(stale_url),
+            "{} must not contain stale origin `{stale_url}`",
+            registry_json_path.display()
+        );
+
+        let doc_checks: &[(&str, &str)] = &[
+            (
+                "site/content/docs/components-json.md",
+                shadcn_dioxus_schema::urls::COMPONENTS_SCHEMA_URL,
+            ),
+            (
+                "site/content/docs/rtl.md",
+                shadcn_dioxus_schema::urls::COMPONENTS_SCHEMA_URL,
+            ),
+            (
+                "site/content/docs/registry/registry-json.md",
+                shadcn_dioxus_schema::urls::REGISTRY_SCHEMA_URL,
+            ),
+            (
+                "site/content/docs/registry/registry-item-json.md",
+                shadcn_dioxus_schema::urls::REGISTRY_ITEM_SCHEMA_URL,
+            ),
+        ];
+
+        for (rel_path, expected_url) in doc_checks {
+            let path = root.join(rel_path);
+            let content = fs::read_to_string(&path)
+                .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
+            assert!(
+                content.contains(expected_url),
+                "{} must reference SSoT URL `{expected_url}`",
+                path.display()
+            );
+            assert!(
+                !content.contains(stale_url),
+                "{} must not contain stale origin `{stale_url}`",
+                path.display()
+            );
+        }
+    }
+
+    #[test]
+    fn worker_preset_dependency_pins_match_workspace_cargo_toml() {
+        let root = workspace_root();
+        let workspace_toml_path = root.join("Cargo.toml");
+        let workspace_toml = fs::read_to_string(&workspace_toml_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", workspace_toml_path.display()));
+
+        let extract_ws_dep_version = |crate_name: &str| -> String {
+            let prefix = format!("{crate_name} = \"");
+            workspace_toml
+                .lines()
+                .find_map(|line| {
+                    let trimmed = line.trim();
+                    let rest = trimmed.strip_prefix(&prefix)?;
+                    let end = rest.find('"')?;
+                    Some(rest[..end].to_string())
+                })
+                .unwrap_or_else(|| {
+                    panic!(
+                        "could not find `{crate_name} = \"...\"` in {}",
+                        workspace_toml_path.display()
+                    )
+                })
+        };
+
+        let monoxus_ver = extract_ws_dep_version("monoxus");
+        let tw_merge_ver = extract_ws_dep_version("tw_merge");
+
+        let preset_ts_path = root.join("site/worker/preset.ts");
+        let preset_ts = fs::read_to_string(&preset_ts_path)
+            .unwrap_or_else(|e| panic!("failed to read {}: {e}", preset_ts_path.display()));
+
+        let expected_deps =
+            format!("dependencies: [\"monoxus@{monoxus_ver}\", \"tw_merge@{tw_merge_ver}\"],");
+        assert!(
+            preset_ts.contains(&expected_deps),
+            "{} buildRegistryBase must pin `{expected_deps}` matching workspace Cargo.toml",
+            preset_ts_path.display()
         );
     }
 }

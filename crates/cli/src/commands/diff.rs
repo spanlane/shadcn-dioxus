@@ -81,7 +81,7 @@ pub fn run(args: DiffArgs) -> Result<()> {
         let has_diff = plans.iter().any(|plan| {
             plan.old_content
                 .as_deref()
-                .is_some_and(|old| old != plan.new_content)
+                .is_none_or(|old| old != plan.new_content)
         });
         if has_diff {
             differing.push(catalog_item.name);

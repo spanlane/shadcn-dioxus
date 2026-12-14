@@ -468,7 +468,7 @@ pub struct PresetDecodeArgs {
     pub code: String,
 
     /// Base site URL used when formatting the studio URL.
-    #[arg(long, default_value = "https://shadcn-dioxus.com")]
+    #[arg(long, default_value = shadcn_dioxus_schema::urls::DEFAULT_SITE_ORIGIN)]
     pub base_url: String,
 
     /// Emit machine-readable JSON output.
@@ -553,7 +553,7 @@ pub struct PresetUrlArgs {
     pub code: String,
 
     /// Base site URL.
-    #[arg(long, default_value = "https://shadcn-dioxus.com")]
+    #[arg(long, default_value = shadcn_dioxus_schema::urls::DEFAULT_SITE_ORIGIN)]
     pub base_url: String,
 
     /// URL format (`studio`, `init`, or `md`).
@@ -568,7 +568,7 @@ pub struct PresetOpenArgs {
     pub code: String,
 
     /// Base site URL.
-    #[arg(long, default_value = "https://shadcn-dioxus.com")]
+    #[arg(long, default_value = shadcn_dioxus_schema::urls::DEFAULT_SITE_ORIGIN)]
     pub base_url: String,
 
     /// Print the URL without launching the system browser.
@@ -583,7 +583,7 @@ pub struct DocsArgs {
     pub component: String,
 
     /// Base site URL for remote markdown documentation.
-    #[arg(long, default_value = "https://shadcn-dioxus.com")]
+    #[arg(long, default_value = shadcn_dioxus_schema::urls::DEFAULT_SITE_ORIGIN)]
     pub base_url: String,
 
     /// Optional local directory containing component markdown docs.

@@ -30,6 +30,8 @@ shadcn-dioxus init -t fullstack
 shadcn-dioxus add button
 ```
 
+Pass `--force` when running `shadcn-dioxus init -t fullstack` over an existing `dx new` project to overwrite starter template files; otherwise `init` preserves your `src/main.rs` body and wires `mod components;` and `mod lib;` automatically (`mod hooks;` is added automatically when you install a hook-backed component such as `shadcn-dioxus add sidebar`).
+
 ### Verify both server and WASM builds
 
 ```bash

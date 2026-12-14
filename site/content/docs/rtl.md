@@ -49,14 +49,18 @@ When installing Copy-Own components with the CLI, set `"rtl": true` in `componen
 
 ```json title="components.json" /"rtl": true/
 {
+  "$schema": "https://shadcn-dioxus-site.gocoder7.workers.dev/schema/components.json",
   "style": "nova",
   "rtl": true,
   "tailwind": {
-    "css": "assets/input.css"
+    "css": "assets/input.css",
+    "baseColor": "neutral",
+    "cssVariables": true
   },
   "aliases": {
-    "components": "src/components",
-    "ui": "src/components/ui"
+    "components": "crate::components",
+    "ui": "crate::components::ui",
+    "utils": "crate::lib::utils"
   }
 }
 ```

@@ -2,12 +2,11 @@ use std::fs;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
+use shadcn_dioxus_schema::urls::REGISTRY_ITEM_SCHEMA_URL;
 use shadcn_dioxus_schema::{Registry, RegistryItem, is_safe_target};
 
 use crate::cli::BuildArgs;
 use crate::commands::resolve_cwd;
-
-const REGISTRY_ITEM_SCHEMA_URL: &str = "https://shadcn-dioxus.com/schema/registry-item.json";
 
 /// Executes `shadcn-dioxus build` (and `shadcn-dioxus registry build`).
 pub fn run(args: BuildArgs) -> Result<()> {

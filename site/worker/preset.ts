@@ -1744,8 +1744,9 @@ export function parseInitParams(searchParams: URLSearchParams): ParseInitParamsR
 	};
 }
 
-export const REGISTRY_ITEM_SCHEMA_URL =
-	"https://shadcn-dioxus.com/schema/registry-item.json";
+export const SITE_ORIGIN = "https://shadcn-dioxus-site.gocoder7.workers.dev";
+export const REGISTRY_ITEM_SCHEMA_URL = `${SITE_ORIGIN}/schema/registry-item.json`;
+export const COMPONENTS_SCHEMA_URL = `${SITE_ORIGIN}/schema/components.json`;
 
 export interface RegistryBaseItem {
 	$schema: string;
@@ -1765,6 +1766,11 @@ export interface RegistryBaseItem {
 	};
 	dependencies?: string[];
 	registryDependencies?: string[];
+	meta?: {
+		preset: string;
+		font: FontName;
+		fontHeading: FontHeadingName;
+	};
 	font?: {
 		family: string;
 		provider: "google";
@@ -1784,7 +1790,7 @@ export interface RegistryBaseItem {
  * Respects `?only=theme` and `?only=font` slices.
  */
 export function buildRegistryBase(params: ResolvedInitParams): RegistryBaseItem {
-	const { config, rtl, only } = params;
+	const { code, config, rtl, only } = params;
 	const cssVars = resolveThemeVars(config);
 
 	if (only === "theme") {
@@ -1834,8 +1840,13 @@ export function buildRegistryBase(params: ResolvedInitParams): RegistryBaseItem 
 			menuColor: config.menuColor,
 			menuAccent: config.menuAccent,
 		},
-		dependencies: ["monoxus", "tw_merge"],
+		dependencies: ["monoxus@0.4.2", "tw_merge@0.1"],
 		registryDependencies: ["utils"],
+		meta: {
+			preset: code,
+			font: config.font,
+			fontHeading: config.fontHeading,
+		},
 		cssVars: {
 			theme: cssVars.theme,
 			light: cssVars.light,
@@ -1865,10 +1876,10 @@ export function buildInitMarkdown(params: ResolvedInitParams): string {
 		config.theme;
 
 	const componentsJson = {
-		$schema: "https://shadcn-dioxus.com/schema.json",
+		$schema: COMPONENTS_SCHEMA_URL,
 		style: config.style,
 		tailwind: {
-			css: "assets/tailwind.css",
+			css: "assets/input.css",
 			baseColor: config.baseColor,
 			cssVariables: true,
 		},
@@ -1912,7 +1923,7 @@ export function buildInitMarkdown(params: ResolvedInitParams): string {
 		"Or initialize directly from the registry endpoint:",
 		"",
 		"```bash",
-		`shadcn-dioxus init https://shadcn-dioxus.com/init?preset=${code}`,
+		`shadcn-dioxus init ${SITE_ORIGIN}/init?preset=${code}`,
 		"```",
 		"",
 		"## Resolved Preset Axes",

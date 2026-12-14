@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub const SHADCN_BASE_CSS: &str = include_str!("../assets/shadcn.css");
-pub const DEFAULT_REGISTRY_URL: &str = "https://shadcn-dioxus.com/r";
+pub use shadcn_dioxus_schema::urls::DEFAULT_REGISTRY_URL;
 
 pub mod cli;
 pub mod commands;

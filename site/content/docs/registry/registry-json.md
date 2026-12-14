@@ -11,9 +11,9 @@ order: 40
 
 ```json title="registry.json" showLineNumbers
 {
-  "$schema": "https://shadcn-dioxus.com/schema/registry.json",
+  "$schema": "https://shadcn-dioxus-site.gocoder7.workers.dev/schema/registry.json",
   "name": "shadcn-dioxus",
-  "homepage": "https://shadcn-dioxus.com",
+  "homepage": "https://shadcn-dioxus-site.gocoder7.workers.dev",
   "items": [
     {
       "name": "button",

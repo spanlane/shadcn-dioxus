@@ -136,7 +136,9 @@ impl RegistryClient {
                 (raw, resolved.to_string_lossy().into_owned())
             }
             ItemAddress::Namespace { namespace, item } => {
-                if namespace == "@shadcn" && !self.config.registries.contains_key("@shadcn") {
+                if is_builtin_default_namespace(&namespace)
+                    && !self.config.registries.contains_key(&namespace)
+                {
                     self.fetch_from_default_registry(&item)?
                 } else {
                     let reg_cfg = self
@@ -188,7 +190,9 @@ impl RegistryClient {
     pub fn fetch_catalog(&mut self, registry_spec: Option<&str>) -> Result<Vec<RegistryItem>> {
         let (raw_json, source) = match registry_spec {
             Some(spec) if is_valid_namespace(spec) => {
-                if spec == "@shadcn" && !self.config.registries.contains_key("@shadcn") {
+                if is_builtin_default_namespace(spec)
+                    && !self.config.registries.contains_key(spec)
+                {
                     let base = self.effective_default_registry();
                     self.fetch_catalog_from_base(&base, &BTreeMap::new())?
                 } else {
@@ -470,6 +474,10 @@ impl RegistryClient {
             self.cwd.join(p)
         }
     }
+}
+
+fn is_builtin_default_namespace(namespace: &str) -> bool {
+    matches!(namespace, "@shadcn" | "@shadcn-dioxus")
 }
 
 fn is_http_url(s: &str) -> bool {
@@ -875,5 +883,75 @@ mod tests {
                     "   ".to_string(),
                 )]));
         assert!(!no_token_client.github_headers().contains_key("Authorization"));
+    }
+
+    #[test]
+    fn resolves_shadcn_dioxus_alias_identically_to_shadcn_unless_overridden() {
+        let dir = TempDir::new().unwrap();
+        let default_dir = dir.path().join("default_reg");
+        let styles_dir = default_dir.join("styles/nova");
+        fs::create_dir_all(&styles_dir).unwrap();
+
+        let btn = RegistryItem::new("button", RegistryItemType::RegistryUi);
+        fs::write(
+            styles_dir.join("button.json"),
+            serde_json::to_string_pretty(&btn).unwrap(),
+        )
+        .unwrap();
+        let catalog = Registry {
+            schema: None,
+            name: "default-reg".to_string(),
+            homepage: shadcn_dioxus_schema::urls::DEFAULT_SITE_ORIGIN.to_string(),
+            include: None,
+            items: vec![btn.clone()],
+            pagination: None,
+        };
+        fs::write(
+            styles_dir.join("registry.json"),
+            serde_json::to_string_pretty(&catalog).unwrap(),
+        )
+        .unwrap();
+
+        let mut client = RegistryClient::new(
+            dir.path(),
+            ComponentsJson::default(),
+            Some(default_dir.to_string_lossy().into_owned()),
+            None,
+        );
+
+        let (item_shadcn, src_shadcn) = client.fetch_item("@shadcn/button").unwrap();
+        let (item_alias, src_alias) = client.fetch_item("@shadcn-dioxus/button").unwrap();
+        assert_eq!(item_shadcn.name, "button");
+        assert_eq!(item_alias.name, "button");
+        assert_eq!(src_shadcn, src_alias);
+
+        let cat_shadcn = client.fetch_catalog(Some("@shadcn")).unwrap();
+        let cat_alias = client.fetch_catalog(Some("@shadcn-dioxus")).unwrap();
+        assert_eq!(cat_shadcn, cat_alias);
+
+        // Explicit override in components.json takes precedence for @shadcn-dioxus
+        let override_dir = dir.path().join("override_reg");
+        fs::create_dir_all(&override_dir).unwrap();
+        let mut custom_btn = RegistryItem::new("button", RegistryItemType::RegistryUi);
+        custom_btn.title = Some("Overridden Button".to_string());
+        fs::write(
+            override_dir.join("button.json"),
+            serde_json::to_string_pretty(&custom_btn).unwrap(),
+        )
+        .unwrap();
+
+        let mut cfg = ComponentsJson::default();
+        cfg.registries.insert(
+            "@shadcn-dioxus".to_string(),
+            RegistryConfigItem::Simple(format!("file://{}/{{name}}.json", override_dir.display())),
+        );
+        let mut override_client = RegistryClient::new(
+            dir.path(),
+            cfg,
+            Some(default_dir.to_string_lossy().into_owned()),
+            None,
+        );
+        let (overridden, _) = override_client.fetch_item("@shadcn-dioxus/button").unwrap();
+        assert_eq!(overridden.title.as_deref(), Some("Overridden Button"));
     }
 }

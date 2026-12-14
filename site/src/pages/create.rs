@@ -90,7 +90,10 @@ pub fn Create() -> Element {
         .to_string();
 
     let cli_preset_cmd = format!("shadcn-dioxus init --preset {code}");
-    let cli_url_cmd = format!("shadcn-dioxus init https://shadcn-dioxus.com/init?preset={code}");
+    let cli_url_cmd = format!(
+        "shadcn-dioxus init {}/init?preset={code}",
+        crate::docs_data::SITE_ORIGIN
+    );
     let preview_href = format!("/preview/button-demo?preset={code}");
     let current_copied = copied_slot();
 

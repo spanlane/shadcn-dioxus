@@ -252,9 +252,9 @@ fn tool_get_project_registries(ctx: &ToolContext) -> Value {
     let text = format!(
         "The following registries are configured in the current project:\n\n\
          {list_lines}\n\n\
-         You can view the items in a registry by running:\n\
-         `shadcn-dioxus view @name-of-registry`\n\n\
-         For example: `shadcn-dioxus view @shadcn` or `shadcn-dioxus view @shadcn @acme` to view multiple registries."
+         You can search items in a registry or view a specific item by running:\n\
+         `shadcn-dioxus search @name-of-registry` or `shadcn-dioxus view @name-of-registry/<item>`\n\n\
+         For example: `shadcn-dioxus search @shadcn` or `shadcn-dioxus view @shadcn/button`."
     );
 
     tool_text_result(text, false)

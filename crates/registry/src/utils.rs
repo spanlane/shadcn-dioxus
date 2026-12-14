@@ -94,7 +94,7 @@ fn merge_with_named_marker_shield(input: &str) -> String {
             // Avoid `__` in sentinels: `tw_merge 0.1.22` collides any class
             // containing `__` under the `custom-bem` collision group.
             let sentinel = loop {
-                let candidate = format!("cn-marker-shield-{sentinel_id}");
+                let candidate = format!("twm-marker-shield-{sentinel_id}");
                 sentinel_id += 1;
                 if !input.contains(&candidate) {
                     break candidate;
