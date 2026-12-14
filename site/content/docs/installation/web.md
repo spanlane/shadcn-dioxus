@@ -25,12 +25,12 @@ monoxus = "0.4.2"
 tw_merge = "0.1"
 ```
 
-If you prefer library crate mode instead of copying component source, depend on `shadcn-dioxus = "0.2.2"` directly:
+If you prefer library crate mode instead of copying component source, depend on `shadcn-dioxus = "0.2.3"` directly:
 
 ```toml title="Cargo.toml" showLineNumbers
 [dependencies]
 dioxus = { version = "0.8.0-alpha.4", features = ["web"] }
-shadcn-dioxus = { version = "0.2.2", default-features = false, features = ["core", "forms"] }
+shadcn-dioxus = { version = "0.2.3", default-features = false, features = ["core", "forms"] }
 ```
 
 ### Configure Tailwind CSS in `Dioxus.toml`

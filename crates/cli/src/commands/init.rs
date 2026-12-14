@@ -330,30 +330,16 @@ edition = "2024"
 dioxus = "0.8.0-alpha.4"
 tw_merge = "0.1"
 monoxus = "0.4.2"
-oxidase = "0.4.15"
+oxidase = "0.4.16"
 
 [features]
 default = ["native"]
 native = ["dioxus/native", "monoxus/native", "oxidase/native"]
 
 [patch.crates-io]
-blitz-shell = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
-blitz-dom = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
-blitz-traits = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
-blitz-paint = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
-dioxus-native = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
-dioxus-native-dom = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }}
-stylo = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-stylo_traits = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-stylo_atoms = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-stylo_static_prefs = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-stylo_dom = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-selectors = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-servo_arc = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-stylo_malloc_size_of = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-to_shmem = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-to_shmem_derive = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
-stylo_derive = {{ git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }}
+blitz-dom = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }}
+blitz-traits = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }}
+dioxus-native = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }}
 "#
         ),
     }
@@ -500,16 +486,13 @@ mod tests {
         let main_rs = render_template_main_rs("my-native-app", InitTemplate::Native);
 
         assert!(cargo_toml.contains(r#"monoxus = "0.4.2""#));
-        assert!(cargo_toml.contains(r#"oxidase = "0.4.15""#));
+        assert!(cargo_toml.contains(r#"oxidase = "0.4.16""#));
         assert!(
             cargo_toml.contains(r#"native = ["dioxus/native", "monoxus/native", "oxidase/native"]"#)
         );
         assert!(cargo_toml.contains("[patch.crates-io]"));
-        assert_eq!(cargo_toml.matches("spanlane-main-v0.3.14").count(), 6);
-        assert_eq!(
-            cargo_toml.matches("spanlane-stylo-v0.25.0-dogfood.1").count(),
-            11
-        );
+        assert_eq!(cargo_toml.matches("spanlane-main-v0.3.15").count(), 3);
+        assert!(!cargo_toml.contains("spanlane/stylo"));
         assert!(main_rs.contains("#[oxidase::main]\nfn main() {\n    dioxus::launch(App);\n}"));
     }
 }

@@ -32,7 +32,7 @@ chartoxus = "0.1.1"
 tabloxus = "0.1.0"
 dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset"] }
 monoxus = "0.4.2"
-oxidase = "0.4.15"
+oxidase = "0.4.16"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 schemars = "0.8"
@@ -46,7 +46,7 @@ shadcn-dioxus-registry = { path = "crates/registry", version = "0.2.2", default-
 
 [package]
 name = "shadcn-dioxus"
-version = "0.2.2"
+version = "0.2.3"
 edition.workspace = true
 description = "Beautifully designed, accessible components for Dioxus built on Monoxus primitives."
 readme = "README.md"
@@ -87,7 +87,6 @@ native = [
     "shadcn-dioxus-registry/native",
     "dep:blitz-dom",
     "dep:dioxus-native",
-    "dep:dioxus-native-dom",
     "dep:oxidase",
     "dep:blitz-traits",
     "oxidase/native",
@@ -97,11 +96,11 @@ native = [
 blitz-dom = { version = ">=0.3.0-beta.6, <=0.3.0-beta.7", optional = true }
 blitz-traits = { version = ">=0.3.0-beta.6, <=0.3.0-beta.7", optional = true }
 dioxus-native = { version = "0.8.0-alpha.4", optional = true }
-dioxus-native-dom = { version = "0.8.0-alpha.4", optional = true }
 oxidase = { workspace = true, features = ["native"], optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-blitz-test-harness = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
+blitz-test-harness = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+dioxus-native-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
 usvg = { version = "0.51.0", default-features = false }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -207,20 +206,6 @@ opt-level = 3
 opt-level = 3
 
 [patch.crates-io]
-blitz-shell = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-blitz-paint = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-dioxus-native-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-stylo = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_traits = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_atoms = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_static_prefs = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_dom = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-selectors = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-servo_arc = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_malloc_size_of = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-to_shmem = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-to_shmem_derive = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_derive = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }

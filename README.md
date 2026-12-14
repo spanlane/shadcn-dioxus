@@ -16,7 +16,7 @@
 
 ---
 
-`shadcn-dioxus` (`0.2.2`) is a Base UI-first component catalog for Dioxus (`0.8.0-alpha.4`) that pairs Tailwind CSS v4 styling with headless, accessible primitives from [`monoxus`](https://github.com/spanlane/monoxus).
+`shadcn-dioxus` (`0.2.3`) is a Base UI-first component catalog for Dioxus (`0.8.0-alpha.4`) that pairs Tailwind CSS v4 styling with headless, accessible primitives from [`monoxus`](https://github.com/spanlane/monoxus).
 
 ## Consumption Modes
 
@@ -37,7 +37,7 @@ Add `shadcn-dioxus` directly as a Cargo dependency and enable only the component
 ```toml
 [dependencies]
 dioxus = { version = "0.8.0-alpha.4", features = ["web"] }
-shadcn-dioxus = { version = "0.2.2", default-features = false, features = ["core", "forms"] }
+shadcn-dioxus = { version = "0.2.3", default-features = false, features = ["core", "forms"] }
 ```
 
 Optional sibling crates for charts and data tables:
@@ -95,7 +95,7 @@ fn App() -> Element {
 
 ### Blitz Native
 
-Blitz Native requires `oxidase = "0.4.15"`, the `#[oxidase::main]` bootstrap attribute, the `native` feature set, and workspace-root `[patch.crates-io]` overrides until upstream Blitz/Stylo patches land on crates.io:
+Blitz Native requires `oxidase = "0.4.16"`, the `#[oxidase::main]` bootstrap attribute, the `native` feature set, and workspace-root `[patch.crates-io]` overrides until upstream Blitz patches land on crates.io:
 
 ```toml
 # Cargo.toml (workspace root)
@@ -107,27 +107,13 @@ native = ["dioxus/native", "monoxus/native", "oxidase/native"]
 [dependencies]
 dioxus = "0.8.0-alpha.4"
 monoxus = "0.4.2"
-oxidase = "0.4.15"
+oxidase = "0.4.16"
 tw_merge = "0.1"
 
 [patch.crates-io]
-blitz-shell = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-blitz-paint = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-dioxus-native-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.14" }
-stylo = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_traits = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_atoms = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_static_prefs = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_dom = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-selectors = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-servo_arc = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_malloc_size_of = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-to_shmem = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-to_shmem_derive = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
-stylo_derive = { git = "https://github.com/spanlane/stylo.git", tag = "spanlane-stylo-v0.25.0-dogfood.1" }
+blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
 ```
 
 ```rust
