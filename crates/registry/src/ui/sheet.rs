@@ -10,8 +10,8 @@ use monoxus::foundation::overlay::{DismissBehavior, PortalHost};
 
 use crate::ui::button::{Button, ButtonSize, ButtonVariant};
 
-const SHEET_OVERLAY_CLASS: &str = "cn-sheet-overlay fixed inset-0 z-50 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0";
-const SHEET_CONTENT_CLASS: &str = "cn-sheet-content data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10";
+const SHEET_OVERLAY_CLASS: &str = "cn-sheet-overlay fixed inset-0 z-50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0";
+const SHEET_CONTENT_CLASS: &str = "cn-sheet-content data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem]";
 const SHEET_HEADER_CLASS: &str = "cn-sheet-header flex flex-col";
 const SHEET_FOOTER_CLASS: &str = "cn-sheet-footer mt-auto flex flex-col";
 const SHEET_TITLE_CLASS: &str = "cn-sheet-title cn-font-heading";
@@ -484,8 +484,16 @@ mod tests {
         let merged = sheet_content_class(Some("tracking-wide"));
         let tokens: Vec<&str> = merged.split_whitespace().collect();
         assert!(
-            tokens.contains(&"data-open:animate-in"),
-            "missing `data-open:animate-in` in: {merged}"
+            tokens.contains(&"data-starting-style:opacity-0"),
+            "missing `data-starting-style:opacity-0` in: {merged}"
+        );
+        assert!(
+            tokens.contains(&"data-ending-style:opacity-0"),
+            "missing `data-ending-style:opacity-0` in: {merged}"
+        );
+        assert!(
+            tokens.contains(&"data-[side=right]:data-starting-style:translate-x-[2.5rem]"),
+            "missing `data-[side=right]:data-starting-style:translate-x-[2.5rem]` in: {merged}"
         );
         assert!(
             tokens.contains(&"tracking-wide"),

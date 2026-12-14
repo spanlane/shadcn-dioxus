@@ -1309,6 +1309,8 @@ const COMPILED_NOVA_PARITY_CSS: &str = r#"
     background-color: var(--popover);
     font-size: var(--text-sm, .875rem);
     color: var(--popover-foreground);
+    --tw-translate-x: 0px;
+    --tw-translate-y: 0px;
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
     transition-timing-function: var(--tw-ease, cubic-bezier(.4, 0, .2, 1));
     transition-duration: var(--tw-duration, .15s);
@@ -1328,34 +1330,19 @@ const COMPILED_NOVA_PARITY_CSS: &str = r#"
     height: 100%;
     right: 0;
 }
-.data-open\:animate-in:where([data-state=open]),
-.data-open\:animate-in:where([data-open]:not([data-open=false])) {
-    animation-name: enter;
-    animation-duration: var(--tw-duration, .15s);
-    animation-timing-function: var(--tw-ease, ease);
+.data-starting-style\:opacity-0:where([data-starting-style]:not([data-starting-style=false])) {
+    opacity: 0;
 }
-.data-closed\:animate-out:where([data-state=closed]),
-.data-closed\:animate-out:where([data-closed]:not([data-closed=false])) {
-    animation-name: exit;
-    animation-duration: var(--tw-duration, .15s);
-    animation-timing-function: var(--tw-ease, ease);
-    animation-fill-mode: forwards;
+.data-ending-style\:opacity-0:where([data-ending-style]:not([data-ending-style=false])) {
+    opacity: 0;
 }
-.data-open\:fade-in-0:where([data-state=open]),
-.data-open\:fade-in-0:where([data-open]:not([data-open=false])) {
-    --tw-enter-opacity: 0;
+.data-\[side\=right\]\:data-starting-style\:translate-x-\[2\.5rem\][data-side=right]:where([data-starting-style]:not([data-starting-style=false])) {
+    --tw-translate-x: 2.5rem;
+    translate: var(--tw-translate-x) var(--tw-translate-y);
 }
-.data-closed\:fade-out-0:where([data-state=closed]),
-.data-closed\:fade-out-0:where([data-closed]:not([data-closed=false])) {
-    --tw-exit-opacity: 0;
-}
-.data-\[side\=right\]\:data-open\:slide-in-from-right-10[data-side=right]:where([data-state=open]),
-.data-\[side\=right\]\:data-open\:slide-in-from-right-10[data-side=right]:where([data-open]:not([data-open=false])) {
-    --tw-enter-translate-x: 2.5rem;
-}
-.data-\[side\=right\]\:data-closed\:slide-out-to-right-10[data-side=right]:where([data-state=closed]),
-.data-\[side\=right\]\:data-closed\:slide-out-to-right-10[data-side=right]:where([data-closed]:not([data-closed=false])) {
-    --tw-exit-translate-x: 2.5rem;
+.data-\[side\=right\]\:data-ending-style\:translate-x-\[2\.5rem\][data-side=right]:where([data-ending-style]:not([data-ending-style=false])) {
+    --tw-translate-x: 2.5rem;
+    translate: var(--tw-translate-x) var(--tw-translate-y);
 }
 "#;
 
@@ -1418,23 +1405,35 @@ fn blitz_native_sheet_out_transition_live_frames() {
     }
     click_selector(&mut harness, "#r3-sheet-close");
     let mut case_a_exit = Vec::new();
-    for step in 0..=6 {
+    let mut saw_mid_exit_slide_and_fade = false;
+    for step in 0..=8 {
         advance_frame(&mut harness, if step == 0 { 0.001 } else { 0.04 });
         let doc = harness.doc.inner();
         if let Some(nid) = doc.query_selector("#r3-sheet-content").ok().flatten() {
             let node = doc.get_node(nid).unwrap();
             let styles = node.primary_styles();
             let opacity = styles.as_ref().map(|s| s.get_effects().opacity);
-            let transform = styles.as_ref().map(|s| format!("{:?}", s.get_box().transform));
-            case_a_exit.push((step, doc.has_active_animations(nid), opacity, transform));
+            let translate = styles.as_ref().map(|s| format!("{:?}", s.get_box().translate));
+            if let (Some(op), Some(tr)) = (opacity, translate.as_deref())
+                && op > 0.05
+                && op < 0.95
+                && tr.contains("Translate(")
+            {
+                saw_mid_exit_slide_and_fade = true;
+            }
+            case_a_exit.push((step, doc.has_active_animations(nid), opacity, translate));
         } else {
             case_a_exit.push((step, false, None, None));
         }
     }
-    eprintln!("=== CASE A (default .cn-sheet-content with transition) ===");
+    eprintln!("=== CASE A (default .cn-sheet-content with Base UI CSS transition) ===");
     for s in &case_a_exit {
-        eprintln!("  step={}: anim={} opacity={:?} transform={:?}", s.0, s.1, s.2, s.3);
+        eprintln!("  step={}: anim={} opacity={:?} translate={:?}", s.0, s.1, s.2, s.3);
     }
+    assert!(
+        saw_mid_exit_slide_and_fade,
+        "Default SheetContent must interpolate opacity and translate during Base UI data-ending-style CSS transition"
+    );
     assert!(
         harness
             .doc
@@ -1442,11 +1441,11 @@ fn blitz_native_sheet_out_transition_live_frames() {
             .query_selector("#r3-sheet-content")
             .unwrap()
             .is_none(),
-        "SheetContent (Case A) must unmount after exit finishes"
+        "SheetContent (Case A) must unmount after exit transition finishes"
     );
 
-    // Case B: Identical SheetContent with `transition: none;` control proving Stylo
-    // `CascadeOrigin::Transitions > CascadeOrigin::Animations` shadowing is the sole cause.
+    // Case B: Control SheetContent with `transition: none;` has no CSS transition
+    // and unmounts cleanly on close without active exit animations.
     click_selector(&mut harness, "#r3-sheet-notrans-trigger");
     for step in 0..=6 {
         advance_frame(&mut harness, if step == 0 { 0.001 } else { 0.05 });
@@ -1462,37 +1461,7 @@ fn blitz_native_sheet_out_transition_live_frames() {
     );
 
     click_selector(&mut harness, "#r3-sheet-notrans-close");
-    let mut case_b_exit = Vec::new();
-    let mut saw_mid_exit_slide_and_fade = false;
-    for step in 0..=6 {
-        advance_frame(&mut harness, if step == 0 { 0.001 } else { 0.04 });
-        let doc = harness.doc.inner();
-        if let Some(nid) = doc.query_selector("#r3-sheet-notrans-content").ok().flatten() {
-            let node = doc.get_node(nid).unwrap();
-            let styles = node.primary_styles();
-            let opacity = styles.as_ref().map(|s| s.get_effects().opacity);
-            let transform = styles.as_ref().map(|s| format!("{:?}", s.get_box().transform));
-            if let (Some(op), Some(tf)) = (opacity, transform.as_deref())
-                && op > 0.05
-                && op < 0.95
-                && tf.contains("Translate3D(Length(")
-                && !tf.contains("e-")
-            {
-                saw_mid_exit_slide_and_fade = true;
-            }
-            case_b_exit.push((step, doc.has_active_animations(nid), opacity, transform));
-        } else {
-            case_b_exit.push((step, false, None, None));
-        }
-    }
-    eprintln!("=== CASE B (control SheetContent with transition: none) ===");
-    for s in &case_b_exit {
-        eprintln!("  step={}: anim={} opacity={:?} transform={:?}", s.0, s.1, s.2, s.3);
-    }
-    assert!(
-        saw_mid_exit_slide_and_fade,
-        "Control SheetContent (transition: none) must interpolate opacity and Translate3D(0..40px) during @keyframes exit"
-    );
+    advance_frame(&mut harness, 0.016);
     assert!(
         harness
             .doc
@@ -1500,6 +1469,286 @@ fn blitz_native_sheet_out_transition_live_frames() {
             .query_selector("#r3-sheet-notrans-content")
             .unwrap()
             .is_none(),
-        "Control SheetContent must unmount after exit finishes"
+        "Control SheetContent (transition: none) must unmount immediately on close"
     );
+}
+
+// ---------------------------------------------------------------------------
+// R2-DEC-03: Keyed ToastList & Sonner DOM identity + stack transition proof
+// ---------------------------------------------------------------------------
+
+const R2_BASE_TOAST_TRANSITION_CSS: &str = r#"
+[data-slot="toast"] {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 320px;
+    min-height: 56px;
+    --gap: 12px;
+    --height: var(--toast-frontmost-height, var(--toast-height, 56px));
+    --peek: 12px;
+    --scale: calc(max(0, 1 - (var(--toast-index, 0) * 0.1)));
+    --shrink: calc(1 - var(--scale));
+    transform: translateX(var(--toast-swipe-movement-x, 0px))
+        translateY(calc(var(--toast-swipe-movement-y, 0px) - (var(--toast-index, 0) * var(--peek)) - (var(--shrink) * var(--height))))
+        scale(var(--scale));
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms, height 150ms;
+}
+[data-slot="toast"][data-starting-style] {
+    transform: translateY(150%);
+}
+[data-slot="toast"][data-limited] {
+    opacity: 0;
+}
+"#;
+
+const R2_BASE_TOASTER_ID: &str = "r2-base-keyed";
+const R2_SONNER_TOASTER_ID: &str = "r2-sonner-keyed";
+
+#[component]
+fn R2KeyedToastParityApp() -> Element {
+    let mut base_count = use_signal(|| 0usize);
+    let mut sonner_count = use_signal(|| 0usize);
+    let mut base_first_id = use_signal(|| None::<u64>);
+    let mut sonner_first_id = use_signal(|| None::<u64>);
+
+    let base_first_attr = base_first_id().map(|id| id.to_string()).unwrap_or_default();
+    let sonner_first_attr = sonner_first_id().map(|id| id.to_string()).unwrap_or_default();
+
+    rsx! {
+        style { {SHADCN_BASE_CSS} }
+        style { {PARITY_TEST_UTILITY_CSS} }
+        style { {R2_BASE_TOAST_TRANSITION_CSS} }
+        div {
+            id: "r2-toast-ids",
+            "data-base-first-id": "{base_first_attr}",
+            "data-sonner-first-id": "{sonner_first_attr}",
+            style: "padding: 24px; display: flex; gap: 12px;",
+            Button {
+                id: "r2-add-base-toast",
+                on_press: move |_| {
+                    let n = base_count() + 1;
+                    base_count.set(n);
+                    let scoped = shadcn_dioxus::toast::ScopedToaster::new(Some(R2_BASE_TOASTER_ID.to_string()));
+                    let id = scoped.info(
+                        format!("Base Toast #{n}"),
+                        Some(ToastOptions {
+                            duration: Some(std::time::Duration::ZERO),
+                            ..Default::default()
+                        }),
+                    );
+                    if base_first_id().is_none() {
+                        base_first_id.set(Some(id.0));
+                    }
+                },
+                "Add Base Toast"
+            }
+            Button {
+                id: "r2-add-sonner-toast",
+                on_press: move |_| {
+                    let n = sonner_count() + 1;
+                    sonner_count.set(n);
+                    let scoped = sonner_toast::for_toaster(R2_SONNER_TOASTER_ID);
+                    let id = scoped.info(
+                        format!("Sonner Toast #{n}"),
+                        Some(ToastOptions {
+                            duration: Some(std::time::Duration::ZERO),
+                            ..Default::default()
+                        }),
+                    );
+                    if sonner_first_id().is_none() {
+                        sonner_first_id.set(Some(id.0));
+                    }
+                },
+                "Add Sonner Toast"
+            }
+            ToastToaster {
+                toaster_id: R2_BASE_TOASTER_ID,
+                limit: Some(3),
+                timeout: Some(std::time::Duration::ZERO),
+                portal_disabled: true,
+            }
+            Toaster {
+                toaster_id: R2_SONNER_TOASTER_ID,
+                visible_toasts: 3,
+                duration: Some(std::time::Duration::ZERO),
+                portal_disabled: true,
+            }
+        }
+    }
+}
+
+#[test]
+fn blitz_native_r2_toast_and_sonner_preserve_dom_node_identity_and_stack_transitions() {
+    let mut harness = mount_native(R2KeyedToastParityApp);
+    harness.doc.vdom.in_scope(dioxus::core::ScopeId::ROOT, || {
+        shadcn_dioxus::toast::ScopedToaster::new(Some(R2_BASE_TOASTER_ID.to_string())).dismiss(None);
+        sonner_toast::for_toaster(R2_SONNER_TOASTER_ID).dismiss(None);
+    });
+    drain_polls(&mut harness);
+    advance_frame(&mut harness, 0.016);
+
+    // -----------------------------------------------------------------------
+    // Part A: Base UI ToastToaster
+    // -----------------------------------------------------------------------
+    click_selector(&mut harness, "#r2-add-base-toast");
+    for _ in 0..16 {
+        advance_frame(&mut harness, 0.05);
+    }
+
+    let base_id1 = {
+        let doc = harness.doc.inner();
+        let meta_id = doc.query_selector("#r2-toast-ids").unwrap().unwrap();
+        doc.get_node(meta_id)
+            .unwrap()
+            .element_data()
+            .unwrap()
+            .attr(blitz_dom::LocalName::from("data-base-first-id"))
+            .unwrap()
+            .to_owned()
+    };
+    let base_sel1 = format!("#monoxus-toast-{R2_BASE_TOASTER_ID}-{base_id1}");
+    let base_toast1_node_id = harness
+        .doc
+        .inner()
+        .query_selector(&base_sel1)
+        .expect("valid selector")
+        .unwrap_or_else(|| panic!("expected Base UI Toast #1 at `{base_sel1}`"));
+
+    // Add Base UI Toast #2: Toast #1 must keep exact NodeId, update --toast-index: 1,
+    // and trigger an active CSS transition.
+    click_selector(&mut harness, "#r2-add-base-toast");
+    advance_frame(&mut harness, 0.016);
+    {
+        let doc = harness.doc.inner();
+        let resolved_id = doc
+            .query_selector(&base_sel1)
+            .expect("valid selector")
+            .expect("Base UI Toast #1 must still exist after adding Toast #2");
+        assert_eq!(
+            resolved_id, base_toast1_node_id,
+            "Base UI Toast #1 must preserve exact blitz_dom::NodeId (zero destroy/recreate)"
+        );
+        let style_attr = doc
+            .get_node(resolved_id)
+            .unwrap()
+            .element_data()
+            .unwrap()
+            .attr(blitz_dom::LocalName::from("style"))
+            .unwrap_or("");
+        assert!(
+            style_attr.contains("--toast-index: 1;"),
+            "expected Base UI Toast #1 inline style to update --toast-index: 1 in place, got `{style_attr}`"
+        );
+        assert!(
+            doc.has_active_animations(base_toast1_node_id),
+            "expected active CSS transition on Base UI Toast #1 when pushed to --toast-index: 1"
+        );
+    }
+
+    // Add Base UI Toast #3 and #4 (limit = 3): Toast #1 must still keep exact NodeId
+    // and gain `data-limited=""`.
+    click_selector(&mut harness, "#r2-add-base-toast");
+    advance_frame(&mut harness, 0.016);
+    click_selector(&mut harness, "#r2-add-base-toast");
+    advance_frame(&mut harness, 0.016);
+    {
+        let doc = harness.doc.inner();
+        let resolved_id = doc
+            .query_selector(&base_sel1)
+            .expect("valid selector")
+            .expect("Base UI Toast #1 must still exist when limited");
+        assert_eq!(
+            resolved_id, base_toast1_node_id,
+            "Base UI Toast #1 must preserve exact blitz_dom::NodeId after exceeding limit=3"
+        );
+        let elem = doc.get_node(resolved_id).unwrap().element_data().unwrap();
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-limited")),
+            Some(""),
+            "expected Base UI Toast #1 to have data-limited=\"\" once 4th toast exceeds limit=3"
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // Part B: Sonner Toaster
+    // -----------------------------------------------------------------------
+    click_selector(&mut harness, "#r2-add-sonner-toast");
+    for _ in 0..16 {
+        advance_frame(&mut harness, 0.05);
+    }
+
+    let sonner_id1 = {
+        let doc = harness.doc.inner();
+        let meta_id = doc.query_selector("#r2-toast-ids").unwrap().unwrap();
+        doc.get_node(meta_id)
+            .unwrap()
+            .element_data()
+            .unwrap()
+            .attr(blitz_dom::LocalName::from("data-sonner-first-id"))
+            .unwrap()
+            .to_owned()
+    };
+    let sonner_sel1 = format!("#monoxus-toast-{R2_SONNER_TOASTER_ID}-{sonner_id1}");
+    let sonner_toast1_node_id = harness
+        .doc
+        .inner()
+        .query_selector(&sonner_sel1)
+        .expect("valid selector")
+        .unwrap_or_else(|| panic!("expected Sonner Toast #1 at `{sonner_sel1}`"));
+
+    // Add Sonner Toast #2: Toast #1 must keep exact NodeId, update --toasts-before: 1,
+    // and trigger an active CSS transition.
+    click_selector(&mut harness, "#r2-add-sonner-toast");
+    advance_frame(&mut harness, 0.016);
+    {
+        let doc = harness.doc.inner();
+        let resolved_id = doc
+            .query_selector(&sonner_sel1)
+            .expect("valid selector")
+            .expect("Sonner Toast #1 must still exist after adding Toast #2");
+        assert_eq!(
+            resolved_id, sonner_toast1_node_id,
+            "Sonner Toast #1 must preserve exact blitz_dom::NodeId (zero destroy/recreate)"
+        );
+        let style_attr = doc
+            .get_node(resolved_id)
+            .unwrap()
+            .element_data()
+            .unwrap()
+            .attr(blitz_dom::LocalName::from("style"))
+            .unwrap_or("");
+        assert!(
+            style_attr.contains("--toasts-before: 1;"),
+            "expected Sonner Toast #1 inline style to update --toasts-before: 1 in place, got `{style_attr}`"
+        );
+        assert!(
+            doc.has_active_animations(sonner_toast1_node_id),
+            "expected active CSS transition on Sonner Toast #1 when pushed to --toasts-before: 1"
+        );
+    }
+
+    // Add Sonner Toast #3 and #4 (visible_toasts = 3): Toast #1 must still keep exact NodeId
+    // and reflect hidden/limited state (`data-limited=""` or `data-visible="false"`).
+    click_selector(&mut harness, "#r2-add-sonner-toast");
+    advance_frame(&mut harness, 0.016);
+    click_selector(&mut harness, "#r2-add-sonner-toast");
+    advance_frame(&mut harness, 0.016);
+    {
+        let doc = harness.doc.inner();
+        let resolved_id = doc
+            .query_selector(&sonner_sel1)
+            .expect("valid selector")
+            .expect("Sonner Toast #1 must still exist after adding Toast #3 & #4");
+        assert_eq!(
+            resolved_id, sonner_toast1_node_id,
+            "Sonner Toast #1 must preserve exact blitz_dom::NodeId after exceeding visible_toasts=3"
+        );
+        let elem = doc.get_node(resolved_id).unwrap().element_data().unwrap();
+        assert_eq!(
+            elem.attr(blitz_dom::LocalName::from("data-visible")),
+            Some("false"),
+            "expected Sonner Toast #1 to have data-visible=\"false\" once 4th toast exceeds visible_toasts=3"
+        );
+    }
 }

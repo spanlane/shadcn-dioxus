@@ -30,7 +30,7 @@ where
         return joined;
     }
 
-    let merged = tw_merge::merge::merge_classes(&joined);
+    let merged = merge_with_named_marker_shield(&joined);
     resolve_logical_collisions(&merged)
 }
 
@@ -43,11 +43,87 @@ where
 pub fn cn2(base: &str, extra: Option<&str>) -> String {
     let base = base.trim();
     let merged = match extra.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(extra) if !base.is_empty() => tw_merge::merge::tw_merge_slice(&[base, extra]),
-        Some(extra) => tw_merge::merge::merge_classes(extra),
+        Some(extra) if !base.is_empty() => {
+            if contains_named_marker(base) || contains_named_marker(extra) {
+                let mut joined = String::with_capacity(base.len() + 1 + extra.len());
+                joined.push_str(base);
+                joined.push(' ');
+                joined.push_str(extra);
+                merge_with_named_marker_shield(&joined)
+            } else {
+                tw_merge::merge::tw_merge_slice(&[base, extra])
+            }
+        }
+        Some(extra) => merge_with_named_marker_shield(extra),
         None => return base.to_owned(),
     };
     resolve_logical_collisions(&merged)
+}
+
+fn contains_named_marker(input: &str) -> bool {
+    input.contains("group/") || input.contains("peer/") || input.contains("@container/")
+}
+
+fn is_named_marker_token(token: &str) -> bool {
+    let (_, raw) = split_variant_and_utility(token);
+    let core = raw.trim_start_matches('!').trim_end_matches('!');
+    core.strip_prefix("group/")
+        .or_else(|| core.strip_prefix("peer/"))
+        .or_else(|| core.strip_prefix("@container/"))
+        .is_some_and(|suffix| !suffix.is_empty())
+}
+
+/// Shields Tailwind v4 named markers (`group/<name>`, `peer/<name>`,
+/// `@container/<name>`) from `tw_merge 0.1` collisions with unnamed `group` /
+/// `peer` / `@container` tokens.
+fn merge_with_named_marker_shield(input: &str) -> String {
+    if !contains_named_marker(input) {
+        return tw_merge::merge::merge_classes(input);
+    }
+
+    let tokens: Vec<&str> = input.split_whitespace().collect();
+    let mut markers: Vec<(String, &str)> = Vec::new();
+    let mut shielded_tokens: Vec<String> = Vec::with_capacity(tokens.len());
+    let mut sentinel_id = 0usize;
+
+    for (idx, &tok) in tokens.iter().enumerate() {
+        if is_named_marker_token(tok) {
+            if tokens[idx + 1..].contains(&tok) {
+                continue;
+            }
+            // Avoid `__` in sentinels: `tw_merge 0.1.22` collides any class
+            // containing `__` under the `custom-bem` collision group.
+            let sentinel = loop {
+                let candidate = format!("cn-marker-shield-{sentinel_id}");
+                sentinel_id += 1;
+                if !input.contains(&candidate) {
+                    break candidate;
+                }
+            };
+            shielded_tokens.push(sentinel.clone());
+            markers.push((sentinel, tok));
+        } else {
+            shielded_tokens.push(tok.to_owned());
+        }
+    }
+
+    if markers.is_empty() {
+        return tw_merge::merge::merge_classes(input);
+    }
+
+    let shielded = shielded_tokens.join(" ");
+    let merged = tw_merge::merge::merge_classes(&shielded);
+
+    let restored: Vec<&str> = merged
+        .split_whitespace()
+        .map(|tok| {
+            markers
+                .iter()
+                .find(|(sentinel, _)| sentinel == tok)
+                .map_or(tok, |(_, orig)| *orig)
+        })
+        .collect();
+    restored.join(" ")
 }
 
 /// Resolves right-most-wins collisions for Tailwind v4 logical directional utilities
@@ -79,7 +155,7 @@ fn resolve_logical_collisions(classes: &str) -> String {
     out.join(" ")
 }
 
-fn logical_collision_key(token: &str) -> Option<(&str, &'static str)> {
+fn split_variant_and_utility(token: &str) -> (&str, &str) {
     let mut bracket_depth = 0usize;
     let mut paren_depth = 0usize;
     let mut last_colon = None;
@@ -94,10 +170,14 @@ fn logical_collision_key(token: &str) -> Option<(&str, &'static str)> {
         }
     }
 
-    let (variant, raw) = match last_colon {
+    match last_colon {
         Some(idx) => (&token[..idx], &token[idx + 1..]),
         None => ("", token),
-    };
+    }
+}
+
+fn logical_collision_key(token: &str) -> Option<(&str, &'static str)> {
+    let (variant, raw) = split_variant_and_utility(token);
     let val = raw.trim_start_matches('!').trim_end_matches('!');
 
     let group = if val.starts_with("ps-") {
@@ -187,5 +267,47 @@ mod tests {
         );
         assert!(tokens.contains(&"px-2"), "got: {merged}");
         assert!(!tokens.contains(&"px-4"), "got: {merged}");
+    }
+
+    #[test]
+    fn shields_named_markers_from_tw_merge_collisions() {
+        let nav = cn([
+            "cn-navigation-menu-trigger group/navigation-menu-trigger",
+            "group",
+        ]);
+        let nav_tokens: Vec<&str> = nav.split_whitespace().collect();
+        assert!(
+            nav_tokens.contains(&"group/navigation-menu-trigger"),
+            "got: {nav}"
+        );
+        assert!(nav_tokens.contains(&"group"), "got: {nav}");
+
+        let btn = cn2("group/button inline-flex", Some("group/toggle size-8"));
+        let btn_tokens: Vec<&str> = btn.split_whitespace().collect();
+        assert!(btn_tokens.contains(&"group/button"), "got: {btn}");
+        assert!(btn_tokens.contains(&"group/toggle"), "got: {btn}");
+        assert!(btn_tokens.contains(&"inline-flex"), "got: {btn}");
+        assert!(btn_tokens.contains(&"size-8"), "got: {btn}");
+
+        let dup = cn(["group/a px-2", "group/a px-4"]);
+        assert_eq!(dup, "group/a px-4");
+
+        let responsive = cn(["md:group/foo", "md:group"]);
+        let responsive_tokens: Vec<&str> = responsive.split_whitespace().collect();
+        assert!(responsive_tokens.contains(&"md:group/foo"), "got: {responsive}");
+        assert!(responsive_tokens.contains(&"md:group"), "got: {responsive}");
+
+        let peer = cn(["peer/menu-button", "peer"]);
+        let peer_tokens: Vec<&str> = peer.split_whitespace().collect();
+        assert!(peer_tokens.contains(&"peer/menu-button"), "got: {peer}");
+        assert!(peer_tokens.contains(&"peer"), "got: {peer}");
+
+        let container = cn(["@container/card-header", "@container"]);
+        let container_tokens: Vec<&str> = container.split_whitespace().collect();
+        assert!(
+            container_tokens.contains(&"@container/card-header"),
+            "got: {container}"
+        );
+        assert!(container_tokens.contains(&"@container"), "got: {container}");
     }
 }

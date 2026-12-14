@@ -133,47 +133,40 @@ Dispatch semantic notification variants (`Default`, `Success`, `Info`, `Warning`
 
 <ComponentPreview name="toast-types" />
 
+## Action
+
+Pass a `ToastActionData` with `.with_handler(...)` in `ToastOptions` to render an interactive action button.
+
+```rust showLineNumbers
+use std::cell::Cell;
+use std::rc::Rc;
+
+use shadcn_dioxus::toast::toast;
+use shadcn_dioxus::{ToastActionData, ToastId, ToastOptions};
+
+let id_cell: Rc<Cell<Option<ToastId>>> = Rc::new(Cell::new(None));
+let id_for_close = id_cell.clone();
+let id = toast().add(
+    "Event created",
+    Some(ToastOptions {
+        action: Some(
+            ToastActionData::new("Undo", "Undo event creation").with_handler(move || {
+                if let Some(tid) = id_for_close.get() {
+                    toast().close(Some(tid));
+                }
+            }),
+        ),
+        ..Default::default()
+    }),
+);
+id_cell.set(Some(id));
+```
+
 ## Promise
 
 Track an async future across `Loading`, `Success`, and `Error` states with `toast().promise_options(...)`.
 
 <ComponentPreview name="toast-promise" />
-
-## Simple
-
-Dispatch a minimal notification with a single message string.
-
-<ComponentPreview name="toast-simple" />
-
-## With Title
-
-Provide both a title and a supporting description using `ToastOptions`.
-
-<ComponentPreview name="toast-title" />
-
-## With Action
-
-Attach an interactive button with `ToastActionData` and `.with_handler(...)`.
-
-<ComponentPreview name="toast-action" />
-
-## Anchored
-
-Compose `ToastPositioner` and `ToastArrow` with `ToastPositionerConfig` to anchor toasts to a specific DOM element ID, detect dynamic anchor unmounts via `data-anchor-hidden`, and reposition live with `ToastManager::update(...)`. Use a dedicated `ToastProvider` + `create_toast_manager()` instance when combining anchored and stacked toasts on the same page.
-
-<ComponentPreview name="toast-anchored" />
-
-## Destructive
-
-Use `manager.error(...)` for failed operations and retry prompts.
-
-<ComponentPreview name="toast-destructive" />
-
-## RTL
-
-To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
-
-<ComponentPreview name="toast-rtl" direction="rtl" />
 
 ## API Reference
 

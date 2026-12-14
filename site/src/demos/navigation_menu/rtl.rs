@@ -9,7 +9,6 @@ use crate::components::language_selector::{Language, Translations, use_current_l
 
 struct Strings {
     getting_started: &'static str,
-    hero_desc: &'static str,
     introduction: &'static str,
     introduction_desc: &'static str,
     installation: &'static str,
@@ -39,7 +38,6 @@ struct Strings {
 const TRANSLATIONS: Translations<Strings> = Translations {
     en: Strings {
         getting_started: "Getting started",
-        hero_desc: "Beautifully designed components built with Tailwind CSS.",
         introduction: "Introduction",
         introduction_desc: "Re-usable components built with Tailwind CSS.",
         installation: "Installation",
@@ -67,7 +65,6 @@ const TRANSLATIONS: Translations<Strings> = Translations {
     },
     ar: Strings {
         getting_started: "البدء",
-        hero_desc: "مكونات مصممة بعناية ومبنية باستخدام Tailwind CSS.",
         introduction: "مقدمة",
         introduction_desc: "مكونات قابلة لإعادة الاستخدام مبنية باستخدام Tailwind CSS.",
         installation: "التثبيت",
@@ -95,7 +92,6 @@ const TRANSLATIONS: Translations<Strings> = Translations {
     },
     he: Strings {
         getting_started: "התחלה",
-        hero_desc: "רכיבים מעוצבים בקפידה שנבנו עם Tailwind CSS.",
         introduction: "הקדמה",
         introduction_desc: "רכיבים לשימוש חוזר שנבנו עם Tailwind CSS.",
         installation: "התקנה",
@@ -166,19 +162,7 @@ pub fn NavigationMenuRtl() -> Element {
                 NavigationMenuItem { value: "getting-started",
                     NavigationMenuTrigger { "{t.getting_started}" }
                     NavigationMenuContent { "dir": dir_str, "data-lang": data_lang,
-                        ul { class: "grid gap-2 md:w-[400px] lg:w-[500px] lg:grid-cols-[.75fr_1fr]",
-                            li { class: "row-span-3",
-                                NavigationMenuLink {
-                                    href: "/",
-                                    class: "flex h-full w-full flex-col items-start justify-end gap-0 rounded-md bg-linear-to-b from-muted/50 to-muted p-4 no-underline outline-hidden transition-all duration-200 select-none focus:shadow-md md:p-6",
-                                    div { class: "mb-2 text-lg font-medium sm:mt-4",
-                                        "shadcn-dioxus"
-                                    }
-                                    p { class: "text-sm leading-tight text-muted-foreground",
-                                        "{t.hero_desc}"
-                                    }
-                                }
-                            }
+                        ul { class: "w-96",
                             RtlNavListItem {
                                 href: "/docs",
                                 title: t.introduction,

@@ -212,4 +212,30 @@ mod tests {
         assert!(meter.contains("cn-meter"));
         assert!(meter.contains("cn-meter-indicator"));
     }
+
+    #[test]
+    fn base_css_enforces_three_tier_acyclic_custom_variant_order() {
+        let offset = |name: &str| {
+            let needle = format!("@custom-variant {name} ");
+            SHADCN_BASE_CSS
+                .find(&needle)
+                .unwrap_or_else(|| panic!("missing custom variant: {needle}"))
+        };
+
+        assert!(offset("data-placeholder") < offset("data-invalid"));
+        assert!(offset("data-checked") < offset("data-invalid"));
+        assert!(offset("data-selected") < offset("data-invalid"));
+
+        assert!(offset("data-nested-drawer-open") < offset("data-nested-drawer-swiping"));
+        assert!(offset("data-nested-drawer-swiping") < offset("data-ending-style"));
+
+        assert!(offset("data-swiping") < offset("data-ending-style"));
+        assert!(offset("data-ending-style") < offset("data-instant"));
+
+        assert!(offset("data-behind") < offset("data-expanded"));
+        assert!(offset("data-expanded") < offset("data-limited"));
+        assert!(offset("data-limited") < offset("data-starting-style"));
+        assert!(offset("data-starting-style") < offset("data-ending-style"));
+        assert!(offset("data-ending-style") < offset("data-instant"));
+    }
 }

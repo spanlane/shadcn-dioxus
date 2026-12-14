@@ -390,16 +390,32 @@ fn blitz_native_b6_chart_renders_theme_reactive_svg_and_interactive_tooltip() {
         "expected 2 legend items (desktop, mobile)"
     );
 
-    // 4. Verify tooltip is inactive initially, then activates on clicking a hit-target <button>.
-    assert!(
-        harness
-            .doc
-            .inner()
+    // 4. Verify tooltip anchor is persistently mounted (hidden) and content is unmounted initially,
+    //    then activates on clicking a hit-target <button>.
+    {
+        let doc = harness.doc.inner();
+        let tooltip_anchor_id = doc
             .query_selector("[data-slot=\"chart-tooltip\"]")
             .expect("valid selector")
-            .is_none(),
-        "expected ChartTooltip to be unmounted before interaction"
-    );
+            .expect("expected persistent ChartTooltip anchor to be mounted before interaction");
+        let style_attr = doc
+            .get_node(tooltip_anchor_id)
+            .unwrap()
+            .element_data()
+            .unwrap()
+            .attr(blitz_dom::LocalName::from("style"))
+            .unwrap_or("");
+        assert!(
+            style_attr.contains("visibility: hidden;"),
+            "expected persistent ChartTooltip anchor to be hidden before interaction, got `{style_attr}`"
+        );
+        assert!(
+            doc.query_selector("[data-slot=\"chart-tooltip-content\"]")
+                .expect("valid selector")
+                .is_none(),
+            "expected ChartTooltipContent to be unmounted before interaction"
+        );
+    }
 
     click_selector(
         &mut harness,
@@ -1334,4 +1350,160 @@ fn blitz_native_b6_rtl_bar_chart_mounts_cleanly_in_blitz() {
         "expected 7 bar <path> elements in RTL BarChart"
     );
     assert_svg_uses_current_color_without_raw_var_fill(&harness, "[data-chart=\"chart-b6-rtl-bar\"]");
+}
+
+// ---------------------------------------------------------------------------
+// 7. R2-S4 Blitz Proof: BarChart TooltipAnchor Pointer Y Move & Transition
+// ---------------------------------------------------------------------------
+
+fn parse_translate_xy(style: &str) -> Option<(f32, f32)> {
+    let start = style.find("translate(")? + "translate(".len();
+    let rest = &style[start..];
+    let end = rest.find(')')?;
+    let mut parts = rest[..end].split(',');
+    let x = parts.next()?.trim().strip_suffix("px")?.parse::<f32>().ok()?;
+    let y = parts.next()?.trim().strip_suffix("px")?.parse::<f32>().ok()?;
+    Some((x, y))
+}
+
+#[test]
+fn blitz_native_b6_bar_chart_tooltip_anchor_pointer_y_move_transitions_smoothly() {
+    let mut harness = mount_native(B6BarChartApp);
+    advance_frame(&mut harness, 0.016);
+
+    let hit_target_sel =
+        "[data-chart=\"chart-b6-bar\"] button[data-slot=\"chart-hit-target\"][data-index=\"1\"]";
+    let (cx, top_y, bottom_y) = {
+        let doc = harness.doc.inner();
+        let target_id = doc
+            .query_selector(hit_target_sel)
+            .expect("valid selector")
+            .expect("expected bar hit-target button");
+        let br = doc
+            .bounding_client_rect(target_id)
+            .expect("hit target bounding_client_rect");
+        (
+            (br.x + br.width * 0.5) as f32,
+            (br.y + br.height * 0.2) as f32,
+            (br.y + br.height * 0.75) as f32,
+        )
+    };
+
+    // Idle state: persistent TooltipAnchor is mounted at (0px, 0px) with visibility: hidden,
+    // and highlight band is unmounted before hover.
+    let idle_anchor_node_id = {
+        let doc = harness.doc.inner();
+        let anchor_id = doc
+            .query_selector("[data-chart=\"chart-b6-bar\"] [data-chart-tooltip-anchor]")
+            .expect("valid selector")
+            .expect("expected persistent [data-chart-tooltip-anchor] to be mounted while idle");
+        let style_attr = doc
+            .get_node(anchor_id)
+            .unwrap()
+            .element_data()
+            .unwrap()
+            .attr(blitz_dom::LocalName::from("style"))
+            .unwrap_or("");
+        assert!(
+            style_attr.contains("visibility: hidden;"),
+            "expected idle TooltipAnchor to use `visibility: hidden;`, got `{style_attr}`"
+        );
+        assert!(
+            style_attr.contains("transform: translate(0px, 0px);"),
+            "expected idle TooltipAnchor to park at `transform: translate(0px, 0px);`, got `{style_attr}`"
+        );
+        assert!(
+            doc.query_selector("[data-chart=\"chart-b6-bar\"] [data-chart-highlight-band]")
+                .expect("valid selector")
+                .is_none(),
+            "expected [data-chart-highlight-band] to be unmounted before hover"
+        );
+        anchor_id
+    };
+
+    // Frame 1: initial pointer move activates tooltip from (0, 0) with `transition: transform 400ms ease;`
+    // and mounts [data-chart-highlight-band] via ChartTooltip's default `cursor: true`.
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerMove(
+        blitz_test_harness::mouse_pointer_event(cx, top_y),
+    )));
+    drain_polls(&mut harness);
+    advance_frame(&mut harness, 0.016);
+
+    let (anchor_node_id, y_frame1) = {
+        let doc = harness.doc.inner();
+        let anchor_id = doc
+            .query_selector("[data-chart=\"chart-b6-bar\"] [data-chart-tooltip-anchor]")
+            .expect("valid selector")
+            .expect("expected [data-chart-tooltip-anchor] to stay mounted after pointer move");
+        assert_eq!(
+            anchor_id, idle_anchor_node_id,
+            "expected persistent TooltipAnchor to preserve DOM NodeId from idle to active"
+        );
+        let style_attr = doc
+            .get_node(anchor_id)
+            .unwrap()
+            .element_data()
+            .unwrap()
+            .attr(blitz_dom::LocalName::from("style"))
+            .unwrap_or("");
+        assert!(
+            style_attr.contains("visibility: visible;"),
+            "expected Frame 1 active TooltipAnchor to use `visibility: visible;`, got `{style_attr}`"
+        );
+        assert!(
+            style_attr.contains("transition: transform 400ms ease;"),
+            "expected Frame 1 entry (animate_on_enter=true) to use `transition: transform 400ms ease;`, got `{style_attr}`"
+        );
+        assert!(
+            doc.query_selector("[data-chart=\"chart-b6-bar\"] [data-chart-highlight-band]")
+                .expect("valid selector")
+                .is_some(),
+            "expected [data-chart-highlight-band] to mount on hover when ChartTooltip (cursor: true) is present"
+        );
+        let (_, ty) = parse_translate_xy(style_attr).unwrap_or_else(|| {
+            panic!("expected translate(x, y) in anchor style, got `{style_attr}`")
+        });
+        (anchor_id, ty)
+    };
+
+    // Frame 2: pointer Y move updates transform Y coordinate and triggers active CSS transition.
+    harness.dispatch(UiEvent::untimed(UiEventData::PointerMove(
+        blitz_test_harness::mouse_pointer_event(cx, bottom_y),
+    )));
+    drain_polls(&mut harness);
+    advance_frame(&mut harness, 0.016);
+
+    {
+        let doc = harness.doc.inner();
+        let resolved_anchor_id = doc
+            .query_selector("[data-chart=\"chart-b6-bar\"] [data-chart-tooltip-anchor]")
+            .expect("valid selector")
+            .expect("expected [data-chart-tooltip-anchor] to stay mounted on pointer Y move");
+        assert_eq!(
+            resolved_anchor_id, anchor_node_id,
+            "expected TooltipAnchor to preserve DOM NodeId across pointer Y move"
+        );
+        let style_attr = doc
+            .get_node(resolved_anchor_id)
+            .unwrap()
+            .element_data()
+            .unwrap()
+            .attr(blitz_dom::LocalName::from("style"))
+            .unwrap_or("");
+        let (_, y_frame2) = parse_translate_xy(style_attr).unwrap_or_else(|| {
+            panic!("expected translate(x, y) in anchor style, got `{style_attr}`")
+        });
+        assert!(
+            (y_frame2 - y_frame1).abs() > 10.0,
+            "expected pointer Y move to update tooltip anchor transform Y (frame1={y_frame1}, frame2={y_frame2}, style=`{style_attr}`)"
+        );
+        assert!(
+            style_attr.contains("transition: transform"),
+            "expected pointer Y move to enable CSS transform transition, got `{style_attr}`"
+        );
+        assert!(
+            doc.has_active_animations(anchor_node_id),
+            "expected active CSS transition on [data-chart-tooltip-anchor] after pointer Y move"
+        );
+    }
 }

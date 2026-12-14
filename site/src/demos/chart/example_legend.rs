@@ -1,16 +1,11 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    BarChart, ChartConfig, ChartContainer, ChartDatum, ChartLegend, ChartLegendAlign,
-    ChartLegendContent, ChartTooltip, ChartTooltipContent,
+    BarChart, ChartConfig, ChartContainer, ChartDatum, ChartLegend, ChartLegendContent,
+    ChartTooltip, ChartTooltipContent,
 };
 
-#[component]
-pub fn ChartLegendDemo() -> Element {
-    let config = ChartConfig::new()
-        .with_series("desktop", "Desktop", "var(--chart-1)")
-        .with_series("mobile", "Mobile", "var(--chart-2)");
-
-    let data = vec![
+fn monthly_data() -> Vec<ChartDatum> {
+    vec![
         ChartDatum::new("Jan")
             .with_value("desktop", 186.0)
             .with_value("mobile", 80.0),
@@ -29,28 +24,32 @@ pub fn ChartLegendDemo() -> Element {
         ChartDatum::new("Jun")
             .with_value("desktop", 214.0)
             .with_value("mobile", 140.0),
-    ];
+    ]
+}
+
+#[component]
+pub fn ChartExampleLegend() -> Element {
+    let config = ChartConfig::new()
+        .with_series("desktop", "Desktop", "#2563eb")
+        .with_series("mobile", "Mobile", "#60a5fa");
+    let data = monthly_data();
 
     rsx! {
         ChartContainer {
-            id: "tutorial-legend",
             config: config,
             data: data.clone(),
-            class: "min-h-[240px] w-full max-w-lg",
+            class: "min-h-[200px] w-full",
             BarChart {
                 data: data,
                 show_grid: true,
                 show_x_axis: true,
-                show_y_axis: true,
+                show_y_axis: false,
             }
             ChartTooltip {
                 ChartTooltipContent {}
             }
             ChartLegend {
-                align: ChartLegendAlign::Bottom,
-                ChartLegendContent {
-                    align: ChartLegendAlign::Bottom,
-                }
+                ChartLegendContent {}
             }
         }
     }

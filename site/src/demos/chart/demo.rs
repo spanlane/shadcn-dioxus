@@ -1,236 +1,118 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    AreaChart, BarChart, Button, ButtonSize, ButtonVariant, Card, CardContent, CardDescription,
-    CardHeader, CardTitle, ChartConfig, ChartContainer, ChartDatum, ChartLegend, ChartLegendAlign,
-    ChartLegendContent, ChartTooltip, ChartTooltipContent, ChartTooltipIndicator, LineChart,
-    PieChart, RadarChart, RadialChart,
+    BarChart, Card, CardContent, CardDescription, CardHeader, CardTitle, ChartConfig,
+    ChartContainer, ChartDatum, ChartTooltip, ChartTooltipContent, format_chart_number,
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ChartKind {
-    Bar,
-    Line,
-    Area,
-    Pie,
-    Radar,
-    Radial,
-}
-
-impl ChartKind {
-    const ALL: [Self; 6] = [
-        Self::Bar,
-        Self::Line,
-        Self::Area,
-        Self::Pie,
-        Self::Radar,
-        Self::Radial,
-    ];
-
-    const fn id(self) -> &'static str {
-        match self {
-            Self::Bar => "demo-bar",
-            Self::Line => "demo-line",
-            Self::Area => "demo-area",
-            Self::Pie => "demo-pie",
-            Self::Radar => "demo-radar",
-            Self::Radial => "demo-radial",
-        }
-    }
-
-    const fn label(self) -> &'static str {
-        match self {
-            Self::Bar => "Bar",
-            Self::Line => "Line",
-            Self::Area => "Area",
-            Self::Pie => "Pie / Donut",
-            Self::Radar => "Radar",
-            Self::Radial => "Radial",
-        }
-    }
-
-    const fn description(self) -> &'static str {
-        match self {
-            Self::Bar => "Monthly desktop and mobile traffic rendered as pure-Rust SVG bars.",
-            Self::Line => "Smooth cubic Bezier trend lines with interactive hover targets.",
-            Self::Area => "Shaded multi-series area plot with grouped or stacked baseline modes.",
-            Self::Pie => "Donut share breakdown across primary desktop browsers.",
-            Self::Radar => "Concentric polar polygon grid comparing monthly platform traffic.",
-            Self::Radial => "Concentric radial progress arcs with muted background tracks.",
-        }
-    }
-
-    const fn supports_stacked(self) -> bool {
-        matches!(self, Self::Bar | Self::Area)
-    }
-}
-
-fn monthly_config() -> ChartConfig {
-    ChartConfig::new()
-        .with_series("desktop", "Desktop", "var(--chart-1)")
-        .with_series("mobile", "Mobile", "var(--chart-2)")
-}
-
-fn monthly_data() -> Vec<ChartDatum> {
-    vec![
-        ChartDatum::new("Jan")
-            .with_value("desktop", 186.0)
-            .with_value("mobile", 80.0),
-        ChartDatum::new("Feb")
-            .with_value("desktop", 305.0)
-            .with_value("mobile", 200.0),
-        ChartDatum::new("Mar")
-            .with_value("desktop", 237.0)
-            .with_value("mobile", 120.0),
-        ChartDatum::new("Apr")
-            .with_value("desktop", 173.0)
-            .with_value("mobile", 190.0),
-        ChartDatum::new("May")
-            .with_value("desktop", 209.0)
-            .with_value("mobile", 130.0),
-        ChartDatum::new("Jun")
-            .with_value("desktop", 214.0)
-            .with_value("mobile", 140.0),
-    ]
-}
-
-fn browser_config() -> ChartConfig {
-    ChartConfig::new()
-        .with_series("chrome", "Chrome", "var(--chart-1)")
-        .with_series("safari", "Safari", "var(--chart-2)")
-        .with_series("firefox", "Firefox", "var(--chart-3)")
-        .with_series("edge", "Edge", "var(--chart-4)")
-}
-
-fn browser_data() -> Vec<ChartDatum> {
-    vec![
-        ChartDatum::new("Chrome").with_value("chrome", 275.0),
-        ChartDatum::new("Safari").with_value("safari", 200.0),
-        ChartDatum::new("Firefox").with_value("firefox", 187.0),
-        ChartDatum::new("Edge").with_value("edge", 173.0),
-    ]
-}
+const RAW_DATA: &[(&str, f64, f64)] = &[
+    ("Apr 1", 222.0, 150.0),
+    ("Apr 2", 97.0, 180.0),
+    ("Apr 3", 167.0, 120.0),
+    ("Apr 4", 242.0, 260.0),
+    ("Apr 5", 373.0, 290.0),
+    ("Apr 6", 301.0, 340.0),
+    ("Apr 7", 245.0, 180.0),
+    ("Apr 8", 409.0, 320.0),
+    ("Apr 9", 59.0, 110.0),
+    ("Apr 10", 261.0, 190.0),
+    ("Apr 11", 327.0, 350.0),
+    ("Apr 12", 292.0, 210.0),
+    ("Apr 13", 342.0, 380.0),
+    ("Apr 14", 137.0, 220.0),
+    ("Apr 15", 120.0, 170.0),
+    ("Apr 16", 138.0, 190.0),
+    ("Apr 17", 446.0, 360.0),
+    ("Apr 18", 364.0, 410.0),
+    ("Apr 19", 243.0, 180.0),
+    ("Apr 20", 89.0, 150.0),
+    ("Apr 21", 137.0, 200.0),
+    ("Apr 22", 224.0, 170.0),
+    ("Apr 23", 138.0, 230.0),
+    ("Apr 24", 387.0, 290.0),
+    ("Apr 25", 215.0, 250.0),
+    ("Apr 26", 75.0, 130.0),
+    ("Apr 27", 383.0, 420.0),
+    ("Apr 28", 122.0, 180.0),
+    ("Apr 29", 315.0, 240.0),
+    ("Apr 30", 454.0, 380.0),
+];
 
 #[component]
 pub fn ChartDemo() -> Element {
-    let mut active_chart = use_signal(|| ChartKind::Bar);
-    let mut stacked = use_signal(|| false);
+    let mut active_chart = use_signal(|| "desktop");
+    let active_key = *active_chart.read();
 
-    let current = active_chart();
-    let is_stacked = stacked();
+    let desktop_total: f64 = RAW_DATA.iter().map(|(_, d, _)| *d).sum();
+    let mobile_total: f64 = RAW_DATA.iter().map(|(_, _, m)| *m).sum();
 
-    let (config, data) = match current {
-        ChartKind::Bar | ChartKind::Line | ChartKind::Area | ChartKind::Radar => {
-            (monthly_config(), monthly_data())
-        }
-        ChartKind::Pie | ChartKind::Radial => (browser_config(), browser_data()),
-    };
+    let config = ChartConfig::new()
+        .with_series("views", "Page Views", "var(--chart-1)")
+        .with_series("desktop", "Desktop", "var(--chart-2)")
+        .with_series("mobile", "Mobile", "var(--chart-1)");
 
-    let indicator = match current {
-        ChartKind::Line => ChartTooltipIndicator::Line,
-        ChartKind::Area => ChartTooltipIndicator::Dashed,
-        _ => ChartTooltipIndicator::Dot,
-    };
+    let data: Vec<ChartDatum> = RAW_DATA
+        .iter()
+        .map(|(date, desktop, mobile)| {
+            let value = if active_key == "desktop" {
+                *desktop
+            } else {
+                *mobile
+            };
+            ChartDatum::new(*date).with_value(active_key, value)
+        })
+        .collect();
+
+    let kpis = [
+        ("desktop", "Desktop", desktop_total),
+        ("mobile", "Mobile", mobile_total),
+    ];
 
     rsx! {
-        Card {
-            class: "w-full max-w-2xl",
-            CardHeader {
-                has_description: true,
-                CardTitle { "Analytics Overview — {current.label()}" }
-                CardDescription { "{current.description()}" }
-                div {
-                    class: "flex flex-wrap items-center gap-1.5 pt-2",
-                    for kind in ChartKind::ALL {
-                        Button {
-                            key: "{kind.id()}",
-                            variant: if current == kind {
-                                ButtonVariant::Default
-                            } else {
-                                ButtonVariant::Outline
-                            },
-                            size: ButtonSize::Sm,
-                            on_press: move |_| active_chart.set(kind),
-                            "{kind.label()}"
-                        }
-                    }
-                    Button {
-                        variant: if is_stacked && current.supports_stacked() {
-                            ButtonVariant::Secondary
-                        } else {
-                            ButtonVariant::Ghost
-                        },
-                        size: ButtonSize::Sm,
-                        disabled: !current.supports_stacked(),
-                        on_press: move |_| stacked.set(!stacked()),
-                        if is_stacked {
-                            "Stacked: On"
-                        } else {
-                            "Stacked: Off"
+        Card { class: "w-full py-0 pb-4",
+            CardHeader { class: "flex flex-col items-stretch border-b p-0! sm:flex-row",
+                div { class: "flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:py-0!",
+                    CardTitle { "Bar Chart - Interactive" }
+                    CardDescription { "Showing total visitors for the last 3 months" }
+                }
+                div { class: "flex",
+                    for (key, label, total) in kpis {
+                        button {
+                            key: "{key}",
+                            r#type: "button",
+                            "data-active": if active_key == key { "true" } else { "false" },
+                            class: "relative z-30 flex flex-1 flex-col justify-center gap-1 border-t px-6 py-4 text-left even:border-l data-[active=true]:bg-muted/50 sm:border-t-0 sm:border-l sm:px-8 sm:py-6",
+                            onclick: move |_| active_chart.set(key),
+                            span { class: "text-xs text-muted-foreground", "{label}" }
+                            span { class: "text-lg leading-none font-bold sm:text-3xl",
+                                "{format_chart_number(total)}"
+                            }
                         }
                     }
                 }
             }
-            CardContent {
+            CardContent { class: "px-2 sm:p-6",
                 ChartContainer {
-                    key: "{current.id()}",
-                    id: current.id(),
+                    id: "bar-interactive",
                     config: config,
                     data: data.clone(),
-                    class: "min-h-[260px] w-full",
-                    match current {
-                        ChartKind::Bar => rsx! {
-                            BarChart {
-                                data: data.clone(),
-                                stacked: is_stacked,
-                            }
-                        },
-                        ChartKind::Line => rsx! {
-                            LineChart {
-                                data: data.clone(),
-                                smooth: true,
-                                show_dots: true,
-                            }
-                        },
-                        ChartKind::Area => rsx! {
-                            AreaChart {
-                                data: data.clone(),
-                                stacked: is_stacked,
-                                smooth: true,
-                            }
-                        },
-                        ChartKind::Pie => rsx! {
-                            PieChart {
-                                data: data.clone(),
-                                inner_radius: 48.0,
-                                outer_radius: 100.0,
-                                show_labels: true,
-                            }
-                        },
-                        ChartKind::Radar => rsx! {
-                            RadarChart {
-                                data: data.clone(),
-                                grid_levels: 4,
-                            }
-                        },
-                        ChartKind::Radial => rsx! {
-                            RadialChart {
-                                data: data.clone(),
-                                inner_radius: 44.0,
-                                outer_radius: 104.0,
-                                show_track: true,
-                            }
-                        },
+                    class: "aspect-auto h-[250px] w-full",
+                    BarChart {
+                        data: data,
+                        series: vec![active_key.to_owned()],
+                        show_grid: true,
+                        show_x_axis: true,
+                        show_y_axis: false,
+                        min_tick_gap: 32.0,
+                        bar_radius: 0.0,
+                        show_cursor: true,
                     }
                     ChartTooltip {
-                        indicator: indicator,
                         ChartTooltipContent {
-                            indicator: indicator,
-                        }
-                    }
-                    ChartLegend {
-                        align: ChartLegendAlign::Bottom,
-                        ChartLegendContent {
-                            align: ChartLegendAlign::Bottom,
+                            class: "w-[150px]",
+                            name_key: "views",
+                            label_formatter: Callback::new(|(label, _): (String, ChartDatum)| {
+                                format!("{label}, 2024")
+                            }),
                         }
                     }
                 }

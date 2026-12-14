@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 use monoxus::tooltip::TooltipProvider;
-use shadcn_dioxus::{ToastToaster, Toaster};
+use shadcn_dioxus::{ToastPosition, ToastToaster, Toaster};
 
 use shadcn_dioxus_site::design_system::DesignSystemProvider;
 use shadcn_dioxus_site::routes::Route;
@@ -159,6 +159,55 @@ async fn static_routes() -> ServerFnResult<Vec<String>> {
     Ok(shadcn_dioxus_site::docs_data::all_static_routes())
 }
 
+#[cfg(any(feature = "lens-native", feature = "lens-web"))]
+fn build_lens_config() -> lensoxus::LensHostConfig {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let hub_url = std::env::var("LENS_HUB_URL")
+            .ok()
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty());
+        let hub_token = std::env::var("LENS_HUB_TOKEN")
+            .ok()
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty());
+        let enable_hub_sync = hub_url.is_some();
+        lensoxus::LensHostConfig {
+            surface_id: "shadcn-dioxus-site-native".to_owned(),
+            hub_url,
+            hub_token,
+            enable_hub_sync,
+            ..lensoxus::LensHostConfig::default()
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let (hub_url, hub_token) = web_sys::window()
+            .and_then(|w| w.location().search().ok())
+            .and_then(|s| web_sys::UrlSearchParams::new_with_str(&s).ok())
+            .map(|params| {
+                let url = params
+                    .get("hub_url")
+                    .map(|v| v.trim().to_owned())
+                    .filter(|v| !v.is_empty());
+                let token = params
+                    .get("hub_token")
+                    .map(|v| v.trim().to_owned())
+                    .filter(|v| !v.is_empty());
+                (url, token)
+            })
+            .unwrap_or((None, None));
+        let enable_hub_sync = hub_url.is_some();
+        lensoxus::LensHostConfig {
+            surface_id: "shadcn-dioxus-site-web".to_owned(),
+            hub_url,
+            hub_token,
+            enable_hub_sync,
+            ..lensoxus::LensHostConfig::default()
+        }
+    }
+}
+
 #[component]
 fn App() -> Element {
     #[allow(unused_mut)]
@@ -195,7 +244,7 @@ fn App() -> Element {
     let routed_content = rsx! {
         NativeStyleShell {
             Router::<Route> {}
-            Toaster {}
+            Toaster { position: ToastPosition::TopCenter }
             ToastToaster {}
         }
     };
@@ -203,12 +252,37 @@ fn App() -> Element {
     #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
     let routed_content = rsx! {
         Router::<Route> {}
-        Toaster {}
+        Toaster { position: ToastPosition::TopCenter }
         ToastToaster {}
     };
 
     const GEIST_FONT: Asset = asset!("/assets/fonts/geist-latin-wght-normal.woff2");
     const GEIST_MONO_FONT: Asset = asset!("/assets/fonts/geist-mono-latin-wght-normal.woff2");
+
+    let app_tree = rsx! {
+        TooltipProvider {
+            delay_duration: 250,
+            skip_delay_duration: 150,
+            ThemeProvider {
+                LayoutProvider {
+                    DesignSystemProvider {
+                        {routed_content}
+                    }
+                }
+            }
+        }
+    };
+
+    #[cfg(any(feature = "lens-native", feature = "lens-web"))]
+    let app_tree = {
+        let lens_config = use_hook(build_lens_config);
+        rsx! {
+            lensoxus::LensHost {
+                config: lens_config,
+                {app_tree}
+            }
+        }
+    };
 
     rsx! {
         if cfg!(not(feature = "native")) {
@@ -240,16 +314,6 @@ fn App() -> Element {
                 href: asset!("/assets/tailwind.css"),
             }
         }
-        TooltipProvider {
-            delay_duration: 250,
-            skip_delay_duration: 150,
-            ThemeProvider {
-                LayoutProvider {
-                    DesignSystemProvider {
-                        {routed_content}
-                    }
-                }
-            }
-        }
+        {app_tree}
     }
 }

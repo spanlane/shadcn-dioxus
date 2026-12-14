@@ -757,53 +757,51 @@ fn ToastList(props: ToastListProps) -> Element {
     };
 
     rsx! {
-        for item in toasts {
-            {
-                let item_id = item.id;
-                let dismissible =
-                    item.meta.dismissible != Some(false) && item.toast_type != ToastType::Loading;
-                let show_close = item.meta.dismissible != Some(false)
-                    && item.meta.close_button.unwrap_or(
-                        close_button_default && item.toast_type != ToastType::Loading,
-                    );
-                let has_cancel = item.meta.cancel.is_some();
-                let icon_slot = render_toast_icon(item.toast_type);
+        {toasts.into_iter().map(|item| {
+            let item_id = item.id;
+            let dismissible =
+                item.meta.dismissible != Some(false) && item.toast_type != ToastType::Loading;
+            let show_close = item.meta.dismissible != Some(false)
+                && item.meta.close_button.unwrap_or(
+                    close_button_default && item.toast_type != ToastType::Loading,
+                );
+            let has_cancel = item.meta.cancel.is_some();
+            let icon_slot = render_toast_icon(item.toast_type);
 
-                rsx! {
-                    Toast {
-                        key: "{item_id.0}",
-                        id: item_id,
-                        toast_type: item.toast_type,
-                        phase: item.phase,
-                        dismissible: dismissible,
-                        position: item.meta.position,
-                        content_generation: item.content_generation,
-                        class: props.toast_class.clone(),
-                        if let Some(ref custom_render) = item.meta.custom_renderer {
-                            {custom_render(item_id)}
-                        } else {
-                            ToastContent {
-                                if let Some(icon_el) = icon_slot {
-                                    {icon_el}
-                                }
-                                div {
-                                    class: "flex min-w-0 flex-1 flex-col gap-1",
-                                    ToastTitle {}
-                                    ToastDescription {}
-                                }
-                                ToastAction {}
-                                if has_cancel {
-                                    ToastAction { cancel: true }
-                                }
-                                if show_close {
-                                    ToastClose {}
-                                }
+            rsx! {
+                Toast {
+                    key: "{item_id.0}",
+                    id: item_id,
+                    toast_type: item.toast_type,
+                    phase: item.phase,
+                    dismissible: dismissible,
+                    position: item.meta.position,
+                    content_generation: item.content_generation,
+                    class: props.toast_class.clone(),
+                    if let Some(ref custom_render) = item.meta.custom_renderer {
+                        {custom_render(item_id)}
+                    } else {
+                        ToastContent {
+                            if let Some(icon_el) = icon_slot {
+                                {icon_el}
+                            }
+                            div {
+                                class: "flex min-w-0 flex-1 flex-col gap-1",
+                                ToastTitle {}
+                                ToastDescription {}
+                            }
+                            ToastAction {}
+                            if has_cancel {
+                                ToastAction { cancel: true }
+                            }
+                            if show_close {
+                                ToastClose {}
                             }
                         }
                     }
                 }
             }
-        }
+        })}
     }
 }
 

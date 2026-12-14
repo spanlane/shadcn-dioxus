@@ -60,19 +60,7 @@ pub fn NavigationMenuDemo() -> Element {
                 NavigationMenuItem { value: "getting-started",
                     NavigationMenuTrigger { "Getting started" }
                     NavigationMenuContent {
-                        ul { class: "grid gap-2 md:w-[400px] lg:w-[500px] lg:grid-cols-[.75fr_1fr]",
-                            li { class: "row-span-3",
-                                NavigationMenuLink {
-                                    href: "/",
-                                    class: "flex h-full w-full flex-col items-start justify-end gap-0 rounded-md bg-linear-to-b from-muted/50 to-muted p-4 no-underline outline-hidden transition-all duration-200 select-none focus:shadow-md md:p-6",
-                                    div { class: "mb-2 text-lg font-medium sm:mt-4",
-                                        "shadcn-dioxus"
-                                    }
-                                    p { class: "text-sm leading-tight text-muted-foreground",
-                                        "Beautifully designed components built with Tailwind CSS."
-                                    }
-                                }
-                            }
+                        ul { class: "w-96",
                             NavListItem {
                                 href: "/docs",
                                 title: "Introduction",

@@ -215,6 +215,8 @@ pub fn ComponentPreview(
                 div {
                     "data-slot": "component-preview",
                     "data-not-typeset": "",
+                    "data-lens-component": "{name}",
+                    "data-lens-source": "site/src/demos/{name}",
                     class: "{block_class}",
                     div {
                         class: "absolute inset-0 w-[1600px] bg-background",
@@ -277,6 +279,8 @@ pub fn ComponentPreview(
                 div {
                     "data-slot": "component-preview",
                     "data-not-typeset": "",
+                    "data-lens-component": "{name}",
+                    "data-lens-source": "site/src/demos/{name}",
                     class: "{block_class}",
                     div {
                         class: "absolute inset-0 w-[1600px] overflow-hidden bg-background [&_[data-slot=sidebar-wrapper]]:min-h-full [&_[data-slot=sidebar-wrapper]]:h-full [&_[data-slot=sidebar-container]]:h-full",
@@ -317,6 +321,8 @@ pub fn ComponentPreview(
         div {
             "data-slot": "component-preview",
             "data-not-typeset": "",
+            "data-lens-component": "{name}",
+            "data-lens-source": "site/src/demos/{name}",
             class: "{outer_class}",
             if is_rtl {
                 LanguageProvider {

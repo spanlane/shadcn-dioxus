@@ -18,7 +18,7 @@ pub type DropdownMenuAlign = PlacementAlign;
 
 pub use shadcn_core::variants::DropdownMenuItemVariant;
 
-const DROPDOWN_MENU_CONTENT_BASE_CLASS: &str = "cn-dropdown-menu-content cn-menu-target cn-menu-translucent z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden";
+const DROPDOWN_MENU_CONTENT_BASE_CLASS: &str = "cn-dropdown-menu-content cn-menu-target cn-menu-translucent z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-closed:overflow-hidden";
 const DROPDOWN_MENU_ITEM_BASE_CLASS: &str = "cn-dropdown-menu-item group/dropdown-menu-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const DROPDOWN_MENU_CHECKBOX_ITEM_BASE_CLASS: &str = "cn-dropdown-menu-checkbox-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 const DROPDOWN_MENU_RADIO_ITEM_BASE_CLASS: &str = "cn-dropdown-menu-radio-item relative flex cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0";

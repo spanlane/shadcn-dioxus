@@ -870,9 +870,8 @@ pub fn DashboardExample() -> Element {
                                                         }
                                                     }
                                                 } else {
-                                                    for row in page_rows {
-                                                        {
-                                                            let row_id = row.id;
+                                                    {page_rows.into_iter().map(|row| {
+                                                        let row_id = row.id;
                                                             let row_for_link = row.clone();
                                                             let row_for_edit = row.clone();
                                                             let row_for_copy = row.clone();
@@ -1096,8 +1095,7 @@ pub fn DashboardExample() -> Element {
                                                                     }
                                                                 }
                                                             }
-                                                        }
-                                                    }
+                                                        })}
                                                 }
                                             }
                                         }

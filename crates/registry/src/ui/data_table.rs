@@ -365,19 +365,17 @@ pub fn DataTableToolbar(props: DataTableToolbarProps) -> Element {
                     }
                     DropdownMenuContent {
                         align: DropdownMenuAlign::End, dir: props.dir, "data-lang": props.data_lang.clone(),
-                        for col in props.columns {
-                            {
-                                let col_id = col.id.clone();
-                                let checked = if col.visible { CheckedState::Checked } else { CheckedState::Unchecked };
-                                rsx! {
-                                    DropdownMenuCheckboxItem {
-                                        key: "{col.id}", class: "capitalize", checked: Some(checked), close_on_select: false,
-                                        on_checked_change: move |_| { if let Some(h) = on_toggle { h.call(col_id.clone()); } },
-                                        "{col.label}"
-                                    }
+                        {props.columns.into_iter().map(|col| {
+                            let col_id = col.id.clone();
+                            let checked = if col.visible { CheckedState::Checked } else { CheckedState::Unchecked };
+                            rsx! {
+                                DropdownMenuCheckboxItem {
+                                    key: "{col.id}", class: "capitalize", checked: Some(checked), close_on_select: false,
+                                    on_checked_change: move |_| { if let Some(h) = on_toggle { h.call(col_id.clone()); } },
+                                    "{col.label}"
                                 }
                             }
-                        }
+                        })}
                     }
                 }
             }
@@ -631,23 +629,21 @@ pub fn DataTable<T: Clone + PartialEq + 'static>(props: DataTableProps<T>) -> El
                                         }
                                     }
                                 }
-                                for header in group.headers.iter() {
-                                    {
-                                        let th = table.th_attrs(header);
-                                        let col_id = header.column_id.clone();
-                                        let align = data_table_align_from_column_align(header.align);
-                                        let (can_sort, sort_dir) = (table.can_sort_column(&col_id), table.column_sort_direction(&col_id));
-                                        rsx! {
-                                            TableHead {
-                                                key: "{header.id}", class: align.text_class(), scope: "{th.scope}", "aria-sort": th.aria_sort,
-                                                DataTableColumnHeader {
-                                                    title: header.header.clone(), sortable: can_sort, sort_direction: sort_dir, align, labels: Some(labels.clone()),
-                                                    on_toggle_sort: move |_| { table.toggle_sort(&col_id, None, false); },
-                                                }
+                                {group.headers.iter().map(|header| {
+                                    let th = table.th_attrs(header);
+                                    let col_id = header.column_id.clone();
+                                    let align = data_table_align_from_column_align(header.align);
+                                    let (can_sort, sort_dir) = (table.can_sort_column(&col_id), table.column_sort_direction(&col_id));
+                                    rsx! {
+                                        TableHead {
+                                            key: "{header.id}", class: align.text_class(), scope: "{th.scope}", "aria-sort": th.aria_sort,
+                                            DataTableColumnHeader {
+                                                title: header.header.clone(), sortable: can_sort, sort_direction: sort_dir, align, labels: Some(labels.clone()),
+                                                on_toggle_sort: move |_| { table.toggle_sort(&col_id, None, false); },
                                             }
                                         }
                                     }
-                                }
+                                })}
                             }
                         }
                     }
@@ -655,31 +651,29 @@ pub fn DataTable<T: Clone + PartialEq + 'static>(props: DataTableProps<T>) -> El
                         if visible_row_indices.is_empty() {
                             TableRow { TableCell { colspan: "{total_col_span}", class: "h-24 text-center text-muted-foreground", "{empty_message}" } }
                         } else {
-                            for data_idx in visible_row_indices.into_iter() {
-                                {
-                                    let row_key = table.row_id(data_idx).unwrap_or_default();
-                                    let (row_attrs, row_cb) = (table.row_attrs(&row_key), table.row_checkbox_attrs(data_idx, &labels));
-                                    let checked = if row_cb.checked { CheckedState::Checked } else { CheckedState::Unchecked };
-                                    let row_id_cb = row_key.clone();
-                                    rsx! {
-                                        TableRow {
-                                            key: "{row_key}", "data-state": row_attrs.data_state,
-                                            if props.enable_row_selection {
-                                                TableCell {
-                                                    has_checkbox: true, class: "w-10",
-                                                    Checkbox {
-                                                        checked: Some(checked), disabled: row_cb.disabled, "aria-label": "{row_cb.aria_label}",
-                                                        on_checked_change: move |next: CheckedState| { table.set_row_selected(&row_id_cb, next == CheckedState::Checked); },
-                                                    }
+                            {visible_row_indices.into_iter().map(|data_idx| {
+                                let row_key = table.row_id(data_idx).unwrap_or_default();
+                                let (row_attrs, row_cb) = (table.row_attrs(&row_key), table.row_checkbox_attrs(data_idx, &labels));
+                                let checked = if row_cb.checked { CheckedState::Checked } else { CheckedState::Unchecked };
+                                let row_id_cb = row_key.clone();
+                                rsx! {
+                                    TableRow {
+                                        key: "{row_key}", "data-state": row_attrs.data_state,
+                                        if props.enable_row_selection {
+                                            TableCell {
+                                                has_checkbox: true, class: "w-10",
+                                                Checkbox {
+                                                    checked: Some(checked), disabled: row_cb.disabled, "aria-label": "{row_cb.aria_label}",
+                                                    on_checked_change: move |next: CheckedState| { table.set_row_selected(&row_id_cb, next == CheckedState::Checked); },
                                                 }
                                             }
-                                            for col in visible_cols.iter() {
-                                                TableCell { key: "{col.id}", class: data_table_align_from_column_align(col.align).text_class(), {table.render_cell(data_idx, &col.id)} }
-                                            }
+                                        }
+                                        for col in visible_cols.iter() {
+                                            TableCell { key: "{col.id}", class: data_table_align_from_column_align(col.align).text_class(), {table.render_cell(data_idx, &col.id)} }
                                         }
                                     }
                                 }
-                            }
+                            })}
                         }
                     }
                 }

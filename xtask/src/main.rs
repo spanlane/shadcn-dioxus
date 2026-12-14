@@ -2,6 +2,7 @@
 
 mod builder;
 mod dep_extractor;
+mod docs_parity;
 mod flat_emitter;
 mod flat_lint;
 mod style_compiler;
@@ -80,6 +81,15 @@ enum Command {
         /// Directory containing `style-<name>.css` files (defaults to `<workspace>/crates/registry/styles`).
         #[arg(long)]
         styles_dir: Option<PathBuf>,
+    },
+    /// Audit `site/content/components/*.md` previews against upstream `reference/shadcn-ui` Base UI `.mdx` docs.
+    AuditDocsParity {
+        /// Directory containing local component docs (defaults to `<workspace>/site/content/components`).
+        #[arg(long)]
+        site_docs_dir: Option<PathBuf>,
+        /// Directory containing upstream Base UI docs (defaults to `<workspace>/../reference/shadcn-ui/apps/v4/content/docs/components/base`).
+        #[arg(long)]
+        reference_docs_dir: Option<PathBuf>,
     },
 }
 
@@ -229,6 +239,29 @@ fn main() -> Result<()> {
                 let styles_dir =
                     styles_dir.unwrap_or_else(|| root.join("crates/registry/styles"));
                 run_audit_styles(&styles_dir)
+            }
+            Command::AuditDocsParity {
+                site_docs_dir,
+                reference_docs_dir,
+            } => {
+                let site_docs_dir =
+                    site_docs_dir.unwrap_or_else(|| root.join("site/content/components"));
+                let reference_docs_dir = reference_docs_dir.unwrap_or_else(|| {
+                    root.join("../reference/shadcn-ui/apps/v4/content/docs/components/base")
+                });
+                let summary = docs_parity::run_audit_docs_parity(
+                    &site_docs_dir,
+                    &reference_docs_dir,
+                )?;
+                println!(
+                    "Docs parity audit passed: {} shared ({} strict 1:1, {} allowlisted), {} local-only, {} deferred reference-only.",
+                    summary.shared_pages,
+                    summary.strict_identical_pages,
+                    summary.allowlisted_pages,
+                    summary.local_only_pages,
+                    summary.reference_only_pages,
+                );
+                Ok(())
             }
         };
     }

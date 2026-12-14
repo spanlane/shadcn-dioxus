@@ -209,10 +209,13 @@ register_demos! {
             "carousel-spacing" => spacing::CarouselSpacing,
         },
         chart [feature = "demo-data"] {
-            "chart-axis" => axis::ChartAxisDemo,
-            "chart-bar" => bar::ChartBarDemo,
             "chart-demo" => demo::ChartDemo,
-            "chart-legend" => legend::ChartLegendDemo,
+            "chart-example" => example::ChartExample,
+            "chart-example-axis" => example_axis::ChartExampleAxis,
+            "chart-example-grid" => example_grid::ChartExampleGrid,
+            "chart-example-legend" => example_legend::ChartExampleLegend,
+            "chart-example-tooltip" => example_tooltip::ChartExampleTooltip,
+            "chart-rtl" => rtl::ChartRtl,
             "chart-tooltip" => tooltip::ChartTooltipDemo,
         },
         checkbox [feature = "demo-forms"] {
@@ -684,14 +687,8 @@ register_demos! {
             "time-range-field-min-max" => min_max::TimeRangeFieldMinMax,
         },
         toast [feature = "demo-overlays"] {
-            "toast-action" => action::ToastActionDemo,
-            "toast-anchored" => anchored::ToastAnchored,
             "toast-demo" => demo::ToastDemo,
-            "toast-destructive" => destructive::ToastDestructive,
             "toast-promise" => promise::ToastPromise,
-            "toast-rtl" => rtl::ToastRtl,
-            "toast-simple" => simple::ToastSimple,
-            "toast-title" => title::ToastTitleDemo,
             "toast-types" => types::ToastTypes,
         },
         toggle [feature = "demo-core"] {

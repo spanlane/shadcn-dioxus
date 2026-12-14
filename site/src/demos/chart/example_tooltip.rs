@@ -1,13 +1,10 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{BarChart, ChartConfig, ChartContainer, ChartDatum};
+use shadcn_dioxus::{
+    BarChart, ChartConfig, ChartContainer, ChartDatum, ChartTooltip, ChartTooltipContent,
+};
 
-#[component]
-pub fn ChartBarDemo() -> Element {
-    let config = ChartConfig::new()
-        .with_series("desktop", "Desktop", "var(--chart-1)")
-        .with_series("mobile", "Mobile", "var(--chart-2)");
-
-    let data = vec![
+fn monthly_data() -> Vec<ChartDatum> {
+    vec![
         ChartDatum::new("Jan")
             .with_value("desktop", 186.0)
             .with_value("mobile", 80.0),
@@ -26,19 +23,29 @@ pub fn ChartBarDemo() -> Element {
         ChartDatum::new("Jun")
             .with_value("desktop", 214.0)
             .with_value("mobile", 140.0),
-    ];
+    ]
+}
+
+#[component]
+pub fn ChartExampleTooltip() -> Element {
+    let config = ChartConfig::new()
+        .with_series("desktop", "Desktop", "#2563eb")
+        .with_series("mobile", "Mobile", "#60a5fa");
+    let data = monthly_data();
 
     rsx! {
         ChartContainer {
-            id: "tutorial-bar",
             config: config,
             data: data.clone(),
-            class: "min-h-[200px] w-full max-w-lg",
+            class: "min-h-[200px] w-full",
             BarChart {
                 data: data,
-                show_grid: false,
-                show_x_axis: false,
+                show_grid: true,
+                show_x_axis: true,
                 show_y_axis: false,
+            }
+            ChartTooltip {
+                ChartTooltipContent {}
             }
         }
     }

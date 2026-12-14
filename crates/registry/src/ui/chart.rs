@@ -21,9 +21,16 @@ pub use chartoxus::chartcore::{
     resolve_radial_ring_hit, sanitize_css_ident,
 };
 pub use chartoxus::{
-    AreaChart, AreaChartProps, BarChart, BarChartProps, ChartContext, DEFAULT_INITIAL_DIMENSION,
-    LineChart, LineChartProps, PieChart, PieChartProps, RadarChart, RadarChartProps, RadialChart,
-    RadialChartProps, TooltipAnchor, try_use_chart, use_chart,
+    Arc, ArcProps, Area, AreaChart, AreaChartProps, AreaProps, Axis, AxisPlacement, AxisProps,
+    AxisTickFormat, BarChart, BarChartProps, Bars, BarsProps, CenterLabel, CenterLabelProps, Chart,
+    ChartContext, ChartProps, DEFAULT_INITIAL_DIMENSION, Grid, GridProps, Highlight,
+    HighlightProps, KeyboardHitLayer, KeyboardHitLayerProps, KeyboardHitTarget, LabelItem, Labels,
+    LabelsProps, LineChart, LineChartProps, Pie, PieChart, PieChartProps, PieProps,
+    PointerHitSpec, PointerOverlay, PointerOverlayProps, Points, PointsProps, RadarChart,
+    RadarChartProps, RadarGrid, RadarGridProps, RadarSeries, RadarSeriesProps, RadialChart,
+    RadialChartProps, Rule, RuleProps, SeriesLinearGradient, SeriesLinearGradientProps, Spline,
+    SplineProps, Svg, SvgProps, TooltipAnchor, TooltipAnchorProps, format_axis_tick,
+    try_use_chart, use_chart,
 };
 
 // ---------------------------------------------------------------------------
@@ -212,7 +219,7 @@ pub fn ChartContainer(props: ChartContainerProps) -> Element {
     }));
 
     let merged_class = cn2(
-        "cn-chart relative flex aspect-video w-full flex-col justify-center text-xs",
+        "cn-chart relative flex aspect-video w-full flex-col justify-center text-xs [&_[data-chart-highlight-band]]:fill-muted [&_[data-chart-highlight-line]]:stroke-border",
         props.class.as_deref(),
     );
     let base_inline = build_chart_inline_style(&props.config, props.style.as_deref());
@@ -272,6 +279,10 @@ pub fn ChartStyle(props: ChartStyleProps) -> Element {
 /// Properties for [`ChartTooltip`].
 #[derive(Props, Clone, PartialEq)]
 pub struct ChartTooltipProps {
+    #[props(default = true)]
+    pub cursor: bool,
+    #[props(default = true)]
+    pub animate_on_enter: bool,
     #[props(default)]
     pub indicator: ChartTooltipIndicator,
     #[props(default)]
@@ -290,28 +301,38 @@ pub struct ChartTooltipProps {
 /// flip/clamp, and `onresize` size measurement to [`TooltipAnchor`].
 #[component]
 pub fn ChartTooltip(props: ChartTooltipProps) -> Element {
-    let Some(ctx) = try_use_chart() else {
+    let Some(mut ctx) = try_use_chart() else {
         return rsx! {};
     };
-    let Some(active_idx) = ctx.active_index() else {
-        return rsx! {};
-    };
+    let cursor = props.cursor;
+    use_effect(use_reactive!(|(cursor,)| {
+        ctx.set_tooltip_cursor(Some(cursor));
+    }));
+    let mut ctx_drop = ctx;
+    use_drop(move || {
+        ctx_drop.set_tooltip_cursor(None);
+    });
+
+    let active_idx = ctx.active_index();
 
     rsx! {
         TooltipAnchor {
+            animate_on_enter: props.animate_on_enter,
             "data-slot": "chart-tooltip",
             class: "pointer-events-none absolute z-30",
-            if let Some(children) = props.children {
-                {children}
-            } else {
-                ChartTooltipContent {
-                    active: true,
-                    datum_index: Some(active_idx),
-                    indicator: props.indicator,
-                    hide_label: props.hide_label,
-                    hide_indicator: props.hide_indicator,
-                    class: props.class.clone(),
-                    label_class: props.label_class.clone(),
+            if let Some(active_idx) = active_idx {
+                if let Some(children) = props.children {
+                    {children}
+                } else {
+                    ChartTooltipContent {
+                        active: true,
+                        datum_index: Some(active_idx),
+                        indicator: props.indicator,
+                        hide_label: props.hide_label,
+                        hide_indicator: props.hide_indicator,
+                        class: props.class.clone(),
+                        label_class: props.label_class.clone(),
+                    }
                 }
             }
         }
@@ -444,7 +465,7 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
                             .unwrap_or(lookup_key)
                             .to_owned();
                         let row_cls = cn([
-                            "flex w-full flex-wrap items-stretch gap-2",
+                            "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
                             if props.indicator == ChartTooltipIndicator::Dot { "items-center" } else { "" },
                         ]);
                         let (ind_cls, ind_style) = match props.indicator {
@@ -457,12 +478,16 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
                                 format!("background-color: {color_var};"),
                             ),
                             ChartTooltipIndicator::Dashed => (
-                                "my-0.5 w-0 shrink-0 self-stretch border-[1.5px] border-dashed bg-transparent",
+                                if nest_label {
+                                    "my-0.5 w-0 shrink-0 self-stretch border-[1.5px] border-dashed bg-transparent"
+                                } else {
+                                    "w-0 shrink-0 self-stretch border-[1.5px] border-dashed bg-transparent"
+                                },
                                 format!("border-color: {color_var};"),
                             ),
                         };
                         let body_cls = cn([
-                            "flex flex-1 justify-between gap-4 leading-none",
+                            "flex flex-1 justify-between leading-none",
                             if nest_label { "items-end" } else { "items-center" },
                         ]);
 
