@@ -42,7 +42,7 @@ shadcn-dioxus = { version = "0.2.3", default-features = false, features = ["core
 
 Optional sibling crates for charts and data tables:
 
-- `chartoxus = "0.1.1"` — Charting primitives backing the `chart` component (`charts` feature).
+- `chartoxus = "0.1.2"` — Charting primitives backing the `chart` component (`charts` feature).
 - `tabloxus = "0.1.0"` — Headless table engine backing `data-table` (`data` feature).
 
 ### Cargo Features
@@ -95,7 +95,7 @@ fn App() -> Element {
 
 ### Blitz Native
 
-Blitz Native requires `oxidase = "0.4.16"`, the `#[oxidase::main]` bootstrap attribute, the `native` feature set, and workspace-root `[patch.crates-io]` overrides until upstream Blitz patches land on crates.io:
+Blitz Native requires `oxidase = "0.4.17"`, the `#[oxidase::main]` bootstrap attribute, the `native` feature set, and workspace-root `[patch.crates-io]` overrides until upstream Blitz patches land on crates.io:
 
 ```toml
 # Cargo.toml (workspace root)
@@ -107,13 +107,13 @@ native = ["dioxus/native", "monoxus/native", "oxidase/native"]
 [dependencies]
 dioxus = "0.8.0-alpha.4"
 monoxus = "0.4.2"
-oxidase = "0.4.16"
+oxidase = "0.4.17"
 tw_merge = "0.1"
 
 [patch.crates-io]
-blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
-blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
-dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
 ```
 
 ```rust,ignore

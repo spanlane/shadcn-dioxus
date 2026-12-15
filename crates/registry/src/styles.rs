@@ -1,9 +1,9 @@
-//! Canonical Tailwind v4 + `monoxus v0.4.2` + Blitz v0.3.15 dual-host CSS base.
+//! Canonical Tailwind v4 + `monoxus v0.4.2` + Blitz v0.3.16 dual-host CSS base.
 //!
-//! # Blitz v0.3.15 Dual-Host CSS Guardrails
+//! # Blitz v0.3.16 Dual-Host CSS Guardrails
 //!
 //! [`SHADCN_BASE_CSS`] is designed to render consistently on both Web browsers
-//! and Blitz (`spanlane-main-v0.3.15`) native hosts. To preserve dual-host parity,
+//! and Blitz (`spanlane-main-v0.3.16`) native hosts. To preserve dual-host parity,
 //! the base stylesheet and downstream component styles follow these guardrails:
 //!
 //! - **No `@starting-style`**: omitted so enter transitions do not depend on

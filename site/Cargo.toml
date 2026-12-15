@@ -80,7 +80,7 @@ dioxus-icons = "0.2.0-alpha.4"
 formoxus = { git = "https://github.com/spanlane/formoxus.git", rev = "cfc6d67" }
 futures-timer = { version = "3.0", features = ["wasm-bindgen"] }
 monoxus = "0.4.2"
-lensoxus = { git = "https://github.com/spanlane/lensoxus.git", rev = "003849f", default-features = false, optional = true }
+lensoxus = { git = "https://github.com/spanlane/lensoxus.git", rev = "a1d86e4", default-features = false, optional = true }
 shadcn-dioxus = { path = "..", default-features = false }
 shadcn-dioxus-registry = { path = "../crates/registry", default-features = false }
 shadcn-dioxus-schema = { path = "../crates/schema" }
@@ -89,7 +89,7 @@ tokio = { version = "1", default-features = false, features = ["sync"], optional
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 dioxus-native = { version = "0.8.0-alpha.4", optional = true }
-oxidase = { version = "0.4.16", features = ["native"], optional = true }
+oxidase = { version = "0.4.17", features = ["native"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
@@ -216,6 +216,30 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.naga]
 opt-level = 3
+[profile.dev.package.roxmltree]
+opt-level = 3
+[profile.dev.package.svgtypes]
+opt-level = 3
+[profile.dev.package.simplecss]
+opt-level = 3
+[profile.dev.package.html-escape]
+opt-level = 3
+[profile.dev.package.unicode-bidi]
+opt-level = 3
+[profile.dev.package.unicode-script]
+opt-level = 3
+[profile.dev.package.unicode-vo]
+opt-level = 3
+[profile.dev.package.icu_properties]
+opt-level = 3
+[profile.dev.package.dioxus-vdom]
+opt-level = 3
+[profile.dev.package.dioxus-core]
+opt-level = 3
+[profile.dev.package.dioxus-native-dom]
+opt-level = 3
+[profile.dev.package.chartcore]
+opt-level = 3
 
 [profile.release]
 opt-level = "z"
@@ -266,9 +290,9 @@ manganis-core = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b461
 manganis-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
 subsecond = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
 subsecond-types = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
-blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
-blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
-dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
 
 [patch."https://github.com/spanlane/formoxus.git"]
 formcore = { git = "https://github.com/spanlane/formcore.git", rev = "fb6bdb8" }

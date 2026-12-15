@@ -2328,6 +2328,27 @@
   [dir="rtl"] [dir="ltr"] .cn-rtl-flip {
     transform: none;
   }
+
+  /* Scoped new-york-v4 Card chrome for /charts gallery previews */
+  .charts-gallery .cn-card {
+    @apply gap-6 rounded-xl border bg-card py-6 text-base text-card-foreground shadow-none ring-0;
+    --card-spacing: calc(var(--spacing) * 6);
+  }
+  .charts-gallery .cn-card-header {
+    @apply gap-2 rounded-t-xl px-6 [.border-b]:pb-6;
+  }
+  .charts-gallery .cn-card-title {
+    @apply text-base leading-none font-semibold;
+  }
+  .charts-gallery .cn-card-description {
+    @apply text-sm text-muted-foreground;
+  }
+  .charts-gallery .cn-card-content {
+    @apply px-6;
+  }
+  .charts-gallery .cn-card-footer {
+    @apply rounded-b-xl border-t-0 bg-transparent px-6 py-0 [.border-t]:pt-6;
+  }
 }
 
 /* shimmer */
@@ -2413,5 +2434,144 @@
     animation: none;
     background-image: none;
     -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Chartoxus Dual-Host Entry Transitions (Web WASM + Blitz Native)            */
+/* -------------------------------------------------------------------------- */
+
+@keyframes cx-reveal-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes cx-reveal-bar-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes cx-reveal-bar-y {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes cx-reveal-radar {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cx-reveal-sweep {
+  0% {
+    clip-path: polygon(50% 50%, 50% -50%, 50% -50%, 50% -50%, 50% -50%, 50% -50%, 50% -50%);
+  }
+  3.50% {
+    clip-path: polygon(50% 50%, 50% -50%, 62.8% -50%, 62.8% -50%, 62.8% -50%, 62.8% -50%, 62.8% -50%);
+  }
+  7.69% {
+    clip-path: polygon(50% 50%, 50% -50%, 91.4% -50%, 91.4% -50%, 91.4% -50%, 91.4% -50%, 91.4% -50%);
+  }
+  11.83% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% -50%, 150% -50%, 150% -50%, 150% -50%);
+  }
+  15.10% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 8.6%, 150% 8.6%, 150% 8.6%, 150% 8.6%);
+  }
+  18.00% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 50%, 150% 50%, 150% 50%, 150% 50%);
+  }
+  20.76% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 91.4%, 150% 91.4%, 150% 91.4%, 150% 91.4%);
+  }
+  23.50% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, 150% 150%, 150% 150%, 150% 150%);
+  }
+  26.33% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, 91.4% 150%, 91.4% 150%, 91.4% 150%);
+  }
+  29.33% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, 50% 150%, 50% 150%, 50% 150%);
+  }
+  32.59% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, 8.6% 150%, 8.6% 150%, 8.6% 150%);
+  }
+  36.22% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% 150%, -50% 150%);
+  }
+  40.35% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% 91.4%, -50% 91.4%);
+  }
+  45.18% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% 50%, -50% 50%);
+  }
+  51.04% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% 8.6%, -50% 8.6%);
+  }
+  58.54% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% -50%, -50% -50%);
+  }
+  69.28% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% -50%, 8.6% -50%);
+  }
+  78.00% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% -50%, 31% -50%);
+  }
+  88.00% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% -50%, 44.8% -50%);
+  }
+  95.00% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% -50%, 49.1% -50%);
+  }
+  100% {
+    clip-path: polygon(50% 50%, 50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% -50%, 50% -50%);
+  }
+}
+
+[data-chart-marks-layer][data-chart-animate="true"][data-chart-entry="reveal-x"] {
+  animation: cx-reveal-x 1500ms ease 0ms backwards;
+}
+
+[data-chart-marks-layer][data-chart-animate="true"][data-chart-entry="reveal-bar-x"] {
+  animation: cx-reveal-bar-x 400ms ease 0ms backwards;
+}
+
+[data-chart-marks-layer][data-chart-animate="true"][data-chart-entry="reveal-bar-y"] {
+  animation: cx-reveal-bar-y 400ms ease 0ms backwards;
+}
+
+[data-chart-marks-layer][data-chart-animate="true"][data-chart-entry="reveal-radar"] {
+  transform-origin: 50% 50%;
+  animation: cx-reveal-radar 1500ms ease 0ms backwards;
+}
+
+[data-chart-marks-layer][data-chart-animate="true"][data-chart-entry="reveal-pie"] {
+  animation: cx-reveal-sweep 1500ms linear 400ms backwards;
+}
+
+[data-chart-marks-layer][data-chart-animate="true"][data-chart-entry="reveal-radial"] {
+  animation: cx-reveal-sweep 1500ms linear 0ms backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-chart-marks-layer][data-chart-entry] {
+    animation: none;
   }
 }

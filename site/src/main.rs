@@ -66,6 +66,8 @@ fn NativeStyleShell(children: Element) -> Element {
 
     rsx! {
         style { {shadcn_dioxus_site::design_system::style_css_str("nova")} }
+        style { {shadcn_dioxus_site::design_system::style_css_str("luma")} }
+        style { {shadcn_dioxus_site::design_system::style_css_str("rhea")} }
         div {
             class: "{root_class}",
             {children}

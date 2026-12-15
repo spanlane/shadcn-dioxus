@@ -25,17 +25,15 @@ We designed the `chart` component with composition in mind. **You build your cha
 
 ```rust showLineNumbers
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    BarChart, ChartConfig, ChartContainer, ChartDatum, ChartTooltip, ChartTooltipContent,
-};
+use shadcn_dioxus::{BarChart, Chart, ChartConfig, ChartDatum};
 
 #[component]
 pub fn MyChart(config: ChartConfig, data: Vec<ChartDatum>) -> Element {
     rsx! {
-        ChartContainer { config: config, data: data.clone(), class: "min-h-[200px] w-full",
+        Chart::Container { config: config, data: data.clone(), class: "min-h-[200px] w-full",
             BarChart { data: data }
-            ChartTooltip {
-                ChartTooltipContent {}
+            Chart::Tooltip {
+                Chart::TooltipContent {}
             }
         }
     }
@@ -167,7 +165,7 @@ Let's add a horizontal grid to the chart.
 <Step>Enable `show_grid: true` on `BarChart`.</Step>
 
 ```rust showLineNumbers {4}
-ChartContainer { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
+Chart::Container { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
     BarChart {
         data: chart_data,
         show_grid: true,
@@ -190,7 +188,7 @@ To add an x-axis to the chart, enable `show_x_axis: true`.
 <Step>Enable `show_x_axis: true` with 3-character month labels.</Step>
 
 ```rust showLineNumbers {5}
-ChartContainer { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
+Chart::Container { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
     BarChart {
         data: chart_data,
         show_grid: true,
@@ -213,21 +211,21 @@ To add a tooltip, mount `ChartTooltip` and `ChartTooltipContent` inside `ChartCo
 <Step>Import `ChartTooltip` and `ChartTooltipContent`.</Step>
 
 ```rust
-use shadcn_dioxus::{ChartTooltip, ChartTooltipContent};
+use shadcn_dioxus::Chart;
 ```
 
 <Step>Add the tooltip components to your chart.</Step>
 
 ```rust showLineNumbers {9-11}
-ChartContainer { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
+Chart::Container { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
     BarChart {
         data: chart_data,
         show_grid: true,
         show_x_axis: true,
         show_y_axis: false,
     }
-    ChartTooltip {
-        ChartTooltipContent {}
+    Chart::Tooltip {
+        Chart::TooltipContent {}
     }
 }
 ```
@@ -247,24 +245,24 @@ We'll do the same for the legend using `ChartLegend` and `ChartLegendContent`.
 <Step>Import `ChartLegend` and `ChartLegendContent`.</Step>
 
 ```rust
-use shadcn_dioxus::{ChartLegend, ChartLegendContent};
+use shadcn_dioxus::Chart;
 ```
 
 <Step>Add the legend components to your chart.</Step>
 
 ```rust showLineNumbers {12-14}
-ChartContainer { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
+Chart::Container { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
     BarChart {
         data: chart_data,
         show_grid: true,
         show_x_axis: true,
         show_y_axis: false,
     }
-    ChartTooltip {
-        ChartTooltipContent {}
+    Chart::Tooltip {
+        Chart::TooltipContent {}
     }
-    ChartLegend {
-        ChartLegendContent {}
+    Chart::Legend {
+        Chart::LegendContent {}
     }
 }
 ```
@@ -352,10 +350,10 @@ A chart tooltip contains a label, name, indicator and value. You can use a combi
 You can turn on/off any of these using the `hide_label` and `hide_indicator` props and customize the indicator style using the `indicator` prop. Use `label_key` and `name_key` to select a custom config key for the tooltip label and series name.
 
 ```rust title="src/components/example_chart.rs"
-use shadcn_dioxus::{ChartTooltip, ChartTooltipContent};
+use shadcn_dioxus::Chart;
 
-ChartTooltip {
-    ChartTooltipContent {}
+Chart::Tooltip {
+    Chart::TooltipContent {}
 }
 ```
 
@@ -392,8 +390,8 @@ let chart_config = ChartConfig::new()
     .with_series("chrome", "Chrome", "var(--chart-1)")
     .with_series("safari", "Safari", "var(--chart-2)");
 
-ChartTooltip {
-    ChartTooltipContent {
+Chart::Tooltip {
+    Chart::TooltipContent {
         label_key: "visitors",
         name_key: "chrome",
     }
@@ -405,10 +403,10 @@ ChartTooltip {
 Use `ChartLegend` and `ChartLegendContent` to add an interactive legend to your chart.
 
 ```rust title="src/components/example_chart.rs"
-use shadcn_dioxus::{ChartLegend, ChartLegendContent};
+use shadcn_dioxus::Chart;
 
-ChartLegend {
-    ChartLegendContent {}
+Chart::Legend {
+    Chart::LegendContent {}
 }
 ```
 

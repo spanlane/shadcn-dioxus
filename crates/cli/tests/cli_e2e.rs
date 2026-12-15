@@ -1961,9 +1961,9 @@ fn e2e_init_templates_web_fullstack_and_native() {
             assert!(main_rs.contains("#[server]"));
         }
         if expect_native_bootstrap {
-            assert!(cargo_toml.contains(r#"oxidase = "0.4.16""#));
+            assert!(cargo_toml.contains(r#"oxidase = "0.4.17""#));
             assert!(cargo_toml.contains("[patch.crates-io]"));
-            assert!(cargo_toml.contains("spanlane-main-v0.3.15"));
+            assert!(cargo_toml.contains("spanlane-main-v0.3.16"));
             assert!(!cargo_toml.contains("spanlane/stylo"));
             assert!(main_rs.contains("#[oxidase::main]"));
         } else {

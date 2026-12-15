@@ -11,6 +11,8 @@ const EXPECTED: Array<[string, number, string]> = [
 	["/docs/", 308, "/docs/installation"],
 	["/examples", 308, "/examples/dashboard"],
 	["/examples/", 308, "/examples/dashboard"],
+	["/charts", 308, "/charts/area"],
+	["/charts/", 308, "/charts/area"],
 ];
 
 for (const [from, status, to] of EXPECTED) {
@@ -36,6 +38,14 @@ test("preserves query strings", () => {
 		location: "/examples/dashboard?tab=tasks",
 		status: 308,
 	});
+	assert.deepEqual(resolveRedirect(url("/charts?theme=blue")), {
+		location: "/charts/area?theme=blue",
+		status: 308,
+	});
+	assert.deepEqual(resolveRedirect(url("/charts/?tab=bar")), {
+		location: "/charts/area?tab=bar",
+		status: 308,
+	});
 });
 
 test("leaves real pages, markdown twins, and registry paths alone", () => {
@@ -45,6 +55,7 @@ test("leaves real pages, markdown twins, and registry paths alone", () => {
 		"/docs/components/button",
 		"/docs/installation.md",
 		"/examples/dashboard",
+		"/charts/area",
 		"/r/index.json",
 		"/llms.txt",
 		"/search-index.json",

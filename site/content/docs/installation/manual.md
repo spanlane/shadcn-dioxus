@@ -257,5 +257,5 @@ Copy any component's source from the **Manual** tab on its documentation page in
 </Steps>
 
 <Callout variant="note" icon="info">
-Targeting Blitz Native? See the [Dioxus Native](/docs/installation/native) guide for the required `oxidase = "0.4.16"` dependency, `#[oxidase::main]` entry point, and workspace-root `[patch.crates-io]` entries.
+Targeting Blitz Native? See the [Dioxus Native](/docs/installation/native) guide for the required `oxidase = "0.4.17"` dependency, `#[oxidase::main]` entry point, and workspace-root `[patch.crates-io]` entries.
 </Callout>

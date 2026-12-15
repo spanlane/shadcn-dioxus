@@ -6,7 +6,7 @@ order: 10
 ---
 
 <Callout variant="note" title="Web vs. Blitz Native" icon="info">
-Dioxus Web (`dioxus 0.8.0-alpha.4`) uses zero extra bootstrap: call `dioxus::launch(App)` directly with no direct `oxidase` dependency and no `[patch.crates-io]` overrides. Blitz Native requires `#[oxidase::main]`, `oxidase = "0.4.16"`, and temporary workspace-root `[patch.crates-io]` overrides for Blitz.
+Dioxus Web (`dioxus 0.8.0-alpha.4`) uses zero extra bootstrap: call `dioxus::launch(App)` directly with no direct `oxidase` dependency and no `[patch.crates-io]` overrides. Blitz Native requires `#[oxidase::main]`, `oxidase = "0.4.17"`, and temporary workspace-root `[patch.crates-io]` overrides for Blitz.
 </Callout>
 
 Choose the guide matching your Dioxus target platform:

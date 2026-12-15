@@ -227,7 +227,6 @@ pub fn all_static_routes() -> Vec<String> {
         "/blocks/sidebar",
         "/blocks/login",
         "/blocks/signup",
-        "/charts",
         "/charts/area",
         "/charts/bar",
         "/charts/line",
@@ -556,6 +555,10 @@ mod tests {
             !routes.iter().any(|r| r == "/examples"),
             "/examples redirects at edge and must be excluded from static_routes"
         );
+        assert!(
+            !routes.iter().any(|r| r == "/charts"),
+            "/charts redirects at edge and must be excluded from static_routes"
+        );
 
         for expected in [
             "/blocks",
@@ -564,7 +567,6 @@ mod tests {
             "/blocks/sidebar",
             "/blocks/login",
             "/blocks/signup",
-            "/charts",
             "/charts/area",
             "/charts/bar",
             "/charts/line",

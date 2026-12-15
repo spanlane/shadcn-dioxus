@@ -30,11 +30,11 @@ homepage = "https://github.com/spanlane/shadcn-dioxus"
 documentation = "https://docs.rs/shadcn-dioxus"
 
 [workspace.dependencies]
-chartoxus = "0.1.1"
+chartoxus = "0.1.2"
 tabloxus = "0.1.0"
 dioxus = { version = "0.8.0-alpha.4", default-features = false, features = ["devtools", "document", "hooks", "html", "mounted", "signals", "macro", "asset"] }
 monoxus = "0.4.2"
-oxidase = "0.4.16"
+oxidase = "0.4.17"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 schemars = "0.8"
@@ -101,8 +101,8 @@ dioxus-native = { version = "0.8.0-alpha.4", optional = true }
 oxidase = { workspace = true, features = ["native"], optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-blitz-test-harness = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
-dioxus-native-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+blitz-test-harness = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+dioxus-native-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
 usvg = { version = "0.51.0", default-features = false }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -208,6 +208,6 @@ opt-level = 3
 opt-level = 3
 
 [patch.crates-io]
-blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
-blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
-dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }

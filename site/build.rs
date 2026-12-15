@@ -103,6 +103,7 @@ struct SourceBundle {
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=content");
+    println!("cargo:rerun-if-changed=src/charts");
     println!("cargo:rerun-if-changed=src/demos");
     println!("cargo:rerun-if-changed=../Cargo.toml");
     println!("cargo:rerun-if-changed=../src");
@@ -138,6 +139,7 @@ fn main() {
     }
 
     let demos = scan_demos(&manifest_dir);
+    let chart_sources = scan_chart_sources(&manifest_dir);
     let component_sources = scan_component_sources(&manifest_dir);
     let block_sources = scan_block_sources(&manifest_dir);
     let mut file_sources: BTreeMap<String, SourceBundle> = BTreeMap::new();
@@ -273,6 +275,7 @@ fn main() {
         &components_index_md,
         &docs,
         &demos,
+        &chart_sources,
         &component_sources,
         &file_sources,
         &block_sources,
@@ -424,6 +427,40 @@ fn scan_demos(manifest_dir: &Path) -> BTreeMap<String, SourceBundle> {
             {
                 panic!(
                     "duplicate demo key `{name}` produced by {} (remove legacy flat file when migrating to directory layout)",
+                    path.display()
+                );
+            }
+        }
+    }
+    map
+}
+
+fn scan_chart_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle> {
+    let mut map = BTreeMap::new();
+    let charts_dir = manifest_dir.join("src").join("charts");
+    if !charts_dir.is_dir() {
+        return map;
+    }
+    let mut files = Vec::new();
+    collect_rust_files(&charts_dir, &mut files);
+    files.sort();
+    for path in files {
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if stem == "mod" {
+            continue;
+        }
+        println!("cargo:rerun-if-changed={}", path.display());
+        if let Ok(raw) = fs::read_to_string(&path) {
+            let name = stem.replace('_', "-");
+            let highlighted = highlight_code_lines("rust", &raw, &HashSet::new());
+            if map
+                .insert(name.clone(), SourceBundle { raw, highlighted })
+                .is_some()
+            {
+                panic!(
+                    "duplicate chart key `{name}` produced by {}",
                     path.display()
                 );
             }
@@ -2386,6 +2423,7 @@ fn write_docs_gen(
     components_index_md: &str,
     docs: &[CompiledDoc],
     demos: &BTreeMap<String, SourceBundle>,
+    chart_sources: &BTreeMap<String, SourceBundle>,
     component_sources: &BTreeMap<String, SourceBundle>,
     file_sources: &BTreeMap<String, SourceBundle>,
     block_sources: &BTreeMap<String, SourceBundle>,
@@ -2484,6 +2522,24 @@ fn write_docs_gen(
     out.push_str("pub fn highlighted_demo(name: &str) -> Option<&'static str> {\n");
     out.push_str("    match name {\n");
     for (name, bundle) in demos {
+        out.push_str(&format!("        {name:?} => Some({:?}),\n", bundle.highlighted));
+    }
+    out.push_str("        _ => None,\n");
+    out.push_str("    }\n");
+    out.push_str("}\n\n");
+
+    out.push_str("pub fn chart_source(name: &str) -> Option<&'static str> {\n");
+    out.push_str("    match name {\n");
+    for (name, bundle) in chart_sources {
+        out.push_str(&format!("        {name:?} => Some({:?}),\n", bundle.raw));
+    }
+    out.push_str("        _ => None,\n");
+    out.push_str("    }\n");
+    out.push_str("}\n\n");
+
+    out.push_str("pub fn highlighted_chart(name: &str) -> Option<&'static str> {\n");
+    out.push_str("    match name {\n");
+    for (name, bundle) in chart_sources {
         out.push_str(&format!("        {name:?} => Some({:?}),\n", bundle.highlighted));
     }
     out.push_str("        _ => None,\n");

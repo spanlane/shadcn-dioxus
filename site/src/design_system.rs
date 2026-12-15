@@ -77,12 +77,12 @@ pub const fn style_css_str(style: &str) -> &'static str {
 pub fn ExtraStyleSheet(style: String) -> Element {
     let target_style = normalize_style(&style);
 
-    if target_style == "nova" {
-        return rsx! {};
-    }
-
     #[cfg(not(feature = "native"))]
     {
+        if target_style == "nova" {
+            return rsx! {};
+        }
+
         rsx! {
             for style_name in std::iter::once(target_style) {
                 document::Stylesheet {
@@ -96,6 +96,10 @@ pub fn ExtraStyleSheet(style: String) -> Element {
 
     #[cfg(feature = "native")]
     {
+        if matches!(target_style, "nova" | "luma" | "rhea") {
+            return rsx! {};
+        }
+
         rsx! {
             for style_name in std::iter::once(target_style) {
                 style {

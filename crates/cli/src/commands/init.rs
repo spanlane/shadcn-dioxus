@@ -761,16 +761,16 @@ edition = "2024"
 dioxus = "0.8.0-alpha.4"
 tw_merge = "0.1"
 monoxus = "0.4.2"
-oxidase = "0.4.16"
+oxidase = "0.4.17"
 
 [features]
 default = ["native"]
 native = ["dioxus/native", "monoxus/native", "oxidase/native"]
 
 [patch.crates-io]
-blitz-dom = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }}
-blitz-traits = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }}
-dioxus-native = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }}
+blitz-dom = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }}
+blitz-traits = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }}
+dioxus-native = {{ git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }}
 "#
         ),
     }
@@ -917,12 +917,12 @@ mod tests {
         let main_rs = render_template_main_rs("my-native-app", InitTemplate::Native);
 
         assert!(cargo_toml.contains(r#"monoxus = "0.4.2""#));
-        assert!(cargo_toml.contains(r#"oxidase = "0.4.16""#));
+        assert!(cargo_toml.contains(r#"oxidase = "0.4.17""#));
         assert!(
             cargo_toml.contains(r#"native = ["dioxus/native", "monoxus/native", "oxidase/native"]"#)
         );
         assert!(cargo_toml.contains("[patch.crates-io]"));
-        assert_eq!(cargo_toml.matches("spanlane-main-v0.3.15").count(), 3);
+        assert_eq!(cargo_toml.matches("spanlane-main-v0.3.16").count(), 3);
         assert!(!cargo_toml.contains("spanlane/stylo"));
         assert!(main_rs.contains("#[oxidase::main]\nfn main() {\n    dioxus::launch(App);\n}"));
     }

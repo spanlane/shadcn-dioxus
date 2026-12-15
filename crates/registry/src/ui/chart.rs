@@ -10,27 +10,29 @@ use monoxus::foundation::compose::merge_props;
 use crate::utils::{cn, cn2};
 
 pub use chartoxus::chartcore::{
-    BarOrientation, CartesianLayout, ChartColor, ChartConfig, ChartDataset, ChartDatum,
-    ChartSeriesConfig, ChartThemeColors, CurveKind, InteractionAction, Padding, PieSliceGeometry,
-    RadarGridShape, RadialBarGeometry, StackMode, build_arc_path, build_area_path,
-    build_chart_inline_style, build_chart_style_css, build_top_rounded_bar_path,
-    chart_series_color_style, chart_series_color_var, compute_cartesian_hit_bands,
-    compute_nice_ticks, compute_pie_slices, compute_radial_bars, compute_tooltip_translation,
-    compute_visible_x_tick_indices, format_chart_number, polar_deg_to_cartesian,
-    resolve_cartesian_hover_index, resolve_pie_hit, resolve_radar_spoke_hit,
-    resolve_radial_ring_hit, sanitize_css_ident,
+    BarCornerMode, BarOrientation, CartesianLayout, ChartColor, ChartConfig, ChartDataset,
+    ChartDatum, ChartSeriesConfig, ChartThemeColors, CurveKind, InteractionAction,
+    InteractionSource, Padding, PieSliceGeometry, RadarGridShape, RadarRadiusTick,
+    RadialBarGeometry, StackMode, arc_outer_label_point, build_arc_path, build_area_path,
+    build_chart_inline_style, build_chart_style_css, build_radial_label_arc_path,
+    build_top_rounded_bar_path, chart_series_color_style, chart_series_color_var,
+    compute_cartesian_hit_bands, compute_nice_ticks, compute_pie_slices, compute_radial_bars,
+    compute_tooltip_translation, compute_visible_x_tick_indices, format_chart_number,
+    polar_deg_to_cartesian, resolve_cartesian_hover_index, resolve_pie_hit, resolve_pie_rings_hit,
+    resolve_radar_spoke_hit, resolve_radial_ring_hit, sanitize_css_ident,
 };
 pub use chartoxus::{
-    Arc, ArcProps, Area, AreaChart, AreaChartProps, AreaProps, Axis, AxisPlacement, AxisProps,
-    AxisTickFormat, BarChart, BarChartProps, Bars, BarsProps, CenterLabel, CenterLabelProps, Chart,
+    Arc, ArcProps, Area, AreaChart, AreaChartProps, AreaProps, Axis, AxisCategoryFormat,
+    AxisCategoryScale, AxisPlacement, AxisProps, AxisTickFormat, BarChart, BarChartProps,
+    BarLabelSource, Bars, BarsProps, CHARTOXUS_ANIMATION_CSS, CenterLabel, CenterLabelProps, Chart,
     ChartContext, ChartProps, DEFAULT_INITIAL_DIMENSION, Grid, GridProps, Highlight,
     HighlightProps, KeyboardHitLayer, KeyboardHitLayerProps, KeyboardHitTarget, LabelItem, Labels,
-    LabelsProps, LineChart, LineChartProps, Pie, PieChart, PieChartProps, PieProps,
-    PointerHitSpec, PointerOverlay, PointerOverlayProps, Points, PointsProps, RadarChart,
-    RadarChartProps, RadarGrid, RadarGridProps, RadarSeries, RadarSeriesProps, RadialChart,
-    RadialChartProps, Rule, RuleProps, SeriesLinearGradient, SeriesLinearGradientProps, Spline,
-    SplineProps, Svg, SvgProps, TooltipAnchor, TooltipAnchorProps, format_axis_tick,
-    try_use_chart, use_chart,
+    LabelsProps, LineChart, LineChartProps, Pie, PieChart, PieChartProps, PieLabelPosition,
+    PieLabelSource, PieProps, PieSecondaryRing, PointerHitSpec, PointerOverlay,
+    PointerOverlayProps, Points, PointsProps, RadarChart, RadarChartProps, RadarGrid,
+    RadarGridProps, RadarSeries, RadarSeriesProps, RadialChart, RadialChartProps, Rule, RuleProps,
+    SeriesLinearGradient, SeriesLinearGradientProps, Spline, SplineProps, Svg, SvgProps,
+    TooltipAnchor, TooltipAnchorProps, format_axis_tick, try_use_chart, use_chart,
 };
 
 // ---------------------------------------------------------------------------
@@ -238,6 +240,11 @@ pub fn ChartContainer(props: ChartContainerProps) -> Element {
         props.attributes,
     );
 
+    let has_theme_colors = props
+        .config
+        .iter()
+        .any(|(_, c)| matches!(c.color, Some(ChartColor::Theme(_))));
+
     rsx! {
         div {
             onmounted: move |evt: MountedEvent| {
@@ -251,7 +258,9 @@ pub fn ChartContainer(props: ChartContainerProps) -> Element {
                 }
             },
             ..merged,
-            ChartStyle { id: chart_id.clone(), config: props.config.clone() }
+            if has_theme_colors {
+                ChartStyle { id: chart_id.clone(), config: props.config.clone() }
+            }
             {props.children}
         }
     }
@@ -284,6 +293,8 @@ pub struct ChartTooltipProps {
     #[props(default = true)]
     pub animate_on_enter: bool,
     #[props(default)]
+    pub default_index: Option<usize>,
+    #[props(default)]
     pub indicator: ChartTooltipIndicator,
     #[props(default)]
     pub hide_label: bool,
@@ -305,22 +316,30 @@ pub fn ChartTooltip(props: ChartTooltipProps) -> Element {
         return rsx! {};
     };
     let cursor = props.cursor;
-    use_effect(use_reactive!(|(cursor,)| {
+    let default_index = props.default_index;
+    use_effect(use_reactive!(|(cursor, default_index)| {
         ctx.set_tooltip_cursor(Some(cursor));
+        ctx.set_default_index(default_index);
     }));
     let mut ctx_drop = ctx;
     use_drop(move || {
         ctx_drop.set_tooltip_cursor(None);
+        ctx_drop.set_default_index(None);
     });
 
-    let active_idx = ctx.active_index();
+    let effective_idx = ctx.active_index().or_else(|| {
+        (!ctx.interaction.read().suppressed)
+            .then_some(props.default_index)
+            .flatten()
+    });
 
     rsx! {
         TooltipAnchor {
             animate_on_enter: props.animate_on_enter,
+            default_index: props.default_index,
             "data-slot": "chart-tooltip",
             class: "pointer-events-none absolute z-30",
-            if let Some(active_idx) = active_idx {
+            if let Some(active_idx) = effective_idx {
                 if let Some(children) = props.children {
                     {children}
                 } else {
@@ -369,6 +388,8 @@ pub struct ChartTooltipContentProps {
     #[props(default)]
     pub formatter: Option<Callback<(String, f64, ChartDatum), String>>,
     #[props(default)]
+    pub render_item: Option<Callback<(String, f64, ChartDatum, usize), Element>>,
+    #[props(default)]
     pub icon_renderer: Option<Callback<String, Element>>,
     #[props(default, into)]
     pub class: Option<String>,
@@ -387,12 +408,18 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
 
     let ctx = try_use_chart();
     let config_snapshot = ctx.map(|c| c.config.read().clone());
+    let interaction_snapshot = ctx.map(|c| c.interaction.read().clone());
     let resolved_datum = props.datum.clone().or_else(|| {
         let c = ctx?;
         let idx = props
             .datum_index
             .or_else(|| c.active_index())
-            .or(props.default_index)?;
+            .or(props.default_index)
+            .or_else(|| {
+                (!c.interaction.read().suppressed)
+                    .then(|| *c.default_index.read())
+                    .flatten()
+            })?;
         c.dataset.read().rows.get(idx).cloned()
     });
 
@@ -402,6 +429,35 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
     if datum.values.is_empty() {
         return rsx! {};
     }
+
+    let active_pointer_series = interaction_snapshot.as_ref().and_then(|st| {
+        (st.source == Some(InteractionSource::Pointer))
+            .then(|| st.active_series().map(str::to_owned))
+            .flatten()
+    });
+    let visible_values: Vec<(String, f64)> = if datum.values.len() > 1 {
+        if let Some(ref active_s) = active_pointer_series {
+            let filtered: Vec<(String, f64)> = datum
+                .values
+                .iter()
+                .filter(|(k, _)| k == active_s)
+                .cloned()
+                .collect();
+            if !filtered.is_empty() {
+                filtered
+            } else {
+                datum.values.clone()
+            }
+        } else {
+            datum.values.clone()
+        }
+    } else {
+        datum.values.clone()
+    };
+    let scoped_datum = ChartDatum {
+        values: visible_values.clone(),
+        ..datum.clone()
+    };
 
     let merged_class = cn2("cn-chart-tooltip grid min-w-32 items-start", props.class.as_deref());
     let label_cls = cn2("font-medium", props.label_class.as_deref());
@@ -419,7 +475,7 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
         datum.label.clone()
     };
     let header_label = match props.label_formatter {
-        Some(fmt) => fmt.call((base_header_label, datum.clone())),
+        Some(fmt) => fmt.call((base_header_label, scoped_datum)),
         None => base_header_label,
     };
 
@@ -427,7 +483,15 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
         .color
         .as_deref()
         .and_then(chartoxus::chartcore::sanitize_css_value);
-    let nest_label = datum.values.len() == 1 && props.indicator != ChartTooltipIndicator::Dot;
+    let datum_color = (datum.values.len() == 1)
+        .then(|| {
+            datum
+                .color
+                .as_deref()
+                .and_then(chartoxus::chartcore::sanitize_css_value)
+        })
+        .flatten();
+    let nest_label = visible_values.len() == 1 && props.indicator != ChartTooltipIndicator::Dot;
     let merged = merge_props(
         vec![
             Attribute::new("data-slot", "chart-tooltip-content", None, false),
@@ -443,26 +507,58 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
                 div { class: "{label_cls}", "{header_label}" }
             }
             div { class: "grid gap-1.5",
-                for (idx, (key, value)) in datum.values.iter().enumerate() {
+                for (idx, (key, value)) in visible_values.iter().enumerate() {
                     {
-                        let lookup_key = props.name_key.as_deref().unwrap_or(key.as_str());
+                        let lookup_key = if let Some(nk) = props.name_key.as_deref() {
+                            if let Some(meta_val) = datum.meta_for(nk) {
+                                meta_val.to_owned()
+                            } else if config_snapshot.as_ref().is_some_and(|c| c.get(nk).is_some()) {
+                                nk.to_owned()
+                            } else {
+                                let lower = datum.label.to_ascii_lowercase();
+                                if !lower.is_empty() {
+                                    lower
+                                } else {
+                                    key.clone()
+                                }
+                            }
+                        } else {
+                            key.clone()
+                        };
                         let series_cfg = config_snapshot
                             .as_ref()
-                            .and_then(|c| c.get(lookup_key).or_else(|| c.get(key)));
+                            .and_then(|c| c.get(&lookup_key).or_else(|| c.get(key)));
                         let series_label = series_cfg
                             .map(|c| c.label.clone())
                             .filter(|s| !s.is_empty())
-                            .unwrap_or_else(|| key.clone());
+                            .unwrap_or_else(|| {
+                                if props.name_key.is_some() {
+                                    lookup_key.clone()
+                                } else {
+                                    key.clone()
+                                }
+                            });
+                        let lookup_has_color = config_snapshot
+                            .as_ref()
+                            .and_then(|c| c.get(&lookup_key))
+                            .is_some_and(|c| c.color.is_some());
                         let color_var = color_override
                             .clone()
-                            .unwrap_or_else(|| chart_series_color_var(key, idx));
+                            .or_else(|| datum_color.clone())
+                            .unwrap_or_else(|| {
+                                if lookup_has_color {
+                                    chart_series_color_var(&lookup_key, idx)
+                                } else {
+                                    chart_series_color_var(key, idx)
+                                }
+                            });
                         let formatted_val = match props.formatter {
                             Some(fmt) => fmt.call((key.clone(), *value, datum.clone())),
                             None => format_chart_number(*value),
                         };
                         let icon_id = series_cfg
                             .and_then(|c| c.icon_key.as_deref())
-                            .unwrap_or(lookup_key)
+                            .unwrap_or(lookup_key.as_str())
                             .to_owned();
                         let row_cls = cn([
                             "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
@@ -495,27 +591,31 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
                             div {
                                 key: "{key}-{idx}",
                                 class: "{row_cls}",
-                                if !props.hide_indicator {
-                                    if let Some(render_icon) = props.icon_renderer {
-                                        span {
-                                            "data-slot": "chart-tooltip-icon",
-                                            class: "inline-flex shrink-0 items-center justify-center",
-                                            style: "color: {color_var};",
-                                            {render_icon.call(icon_id)}
+                                if let Some(render_item) = props.render_item {
+                                    {render_item.call((key.clone(), *value, datum.clone(), idx))}
+                                } else {
+                                    if !props.hide_indicator {
+                                        if let Some(render_icon) = props.icon_renderer {
+                                            span {
+                                                "data-slot": "chart-tooltip-icon",
+                                                class: "inline-flex shrink-0 items-center justify-center text-muted-foreground",
+                                                style: "color: var(--muted-foreground);",
+                                                {render_icon.call(icon_id)}
+                                            }
+                                        } else {
+                                            div { class: "{ind_cls}", style: "{ind_style}" }
                                         }
-                                    } else {
-                                        div { class: "{ind_cls}", style: "{ind_style}" }
                                     }
-                                }
-                                div { class: "{body_cls}",
-                                    div { class: "grid gap-1.5",
-                                        if !props.hide_label && nest_label && !header_label.is_empty() {
-                                            div { class: "{label_cls}", "{header_label}" }
+                                    div { class: "{body_cls}",
+                                        div { class: "grid gap-1.5",
+                                            if !props.hide_label && nest_label && !header_label.is_empty() {
+                                                div { class: "{label_cls}", "{header_label}" }
+                                            }
+                                            span { class: "text-muted-foreground", "{series_label}" }
                                         }
-                                        span { class: "text-muted-foreground", "{series_label}" }
-                                    }
-                                    span { class: "font-mono font-medium text-foreground tabular-nums",
-                                        "{formatted_val}"
+                                        span { class: "font-mono font-medium text-foreground tabular-nums",
+                                            "{formatted_val}"
+                                        }
                                     }
                                 }
                             }
@@ -591,7 +691,26 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
         return rsx! {};
     };
     let config = ctx.config.read().clone();
-    let keys = config.series_keys();
+    let keys: Vec<String> = if let Some(nk) = props.name_key.as_deref() {
+        let dataset = ctx.dataset.read();
+        let mut seen = Vec::new();
+        for row in &dataset.rows {
+            let item_key = row
+                .meta_for(nk)
+                .map(str::to_owned)
+                .unwrap_or_else(|| row.label.to_ascii_lowercase());
+            if !item_key.is_empty() && !seen.contains(&item_key) {
+                seen.push(item_key);
+            }
+        }
+        seen
+    } else {
+        config
+            .series_keys()
+            .into_iter()
+            .filter(|k| !config.get(k).is_some_and(|c| c.color.is_none()))
+            .collect()
+    };
     if keys.is_empty() {
         return rsx! {};
     }
@@ -626,15 +745,14 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
             ..merged,
             for (idx, key) in keys.into_iter().enumerate() {
                 {
-                    let lookup_key = props.name_key.as_deref().unwrap_or(key.as_str());
-                    let series_cfg = config.get(lookup_key).or_else(|| config.get(&key));
+                    let series_cfg = config.get(&key);
                     let label = series_cfg
                         .map(|c| c.label.clone())
                         .filter(|s| !s.is_empty())
                         .unwrap_or_else(|| key.clone());
                     let icon_id = series_cfg
                         .and_then(|c| c.icon_key.as_deref())
-                        .unwrap_or(lookup_key)
+                        .unwrap_or(key.as_str())
                         .to_owned();
                     let color_var = chart_series_color_var(&key, idx);
                     let is_pinned = pinned_series.as_deref() == Some(key.as_str());
@@ -678,8 +796,8 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
                                 if let Some(render_icon) = props.icon_renderer {
                                     span {
                                         "data-slot": "chart-legend-icon",
-                                        class: "inline-flex shrink-0 items-center justify-center",
-                                        style: "color: {color_var};",
+                                        class: "inline-flex shrink-0 items-center justify-center text-muted-foreground",
+                                        style: "color: var(--muted-foreground);",
                                         {render_icon.call(icon_id)}
                                     }
                                 } else {
@@ -786,7 +904,7 @@ mod tests {
     #[test]
     fn chart_tooltip_content_supports_default_index_formatters_color_and_icons() {
         #[component]
-        fn TooltipShellApp() -> Element {
+        fn TooltipIconApp() -> Element {
             let mut cfg = ChartConfig::new();
             cfg.insert(
                 "desktop",
@@ -801,7 +919,7 @@ mod tests {
             ];
             rsx! {
                 ChartContainer {
-                    id: "tooltip-shell",
+                    id: "tooltip-shell-icon",
                     config: cfg,
                     data: data,
                     ChartTooltipContent {
@@ -816,14 +934,44 @@ mod tests {
             }
         }
 
-        let (texts, attrs) = collect_vdom_tokens(TooltipShellApp);
+        #[component]
+        fn TooltipIndicatorColorApp() -> Element {
+            let mut cfg = ChartConfig::new();
+            cfg.insert(
+                "desktop",
+                ChartSeriesConfig::new("Desktop Traffic")
+                    .with_color(ChartColor::static_color("#3b82f6")),
+            );
+            let data = vec![
+                ChartDatum::new("Jan").with_value("desktop", 186.0),
+                ChartDatum::new("Feb").with_value("desktop", 305.0),
+            ];
+            rsx! {
+                ChartContainer {
+                    id: "tooltip-shell-color",
+                    config: cfg,
+                    data: data,
+                    ChartTooltipContent {
+                        default_index: Some(1),
+                        color: "#ef4444",
+                    }
+                }
+            }
+        }
+
+        let (texts, attrs) = collect_vdom_tokens(TooltipIconApp);
         assert!(attrs.iter().any(|(k, v)| k == "data-slot" && v == "chart-tooltip-content"));
+        assert!(attrs.iter().any(|(k, v)| k == "data-slot" && v == "chart-tooltip-icon"));
         assert!(attrs.iter().any(|(k, v)| k == "class" && v.contains("cn-chart-tooltip")));
+        assert!(attrs.iter().any(|(k, v)| k == "class" && v.contains("text-muted-foreground")));
         assert!(attrs.iter().any(|(k, v)| k == "data-icon" && v == "monitor"));
-        assert!(attrs.iter().any(|(k, v)| k == "style" && v.contains("#ef4444")));
+        assert!(attrs.iter().any(|(k, v)| k == "style" && v.contains("var(--muted-foreground)")));
         assert!(texts.iter().any(|t| t == "Monthly Summary (Feb)"));
         assert!(texts.iter().any(|t| t == "Desktop Traffic"));
         assert!(texts.iter().any(|t| t == "305 visits"));
+
+        let (_color_texts, color_attrs) = collect_vdom_tokens(TooltipIndicatorColorApp);
+        assert!(color_attrs.iter().any(|(k, v)| k == "style" && v.contains("#ef4444")));
     }
 
     #[test]
@@ -921,5 +1069,337 @@ mod tests {
                 "missing data-slot=\"{slot}\""
             );
         }
+    }
+
+    #[test]
+    fn chart_tooltip_default_index_renders_on_frame_1() {
+        #[component]
+        fn DefaultIndexApp() -> Element {
+            let cfg = sample_config();
+            let data = sample_data();
+            rsx! {
+                ChartContainer {
+                    id: "default-idx",
+                    config: cfg,
+                    data: data.clone(),
+                    BarChart { data: data }
+                    ChartTooltip {
+                        default_index: Some(1),
+                        ChartTooltipContent {}
+                    }
+                }
+            }
+        }
+
+        let (texts, attrs) = collect_vdom_tokens(DefaultIndexApp);
+        assert!(
+            attrs
+                .iter()
+                .any(|(k, v)| k == "style" && v.contains("visibility: visible") && v.contains("transition: none")),
+            "expected TooltipAnchor visible with transition: none on Frame 1; attrs={attrs:?}"
+        );
+        assert!(
+            attrs.iter().any(|(k, v)| k == "data-slot" && v == "chart-tooltip-content"),
+            "expected ChartTooltipContent rendered on Frame 1; attrs={attrs:?}"
+        );
+        assert!(texts.iter().any(|t| t == "Feb"), "expected Feb header; texts={texts:?}");
+        assert!(texts.iter().any(|t| t == "305"), "expected 305 value; texts={texts:?}");
+    }
+
+    #[test]
+    fn chart_tooltip_content_render_item_replaces_full_row_inner_body() {
+        #[component]
+        fn RenderItemApp() -> Element {
+            let cfg = sample_config();
+            let data = sample_data();
+            rsx! {
+                ChartContainer {
+                    id: "render-item",
+                    config: cfg,
+                    data: data,
+                    ChartTooltipContent {
+                        default_index: Some(0),
+                        render_item: Callback::new(|(key, value, datum, idx): (String, f64, ChartDatum, usize)| {
+                            let total: f64 = datum.values.iter().map(|(_, v)| *v).sum();
+                            rsx! {
+                                span { "data-custom-item": "{key}-{idx}", "{key}={value:.0}" }
+                                if idx == 1 {
+                                    div { class: "basis-full", "data-total": "{total:.0}", "Total {total:.0}" }
+                                }
+                            }
+                        }),
+                    }
+                }
+            }
+        }
+
+        let (texts, attrs) = collect_vdom_tokens(RenderItemApp);
+        assert!(attrs.iter().any(|(k, v)| k == "data-custom-item" && v == "desktop-0"));
+        assert!(attrs.iter().any(|(k, v)| k == "data-custom-item" && v == "mobile-1"));
+        assert!(attrs.iter().any(|(k, v)| k == "data-total" && v == "266"));
+        assert!(texts.iter().any(|t| t == "Total 266"));
+        assert!(
+            !texts.iter().any(|t| t == "Desktop" || t == "Mobile"),
+            "expected default row body suppressed when render_item is Some; texts={texts:?}"
+        );
+        assert!(
+            !attrs.iter().any(|(k, v)| k == "style" && v.contains("background-color:")),
+            "expected default indicator suppressed when render_item is Some; attrs={attrs:?}"
+        );
+    }
+
+    #[test]
+    fn chart_tooltip_content_scopes_multi_ring_pointer_active_series_and_label_formatter() {
+        #[component]
+        fn MultiRingApp() -> Element {
+            let cfg = ChartConfig::new()
+                .with_series("inner", "Inner Ring", "var(--chart-1)")
+                .with_series("outer", "Outer Ring", "var(--chart-2)");
+            let data = vec![
+                ChartDatum::new("Jan")
+                    .with_value("inner", 120.0)
+                    .with_value("outer", 240.0),
+            ];
+            rsx! {
+                ChartContainer {
+                    id: "multi-ring",
+                    config: cfg,
+                    data: data,
+                    PointerRingProbe {}
+                    ChartTooltipContent {
+                        indicator: ChartTooltipIndicator::Line,
+                        label_formatter: Callback::new(|(lbl, scoped): (String, ChartDatum)| {
+                            let first_key = scoped.values.first().map(|(k, _)| k.as_str()).unwrap_or("");
+                            format!("{lbl}:{}:{}", scoped.values.len(), first_key)
+                        }),
+                    }
+                }
+            }
+        }
+
+        #[component]
+        fn PointerRingProbe() -> Element {
+            let mut ctx = use_chart();
+            use_hook(move || {
+                ctx.dispatch(InteractionAction::PointerHover {
+                    index: 0,
+                    series: Some("outer".to_owned()),
+                    anchor: Some(chartoxus::chartcore::ActiveAnchor::new(80.0, 80.0)),
+                });
+            });
+            rsx! {}
+        }
+
+        let (texts, attrs) = collect_vdom_tokens(MultiRingApp);
+        assert!(
+            texts.iter().any(|t| t == "Jan:1:outer"),
+            "expected label_formatter to receive scoped 1-value datum; texts={texts:?}"
+        );
+        assert!(texts.iter().any(|t| t == "Outer Ring"), "expected Outer Ring; texts={texts:?}");
+        assert!(texts.iter().any(|t| t == "240"), "expected 240; texts={texts:?}");
+        assert!(
+            !texts.iter().any(|t| t == "Inner Ring" || t == "120"),
+            "expected inner ring filtered out on outer ring pointer hit; texts={texts:?}"
+        );
+        assert!(
+            attrs.iter().any(|(k, v)| k == "class" && v.contains("items-end")),
+            "expected nest_label computed on visible_values; attrs={attrs:?}"
+        );
+    }
+
+    #[test]
+    fn chart_tooltip_content_resolves_per_datum_name_key_and_datum_color() {
+        #[component]
+        fn NameKeyColorApp() -> Element {
+            let mut cfg = ChartConfig::new();
+            cfg.insert("views", ChartSeriesConfig::new("Page Views"));
+            cfg.insert(
+                "desktop",
+                ChartSeriesConfig::new("Desktop").with_color(ChartColor::static_color("var(--chart-1)")),
+            );
+            cfg.insert(
+                "chrome",
+                ChartSeriesConfig::new("Chrome").with_color(ChartColor::static_color("var(--chart-2)")),
+            );
+            cfg.insert(
+                "safari",
+                ChartSeriesConfig::new("Safari").with_color(ChartColor::static_color("var(--chart-3)")),
+            );
+
+            let meta_datum = ChartDatum::new("Chrome")
+                .with_value("visitors", 275.0)
+                .with_meta("browser", "chrome")
+                .with_color("var(--color-chrome)");
+            let views_datum = ChartDatum::new("2024-04-01").with_value("desktop", 222.0);
+            let label_fallback_datum = ChartDatum::new("Safari").with_value("visitors", 200.0);
+
+            rsx! {
+                ChartContainer {
+                    id: "name-key-color",
+                    config: cfg,
+                    data: vec![meta_datum.clone(), views_datum.clone(), label_fallback_datum.clone()],
+                    ChartTooltipContent {
+                        datum: Some(meta_datum),
+                        name_key: "browser",
+                    }
+                    ChartTooltipContent {
+                        datum: Some(views_datum),
+                        name_key: "views",
+                    }
+                    ChartTooltipContent {
+                        datum: Some(label_fallback_datum),
+                        name_key: "browser",
+                    }
+                }
+            }
+        }
+
+        let (texts, attrs) = collect_vdom_tokens(NameKeyColorApp);
+        assert!(texts.iter().any(|t| t == "Chrome"), "expected Chrome label; texts={texts:?}");
+        assert!(texts.iter().any(|t| t == "Page Views"), "expected Page Views label; texts={texts:?}");
+        assert!(texts.iter().any(|t| t == "Safari"), "expected Safari label; texts={texts:?}");
+        assert!(
+            attrs.iter().any(|(k, v)| k == "style" && v.contains("background-color: var(--color-chrome);")),
+            "expected datum.color applied; attrs={attrs:?}"
+        );
+        assert!(
+            attrs.iter().any(|(k, v)| k == "style" && v.contains("background-color: var(--color-desktop")),
+            "expected colorless name_key 'views' to fall back to series key 'desktop' color; attrs={attrs:?}"
+        );
+        assert!(
+            attrs.iter().any(|(k, v)| k == "style" && v.contains("background-color: var(--color-safari")),
+            "expected label.to_ascii_lowercase() fallback to resolve 'safari' color; attrs={attrs:?}"
+        );
+    }
+
+    #[test]
+    fn chart_legend_content_supports_name_key_and_skips_colorless_config_entries() {
+        #[component]
+        fn LegendFilterApp() -> Element {
+            let mut cfg = ChartConfig::new();
+            cfg.insert("visitors", ChartSeriesConfig::new("Visitors"));
+            cfg.insert(
+                "chrome",
+                ChartSeriesConfig::new("Chrome").with_color(ChartColor::static_color("var(--chart-1)")),
+            );
+            cfg.insert(
+                "safari",
+                ChartSeriesConfig::new("Safari").with_color(ChartColor::static_color("var(--chart-2)")),
+            );
+            let data = vec![
+                ChartDatum::new("Chrome")
+                    .with_value("visitors", 275.0)
+                    .with_meta("browser", "chrome"),
+                ChartDatum::new("Safari").with_value("visitors", 200.0),
+            ];
+            rsx! {
+                ChartContainer {
+                    id: "legend-name-key",
+                    config: cfg.clone(),
+                    data: data.clone(),
+                    ChartLegendContent { name_key: "browser" }
+                }
+                ChartContainer {
+                    id: "legend-skip-colorless",
+                    config: cfg,
+                    data: data,
+                    ChartLegendContent {}
+                }
+            }
+        }
+
+        let (texts, attrs) = collect_vdom_tokens(LegendFilterApp);
+        let chrome_count = attrs
+            .iter()
+            .filter(|(k, v)| k == "data-series" && v == "chrome")
+            .count();
+        let safari_count = attrs
+            .iter()
+            .filter(|(k, v)| k == "data-series" && v == "safari")
+            .count();
+        assert_eq!(chrome_count, 2, "expected chrome in both legends; attrs={attrs:?}");
+        assert_eq!(safari_count, 2, "expected safari in both legends; attrs={attrs:?}");
+        assert!(
+            !attrs.iter().any(|(k, v)| k == "data-series" && v == "visitors"),
+            "expected colorless 'visitors' skipped in default legend; attrs={attrs:?}"
+        );
+        assert!(
+            !texts.iter().any(|t| t == "Visitors"),
+            "expected colorless 'Visitors' label omitted; texts={texts:?}"
+        );
+    }
+
+    #[test]
+    fn chart_container_gates_chart_style_on_theme_colors() {
+        fn inspect_style_tags(app: fn() -> Element) -> (usize, Vec<String>) {
+            let mut dom = VirtualDom::new(app);
+            let mut mutations = dioxus::core::Mutations::default();
+            dom.rebuild(&mut mutations);
+            dom.render_immediate(&mut mutations);
+
+            let mut style_count = 0usize;
+            let mut texts = Vec::new();
+            for edit in &mutations.edits {
+                match edit {
+                    dioxus::core::Mutation::CreateElement { tag, .. } if tag == "style" => {
+                        style_count += 1;
+                    }
+                    dioxus::core::Mutation::CreateText { value }
+                    | dioxus::core::Mutation::SetText { value } => texts.push(value.clone()),
+                    _ => {}
+                }
+            }
+            (style_count, texts)
+        }
+
+        #[component]
+        fn StaticConfigApp() -> Element {
+            let cfg = ChartConfig::new()
+                .with_series("desktop", "Desktop", "var(--chart-1)")
+                .with_series("mobile", "Mobile", "var(--chart-2)");
+            rsx! {
+                ChartContainer {
+                    id: "static-only",
+                    config: cfg,
+                    div { "body" }
+                }
+            }
+        }
+
+        #[component]
+        fn ThemeConfigApp() -> Element {
+            let cfg = ChartConfig::new()
+                .with_series("desktop", "Desktop", "var(--chart-1)")
+                .with_theme_series("mobile", "Mobile", "#10b981", "#34d399");
+            rsx! {
+                ChartContainer {
+                    id: "with-theme",
+                    config: cfg,
+                    div { "body" }
+                }
+            }
+        }
+
+        let (static_styles, static_texts) = inspect_style_tags(StaticConfigApp);
+        assert_eq!(
+            static_styles, 0,
+            "expected static/CSS-var ChartConfig to emit 0 <style> tags; texts={static_texts:?}"
+        );
+        assert!(
+            !static_texts.iter().any(|t| t.contains("[data-chart=")),
+            "expected no ChartStyle CSS text for static config; texts={static_texts:?}"
+        );
+
+        let (theme_styles, theme_texts) = inspect_style_tags(ThemeConfigApp);
+        assert_eq!(
+            theme_styles, 1,
+            "expected theme ChartConfig to emit 1 <style> tag; texts={theme_texts:?}"
+        );
+        assert!(
+            theme_texts
+                .iter()
+                .any(|t| t.contains(r#".dark [data-chart="chart-with-theme"]"#) && t.contains("--color-mobile: #34d399")),
+            "expected themed ChartStyle CSS text; texts={theme_texts:?}"
+        );
     }
 }

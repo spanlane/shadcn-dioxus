@@ -1060,23 +1060,35 @@ fn blitz_native_b6_area_chart_oklch_linear_gradient_rebuilds_on_dark_toggle() {
     let mut harness = mount_native(B6AreaChartDarkToggleApp);
     advance_frame(&mut harness, 0.016);
 
-    let svg_selector = "[data-chart=\"chart-b6-area-grad\"] [data-slot=\"chart-area\"] svg";
+    let all_svgs_selector = "[data-chart=\"chart-b6-area-grad\"] [data-slot=\"chart-area\"] svg";
+    let marks_svg_selector =
+        "[data-chart=\"chart-b6-area-grad\"] [data-slot=\"chart-area\"] svg[data-chart-marks-svg]";
 
-    // 1. Initial light render: positive layout bounds + non-black warm orange-red oklch sRGB stops.
+    // 1. Initial light render: positive layout bounds on both <svg> layers + non-black warm orange-red oklch sRGB stops.
     let light_desktop_stops = {
         let doc = harness.doc.inner();
-        let svg_id = doc
-            .query_selector(svg_selector)
-            .expect("valid selector")
-            .expect("expected AreaChart <svg> to mount");
-        let node = doc.get_node(svg_id).expect("area svg node");
-        let layout = node.final_layout();
-        assert!(
-            layout.size.width > 0.0 && layout.size.height > 0.0,
-            "expected positive Taffy layout bounds on AreaChart <svg>, got {:?}",
-            layout.size
+        let svg_ids = doc
+            .query_selector_all(all_svgs_selector)
+            .expect("valid selector");
+        assert_eq!(
+            svg_ids.len(),
+            2,
+            "expected static base <svg> and overlaid marks <svg> on AreaChart"
         );
-        let elem = node.element_data().expect("area svg element");
+        for id in svg_ids {
+            let layout = doc.get_node(id).expect("area svg node").final_layout();
+            assert!(
+                layout.size.width > 0.0 && layout.size.height > 0.0,
+                "expected positive Taffy layout bounds on AreaChart <svg> layer, got {:?}",
+                layout.size
+            );
+        }
+        let svg_id = doc
+            .query_selector(marks_svg_selector)
+            .expect("valid selector")
+            .expect("expected AreaChart marks <svg> to mount");
+        let node = doc.get_node(svg_id).expect("area marks svg node");
+        let elem = node.element_data().expect("area marks svg element");
         let tree = elem
             .svg_data()
             .expect("expected parsed usvg::Tree on AreaChart <svg>");
@@ -1121,9 +1133,9 @@ fn blitz_native_b6_area_chart_oklch_linear_gradient_rebuilds_on_dark_toggle() {
     {
         let doc = harness.doc.inner();
         let svg_id = doc
-            .query_selector(svg_selector)
+            .query_selector(marks_svg_selector)
             .expect("valid selector")
-            .expect("expected AreaChart <svg> after .dark toggle");
+            .expect("expected AreaChart marks <svg> after .dark toggle");
         let node = doc.get_node(svg_id).expect("area svg node");
         let elem = node.element_data().expect("area svg element");
         let tree = elem
@@ -1313,29 +1325,40 @@ fn blitz_native_b6_rtl_bar_chart_mounts_cleanly_in_blitz() {
     let mut harness = mount_native(B6RtlBarChartApp);
     advance_frame(&mut harness, 0.016);
 
-    let svg_id = harness
-        .doc
-        .inner()
-        .query_selector("[dir=\"rtl\"] [data-chart=\"chart-b6-rtl-bar\"] [data-slot=\"chart-bar\"] svg")
-        .expect("valid selector")
-        .expect("expected RTL BarChart <svg> to mount inside dir=\"rtl\" container");
-
     {
         let doc = harness.doc.inner();
-        let node = doc.get_node(svg_id).expect("rtl bar svg node");
-        let layout = node.final_layout();
-        assert!(
-            layout.size.width > 0.0 && layout.size.height > 0.0,
-            "expected positive Taffy layout bounds on RTL BarChart <svg>, got {:?}",
-            layout.size
+        let svg_ids = doc
+            .query_selector_all(
+                "[dir=\"rtl\"] [data-chart=\"chart-b6-rtl-bar\"] [data-slot=\"chart-bar\"] svg",
+            )
+            .expect("valid selector");
+        assert_eq!(
+            svg_ids.len(),
+            2,
+            "expected static base <svg> and overlaid marks <svg> on RTL BarChart"
         );
-        let elem = node.element_data().expect("rtl bar svg element");
+        for id in svg_ids {
+            let layout = doc.get_node(id).expect("rtl bar svg node").final_layout();
+            assert!(
+                layout.size.width > 0.0 && layout.size.height > 0.0,
+                "expected positive Taffy layout bounds on RTL BarChart <svg> layer, got {:?}",
+                layout.size
+            );
+        }
+        let svg_id = doc
+            .query_selector(
+                "[dir=\"rtl\"] [data-chart=\"chart-b6-rtl-bar\"] [data-slot=\"chart-bar\"] svg[data-chart-marks-svg]",
+            )
+            .expect("valid selector")
+            .expect("expected RTL BarChart marks <svg> to mount inside dir=\"rtl\" container");
+        let node = doc.get_node(svg_id).expect("rtl bar marks svg node");
+        let elem = node.element_data().expect("rtl bar marks svg element");
         let tree = elem
             .svg_data()
-            .expect("expected valid parsed usvg::Tree on RTL BarChart <svg>");
+            .expect("expected valid parsed usvg::Tree on RTL BarChart marks <svg>");
         assert!(
             tree.root().has_children(),
-            "expected non-empty usvg::Tree on RTL BarChart <svg>"
+            "expected non-empty usvg::Tree on RTL BarChart marks <svg>"
         );
     }
 

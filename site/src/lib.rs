@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "demo-data")]
+pub mod charts;
 pub mod components;
 pub mod demos;
 pub mod design_system;

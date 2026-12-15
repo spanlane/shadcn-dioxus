@@ -25,20 +25,20 @@ native = ["dioxus/native", "monoxus/native", "oxidase/native"]
 [dependencies]
 dioxus = "0.8.0-alpha.4"
 monoxus = "0.4.2"
-oxidase = "0.4.16"
+oxidase = "0.4.17"
 tw_merge = "0.1"
 # shadcn-dioxus = "0.2.3"
 ```
 
 ### Pin `[patch.crates-io]` in workspace root
 
-Cargo requires `[patch.crates-io]` to live in the **workspace root** `Cargo.toml`. Until our upstream Blitz PRs land in crates.io releases, pin these 3 `spanlane/blitz` (`spanlane-main-v0.3.15`) crates:
+Cargo requires `[patch.crates-io]` to live in the **workspace root** `Cargo.toml`. Until our upstream Blitz PRs land in crates.io releases, pin these 3 `spanlane/blitz` (`spanlane-main-v0.3.16`) crates:
 
 ```toml title="Cargo.toml" showLineNumbers
 [patch.crates-io]
-blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
-blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
-dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.15" }
+blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
 ```
 
 ### Annotate `fn main()` with `#[oxidase::main]`
