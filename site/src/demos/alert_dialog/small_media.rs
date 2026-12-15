@@ -1,16 +1,12 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Bluetooth;
-use shadcn_dioxus::{
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-    AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogSize, AlertDialogTitle,
-    AlertDialogTrigger, Button, ButtonVariant,
-};
+use shadcn_dioxus::{AlertDialog, AlertDialogSize, Button, ButtonVariant};
 
 #[component]
 pub fn AlertDialogSmallWithMedia() -> Element {
     rsx! {
-        AlertDialog {
-            AlertDialogTrigger {
+        AlertDialog::Root {
+            AlertDialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -21,19 +17,19 @@ pub fn AlertDialogSmallWithMedia() -> Element {
                     }
                 }),
             }
-            AlertDialogContent { size: AlertDialogSize::Sm,
-                AlertDialogHeader {
-                    AlertDialogMedia {
+            AlertDialog::Content { size: AlertDialogSize::Sm,
+                AlertDialog::Header {
+                    AlertDialog::Media {
                         Bluetooth { "aria-hidden": "true" }
                     }
-                    AlertDialogTitle { "Allow accessory to connect?" }
-                    AlertDialogDescription {
+                    AlertDialog::Title { "Allow accessory to connect?" }
+                    AlertDialog::Description {
                         "Do you want to allow the USB accessory to connect to this device?"
                     }
                 }
-                AlertDialogFooter {
-                    AlertDialogCancel { "Don't allow" }
-                    AlertDialogAction { "Allow" }
+                AlertDialog::Footer {
+                    AlertDialog::Cancel { "Don't allow" }
+                    AlertDialog::Action { "Allow" }
                 }
             }
         }

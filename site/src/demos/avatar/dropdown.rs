@@ -1,15 +1,13 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Avatar, AvatarFallback, AvatarImage, Button, ButtonSize, ButtonVariant, DropdownMenu,
-    DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuItemVariant,
-    DropdownMenuSeparator, DropdownMenuTrigger,
+    Avatar, Button, ButtonSize, ButtonVariant, DropdownMenu, DropdownMenuItemVariant,
 };
 
 #[component]
 pub fn AvatarDropdown() -> Element {
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -17,23 +15,23 @@ pub fn AvatarDropdown() -> Element {
                             size: ButtonSize::Icon,
                             class: "rounded-full",
                             attributes: attrs,
-                            Avatar {
-                                AvatarImage { src: "https://github.com/shadcn.png", alt: "@shadcn" }
-                                AvatarFallback { "CN" }
+                            Avatar::Root {
+                                Avatar::Image { src: "https://github.com/shadcn.png", alt: "@shadcn" }
+                                Avatar::Fallback { "CN" }
                             }
                         }
                     }
                 }),
             }
-            DropdownMenuContent { class: "w-32",
-                DropdownMenuGroup {
-                    DropdownMenuItem { "Profile" }
-                    DropdownMenuItem { "Billing" }
-                    DropdownMenuItem { "Settings" }
+            DropdownMenu::Content { class: "w-32",
+                DropdownMenu::Group {
+                    DropdownMenu::Item { "Profile" }
+                    DropdownMenu::Item { "Billing" }
+                    DropdownMenu::Item { "Settings" }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuItem { variant: DropdownMenuItemVariant::Destructive, "Log out" }
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Item { variant: DropdownMenuItemVariant::Destructive, "Log out" }
                 }
             }
         }

@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{ArrowUpRight, FolderCode};
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Empty, EmptyContent, EmptyDescription, EmptyHeader,
-    EmptyMedia, EmptyMediaVariant, EmptyTitle,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Empty, EmptyMediaVariant};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -45,17 +42,17 @@ pub fn EmptyRtl() -> Element {
     let t = TRANSLATIONS.get(lang);
 
     rsx! {
-        Empty {
+        Empty::Root {
             dir: lang.dir_str(),
-            EmptyHeader {
-                EmptyMedia {
+            Empty::Header {
+                Empty::Media {
                     variant: EmptyMediaVariant::Icon,
                     FolderCode { "aria-hidden": "true" }
                 }
-                EmptyTitle { "{t.title}" }
-                EmptyDescription { "{t.description}" }
+                Empty::Title { "{t.title}" }
+                Empty::Description { "{t.description}" }
             }
-            EmptyContent {
+            Empty::Content {
                 class: "flex-row justify-center gap-2",
                 Button { "{t.create_project}" }
                 Button { variant: ButtonVariant::Outline, "{t.import_project}" }

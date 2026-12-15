@@ -1,10 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Maximize, Minimize};
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Card, CardContent, CardDescription, CardHeader, CardSize,
-    CardTitle, Collapsible, CollapsibleContent, CollapsibleTrigger, Field, FieldGroup, FieldLabel,
-    Input,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Card, CardSize, Collapsible, Field, Input};
 
 #[component]
 pub fn CollapsibleSettings() -> Element {
@@ -12,37 +8,37 @@ pub fn CollapsibleSettings() -> Element {
     let is_open = open();
 
     rsx! {
-        Card { size: CardSize::Sm, class: "mx-auto w-full max-w-xs",
-            CardHeader { has_description: true,
-                CardTitle { "Radius" }
-                CardDescription { "Set the corner radius of the element." }
+        Card::Root { size: CardSize::Sm, class: "mx-auto w-full max-w-xs",
+            Card::Header { has_description: true,
+                Card::Title { "Radius" }
+                Card::Description { "Set the corner radius of the element." }
             }
-            CardContent {
-                Collapsible {
+            Card::Content {
+                Collapsible::Root {
                     open: Some(is_open),
                     on_open_change: move |next| open.set(next),
                     class: "flex items-start gap-2",
-                    FieldGroup { class: "grid w-full grid-cols-2 gap-2",
-                        Field {
-                            FieldLabel { r#for: "radius-top-left", class: "sr-only", "Top left" }
+                    Field::Group { class: "grid w-full grid-cols-2 gap-2",
+                        Field::Root {
+                            Field::Label { r#for: "radius-top-left", class: "sr-only", "Top left" }
                             Input { id: "radius-top-left", placeholder: "0", value: "0" }
                         }
-                        Field {
-                            FieldLabel { r#for: "radius-top-right", class: "sr-only", "Top right" }
+                        Field::Root {
+                            Field::Label { r#for: "radius-top-right", class: "sr-only", "Top right" }
                             Input { id: "radius-top-right", placeholder: "0", value: "0" }
                         }
-                        CollapsibleContent { class: "col-span-full grid grid-cols-2 gap-2",
-                            Field {
-                                FieldLabel { r#for: "radius-bottom-left", class: "sr-only", "Bottom left" }
+                        Collapsible::Content { class: "col-span-full grid grid-cols-2 gap-2",
+                            Field::Root {
+                                Field::Label { r#for: "radius-bottom-left", class: "sr-only", "Bottom left" }
                                 Input { id: "radius-bottom-left", placeholder: "0", value: "0" }
                             }
-                            Field {
-                                FieldLabel { r#for: "radius-bottom-right", class: "sr-only", "Bottom right" }
+                            Field::Root {
+                                Field::Label { r#for: "radius-bottom-right", class: "sr-only", "Bottom right" }
                                 Input { id: "radius-bottom-right", placeholder: "0", value: "0" }
                             }
                         }
                     }
-                    CollapsibleTrigger {
+                    Collapsible::Trigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

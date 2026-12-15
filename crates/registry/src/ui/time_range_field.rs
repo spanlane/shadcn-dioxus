@@ -420,6 +420,21 @@ pub fn TimeRangeFieldSegment(props: TimeRangeFieldSegmentProps) -> Element {
     }
 }
 
+pub use self::{
+    TimeRangeField as Root,
+    TimeRangeFieldProps as RootProps,
+    TimeRangeFieldLabel as Label,
+    TimeRangeFieldLabelProps as LabelProps,
+    TimeRangeFieldInput as Input,
+    TimeRangeFieldInputProps as InputProps,
+    TimeRangeFieldStartInput as StartInput,
+    TimeRangeFieldEndpointInputProps as StartInputProps,
+    TimeRangeFieldEndInput as EndInput,
+    TimeRangeFieldEndpointInputProps as EndInputProps,
+    TimeRangeFieldSegment as Segment,
+    TimeRangeFieldSegmentProps as SegmentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

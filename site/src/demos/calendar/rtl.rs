@@ -183,7 +183,7 @@ pub fn CalendarRtl() -> Element {
     };
 
     rsx! {
-        Calendar {
+        Calendar::Root {
             today: Some(today),
             default_placeholder: Some(today),
             value: Some(selected()),

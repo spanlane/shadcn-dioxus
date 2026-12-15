@@ -4,9 +4,7 @@ use dioxus_icons::lucide::{
 };
 use shadcn_dioxus::{
     Button, ButtonGroup, ButtonSize, ButtonVariant, DropdownMenu, DropdownMenuAlign,
-    DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuItemVariant,
-    DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator,
-    DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+    DropdownMenuItemVariant,
 };
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
@@ -82,26 +80,26 @@ pub fn ButtonGroupRtl() -> Element {
     let mut label = use_signal(|| "personal".to_string());
 
     rsx! {
-        ButtonGroup {
+        ButtonGroup::Root {
             nested: true,
             "dir": lang.dir_str(),
-            ButtonGroup { class: "hidden sm:flex",
+            ButtonGroup::Root { class: "hidden sm:flex",
                 Button {
                     variant: ButtonVariant::Outline,
                     size: ButtonSize::Icon,
                     "aria-label": "{t.go_back}",
-                    ArrowLeft { class: "cn-rtl-flip", "aria-hidden": "true" }
+                    ArrowLeft { class: "rtl:rotate-180", "aria-hidden": "true" }
                 }
             }
-            ButtonGroup {
+            ButtonGroup::Root {
                 Button { variant: ButtonVariant::Outline, "{t.archive}" }
                 Button { variant: ButtonVariant::Outline, "{t.report}" }
             }
-            ButtonGroup {
+            ButtonGroup::Root {
                 Button { variant: ButtonVariant::Outline, "{t.snooze}" }
-                DropdownMenu {
+                DropdownMenu::Root {
                     dir: Some(lang.dir()),
-                    DropdownMenuTrigger {
+                    DropdownMenu::Trigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -114,55 +112,55 @@ pub fn ButtonGroupRtl() -> Element {
                             }
                         }),
                     }
-                    DropdownMenuContent {
+                    DropdownMenu::Content {
                         align: DropdownMenuAlign::End,
-                        class: "w-44",
+                        class: "w-40",
                         "dir": lang.dir_str(),
-                        DropdownMenuGroup {
-                            DropdownMenuItem {
+                        DropdownMenu::Group {
+                            DropdownMenu::Item {
                                 MailCheck { "aria-hidden": "true" }
                                 "{t.mark_as_read}"
                             }
-                            DropdownMenuItem {
+                            DropdownMenu::Item {
                                 Archive { "aria-hidden": "true" }
                                 "{t.archive}"
                             }
                         }
-                        DropdownMenuSeparator {}
-                        DropdownMenuGroup {
-                            DropdownMenuItem {
+                        DropdownMenu::Separator {}
+                        DropdownMenu::Group {
+                            DropdownMenu::Item {
                                 Clock { "aria-hidden": "true" }
                                 "{t.snooze}"
                             }
-                            DropdownMenuItem {
+                            DropdownMenu::Item {
                                 CalendarPlus { "aria-hidden": "true" }
                                 "{t.add_to_calendar}"
                             }
-                            DropdownMenuItem {
+                            DropdownMenu::Item {
                                 ListFilter { "aria-hidden": "true" }
                                 "{t.add_to_list}"
                             }
-                            DropdownMenuSub {
-                                DropdownMenuSubTrigger {
+                            DropdownMenu::Sub {
+                                DropdownMenu::SubTrigger {
                                     Tag { "aria-hidden": "true" }
                                     "{t.label_as}"
                                 }
-                                DropdownMenuPortal {
-                                    DropdownMenuSubContent { "dir": lang.dir_str(),
-                                        DropdownMenuRadioGroup {
+                                DropdownMenu::Portal {
+                                    DropdownMenu::SubContent { "dir": lang.dir_str(),
+                                        DropdownMenu::RadioGroup {
                                             value: label(),
                                             on_value_change: move |next: String| label.set(next),
-                                            DropdownMenuRadioItem { value: "personal", "{t.personal}" }
-                                            DropdownMenuRadioItem { value: "work", "{t.work}" }
-                                            DropdownMenuRadioItem { value: "other", "{t.other}" }
+                                            DropdownMenu::RadioItem { value: "personal", "{t.personal}" }
+                                            DropdownMenu::RadioItem { value: "work", "{t.work}" }
+                                            DropdownMenu::RadioItem { value: "other", "{t.other}" }
                                         }
                                     }
                                 }
                             }
                         }
-                        DropdownMenuSeparator {}
-                        DropdownMenuGroup {
-                            DropdownMenuItem { variant: DropdownMenuItemVariant::Destructive,
+                        DropdownMenu::Separator {}
+                        DropdownMenu::Group {
+                            DropdownMenu::Item { variant: DropdownMenuItemVariant::Destructive,
                                 Trash { "aria-hidden": "true" }
                                 "{t.trash}"
                             }

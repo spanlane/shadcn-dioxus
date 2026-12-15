@@ -16,8 +16,8 @@ use crate::hooks::use_mobile::use_is_mobile;
 use crate::icons::PanelLeft;
 use crate::ui::button::{Button, ButtonSize, ButtonVariant};
 use crate::ui::direction::{Direction, use_direction};
-use crate::ui::input::Input;
-use crate::ui::separator::{Separator, SeparatorOrientation};
+use crate::ui::input::Input as UiInput;
+use crate::ui::separator::{Separator as UiSeparator, SeparatorOrientation};
 use crate::ui::sheet::{Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle};
 use crate::ui::skeleton::Skeleton;
 use crate::ui::tooltip::{
@@ -709,7 +709,7 @@ pub fn SidebarInput(props: SidebarInputProps) -> Element {
     );
 
     rsx! {
-        Input {
+        UiInput {
             id: props.id,
             class: merged_class,
             r#type: props.r#type,
@@ -824,7 +824,7 @@ pub fn SidebarSeparator(props: SidebarSeparatorProps) -> Element {
     );
 
     rsx! {
-        Separator {
+        UiSeparator {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -1505,6 +1505,55 @@ pub fn SidebarMenuSubButton(props: SidebarMenuSubButtonProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    SidebarProvider as Provider,
+    SidebarProviderProps as ProviderProps,
+    Sidebar as Root,
+    SidebarProps as RootProps,
+    SidebarTrigger as Trigger,
+    SidebarTriggerProps as TriggerProps,
+    SidebarRail as Rail,
+    SidebarRailProps as RailProps,
+    SidebarInset as Inset,
+    SidebarInsetProps as InsetProps,
+    SidebarInput as Input,
+    SidebarInputProps as InputProps,
+    SidebarHeader as Header,
+    SidebarHeaderProps as HeaderProps,
+    SidebarFooter as Footer,
+    SidebarFooterProps as FooterProps,
+    SidebarSeparator as Separator,
+    SidebarSeparatorProps as SeparatorProps,
+    SidebarContent as Content,
+    SidebarContentProps as ContentProps,
+    SidebarGroup as Group,
+    SidebarGroupProps as GroupProps,
+    SidebarGroupLabel as GroupLabel,
+    SidebarGroupLabelProps as GroupLabelProps,
+    SidebarGroupAction as GroupAction,
+    SidebarGroupActionProps as GroupActionProps,
+    SidebarGroupContent as GroupContent,
+    SidebarGroupContentProps as GroupContentProps,
+    SidebarMenu as Menu,
+    SidebarMenuProps as MenuProps,
+    SidebarMenuItem as MenuItem,
+    SidebarMenuItemProps as MenuItemProps,
+    SidebarMenuButton as MenuButton,
+    SidebarMenuButtonProps as MenuButtonProps,
+    SidebarMenuAction as MenuAction,
+    SidebarMenuActionProps as MenuActionProps,
+    SidebarMenuBadge as MenuBadge,
+    SidebarMenuBadgeProps as MenuBadgeProps,
+    SidebarMenuSkeleton as MenuSkeleton,
+    SidebarMenuSkeletonProps as MenuSkeletonProps,
+    SidebarMenuSub as MenuSub,
+    SidebarMenuSubProps as MenuSubProps,
+    SidebarMenuSubItem as MenuSubItem,
+    SidebarMenuSubItemProps as MenuSubItemProps,
+    SidebarMenuSubButton as MenuSubButton,
+    SidebarMenuSubButtonProps as MenuSubButtonProps,
+};
 
 #[cfg(test)]
 mod tests {

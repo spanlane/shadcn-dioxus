@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Calculator, Calendar, CreditCard, Settings, Smile, User};
-use shadcn_dioxus::{
-    Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
-    CommandShortcut,
-};
+use shadcn_dioxus::Command;
 
 #[component]
 pub fn CommandDemo() -> Element {
@@ -12,58 +9,58 @@ pub fn CommandDemo() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-sm flex-col gap-3",
-            Command {
+            Command::Root {
                 label: "Command Menu",
-                class: "rounded-lg border shadow-md",
-                CommandInput {
+                class: "max-w-sm rounded-lg border",
+                Command::Input {
                     placeholder: "Type a command or search...",
                 }
-                CommandList {
-                    CommandEmpty { "No results found." }
-                    CommandGroup {
+                Command::List {
+                    Command::Empty { "No results found." }
+                    Command::Group {
                         heading: "Suggestions",
-                        CommandItem {
+                        Command::Item {
                             value: "calendar",
                             on_select: move |_: ()| last_command.set("Calendar".to_string()),
                             Calendar { class: "size-4", "aria-hidden": "true" }
                             span { "Calendar" }
                         }
-                        CommandItem {
+                        Command::Item {
                             value: "search-emoji",
                             on_select: move |_: ()| last_command.set("Search Emoji".to_string()),
                             Smile { class: "size-4", "aria-hidden": "true" }
                             span { "Search Emoji" }
                         }
-                        CommandItem {
+                        Command::Item {
                             value: "calculator",
                             disabled: true,
                             Calculator { class: "size-4", "aria-hidden": "true" }
                             span { "Calculator" }
                         }
                     }
-                    CommandSeparator {}
-                    CommandGroup {
+                    Command::Separator {}
+                    Command::Group {
                         heading: "Settings",
-                        CommandItem {
+                        Command::Item {
                             value: "profile",
                             on_select: move |_: ()| last_command.set("Profile".to_string()),
                             User { class: "size-4", "aria-hidden": "true" }
                             span { "Profile" }
-                            CommandShortcut { "⌘P" }
+                            Command::Shortcut { "⌘P" }
                         }
-                        CommandItem {
+                        Command::Item {
                             value: "billing",
                             on_select: move |_: ()| last_command.set("Billing".to_string()),
                             CreditCard { class: "size-4", "aria-hidden": "true" }
                             span { "Billing" }
-                            CommandShortcut { "⌘B" }
+                            Command::Shortcut { "⌘B" }
                         }
-                        CommandItem {
+                        Command::Item {
                             value: "settings",
                             on_select: move |_: ()| last_command.set("Settings".to_string()),
                             Settings { class: "size-4", "aria-hidden": "true" }
                             span { "Settings" }
-                            CommandShortcut { "⌘S" }
+                            Command::Shortcut { "⌘S" }
                         }
                     }
                 }

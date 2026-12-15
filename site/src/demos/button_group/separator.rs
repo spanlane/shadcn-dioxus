@@ -1,16 +1,16 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Button, ButtonGroup, ButtonGroupSeparator, ButtonSize, ButtonVariant};
+use shadcn_dioxus::{Button, ButtonGroup, ButtonSize, ButtonVariant};
 
 #[component]
 pub fn ButtonGroupSeparatorDemo() -> Element {
     rsx! {
-        ButtonGroup {
+        ButtonGroup::Root {
             Button {
                 variant: ButtonVariant::Secondary,
                 size: ButtonSize::Sm,
                 "Copy"
             }
-            ButtonGroupSeparator {}
+            ButtonGroup::Separator {}
             Button {
                 variant: ButtonVariant::Secondary,
                 size: ButtonSize::Sm,

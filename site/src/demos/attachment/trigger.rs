@@ -1,40 +1,36 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Copy, FileSearch, X};
-use shadcn_dioxus::{
-    Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription,
-    AttachmentMedia, AttachmentTitle, AttachmentTrigger, Dialog, DialogContent, DialogDescription,
-    DialogHeader, DialogTitle, DialogTrigger,
-};
+use shadcn_dioxus::{Attachment, Dialog};
 
 #[component]
 pub fn AttachmentTriggerDemo() -> Element {
     rsx! {
         div { class: "mx-auto w-full max-w-sm py-12",
-            Dialog {
-                Attachment {
+            Dialog::Root {
+                Attachment::Root {
                     interactive: true,
                     has_media: true,
                     has_content: true,
                     class: "w-full",
-                    AttachmentMedia {
+                    Attachment::Media {
                         FileSearch { class: "size-4", "aria-hidden": "true" }
                     }
-                    AttachmentContent {
-                        AttachmentTitle { "research-summary.pdf" }
-                        AttachmentDescription { "Open preview dialog" }
+                    Attachment::Content {
+                        Attachment::Title { "research-summary.pdf" }
+                        Attachment::Description { "Open preview dialog" }
                     }
-                    AttachmentActions {
-                        AttachmentAction { "aria-label": "Copy link",
+                    Attachment::Actions {
+                        Attachment::Action { "aria-label": "Copy link",
                             Copy { class: "size-3.5", "aria-hidden": "true" }
                         }
-                        AttachmentAction { "aria-label": "Remove research-summary.pdf",
+                        Attachment::Action { "aria-label": "Remove research-summary.pdf",
                             X { class: "size-3.5", "aria-hidden": "true" }
                         }
                     }
-                    DialogTrigger {
+                    Dialog::Trigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
-                                AttachmentTrigger {
+                                Attachment::Trigger {
                                     "aria-label": "Preview research-summary.pdf",
                                     attributes: attrs,
                                 }
@@ -42,10 +38,10 @@ pub fn AttachmentTriggerDemo() -> Element {
                         }),
                     }
                 }
-                DialogContent { class: "sm:max-w-md",
-                    DialogHeader {
-                        DialogTitle { "research-summary.pdf" }
-                        DialogDescription {
+                Dialog::Content { class: "sm:max-w-md",
+                    Dialog::Header {
+                        Dialog::Title { "research-summary.pdf" }
+                        Dialog::Description {
                             "The attachment trigger fills the card and opens the dialog, while the actions stay independently clickable above it."
                         }
                     }

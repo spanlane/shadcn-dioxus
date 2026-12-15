@@ -1,8 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::ChevronsUpDown;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Collapsible, CollapsibleContent, CollapsibleTrigger,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Collapsible};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -57,14 +55,14 @@ pub fn CollapsibleRtl() -> Element {
     let mut open = use_signal(|| false);
 
     rsx! {
-        Collapsible {
+        Collapsible::Root {
             open: Some(open()),
             on_open_change: move |next| open.set(next),
             class: "flex w-[350px] flex-col gap-2",
             "dir": lang.dir_str(),
             div { class: "flex items-center justify-between gap-4 px-4",
                 h4 { class: "text-sm font-semibold", "{t.order_number}" }
-                CollapsibleTrigger {
+                Collapsible::Trigger {
                     child: Callback::new(move |attrs: Vec<Attribute>| {
                         rsx! {
                             Button {
@@ -83,7 +81,7 @@ pub fn CollapsibleRtl() -> Element {
                 span { class: "text-muted-foreground", "{t.status}" }
                 span { class: "font-medium", "{t.shipped}" }
             }
-            CollapsibleContent { class: "flex flex-col gap-2",
+            Collapsible::Content { class: "flex flex-col gap-2",
                 div { class: "rounded-md border px-4 py-2 text-sm",
                     p { class: "font-medium", "{t.shipping_address}" }
                     p { class: "text-muted-foreground", "{t.address}" }

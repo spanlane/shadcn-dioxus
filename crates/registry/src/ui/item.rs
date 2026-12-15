@@ -7,7 +7,7 @@
 use dioxus::prelude::*;
 use monoxus::foundation::compose::merge_props;
 
-use crate::ui::separator::{Separator, SeparatorOrientation};
+use crate::ui::separator::{Separator as UiSeparator, SeparatorOrientation};
 use crate::utils::cn;
 
 const ITEM_GROUP_BASE_CLASS: &str = "cn-item-group group/item-group flex w-full flex-col";
@@ -144,7 +144,7 @@ pub fn ItemSeparator(props: ItemSeparatorProps) -> Element {
     );
 
     rsx! {
-        Separator {
+        UiSeparator {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -447,6 +447,29 @@ pub fn ItemFooter(props: ItemFooterProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    ItemGroup as Group,
+    ItemGroupProps as GroupProps,
+    ItemSeparator as Separator,
+    ItemSeparatorProps as SeparatorProps,
+    Item as Root,
+    ItemProps as RootProps,
+    ItemMedia as Media,
+    ItemMediaProps as MediaProps,
+    ItemContent as Content,
+    ItemContentProps as ContentProps,
+    ItemTitle as Title,
+    ItemTitleProps as TitleProps,
+    ItemDescription as Description,
+    ItemDescriptionProps as DescriptionProps,
+    ItemActions as Actions,
+    ItemActionsProps as ActionsProps,
+    ItemHeader as Header,
+    ItemHeaderProps as HeaderProps,
+    ItemFooter as Footer,
+    ItemFooterProps as FooterProps,
+};
 
 #[cfg(test)]
 mod tests {

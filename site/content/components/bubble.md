@@ -7,7 +7,7 @@ order: 30
 
 <ComponentPreview
   name="bubble-demo"
-  previewClassName="h-auto"
+  previewClassName="h-auto theme-blue"
   description="Grouped Bubble messages with start and end alignment, variants, and accessible emoji reactions."
 />
 
@@ -57,17 +57,15 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{Bubble, BubbleContent, BubbleReactions};
+use shadcn_dioxus::Bubble;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Bubble {
-            BubbleContent { "I checked the registry output and removed the stale route." }
-            BubbleReactions { role: "img", "aria-label": "Reaction: thumbs up",
-                span { "👍" }
-            }
+```rust showLineNumbers
+rsx! {
+    Bubble::Root {
+        Bubble::Content { "I checked the registry output and removed the stale route." }
+        Bubble::Reactions { role: "img", "aria-label": "Reaction: thumbs up",
+            span { "👍" }
         }
     }
 }
@@ -106,7 +104,7 @@ BubbleGroup
 
 Use `variant` to change the visual treatment of the bubble.
 
-<ComponentPreview name="bubble-variants" previewClassName="h-auto" />
+<ComponentPreview name="bubble-variants" previewClassName="h-auto theme-blue" />
 
 | Variant | Description |
 | --- | --- |
@@ -122,7 +120,7 @@ Use `variant` to change the visual treatment of the bubble.
 
 Use `align` on `Bubble` to align the bubble to the `Start` or `End` of the conversation.
 
-<ComponentPreview name="bubble-alignment" previewClassName="h-auto" />
+<ComponentPreview name="bubble-alignment" previewClassName="h-auto theme-blue" />
 
 | Align | Description |
 | --- | --- |
@@ -143,13 +141,13 @@ BubbleGroup
     └── BubbleContent
 ```
 
-<ComponentPreview name="bubble-group-demo" previewClassName="h-auto" />
+<ComponentPreview name="bubble-group-demo" previewClassName="h-auto theme-blue" />
 
 ## Links and Buttons
 
 Turn a bubble into a clickable button or link by passing a `child` callback to `BubbleContent`.
 
-<ComponentPreview name="bubble-link-button" previewClassName="h-auto" />
+<ComponentPreview name="bubble-link-button" previewClassName="h-auto theme-blue" />
 
 ```rust showLineNumbers
 use dioxus::prelude::*;
@@ -175,25 +173,25 @@ pub fn BubbleButtonExample() -> Element {
 
 Use `BubbleReactions` to attach emoji reactions or quick action buttons to the bubble edge. Configure `side` (`Top` or `Bottom`) and `align` (`Start` or `End`), and leave vertical gap between rows because reactions overlap the bubble edge.
 
-<ComponentPreview name="bubble-reactions" previewClassName="h-auto" />
+<ComponentPreview name="bubble-reactions" previewClassName="h-auto theme-blue" />
 
 ## Show More / Collapsible
 
 Compose long bubble content with [`Collapsible`](/docs/components/collapsible) and a `CollapsibleTrigger` button to toggle between a compact preview and the full message.
 
-<ComponentPreview name="bubble-collapsible" previewClassName="h-auto" />
+<ComponentPreview name="bubble-collapsible" previewClassName="h-auto theme-blue" />
 
 ## Tooltip
 
 Compose `BubbleReactions` with [`Tooltip`](/docs/components/tooltip) to reveal read receipts or timestamps on hover and focus.
 
-<ComponentPreview name="bubble-tooltip" previewClassName="h-auto" />
+<ComponentPreview name="bubble-tooltip" previewClassName="h-auto theme-blue" />
 
 ## Popover
 
 Pair a destructive bubble with [`Popover`](/docs/components/popover) to inspect detailed error output on demand.
 
-<ComponentPreview name="bubble-popover" previewClassName="h-auto" />
+<ComponentPreview name="bubble-popover" previewClassName="h-auto theme-blue" />
 
 ## Accessibility
 

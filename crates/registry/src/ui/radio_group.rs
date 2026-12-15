@@ -148,6 +148,13 @@ pub fn RadioGroupItem(props: RadioGroupItemProps) -> Element {
     }
 }
 
+pub use self::{
+    RadioGroup as Root,
+    RadioGroupProps as RootProps,
+    RadioGroupItem as Item,
+    RadioGroupItemProps as ItemProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

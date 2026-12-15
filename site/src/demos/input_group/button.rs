@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Check, Copy, Info, Star};
 use shadcn_dioxus::{
-    ButtonVariant, InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupButton,
-    InputGroupButtonSize, InputGroupInput, InputGroupText, Popover, PopoverAlign, PopoverContent,
-    PopoverTrigger,
+    ButtonVariant, InputGroup, InputGroupAddonAlign, InputGroupButtonSize, Popover, PopoverAlign,
 };
 
 #[component]
@@ -14,15 +12,15 @@ pub fn InputGroupButtonExample() -> Element {
     rsx! {
         div {
             class: "grid w-full max-w-sm gap-6",
-            InputGroup {
-                InputGroupInput {
+            InputGroup::Root {
+                InputGroup::Input {
                     placeholder: "https://dioxuslabs.com",
                     readonly: true,
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     has_button: true,
-                    InputGroupButton {
+                    InputGroup::Button {
                         size: InputGroupButtonSize::IconXs,
                         "aria-label": "Copy",
                         on_press: move |_| is_copied.set(!is_copied()),
@@ -34,19 +32,19 @@ pub fn InputGroupButtonExample() -> Element {
                     }
                 }
             }
-            InputGroup {
+            InputGroup::Root {
                 class: "[--radius:9999px]",
-                InputGroupInput {
+                InputGroup::Input {
                     id: "input-secure-url",
                     placeholder: "example.com",
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     has_button: true,
-                    Popover {
-                        PopoverTrigger {
+                    Popover::Root {
+                        Popover::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
-                                    InputGroupButton {
+                                    InputGroup::Button {
                                         variant: ButtonVariant::Secondary,
                                         size: InputGroupButtonSize::IconXs,
                                         "aria-label": "Connection info",
@@ -56,19 +54,19 @@ pub fn InputGroupButtonExample() -> Element {
                                 }
                             }),
                         }
-                        PopoverContent {
+                        Popover::Content {
                             align: PopoverAlign::Start,
                             class: "flex flex-col gap-1 rounded-xl text-sm",
                             p { class: "font-medium", "Your connection is not secure." }
                             p { "You should not enter any sensitive information on this site." }
                         }
                     }
-                    InputGroupText { class: "ps-1.5 text-muted-foreground", "https://" }
+                    InputGroup::Text { class: "ps-1.5 text-muted-foreground", "https://" }
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     has_button: true,
-                    InputGroupButton {
+                    InputGroup::Button {
                         size: InputGroupButtonSize::IconXs,
                         "aria-label": "Favorite",
                         on_press: move |_| is_favorite.set(!is_favorite()),
@@ -80,12 +78,12 @@ pub fn InputGroupButtonExample() -> Element {
                     }
                 }
             }
-            InputGroup {
-                InputGroupInput { placeholder: "Type to search..." }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: "Type to search..." }
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     has_button: true,
-                    InputGroupButton {
+                    InputGroup::Button {
                         variant: ButtonVariant::Secondary,
                         "Search"
                     }

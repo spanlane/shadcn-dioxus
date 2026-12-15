@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    CalendarDate, DateRangeField, DateRangeFieldEndInput, DateRangeFieldLabel,
-    DateRangeFieldStartInput, DateValue, DateValueRange, FieldInvalidEvent, FieldInvalidReason,
+    CalendarDate, DateRangeField, DateValue, DateValueRange, FieldInvalidEvent, FieldInvalidReason,
 };
 
 #[component]
@@ -11,14 +10,13 @@ pub fn DateRangeFieldValidation() -> Element {
     let start = CalendarDate::new(2026, 4, 18).map(DateValue::Date);
     let end = CalendarDate::new(2026, 4, 12).map(DateValue::Date);
     let initial = DateValueRange::new(start, end);
-    let mut error_msg = use_signal(|| {
-        Some("End date must be on or after the start date.".to_string())
-    });
+    let mut error_msg =
+        use_signal(|| Some("End date must be on or after the start date.".to_string()));
 
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            DateRangeField {
+            DateRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 min_value: min_date,
@@ -42,12 +40,12 @@ pub fn DateRangeFieldValidation() -> Element {
                     };
                     error_msg.set(Some(msg));
                 },
-                DateRangeFieldLabel { "Reservation window (April 2026)" }
+                DateRangeField::Label { "Reservation window (April 2026)" }
                 div {
                     class: "flex items-center gap-2",
-                    DateRangeFieldStartInput {}
+                    DateRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    DateRangeFieldEndInput {}
+                    DateRangeField::EndInput {}
                 }
             }
             if let Some(msg) = error_msg() {

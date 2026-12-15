@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, CalendarDate, DateField, DateFieldInput, DateFieldLabel,
-    DateValue,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, CalendarDate, DateField, DateValue};
 
 #[component]
 pub fn DateFieldControlled() -> Element {
@@ -16,12 +13,12 @@ pub fn DateFieldControlled() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            DateField {
+            DateField::Root {
                 value: Some(value()),
                 default_placeholder: initial,
                 on_value_change: move |next: Option<DateValue>| value.set(next),
-                DateFieldLabel { "Release date" }
-                DateFieldInput {}
+                DateField::Label { "Release date" }
+                DateField::Input {}
             }
             div {
                 class: "flex items-center gap-2",

@@ -2,20 +2,19 @@ use dioxus::prelude::*;
 use dioxus_icons::lucide::{Copy, RefreshCcw, ThumbsDown, ThumbsUp};
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Bubble, BubbleContent, BubbleVariant, Button, ButtonSize, ButtonVariant, Message, MessageAlign,
-    MessageContent, MessageFooter,
+    Bubble, BubbleVariant, Button, ButtonSize, ButtonVariant, Message, MessageAlign,
 };
 
 #[component]
 pub fn MessageActions() -> Element {
     rsx! {
         div { class: "flex w-full max-w-sm flex-col gap-8 py-12",
-            Message { has_footer: true,
-                MessageContent {
-                    Bubble { variant: BubbleVariant::Muted,
-                        BubbleContent { "The install failure is coming from the workspace package." }
+            Message::Root { has_footer: true,
+                Message::Content {
+                    Bubble::Root { variant: BubbleVariant::Muted,
+                        Bubble::Content { "The install failure is coming from the workspace package." }
                     }
-                    MessageFooter {
+                    Message::Footer {
                         Button {
                             variant: ButtonVariant::Ghost,
                             size: ButtonSize::Icon,
@@ -49,12 +48,12 @@ pub fn MessageActions() -> Element {
                     }
                 }
             }
-            Message { align: MessageAlign::End, has_footer: true,
-                MessageContent {
-                    Bubble {
-                        BubbleContent { "Okay drop me a link. Taking a look..." }
+            Message::Root { align: MessageAlign::End, has_footer: true,
+                Message::Content {
+                    Bubble::Root {
+                        Bubble::Content { "Okay drop me a link. Taking a look..." }
                     }
-                    MessageFooter { class: "gap-2",
+                    Message::Footer { class: "gap-2",
                         span { class: "font-normal text-destructive", "Failed to send" }
                         Button {
                             variant: ButtonVariant::Ghost,

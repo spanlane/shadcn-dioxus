@@ -257,6 +257,17 @@ pub fn TooltipContent(props: TooltipContentProps) -> Element {
     }
 }
 
+pub use self::{
+    TooltipProvider as Provider,
+    TooltipProviderProps as ProviderProps,
+    Tooltip as Root,
+    TooltipProps as RootProps,
+    TooltipTrigger as Trigger,
+    TooltipTriggerProps as TriggerProps,
+    TooltipContent as Content,
+    TooltipContentProps as ContentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

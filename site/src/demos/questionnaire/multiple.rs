@@ -1,10 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDefinition,
-    QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireItem,
-    QuestionnaireItemDefinition, QuestionnaireShortcutMode, QuestionnaireSubmit,
-    QuestionnaireSubmitData, QuestionnaireTitle, ToastOptions,
+    Questionnaire, QuestionnaireChoiceDefinition, QuestionnaireItemDefinition,
+    QuestionnaireShortcutMode, QuestionnaireSubmitData, ToastOptions,
 };
 
 #[component]
@@ -22,7 +20,7 @@ pub fn QuestionnaireMultiple() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             items: Some(items),
             shortcuts: Some(QuestionnaireShortcutMode::Letters),
@@ -41,21 +39,21 @@ pub fn QuestionnaireMultiple() -> Element {
                     }),
                 );
             },
-            QuestionnaireItem { name: "context", multiple: true, required: true,
-                QuestionnaireTitle { "What context should the agent inspect?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "context", multiple: true, required: true,
+                Questionnaire::Title { "What context should the agent inspect?" }
+                Questionnaire::Description {
                     "Select every source that may affect the implementation."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "source", "Relevant source files" }
-                    QuestionnaireChoice { value: "tests", "Existing tests" }
-                    QuestionnaireChoice { value: "docs", "Architecture documentation" }
-                    QuestionnaireChoice { value: "history", "Recent commit history" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "source", "Relevant source files" }
+                    Questionnaire::Choice { value: "tests", "Existing tests" }
+                    Questionnaire::Choice { value: "docs", "Architecture documentation" }
+                    Questionnaire::Choice { value: "history", "Recent commit history" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
-            QuestionnaireActions {
-                QuestionnaireSubmit { "Share context" }
+            Questionnaire::Actions {
+                Questionnaire::Submit { "Share context" }
             }
         }
     }

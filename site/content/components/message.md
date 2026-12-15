@@ -5,7 +5,7 @@ section: Components
 order: 75
 ---
 
-<ComponentPreview name="message-demo" previewClassName="h-auto" />
+<ComponentPreview name="message-demo" previewClassName="h-auto theme-blue" />
 
 The `Message` component lays out a single message in a conversation. It handles the avatar, alignment, header, and footer around the message surface.
 
@@ -47,29 +47,24 @@ shadcn-dioxus add message
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Avatar, AvatarFallback, AvatarImage, Bubble, BubbleContent, Message, MessageAvatar,
-    MessageContent, MessageFooter, MessageHeader,
-};
+use shadcn_dioxus::{Avatar, Bubble, Message};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Message { has_footer: true,
-            MessageAvatar {
-                Avatar {
-                    AvatarImage { src: "https://github.com/shadcn.png", alt: "@shadcn" }
-                    AvatarFallback { "CN" }
-                }
+```rust showLineNumbers
+rsx! {
+    Message::Root { has_footer: true,
+        Message::Avatar {
+            Avatar::Root {
+                Avatar::Image { src: "https://github.com/shadcn.png", alt: "@shadcn" }
+                Avatar::Fallback { "CN" }
             }
-            MessageContent {
-                MessageHeader { "Jane Doe" }
-                Bubble {
-                    BubbleContent { "How can I help you today?" }
-                }
-                MessageFooter { "Just now" }
+        }
+        Message::Content {
+            Message::Header { "Jane Doe" }
+            Bubble::Root {
+                Bubble::Content { "How can I help you today?" }
             }
+            Message::Footer { "Just now" }
         }
     }
 }
@@ -113,13 +108,13 @@ MessageGroup
 
 Combine `Message` with [`Bubble`](/docs/components/bubble) variants—including unframed `BubbleVariant::Ghost` with `ghost_bubble: true` for assistant prose.
 
-<ComponentPreview name="message-variants" previewClassName="h-auto" />
+<ComponentPreview name="message-variants" previewClassName="h-auto theme-blue" />
 
 ## Avatar
 
 Use `MessageAvatar` to render an [`Avatar`](/docs/components/avatar) next to the message. Set `align: MessageAlign::End` on `Message` to align the avatar to the inline end.
 
-<ComponentPreview name="message-avatar" previewClassName="h-auto" />
+<ComponentPreview name="message-avatar" previewClassName="h-auto theme-blue" />
 
 | Align | Description |
 | --- | --- |
@@ -130,43 +125,43 @@ Use `MessageAvatar` to render an [`Avatar`](/docs/components/avatar) next to the
 
 Use `MessageGroup` to stack consecutive messages from the same sender. Render an empty `MessageAvatar {}` on earlier messages to keep them aligned with the avatar on the last row.
 
-<ComponentPreview name="message-group" previewClassName="h-auto" />
+<ComponentPreview name="message-group" previewClassName="h-auto theme-blue" />
 
 ## Header and Footer
 
 Place `MessageHeader` above the bubble for a sender name and `MessageFooter` below it for delivery or read metadata.
 
-<ComponentPreview name="message-header-footer" previewClassName="h-auto" />
+<ComponentPreview name="message-header-footer" previewClassName="h-auto theme-blue" />
 
 ## Actions
 
 Place message-level actions such as copy, feedback, or retry buttons inside `MessageFooter`.
 
-<ComponentPreview name="message-actions" previewClassName="h-auto" />
+<ComponentPreview name="message-actions" previewClassName="h-auto theme-blue" />
 
 ## Streaming
 
 Pair `Message` with a [`Marker`](/docs/components/marker) using `role: "status"`, [`Spinner`](/docs/components/spinner), and the `.shimmer` utility for in-progress responses.
 
-<ComponentPreview name="message-streaming" previewClassName="h-auto" />
+<ComponentPreview name="message-streaming" previewClassName="h-auto theme-blue" />
 
-## Attachments
+## Attachment
 
 Compose [`Attachment`](/docs/components/attachment) cards inside `MessageContent` above or below a bubble.
 
-<ComponentPreview name="message-attachments" previewClassName="h-auto" />
+<ComponentPreview name="message-attachments" previewClassName="h-auto theme-blue" />
 
 ## Thread
 
 Combine `MessageGroup`, `MessageHeader`, `MessageFooter`, [`BubbleReactions`](/docs/components/bubble), and [`Marker`](/docs/components/marker) dividers for full multi-turn threads.
 
-<ComponentPreview name="message-thread" previewClassName="h-auto" />
+<ComponentPreview name="message-thread" previewClassName="h-auto theme-blue" />
 
 ## Accessibility
 
 `Message` is a presentational layout wrapper. Accessibility comes from the semantic content placed inside it.
 
-### Label Icon-Only Actions
+### Label icon-only actions
 
 Action buttons inside `MessageFooter` are typically icon-only, so provide a descriptive `"aria-label"` on each button.
 
@@ -178,7 +173,7 @@ MessageFooter {
 }
 ```
 
-### Status Updates
+### Status updates
 
 For streaming or in-progress states, use a [`Marker`](/docs/components/marker) with `role: "status"` so assistive technology announces updates as they appear.
 

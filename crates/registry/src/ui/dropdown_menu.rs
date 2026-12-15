@@ -901,6 +901,39 @@ pub fn DropdownMenuSubContent(props: DropdownMenuSubContentProps) -> Element {
     }
 }
 
+pub use self::{
+    DropdownMenu as Root,
+    DropdownMenuProps as RootProps,
+    DropdownMenuPortal as Portal,
+    DropdownMenuPortalProps as PortalProps,
+    DropdownMenuTrigger as Trigger,
+    DropdownMenuTriggerProps as TriggerProps,
+    DropdownMenuContent as Content,
+    DropdownMenuContentProps as ContentProps,
+    DropdownMenuGroup as Group,
+    DropdownMenuGroupProps as GroupProps,
+    DropdownMenuItem as Item,
+    DropdownMenuItemProps as ItemProps,
+    DropdownMenuCheckboxItem as CheckboxItem,
+    DropdownMenuCheckboxItemProps as CheckboxItemProps,
+    DropdownMenuRadioGroup as RadioGroup,
+    DropdownMenuRadioGroupProps as RadioGroupProps,
+    DropdownMenuRadioItem as RadioItem,
+    DropdownMenuRadioItemProps as RadioItemProps,
+    DropdownMenuLabel as Label,
+    DropdownMenuLabelProps as LabelProps,
+    DropdownMenuSeparator as Separator,
+    DropdownMenuSeparatorProps as SeparatorProps,
+    DropdownMenuShortcut as Shortcut,
+    DropdownMenuShortcutProps as ShortcutProps,
+    DropdownMenuSub as Sub,
+    DropdownMenuSubProps as SubProps,
+    DropdownMenuSubTrigger as SubTrigger,
+    DropdownMenuSubTriggerProps as SubTriggerProps,
+    DropdownMenuSubContent as SubContent,
+    DropdownMenuSubContentProps as SubContentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

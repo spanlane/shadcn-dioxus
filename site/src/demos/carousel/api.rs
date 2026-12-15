@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Card, CardContent, Carousel, CarouselApi, CarouselContent, CarouselItem, CarouselNext,
-    CarouselPrevious,
-};
+use shadcn_dioxus::{Card, Carousel, CarouselApi};
 
 #[component]
 pub fn CarouselApiDemo() -> Element {
@@ -12,26 +9,26 @@ pub fn CarouselApiDemo() -> Element {
 
     rsx! {
         div { class: "mx-auto max-w-[10rem] sm:max-w-xs",
-            Carousel {
+            Carousel::Root {
                 class: "w-full max-w-xs",
                 set_api: move |carousel_api: CarouselApi| {
                     current.set(carousel_api.selected_scroll_snap() + 1);
                     api.set(Some(carousel_api));
                 },
                 on_select: move |index: usize| current.set(index + 1),
-                CarouselContent {
+                Carousel::Content {
                     for index in 1..=5usize {
-                        CarouselItem { key: "{index}",
-                            Card { class: "m-px",
-                                CardContent { class: "flex aspect-square items-center justify-center p-6",
+                        Carousel::Item { key: "{index}",
+                            Card::Root { class: "m-px",
+                                Card::Content { class: "flex aspect-square items-center justify-center p-6",
                                     span { class: "text-4xl font-semibold", "{index}" }
                                 }
                             }
                         }
                     }
                 }
-                CarouselPrevious {}
-                CarouselNext {}
+                Carousel::Previous {}
+                Carousel::Next {}
             }
             div { class: "py-2 text-center text-sm text-muted-foreground",
                 "Slide {current} of {count}"

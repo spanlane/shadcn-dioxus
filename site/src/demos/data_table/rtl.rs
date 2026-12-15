@@ -4,9 +4,8 @@ use dioxus::prelude::*;
 use shadcn_dioxus::icons::MoreHorizontal;
 use shadcn_dioxus::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, CellRenderer, DataTable,
-    DataTableAlign, DataTableColumn, Direction, DropdownMenu, DropdownMenuAlign,
-    DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
-    DropdownMenuSeparator, DropdownMenuTrigger, RowIdFn, TableLabels,
+    DataTableAlign, DataTableColumn, Direction, DropdownMenu, DropdownMenuAlign, RowIdFn,
+    TableLabels,
 };
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
@@ -240,9 +239,9 @@ pub fn DataTableRtl() -> Element {
             .with_render_cell(CellRenderer::new(move |row: &Payment| {
                 let id = row.id;
                 rsx! {
-                    DropdownMenu {
+                    DropdownMenu::Root {
                         dir: Some(dir),
-                        DropdownMenuTrigger {
+                        DropdownMenu::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
                                     Button {
@@ -255,29 +254,29 @@ pub fn DataTableRtl() -> Element {
                                 }
                             }),
                         }
-                        DropdownMenuContent {
+                        DropdownMenu::Content {
                             align: DropdownMenuAlign::End,
                             class: "w-44",
                             "dir": dir_str,
                             "data-lang": data_lang,
-                            DropdownMenuGroup {
-                                DropdownMenuLabel { "{actions_label}" }
-                                DropdownMenuItem {
+                            DropdownMenu::Group {
+                                DropdownMenu::Label { "{actions_label}" }
+                                DropdownMenu::Item {
                                     on_select: move |_| {
                                         last_action.set(Some(format!("{copy_label}: {id}")));
                                     },
                                     "{copy_label}"
                                 }
                             }
-                            DropdownMenuSeparator {}
-                            DropdownMenuGroup {
-                                DropdownMenuItem {
+                            DropdownMenu::Separator {}
+                            DropdownMenu::Group {
+                                DropdownMenu::Item {
                                     on_select: move |_| {
                                         last_action.set(Some(format!("{view_customer_label}: {id}")));
                                     },
                                     "{view_customer_label}"
                                 }
-                                DropdownMenuItem {
+                                DropdownMenu::Item {
                                     on_select: move |_| {
                                         last_action.set(Some(format!("{view_details_label}: {id}")));
                                     },
@@ -293,7 +292,7 @@ pub fn DataTableRtl() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-3xl flex-col gap-2",
-            DataTable::<Payment> {
+            DataTable::Root::<Payment> {
                 data: sample_payments(),
                 columns: columns,
                 row_id: RowIdFn(payment_id),

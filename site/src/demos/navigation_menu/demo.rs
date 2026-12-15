@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{CircleAlert, CircleCheck, CircleDashed};
-use shadcn_dioxus::{
-    NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink,
-    NavigationMenuList, NavigationMenuTrigger, navigation_menu_trigger_style,
-};
+use shadcn_dioxus::{NavigationMenu, navigation_menu_trigger_style};
 
 const COMPONENTS: &[(&str, &str, &str)] = &[
     (
@@ -42,7 +39,7 @@ const COMPONENTS: &[(&str, &str, &str)] = &[
 fn NavListItem(title: &'static str, href: &'static str, description: &'static str) -> Element {
     rsx! {
         li {
-            NavigationMenuLink { href: href,
+            NavigationMenu::Link { href: href,
                 div { class: "flex flex-col gap-1 text-sm",
                     div { class: "leading-none font-medium", "{title}" }
                     div { class: "line-clamp-2 text-muted-foreground", "{description}" }
@@ -55,11 +52,11 @@ fn NavListItem(title: &'static str, href: &'static str, description: &'static st
 #[component]
 pub fn NavigationMenuDemo() -> Element {
     rsx! {
-        NavigationMenu {
-            NavigationMenuList {
-                NavigationMenuItem { value: "getting-started",
-                    NavigationMenuTrigger { "Getting started" }
-                    NavigationMenuContent {
+        NavigationMenu::Root {
+            NavigationMenu::List {
+                NavigationMenu::Item { value: "getting-started",
+                    NavigationMenu::Trigger { "Getting started" }
+                    NavigationMenu::Content {
                         ul { class: "w-96",
                             NavListItem {
                                 href: "/docs",
@@ -79,9 +76,9 @@ pub fn NavigationMenuDemo() -> Element {
                         }
                     }
                 }
-                NavigationMenuItem { value: "components", class: "hidden md:flex",
-                    NavigationMenuTrigger { "Components" }
-                    NavigationMenuContent {
+                NavigationMenu::Item { value: "components", class: "hidden md:flex",
+                    NavigationMenu::Trigger { "Components" }
+                    NavigationMenu::Content {
                         ul { class: "grid w-[400px] gap-2 md:w-[500px] md:grid-cols-2 lg:w-[600px]",
                             for (title, href, description) in COMPONENTS {
                                 NavListItem {
@@ -94,24 +91,24 @@ pub fn NavigationMenuDemo() -> Element {
                         }
                     }
                 }
-                NavigationMenuItem { value: "with-icon",
-                    NavigationMenuTrigger { "With Icon" }
-                    NavigationMenuContent {
+                NavigationMenu::Item { value: "with-icon",
+                    NavigationMenu::Trigger { "With Icon" }
+                    NavigationMenu::Content {
                         ul { class: "grid w-[200px]",
                             li {
-                                NavigationMenuLink {
+                                NavigationMenu::Link {
                                     href: "#",
                                     class: "flex-row items-center gap-2",
                                     CircleAlert { "aria-hidden": "true" }
                                     "Backlog"
                                 }
-                                NavigationMenuLink {
+                                NavigationMenu::Link {
                                     href: "#",
                                     class: "flex-row items-center gap-2",
                                     CircleDashed { "aria-hidden": "true" }
                                     "To Do"
                                 }
-                                NavigationMenuLink {
+                                NavigationMenu::Link {
                                     href: "#",
                                     class: "flex-row items-center gap-2",
                                     CircleCheck { "aria-hidden": "true" }
@@ -121,8 +118,8 @@ pub fn NavigationMenuDemo() -> Element {
                         }
                     }
                 }
-                NavigationMenuItem { value: "docs",
-                    NavigationMenuLink {
+                NavigationMenu::Item { value: "docs",
+                    NavigationMenu::Link {
                         href: "/docs",
                         class: navigation_menu_trigger_style(),
                         "Docs"

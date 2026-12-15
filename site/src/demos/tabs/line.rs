@@ -1,16 +1,16 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Tabs, TabsList, TabsListVariant, TabsTrigger};
+use shadcn_dioxus::{Tabs, TabsListVariant};
 
 #[component]
 pub fn TabsLine() -> Element {
     rsx! {
-        Tabs {
+        Tabs::Root {
             default_value: "overview",
-            TabsList {
+            Tabs::List {
                 variant: TabsListVariant::Line,
-                TabsTrigger { value: "overview", "Overview" }
-                TabsTrigger { value: "analytics", "Analytics" }
-                TabsTrigger { value: "reports", "Reports" }
+                Tabs::Trigger { value: "overview", "Overview" }
+                Tabs::Trigger { value: "analytics", "Analytics" }
+                Tabs::Trigger { value: "reports", "Reports" }
             }
         }
     }

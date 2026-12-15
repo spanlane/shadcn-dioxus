@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use monoxus::field::FieldErrorChildState;
 use monoxus::foundation::compose::{ChildProps, collect_user_attrs, merge_props};
 
-use crate::ui::separator::Separator;
+use crate::ui::separator::Separator as UiSeparator;
 
 pub use monoxus::field::{
     FieldControl, FieldControlProps, FieldErrorLiveMode, FieldLegendVariant, FieldOrientation,
@@ -475,7 +475,7 @@ pub fn FieldSeparator(props: FieldSeparatorProps) -> Element {
     rsx! {
         div {
             ..merged,
-            Separator { class: "absolute inset-0 top-1/2" }
+            UiSeparator { class: "absolute inset-0 top-1/2" }
             if let Some(children) = props.children {
                 span {
                     class: FIELD_SEPARATOR_CONTENT_CLASS,
@@ -536,6 +536,29 @@ pub fn FieldError(props: FieldErrorProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    FieldSet as Set,
+    FieldSetProps as SetProps,
+    FieldLegend as Legend,
+    FieldLegendProps as LegendProps,
+    FieldGroup as Group,
+    FieldGroupProps as GroupProps,
+    Field as Root,
+    FieldProps as RootProps,
+    FieldContent as Content,
+    FieldContentProps as ContentProps,
+    FieldLabel as Label,
+    FieldLabelProps as LabelProps,
+    FieldTitle as Title,
+    FieldTitleProps as TitleProps,
+    FieldDescription as Description,
+    FieldDescriptionProps as DescriptionProps,
+    FieldSeparator as Separator,
+    FieldSeparatorProps as SeparatorProps,
+    FieldError as Error,
+    FieldErrorProps as ErrorProps,
+};
 
 #[cfg(test)]
 mod tests {

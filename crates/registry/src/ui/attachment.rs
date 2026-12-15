@@ -482,6 +482,27 @@ pub fn AttachmentGroup(props: AttachmentGroupProps) -> Element {
     }
 }
 
+pub use self::{
+    Attachment as Root,
+    AttachmentProps as RootProps,
+    AttachmentMedia as Media,
+    AttachmentMediaProps as MediaProps,
+    AttachmentContent as Content,
+    AttachmentContentProps as ContentProps,
+    AttachmentTitle as Title,
+    AttachmentTitleProps as TitleProps,
+    AttachmentDescription as Description,
+    AttachmentDescriptionProps as DescriptionProps,
+    AttachmentActions as Actions,
+    AttachmentActionsProps as ActionsProps,
+    AttachmentAction as Action,
+    AttachmentActionProps as ActionProps,
+    AttachmentTrigger as Trigger,
+    AttachmentTriggerProps as TriggerProps,
+    AttachmentGroup as Group,
+    AttachmentGroupProps as GroupProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

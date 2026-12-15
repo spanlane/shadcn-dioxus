@@ -4,14 +4,9 @@ use dioxus_icons::lucide::{
 };
 use monoxus::foundation::compose::merge_props;
 use shadcn_dioxus::{
-    Bubble, BubbleContent, BubbleVariant, Button, ButtonSize, ButtonType, ButtonVariant, Card,
-    CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, DropdownMenu,
-    DropdownMenuAlign, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
-    DropdownMenuSide, DropdownMenuTrigger, Empty, EmptyDescription, EmptyHeader, EmptyMedia,
-    EmptyMediaVariant, EmptyTitle, InputGroup, InputGroupAddon, InputGroupAddonAlign,
-    InputGroupButton, InputGroupButtonSize, Message, MessageAlign, MessageContent, MessageScroller,
-    MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider,
-    MessageScrollerViewport, Tooltip, TooltipContent, TooltipTrigger,
+    Bubble, BubbleVariant, Button, ButtonSize, ButtonType, ButtonVariant, Card, DropdownMenu,
+    DropdownMenuAlign, DropdownMenuSide, Empty, EmptyMediaVariant, InputGroup,
+    InputGroupAddonAlign, InputGroupButtonSize, Message, MessageAlign, MessageScroller, Tooltip,
 };
 
 #[cfg(target_arch = "wasm32")]
@@ -112,10 +107,7 @@ fn schedule_stream_chunk(
     use wasm_bindgen::{JsCast, closure::Closure};
 
     if index >= chunks.len() {
-        if generation
-            .try_read()
-            .is_ok_and(|g| *g == target_generation)
-        {
+        if generation.try_read().is_ok_and(|g| *g == target_generation) {
             let _ = status.try_write().map(|mut s| *s = ChatStatus::Ready);
         }
         return;
@@ -123,10 +115,7 @@ fn schedule_stream_chunk(
 
     if let Some(window) = web_sys::window() {
         let cb = Closure::once_into_js(move || {
-            if !generation
-                .try_read()
-                .is_ok_and(|g| *g == target_generation)
-            {
+            if !generation.try_read().is_ok_and(|g| *g == target_generation) {
                 return;
             }
             let _ = messages.try_write().map(|mut list| {
@@ -167,15 +156,10 @@ fn schedule_reply_stream(
 
         if let Some(window) = web_sys::window() {
             let cb = Closure::once_into_js(move || {
-                if !generation
-                    .try_read()
-                    .is_ok_and(|g| *g == target_generation)
-                {
+                if !generation.try_read().is_ok_and(|g| *g == target_generation) {
                     return;
                 }
-                let _ = status
-                    .try_write()
-                    .map(|mut s| *s = ChatStatus::Streaming);
+                let _ = status.try_write().map(|mut s| *s = ChatStatus::Streaming);
                 let _ = messages.try_write().map(|mut list| {
                     list.push(ChatMessage {
                         id: assistant_id.clone(),
@@ -220,9 +204,7 @@ pub fn MessageScrollerDemo() -> Element {
     let mut generation = use_signal(|| 0u64);
 
     use_drop(move || {
-        let _ = generation
-            .try_write()
-            .map(|mut g| *g = g.wrapping_add(1));
+        let _ = generation.try_write().map(|mut g| *g = g.wrapping_add(1));
     });
 
     let current_status = status();
@@ -231,18 +213,18 @@ pub fn MessageScrollerDemo() -> Element {
     let current_messages = messages();
 
     rsx! {
-        MessageScrollerProvider {
+        MessageScroller::Provider {
             div { class: "relative flex flex-col gap-4",
-                Card { class: "mx-auto h-140 w-full max-w-sm gap-0",
-                    CardHeader {
+                Card::Root { class: "mx-auto h-140 w-full max-w-sm gap-0",
+                    Card::Header {
                         class: "gap-1 border-b",
                         has_action: true,
                         has_description: true,
-                        CardTitle { "New Chat" }
-                        CardDescription { "How can I help you today?" }
-                        CardAction {
-                            Tooltip {
-                                TooltipTrigger {
+                        Card::Title { "New Chat" }
+                        Card::Description { "How can I help you today?" }
+                        Card::Action {
+                            Tooltip::Root {
+                                Tooltip::Trigger {
                                     child: move |attrs| {
                                         let merged = merge_props(
                                             attrs,
@@ -271,43 +253,43 @@ pub fn MessageScrollerDemo() -> Element {
                                         }
                                     },
                                 }
-                                TooltipContent {
+                                Tooltip::Content {
                                     p { "Reset" }
                                 }
                             }
                         }
                     }
-                    CardContent { class: "flex-1 overflow-hidden p-0",
+                    Card::Content { class: "flex-1 overflow-hidden p-0",
                         if current_messages.is_empty() {
-                            Empty { class: "h-full",
-                                EmptyHeader {
-                                    EmptyMedia { variant: EmptyMediaVariant::Icon,
+                            Empty::Root { class: "h-full",
+                                Empty::Header {
+                                    Empty::Media { variant: EmptyMediaVariant::Icon,
                                         MessageCircleDashed {}
                                     }
-                                    EmptyTitle { "Morning, shadcn!" }
-                                    EmptyDescription {
+                                    Empty::Title { "Morning, shadcn!" }
+                                    Empty::Description {
                                         "What are we working on today? Press send to start a new conversation"
                                     }
                                 }
                             }
                         } else {
-                            MessageScroller {
-                                MessageScrollerViewport {
-                                    MessageScrollerContent {
+                            MessageScroller::Root {
+                                MessageScroller::Viewport {
+                                    MessageScroller::Content {
                                         class: "p-(--card-spacing)",
                                         "aria-busy": if is_busy { "true" } else { "false" },
                                         for msg in current_messages {
-                                            MessageScrollerItem {
+                                            MessageScroller::Item {
                                                 key: "{msg.id}",
                                                 message_id: msg.id.clone(),
                                                 scroll_anchor: msg.is_user,
-                                                Message {
+                                                Message::Root {
                                                     align: if msg.is_user { MessageAlign::End } else { MessageAlign::Start },
                                                     ghost_bubble: !msg.is_user,
-                                                    MessageContent {
-                                                        Bubble {
+                                                    Message::Content {
+                                                        Bubble::Root {
                                                             variant: if msg.is_user { BubbleVariant::Muted } else { BubbleVariant::Ghost },
-                                                            BubbleContent { class: "space-y-2",
+                                                            Bubble::Content { class: "space-y-2",
                                                                 for (p_idx, paragraph) in msg
                                                                     .text
                                                                     .split("\n\n")
@@ -329,11 +311,11 @@ pub fn MessageScrollerDemo() -> Element {
                                         }
                                     }
                                 }
-                                MessageScrollerButton {}
+                                MessageScroller::Button {}
                             }
                         }
                     }
-                    CardFooter { class: "flex-col gap-2",
+                    Card::Footer { class: "flex-col gap-2",
                         form {
                             class: "w-full",
                             onsubmit: move |evt: FormEvent| {
@@ -363,7 +345,7 @@ pub fn MessageScrollerDemo() -> Element {
                                     turn.assistant,
                                 );
                             },
-                            InputGroup { has_block_addon: true,
+                            InputGroup::Root { has_block_addon: true,
                                 div { class: "h-14 w-full px-3 py-2.5",
                                     span {
                                         class: "line-clamp-2 opacity-60 data-[status=ready]:opacity-100",
@@ -377,11 +359,11 @@ pub fn MessageScrollerDemo() -> Element {
                                         }
                                     }
                                 }
-                                InputGroupAddon {
+                                InputGroup::Addon {
                                     align: InputGroupAddonAlign::BlockEnd,
                                     class: "pt-1",
-                                    DropdownMenu {
-                                        DropdownMenuTrigger {
+                                    DropdownMenu::Root {
+                                        DropdownMenu::Trigger {
                                             child: move |attrs| {
                                                 let merged = merge_props(
                                                     attrs,
@@ -393,7 +375,7 @@ pub fn MessageScrollerDemo() -> Element {
                                                     )],
                                                 );
                                                 rsx! {
-                                                    InputGroupButton {
+                                                    InputGroup::Button {
                                                         r#type: ButtonType::Button,
                                                         size: InputGroupButtonSize::IconSm,
                                                         variant: ButtonVariant::Outline,
@@ -403,30 +385,30 @@ pub fn MessageScrollerDemo() -> Element {
                                                 }
                                             },
                                         }
-                                        DropdownMenuContent {
+                                        DropdownMenu::Content {
                                             align: DropdownMenuAlign::Start,
                                             side: Some(DropdownMenuSide::Top),
                                             class: "w-44",
-                                            DropdownMenuItem {
+                                            DropdownMenu::Item {
                                                 Paperclip {}
                                                 "Add Photos & Files"
                                             }
-                                            DropdownMenuSeparator {}
-                                            DropdownMenuItem {
+                                            DropdownMenu::Separator {}
+                                            DropdownMenu::Item {
                                                 Image {}
                                                 "Create Image"
                                             }
-                                            DropdownMenuItem {
+                                            DropdownMenu::Item {
                                                 Telescope {}
                                                 "Deep Research"
                                             }
-                                            DropdownMenuItem {
+                                            DropdownMenu::Item {
                                                 Globe {}
                                                 "Web Search"
                                             }
                                         }
                                     }
-                                    InputGroupButton {
+                                    InputGroup::Button {
                                         r#type: ButtonType::Submit,
                                         variant: ButtonVariant::Default,
                                         size: InputGroupButtonSize::IconSm,

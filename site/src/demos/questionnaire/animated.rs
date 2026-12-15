@@ -1,10 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices,
-    QuestionnaireDescription, QuestionnaireError, QuestionnaireItem, QuestionnaireItemDefinition,
-    QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress, QuestionnaireSubmit,
-    QuestionnaireSubmitData, QuestionnaireTitle, ToastOptions,
+    Questionnaire, QuestionnaireItemDefinition, QuestionnaireSubmitData, ToastOptions,
 };
 
 const ITEM_CLASS: &str = "data-active:animate-in data-active:fade-in-0 data-active:slide-in-from-bottom-2 data-active:duration-300 motion-reduce:animate-none";
@@ -25,7 +22,7 @@ pub fn QuestionnaireAnimated() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             default_item: "task",
             items: Some(items),
@@ -44,45 +41,45 @@ pub fn QuestionnaireAnimated() -> Element {
                     }),
                 );
             },
-            QuestionnaireProgress {}
+            Questionnaire::Progress {}
 
-            QuestionnaireItem { class: ITEM_CLASS, name: "task", required: true,
-                QuestionnaireTitle { "What should the agent do?" }
-                QuestionnaireDescription { "Choose the task for this run." }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "implement", "Implement the requested change" }
-                    QuestionnaireChoice { value: "debug", "Debug the current behavior" }
-                    QuestionnaireChoice { value: "review", "Review the implementation" }
+            Questionnaire::Item { class: ITEM_CLASS, name: "task", required: true,
+                Questionnaire::Title { "What should the agent do?" }
+                Questionnaire::Description { "Choose the task for this run." }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "implement", "Implement the requested change" }
+                    Questionnaire::Choice { value: "debug", "Debug the current behavior" }
+                    Questionnaire::Choice { value: "review", "Review the implementation" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { class: ITEM_CLASS, name: "review", required: true,
-                QuestionnaireTitle { "How should the work be reviewed?" }
-                QuestionnaireDescription { "Select the verification depth." }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "targeted", "Targeted checks" }
-                    QuestionnaireChoice { value: "complete", "Complete test suite" }
-                    QuestionnaireChoice { value: "manual", "Tests and manual QA" }
+            Questionnaire::Item { class: ITEM_CLASS, name: "review", required: true,
+                Questionnaire::Title { "How should the work be reviewed?" }
+                Questionnaire::Description { "Select the verification depth." }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "targeted", "Targeted checks" }
+                    Questionnaire::Choice { value: "complete", "Complete test suite" }
+                    Questionnaire::Choice { value: "manual", "Tests and manual QA" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { class: ITEM_CLASS, name: "delivery", required: true,
-                QuestionnaireTitle { "How should the result be delivered?" }
-                QuestionnaireDescription { "Choose the final handoff format." }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "summary", "Concise summary" }
-                    QuestionnaireChoice { value: "diff", "Summary and changed files" }
-                    QuestionnaireChoice { value: "handoff", "Detailed review handoff" }
+            Questionnaire::Item { class: ITEM_CLASS, name: "delivery", required: true,
+                Questionnaire::Title { "How should the result be delivered?" }
+                Questionnaire::Description { "Choose the final handoff format." }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "summary", "Concise summary" }
+                    Questionnaire::Choice { value: "diff", "Summary and changed files" }
+                    Questionnaire::Choice { value: "handoff", "Detailed review handoff" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireActions {
-                QuestionnairePrevious {}
-                QuestionnaireNext { "Next" }
-                QuestionnaireSubmit { "Save workflow" }
+            Questionnaire::Actions {
+                Questionnaire::Previous {}
+                Questionnaire::Next { "Next" }
+                Questionnaire::Submit { "Save workflow" }
             }
         }
     }

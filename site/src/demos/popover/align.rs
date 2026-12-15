@@ -1,21 +1,24 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Popover, PopoverAlign, PopoverContent, PopoverTrigger,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Popover, PopoverAlign};
 
 #[component]
 pub fn PopoverAlignDemo() -> Element {
     let items = [
         ("start", "Start", PopoverAlign::Start, "Aligned to start"),
-        ("center", "Center", PopoverAlign::Center, "Aligned to center"),
+        (
+            "center",
+            "Center",
+            PopoverAlign::Center,
+            "Aligned to center",
+        ),
         ("end", "End", PopoverAlign::End, "Aligned to end"),
     ];
 
     rsx! {
         div { class: "flex gap-6",
             for (key, label, align, body) in items {
-                Popover { key: "{key}",
-                    PopoverTrigger {
+                Popover::Root { key: "{key}",
+                    Popover::Trigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -27,7 +30,7 @@ pub fn PopoverAlignDemo() -> Element {
                             }
                         }),
                     }
-                    PopoverContent { align, class: "w-40", "{body}" }
+                    Popover::Content { align, class: "w-40", "{body}" }
                 }
             }
         }

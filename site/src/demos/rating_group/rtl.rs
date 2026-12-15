@@ -35,7 +35,7 @@ pub fn RatingGroupRtl() -> Element {
             class: "flex flex-col items-center gap-2",
             "dir": lang.dir_str(),
             span { class: "text-sm font-medium", "{t.label}" }
-            RatingGroup {
+            RatingGroup::Root {
                 value: Some(current),
                 max: 5,
                 allow_half: true,

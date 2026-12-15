@@ -74,7 +74,3 @@ To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/
   direction="rtl"
   className="[&_.preview]:h-auto!"
 />
-
-## Accessibility
-
-Use semantic heading elements (`h1` through `h4`) in logical hierarchy without skipping levels so document outlines remain navigable for screen readers and keyboard users. Prefer logical directional utilities (`border-s-2`, `ps-6`, `ms-6`, `text-start`) so typographic rhythm adapts cleanly to both LTR and RTL layouts.

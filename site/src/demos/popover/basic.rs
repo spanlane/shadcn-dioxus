@@ -1,14 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Popover, PopoverAlign, PopoverContent, PopoverDescription,
-    PopoverHeader, PopoverTitle, PopoverTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Popover, PopoverAlign};
 
 #[component]
 pub fn PopoverBasic() -> Element {
     rsx! {
-        Popover {
-            PopoverTrigger {
+        Popover::Root {
+            Popover::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -19,10 +16,10 @@ pub fn PopoverBasic() -> Element {
                     }
                 }),
             }
-            PopoverContent { align: PopoverAlign::Start,
-                PopoverHeader {
-                    PopoverTitle { "Dimensions" }
-                    PopoverDescription { "Set the dimensions for the layer." }
+            Popover::Content { align: PopoverAlign::Start,
+                Popover::Header {
+                    Popover::Title { "Dimensions" }
+                    Popover::Description { "Set the dimensions for the layer." }
                 }
             }
         }

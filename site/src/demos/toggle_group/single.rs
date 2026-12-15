@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{ToggleGroup, ToggleGroupItem, ToggleGroupMode, ToggleVariant};
+use shadcn_dioxus::{ToggleGroup, ToggleGroupMode, ToggleVariant};
 
 #[component]
 pub fn ToggleGroupSingle() -> Element {
@@ -8,7 +8,7 @@ pub fn ToggleGroupSingle() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            ToggleGroup {
+            ToggleGroup::Root {
                 r#type: ToggleGroupMode::Single,
                 variant: Some(ToggleVariant::Outline),
                 value: alignment(),
@@ -17,17 +17,17 @@ pub fn ToggleGroupSingle() -> Element {
                         alignment.set(next);
                     }
                 },
-                ToggleGroupItem {
+                ToggleGroup::Item {
                     value: "left",
                     "aria-label": "Align left",
                     "Left"
                 }
-                ToggleGroupItem {
+                ToggleGroup::Item {
                     value: "center",
                     "aria-label": "Align center",
                     "Center"
                 }
-                ToggleGroupItem {
+                ToggleGroup::Item {
                     value: "right",
                     "aria-label": "Align right",
                     "Right"

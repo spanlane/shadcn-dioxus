@@ -110,16 +110,16 @@ Wrap your layout in `SidebarProvider`, render your `Sidebar`, and place a `Sideb
 
 ```rust showLineNumbers title="src/layout.rs"
 use dioxus::prelude::*;
-use shadcn_dioxus::{SidebarInset, SidebarProvider, SidebarTrigger};
+use shadcn_dioxus::Sidebar;
 
 #[component]
 pub fn AppLayout(children: Element) -> Element {
     rsx! {
-        SidebarProvider {
+        Sidebar::Provider {
             AppSidebar {}
-            SidebarInset {
+            Sidebar::Inset {
                 header { class: "flex h-12 items-center gap-2 border-b px-4",
-                    SidebarTrigger {}
+                    Sidebar::Trigger {}
                     span { class: "text-sm font-medium", "Dashboard" }
                 }
                 {children}
@@ -131,21 +131,19 @@ pub fn AppLayout(children: Element) -> Element {
 
 ```rust showLineNumbers title="src/components/app_sidebar.rs"
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarRail,
-};
+use shadcn_dioxus::Sidebar;
 
 #[component]
 pub fn AppSidebar() -> Element {
     rsx! {
-        Sidebar {
-            SidebarHeader {}
-            SidebarContent {
-                SidebarGroup {}
-                SidebarGroup {}
+        Sidebar::Root {
+            Sidebar::Header {}
+            Sidebar::Content {
+                Sidebar::Group {}
+                Sidebar::Group {}
             }
-            SidebarFooter {}
-            SidebarRail {}
+            Sidebar::Footer {}
+            Sidebar::Rail {}
         }
     }
 }
@@ -640,7 +638,3 @@ Sidebar {
     /* ... */
 }
 ```
-
-## Accessibility
-
-`SidebarProvider` coordinates keyboard toggling (`Cmd/Ctrl+B`), automatic mobile drawer presentation via `Sheet` on compact viewports, and collapsed-icon tooltips on `SidebarMenuButton` without remounting buttons or losing keyboard focus when toggling states. Provide descriptive `sr-only` labels for icon-only actions in `SidebarGroupAction` and `SidebarMenuAction`.

@@ -3,6 +3,9 @@ title: Toast
 description: Composable toast primitives and an isolated imperative toast manager.
 section: Components
 order: 260
+links:
+  doc: monoxus:toast
+  api: monoxus:toast#api-reference
 ---
 
 <ComponentPreview
@@ -86,25 +89,23 @@ shadcn-dioxus add button
 Mount `ToastToaster` near the root of your application, then call `shadcn_dioxus::toast::toast()` anywhere—or call `use_toast_manager()` from any descendant component rendered inside `ToastToaster` / `ToastProvider`:
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::toast::toast;
 use shadcn_dioxus::{Button, ToastOptions};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Button {
-            on_click: move |_| {
-                let _ = toast().success(
-                    "Saved changes",
-                    Some(ToastOptions {
-                        description: Some("Your workspace settings are up to date.".to_string()),
-                        ..Default::default()
-                    }),
-                );
-            },
-            "Add Toast"
-        }
+```rust showLineNumbers
+rsx! {
+    Button {
+        on_click: move |_| {
+            let _ = toast().success(
+                "Saved changes",
+                Some(ToastOptions {
+                    description: Some("Your workspace settings are up to date.".to_string()),
+                    ..Default::default()
+                }),
+            );
+        },
+        "Add Toast"
     }
 }
 ```
@@ -167,41 +168,3 @@ id_cell.set(Some(id));
 Track an async future across `Loading`, `Success`, and `Error` states with `toast().promise_options(...)`.
 
 <ComponentPreview name="toast-promise" />
-
-## API Reference
-
-### ToastToaster
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `toast_manager` | `Option<ToastManager>` | `Some(toast())` | External manager instance (defaults to the module-level `toast()` manager). |
-| `toaster_id` | `Option<String>` | `None` | Optional explicit store isolation identifier when not supplying `toast_manager`. |
-| `timeout` | `Option<Duration>` | `5000ms` | Default auto-dismiss timeout (`Duration::ZERO` disables auto-dismiss). |
-| `limit` | `Option<usize>` | `3` | Maximum simultaneously visible non-limited toasts in the stack. |
-| `position` | `ToastPosition` | `BottomRight` | Default corner placement for stacked toast cards. |
-| `expand` | `bool` | `false` | Whether the toast stack starts expanded by default. |
-| `close_button` | `bool` | `true` | Renders a dismiss button on each dismissible toast. |
-| `portal_disabled` | `bool` | `false` | Renders the viewport inline instead of teleporting into a portal. |
-
-### ToastPositioner & ToastArrow
-
-| Component | Key Props | Description |
-| --- | --- | --- |
-| `ToastPositioner` | `toast_id`, `anchor`, `position_method`, `side`, `align`, `side_offset`, `align_offset`, `collision_boundary`, `collision_padding`, `arrow_padding`, `sticky`, `disable_anchor_tracking`, `collision_avoidance` | Floating anchor wrapper (`data-slot="toast-positioner"`) resolving `explicit prop > ToastOptions::positioner_props > defaults`. |
-| `ToastArrow` | `id`, `class`, `style`, `child` | Decorative floating arrow (`data-slot="toast-arrow"`, `aria-hidden="true"`, `data-side`, `data-align`, `data-uncentered`) rendered inside `ToastPositioner`. |
-
-### ToastManager
-
-Obtain a handle via `shadcn_dioxus::toast::toast()`, `use_toast_manager()` (inside `ToastProvider`/`ToastToaster`), `create_toast_manager()`, or `ToastManager::for_toaster("custom-id")`.
-
-| Method | Signature | Description |
-| --- | --- | --- |
-| `add` / `message` | `(title, Option<ToastOptions>) -> ToastId` | Dispatches a default toast notification. |
-| `success` / `info` / `warning` / `error` / `loading` | `(title, Option<ToastOptions>) -> ToastId` | Dispatches a typed toast with matching status icon (`priority: ToastPriority::High` supported in `ToastOptions`). |
-| `update` | `(ToastId, ToastUpdate) -> bool` | Updates an existing active toast in place (no-op on dismissing toasts). |
-| `promise_options` | `async (future, loading, success_fn, error_fn)` | Tracks an async future across loading, success, and error option patches. |
-| `close` / `dismiss` | `(Option<ToastId>)` | Dismisses a single toast by ID, or all active toasts when `None`. |
-
-## Accessibility
-
-`ToastViewport` exposes a landmark `role="region"` with `F6` focus toggle-in/toggle-back, keyboard dismissal (`Escape`), `inert` on limited background toasts (`data-limited`), pause-on-hover and pause-on-focus timers, and accessible labels on `ToastAction` (`alt_text`) and `ToastClose` (`aria_label`).

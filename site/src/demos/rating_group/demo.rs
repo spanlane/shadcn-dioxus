@@ -11,7 +11,7 @@ pub fn RatingGroupDemo() -> Element {
 
     rsx! {
         div { class: "flex flex-col items-center gap-3",
-            RatingGroup {
+            RatingGroup::Root {
                 value: Some(current),
                 max: 5,
                 allow_half: half_enabled,

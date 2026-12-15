@@ -1,21 +1,19 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Bot, ChevronDown};
 use shadcn_dioxus::{
-    Button, ButtonGroup, ButtonSize, ButtonVariant, Field, FieldDescription, FieldLabel, Popover,
-    PopoverAlign, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger,
-    Textarea,
+    Button, ButtonGroup, ButtonSize, ButtonVariant, Field, Popover, PopoverAlign, Textarea,
 };
 
 #[component]
 pub fn ButtonGroupPopover() -> Element {
     rsx! {
-        ButtonGroup {
+        ButtonGroup::Root {
             Button { variant: ButtonVariant::Outline,
                 Bot { "data-icon": "inline-start", "aria-hidden": "true" }
                 "Copilot"
             }
-            Popover {
-                PopoverTrigger {
+            Popover::Root {
+                Popover::Trigger {
                     child: Callback::new(|attrs: Vec<Attribute>| {
                         rsx! {
                             Button {
@@ -28,15 +26,15 @@ pub fn ButtonGroupPopover() -> Element {
                         }
                     }),
                 }
-                PopoverContent {
+                Popover::Content {
                     align: PopoverAlign::End,
                     class: "rounded-xl text-sm",
-                    PopoverHeader {
-                        PopoverTitle { "Start a new task with Copilot" }
-                        PopoverDescription { "Describe your task in natural language." }
+                    Popover::Header {
+                        Popover::Title { "Start a new task with Copilot" }
+                        Popover::Description { "Describe your task in natural language." }
                     }
-                    Field {
-                        FieldLabel {
+                    Field::Root {
+                        Field::Label {
                             r#for: "button-group-task",
                             class: "sr-only",
                             "Task Description"
@@ -47,7 +45,7 @@ pub fn ButtonGroupPopover() -> Element {
                             class: "resize-none",
                             rows: 3,
                         }
-                        FieldDescription {
+                        Field::Description {
                             "Copilot will open a pull request for review."
                         }
                     }

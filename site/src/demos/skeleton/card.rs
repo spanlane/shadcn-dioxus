@@ -1,16 +1,16 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Card, CardContent, CardHeader, Skeleton};
+use shadcn_dioxus::{Card, Skeleton};
 
 #[component]
 pub fn SkeletonCard() -> Element {
     rsx! {
-        Card {
+        Card::Root {
             class: "w-full max-w-xs",
-            CardHeader {
+            Card::Header {
                 Skeleton { class: "h-4 w-2/3" }
                 Skeleton { class: "h-4 w-1/2" }
             }
-            CardContent {
+            Card::Content {
                 Skeleton { class: "aspect-video w-full" }
             }
         }

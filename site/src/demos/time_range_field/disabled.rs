@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarTime, EditableSegmentKind, TimeRange, TimeRangeField, TimeRangeFieldEndInput,
-    TimeRangeFieldLabel, TimeRangeFieldStartInput, TimeValue,
-};
+use shadcn_dioxus::{CalendarTime, EditableSegmentKind, TimeRange, TimeRangeField, TimeValue};
 
 #[component]
 pub fn TimeRangeFieldDisabled() -> Element {
@@ -13,40 +10,40 @@ pub fn TimeRangeFieldDisabled() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-4",
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 disabled: true,
-                TimeRangeFieldLabel { "Disabled" }
+                TimeRangeField::Label { "Disabled" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 read_only: true,
-                TimeRangeFieldLabel { "Read-only" }
+                TimeRangeField::Label { "Read-only" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 read_only_segments: vec![EditableSegmentKind::Minute],
-                TimeRangeFieldLabel { "Minutes locked (hours & period editable)" }
+                TimeRangeField::Label { "Minutes locked (hours & period editable)" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
         }

@@ -1,14 +1,14 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{NativeSelect, NativeSelectOption};
+use shadcn_dioxus::NativeSelect;
 
 #[component]
 pub fn NativeSelectInvalid() -> Element {
     rsx! {
-        NativeSelect { "aria-invalid": "true", "aria-label": "Invalid fruit select",
-            NativeSelectOption { value: "", "Error state" }
-            NativeSelectOption { value: "apple", "Apple" }
-            NativeSelectOption { value: "banana", "Banana" }
-            NativeSelectOption { value: "blueberry", "Blueberry" }
+        NativeSelect::Root { "aria-invalid": "true", "aria-label": "Invalid fruit select",
+            NativeSelect::Option { value: "", "Error state" }
+            NativeSelect::Option { value: "apple", "Apple" }
+            NativeSelect::Option { value: "banana", "Banana" }
+            NativeSelect::Option { value: "blueberry", "Blueberry" }
         }
     }
 }

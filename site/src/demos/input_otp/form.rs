@@ -1,31 +1,27 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::RefreshCw;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonType, ButtonVariant, Card, CardContent, CardDescription, CardFooter,
-    CardHeader, CardTitle, Field, FieldDescription, FieldLabel, InputOTP, InputOTPGroup,
-    InputOTPSeparator, InputOTPSlot,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonType, ButtonVariant, Card, Field, InputOTP};
 
 #[component]
 pub fn InputOtpForm() -> Element {
     rsx! {
-        Card {
+        Card::Root {
             class: "mx-auto max-w-md",
             has_footer: true,
-            CardHeader {
+            Card::Header {
                 has_description: true,
-                CardTitle { "Verify your login" }
-                CardDescription {
+                Card::Title { "Verify your login" }
+                Card::Description {
                     "Enter the verification code we sent to your email address: "
                     span { class: "font-medium", "m@example.com" }
                     "."
                 }
             }
-            CardContent {
-                Field {
+            Card::Content {
+                Field::Root {
                     div {
                         class: "flex items-center justify-between",
-                        FieldLabel {
+                        Field::Label {
                             r#for: "otp-verification",
                             "Verification code"
                         }
@@ -36,31 +32,31 @@ pub fn InputOtpForm() -> Element {
                             "Resend Code"
                         }
                     }
-                    InputOTP {
+                    InputOTP::Root {
                         max_length: 6,
                         input_id: "otp-verification",
                         required: true,
-                        InputOTPGroup {
+                        InputOTP::Group {
                             class: "*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl",
-                            InputOTPSlot { index: 0 }
-                            InputOTPSlot { index: 1 }
-                            InputOTPSlot { index: 2 }
+                            InputOTP::Slot { index: 0 }
+                            InputOTP::Slot { index: 1 }
+                            InputOTP::Slot { index: 2 }
                         }
-                        InputOTPSeparator { class: "mx-2" }
-                        InputOTPGroup {
+                        InputOTP::Separator { class: "mx-2" }
+                        InputOTP::Group {
                             class: "*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl",
-                            InputOTPSlot { index: 3 }
-                            InputOTPSlot { index: 4 }
-                            InputOTPSlot { index: 5 }
+                            InputOTP::Slot { index: 3 }
+                            InputOTP::Slot { index: 4 }
+                            InputOTP::Slot { index: 5 }
                         }
                     }
-                    FieldDescription {
+                    Field::Description {
                         a { href: "#", "I no longer have access to this email address." }
                     }
                 }
             }
-            CardFooter {
-                Field {
+            Card::Footer {
+                Field::Root {
                     Button {
                         r#type: ButtonType::Submit,
                         class: "w-full",

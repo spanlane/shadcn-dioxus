@@ -1,51 +1,48 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupInput, InputGroupText,
-    InputGroupTextarea,
-};
+use shadcn_dioxus::{InputGroup, InputGroupAddonAlign};
 
 #[component]
 pub fn InputGroupTextExample() -> Element {
     rsx! {
         div {
             class: "grid w-full max-w-sm gap-6",
-            InputGroup {
-                InputGroupInput { placeholder: "0.00" }
-                InputGroupAddon {
-                    InputGroupText { "$" }
+            InputGroup::Root {
+                InputGroup::Input { placeholder: "0.00" }
+                InputGroup::Addon {
+                    InputGroup::Text { "$" }
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
-                    InputGroupText { "USD" }
+                    InputGroup::Text { "USD" }
                 }
             }
-            InputGroup {
-                InputGroupInput {
+            InputGroup::Root {
+                InputGroup::Input {
                     placeholder: "example.com",
                     class: "ps-0.5!",
                 }
-                InputGroupAddon {
-                    InputGroupText { "https://" }
+                InputGroup::Addon {
+                    InputGroup::Text { "https://" }
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
-                    InputGroupText { ".com" }
+                    InputGroup::Text { ".com" }
                 }
             }
-            InputGroup {
-                InputGroupInput { placeholder: "Enter your username" }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: "Enter your username" }
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
-                    InputGroupText { "@company.com" }
+                    InputGroup::Text { "@company.com" }
                 }
             }
-            InputGroup {
+            InputGroup::Root {
                 has_block_addon: true,
                 has_textarea: true,
-                InputGroupTextarea { placeholder: "Enter your message" }
-                InputGroupAddon {
+                InputGroup::Textarea { placeholder: "Enter your message" }
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::BlockEnd,
-                    InputGroupText {
+                    InputGroup::Text {
                         class: "text-xs text-muted-foreground",
                         "120 characters left"
                     }

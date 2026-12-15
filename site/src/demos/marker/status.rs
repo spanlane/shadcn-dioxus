@@ -1,17 +1,17 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Marker, MarkerContent, MarkerIcon, MarkerVariant, Spinner};
+use shadcn_dioxus::{Marker, MarkerVariant, Spinner};
 
 #[component]
 pub fn MarkerStatus() -> Element {
     rsx! {
         div { class: "flex w-full max-w-sm flex-col gap-8 py-12",
-            Marker { role: "status",
-                MarkerIcon { Spinner {} }
-                MarkerContent { "Compacting conversation" }
+            Marker::Root { role: "status",
+                Marker::Icon { Spinner {} }
+                Marker::Content { "Compacting conversation" }
             }
-            Marker { variant: MarkerVariant::Separator, role: "status",
-                MarkerIcon { Spinner {} }
-                MarkerContent { "Running tests" }
+            Marker::Root { variant: MarkerVariant::Separator, role: "status",
+                Marker::Icon { Spinner {} }
+                Marker::Content { "Running tests" }
             }
         }
     }

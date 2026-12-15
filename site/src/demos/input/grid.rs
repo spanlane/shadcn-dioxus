@@ -1,17 +1,17 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldGroup, FieldLabel, Input};
+use shadcn_dioxus::{Field, Input};
 
 #[component]
 pub fn InputGrid() -> Element {
     rsx! {
-        FieldGroup {
+        Field::Group {
             class: "grid w-full max-w-sm grid-cols-2",
-            Field {
-                FieldLabel { r#for: "input-first-name", "First Name" }
+            Field::Root {
+                Field::Label { r#for: "input-first-name", "First Name" }
                 Input { id: "input-first-name", placeholder: "Jordan" }
             }
-            Field {
-                FieldLabel { r#for: "input-last-name", "Last Name" }
+            Field::Root {
+                Field::Label { r#for: "input-last-name", "Last Name" }
                 Input { id: "input-last-name", placeholder: "Lee" }
             }
         }

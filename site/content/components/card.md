@@ -43,26 +43,22 @@ shadcn-dioxus add card
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
-};
+use shadcn_dioxus::Card;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Card { has_footer: true,
-            CardHeader { has_action: true, has_description: true,
-                CardTitle { "Card Title" }
-                CardDescription { "Card Description" }
-                CardAction { "Card Action" }
-            }
-            CardContent {
-                p { "Card Content" }
-            }
-            CardFooter {
-                p { "Card Footer" }
-            }
+```rust showLineNumbers
+rsx! {
+    Card::Root { has_footer: true,
+        Card::Header { has_action: true, has_description: true,
+            Card::Title { "Card Title" }
+            Card::Description { "Card Description" }
+            Card::Action { "Card Action" }
+        }
+        Card::Content {
+            p { "Card Content" }
+        }
+        Card::Footer {
+            p { "Card Footer" }
         }
     }
 }
@@ -126,8 +122,3 @@ Header section holding a title, description, and optional trailing action.
 ### CardTitle, CardDescription, CardAction, CardContent, CardFooter
 
 Structural subcomponents accepting `class: Option<String>`, global HTML attributes, and `children`.
-
-## Accessibility
-
-- Uses semantic container structure and supports forwarding landmark roles or `aria-labelledby` attributes when a card represents a distinct region.
-- Use `has_cover`, `has_footer`, `has_action`, and `has_description` when composing cover media, footers, or header actions so spacing and grid alignment remain consistent across all rendering targets.

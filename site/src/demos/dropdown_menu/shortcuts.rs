@@ -1,14 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
-    DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, DropdownMenu};
 
 #[component]
 pub fn DropdownMenuShortcuts() -> Element {
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -19,26 +16,26 @@ pub fn DropdownMenuShortcuts() -> Element {
                     }
                 }),
             }
-            DropdownMenuContent {
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "My Account" }
-                    DropdownMenuItem {
+            DropdownMenu::Content {
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "My Account" }
+                    DropdownMenu::Item {
                         "Profile"
-                        DropdownMenuShortcut { "⇧⌘P" }
+                        DropdownMenu::Shortcut { "⇧⌘P" }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         "Billing"
-                        DropdownMenuShortcut { "⌘B" }
+                        DropdownMenu::Shortcut { "⌘B" }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         "Settings"
-                        DropdownMenuShortcut { "⌘S" }
+                        DropdownMenu::Shortcut { "⌘S" }
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Item {
                     "Log out"
-                    DropdownMenuShortcut { "⇧⌘Q" }
+                    DropdownMenu::Shortcut { "⇧⌘Q" }
                 }
             }
         }

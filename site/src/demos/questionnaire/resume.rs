@@ -1,11 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Button, ButtonType, ButtonVariant, Questionnaire, QuestionnaireActions, QuestionnaireChoice,
-    QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireInput,
-    QuestionnaireItem, QuestionnaireItemDefinition, QuestionnaireNext, QuestionnairePrevious,
-    QuestionnaireProgress, QuestionnaireSubmit, QuestionnaireSubmitData, QuestionnaireTitle,
-    ToastOptions,
+    Button, ButtonType, ButtonVariant, Questionnaire, QuestionnaireItemDefinition,
+    QuestionnaireSubmitData, ToastOptions,
 };
 
 fn format_answer(data: &QuestionnaireSubmitData, name: &str) -> String {
@@ -27,7 +24,7 @@ pub fn QuestionnaireResume() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             default_item: "verification",
             items: Some(items),
@@ -49,61 +46,61 @@ pub fn QuestionnaireResume() -> Element {
                     }),
                 );
             },
-            QuestionnaireProgress {}
+            Questionnaire::Progress {}
 
-            QuestionnaireItem { name: "change", required: true,
-                QuestionnaireTitle { "What kind of migration is this?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "change", required: true,
+                Questionnaire::Title { "What kind of migration is this?" }
+                Questionnaire::Description {
                     "This answer was saved during the previous session."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice {
+                Questionnaire::Choices {
+                    Questionnaire::Choice {
                         value: "incremental",
                         default_checked: Some(true),
                         "Incremental migration"
                     }
-                    QuestionnaireChoice { value: "cutover", "Single cutover" }
+                    Questionnaire::Choice { value: "cutover", "Single cutover" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { name: "verification", multiple: true, required: true,
-                QuestionnaireTitle { "How should the migration be verified?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "verification", multiple: true, required: true,
+                Questionnaire::Title { "How should the migration be verified?" }
+                Questionnaire::Description {
                     "These checks were selected during the previous session."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice {
+                Questionnaire::Choices {
+                    Questionnaire::Choice {
                         value: "tests",
                         default_checked: Some(true),
                         "Run migration tests"
                     }
-                    QuestionnaireChoice {
+                    Questionnaire::Choice {
                         value: "typecheck",
                         default_checked: Some(true),
                         "Run the typecheck"
                     }
-                    QuestionnaireChoice { value: "manual", "Perform a manual smoke test" }
+                    Questionnaire::Choice { value: "manual", "Perform a manual smoke test" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { name: "notes",
-                QuestionnaireTitle { "Anything else the agent should remember?" }
-                QuestionnaireDescription { "This note was saved with the draft." }
-                QuestionnaireInput {
+            Questionnaire::Item { name: "notes",
+                Questionnaire::Title { "Anything else the agent should remember?" }
+                Questionnaire::Description { "This note was saved with the draft." }
+                Questionnaire::Input {
                     "aria-label": "Saved migration note",
                     default_value: "Keep the existing public API stable.",
                 }
             }
 
-            QuestionnaireActions {
+            Questionnaire::Actions {
                 Button { r#type: ButtonType::Reset, variant: ButtonVariant::Outline,
                     "Reset changes"
                 }
-                QuestionnairePrevious {}
-                QuestionnaireNext { "Next" }
-                QuestionnaireSubmit { "Update draft" }
+                Questionnaire::Previous {}
+                Questionnaire::Next { "Next" }
+                Questionnaire::Submit { "Update draft" }
             }
         }
     }

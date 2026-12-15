@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{ToggleGroup, ToggleGroupItem, ToggleGroupMode, ToggleVariant};
+use shadcn_dioxus::{ToggleGroup, ToggleGroupMode, ToggleVariant};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -33,22 +33,22 @@ pub fn ToggleGroupRtl() -> Element {
     let t = TRANSLATIONS.get(lang);
 
     rsx! {
-        ToggleGroup {
+        ToggleGroup::Root {
             r#type: ToggleGroupMode::Single,
             variant: Some(ToggleVariant::Outline),
             default_value: "list",
             dir: Some(lang.dir()),
-            ToggleGroupItem {
+            ToggleGroup::Item {
                 value: "list",
                 "aria-label": t.list,
                 "{t.list}"
             }
-            ToggleGroupItem {
+            ToggleGroup::Item {
                 value: "grid",
                 "aria-label": t.grid,
                 "{t.grid}"
             }
-            ToggleGroupItem {
+            ToggleGroup::Item {
                 value: "cards",
                 "aria-label": t.cards,
                 "{t.cards}"

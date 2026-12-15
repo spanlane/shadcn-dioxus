@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow,
-};
+use shadcn_dioxus::Table;
 
 struct Invoice {
     invoice: &'static str,
@@ -58,31 +56,31 @@ const INVOICES: &[Invoice] = &[
 #[component]
 pub fn TableDemo() -> Element {
     rsx! {
-        Table {
-            TableCaption { "A list of your recent invoices." }
-            TableHeader {
-                TableRow {
-                    TableHead { class: "w-[100px]", "Invoice" }
-                    TableHead { "Status" }
-                    TableHead { "Method" }
-                    TableHead { class: "text-end", "Amount" }
+        Table::Root {
+            Table::Caption { "A list of your recent invoices." }
+            Table::Header {
+                Table::Row {
+                    Table::Head { class: "w-[100px]", "Invoice" }
+                    Table::Head { "Status" }
+                    Table::Head { "Method" }
+                    Table::Head { class: "text-end", "Amount" }
                 }
             }
-            TableBody {
+            Table::Body {
                 for item in INVOICES {
-                    TableRow {
+                    Table::Row {
                         key: "{item.invoice}",
-                        TableCell { class: "font-medium", "{item.invoice}" }
-                        TableCell { "{item.payment_status}" }
-                        TableCell { "{item.payment_method}" }
-                        TableCell { class: "text-end", "{item.total_amount}" }
+                        Table::Cell { class: "font-medium", "{item.invoice}" }
+                        Table::Cell { "{item.payment_status}" }
+                        Table::Cell { "{item.payment_method}" }
+                        Table::Cell { class: "text-end", "{item.total_amount}" }
                     }
                 }
             }
-            TableFooter {
-                TableRow {
-                    TableCell { colspan: "3", "Total" }
-                    TableCell { class: "text-end", "$2,500.00" }
+            Table::Footer {
+                Table::Row {
+                    Table::Cell { colspan: "3", "Total" }
+                    Table::Cell { class: "text-end", "$2,500.00" }
                 }
             }
         }

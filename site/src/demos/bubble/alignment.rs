@@ -1,17 +1,17 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Bubble, BubbleAlign, BubbleContent, BubbleVariant};
+use shadcn_dioxus::{Bubble, BubbleAlign, BubbleVariant};
 
 #[component]
 pub fn BubbleAlignmentDemo() -> Element {
     rsx! {
         div { class: "flex w-full max-w-sm flex-col gap-8 py-12",
-            Bubble { variant: BubbleVariant::Muted,
-                BubbleContent {
+            Bubble::Root { variant: BubbleVariant::Muted,
+                Bubble::Content {
                     "This bubble is aligned to the start. This is the default alignment."
                 }
             }
-            Bubble { align: BubbleAlign::End,
-                BubbleContent {
+            Bubble::Root { align: BubbleAlign::End,
+                Bubble::Content {
                     "This bubble is aligned to the end. Use this for user messages."
                 }
             }

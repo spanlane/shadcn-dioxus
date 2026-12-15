@@ -46,14 +46,12 @@ shadcn-dioxus add spinner
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::Spinner;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Spinner {}
-    }
+```rust showLineNumbers
+rsx! {
+    Spinner {}
 }
 ```
 
@@ -119,13 +117,3 @@ Add a spinner to a `Badge` to indicate a loading state. Pass `"data-icon": "inli
 To enable RTL support across your app, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="spinner-rtl" direction="rtl" />
-
-## API Reference
-
-| Component | Key Props | Description |
-|---|---|---|
-| `Spinner` | `class`, `attributes` | Inline animated `<svg>` loading indicator (`size-4 animate-spin` by default) forwarding SVG and global HTML attributes. |
-
-## Accessibility
-
-`Spinner` renders an inline `<svg>` directly with `role="status"` and `aria-label="Loading"` (without `aria-hidden="true"`), allowing assistive technologies to announce loading states. Override `aria_label` when a more specific status message is appropriate.

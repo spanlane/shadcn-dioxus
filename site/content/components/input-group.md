@@ -55,18 +55,16 @@ shadcn-dioxus add button input textarea
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use dioxus_icons::lucide::Search;
-use shadcn_dioxus::{InputGroup, InputGroupAddon, InputGroupInput};
+use shadcn_dioxus::InputGroup;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        InputGroup {
-            InputGroupInput { placeholder: "Search..." }
-            InputGroupAddon {
-                Search { class: "size-4", "aria-hidden": "true" }
-            }
+```rust showLineNumbers
+rsx! {
+    InputGroup::Root {
+        InputGroup::Input { placeholder: "Search..." }
+        InputGroup::Addon {
+            Search { class: "size-4", "aria-hidden": "true" }
         }
     }
 }
@@ -128,33 +126,21 @@ Use `align: InputGroupAddonAlign::BlockEnd` (with `has_block_addon: true` on `In
 
 <ComponentPreview name="input-group-button" previewClassName="h-72" />
 
-## Tooltip
+## Kbd
 
-<ComponentPreview name="input-group-tooltip" previewClassName="h-72" />
-
-## Textarea
-
-<ComponentPreview name="input-group-textarea" previewClassName="h-96" />
-
-## Spinner
-
-<ComponentPreview name="input-group-spinner" previewClassName="h-80" />
-
-## Label
-
-<ComponentPreview name="input-group-label" previewClassName="h-72" />
+<ComponentPreview name="input-group-kbd" previewClassName="h-40" />
 
 ## Dropdown
 
 <ComponentPreview name="input-group-dropdown" previewClassName="h-56" />
 
-## Button Group
+## Spinner
 
-<ComponentPreview name="input-group-button-group" previewClassName="h-48" />
+<ComponentPreview name="input-group-spinner" previewClassName="h-80" />
 
-## Kbd
+## Textarea
 
-<ComponentPreview name="input-group-kbd" previewClassName="h-40" />
+<ComponentPreview name="input-group-textarea" previewClassName="h-96" />
 
 ## Custom Input
 
@@ -162,15 +148,23 @@ Add `data-slot="input-group-control"` to a custom `<input>` or `<textarea>` elem
 
 <ComponentPreview name="input-group-custom" previewClassName="h-56" />
 
+## Tooltip
+
+<ComponentPreview name="input-group-tooltip" previewClassName="h-72" />
+
+## Label
+
+<ComponentPreview name="input-group-label" previewClassName="h-72" />
+
+## Button Group
+
+<ComponentPreview name="input-group-button-group" previewClassName="h-48" />
+
 ## RTL
 
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="input-group-rtl" direction="rtl" previewClassName="h-[30rem]" />
-
-## Accessibility
-
-`InputGroup` connects `InputGroupAddon` clicks to the mounted `InputGroupInput` or `InputGroupTextarea` so clicking static icons or labels focuses the text control, while `InputGroupButton` stops propagation so interactive button actions execute without stealing focus. Always place the input control before its addons in DOM order for predictable keyboard navigation.
 
 ## API Reference
 

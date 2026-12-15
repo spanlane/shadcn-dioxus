@@ -1,25 +1,25 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{GitBranch, Search};
-use shadcn_dioxus::{Marker, MarkerContent, MarkerIcon, MarkerVariant, Spinner};
+use shadcn_dioxus::{Marker, MarkerVariant, Spinner};
 
 #[component]
 pub fn MarkerDemo() -> Element {
     rsx! {
         div { class: "flex w-full max-w-sm flex-col gap-8 py-12",
-            Marker {
-                MarkerIcon { GitBranch { class: "size-4", "aria-hidden": "true" } }
-                MarkerContent { "Switched to a new branch" }
+            Marker::Root {
+                Marker::Icon { GitBranch { class: "size-4", "aria-hidden": "true" } }
+                Marker::Content { "Switched to a new branch" }
             }
-            Marker { role: "status",
-                MarkerIcon { Spinner {} }
-                MarkerContent { class: "shimmer", "Thinking..." }
+            Marker::Root { role: "status",
+                Marker::Icon { Spinner {} }
+                Marker::Content { class: "shimmer", "Thinking..." }
             }
-            Marker { variant: MarkerVariant::Separator,
-                MarkerContent { "Conversation compacted" }
+            Marker::Root { variant: MarkerVariant::Separator,
+                Marker::Content { "Conversation compacted" }
             }
-            Marker {
-                MarkerIcon { Search { class: "size-4", "aria-hidden": "true" } }
-                MarkerContent { "Explored 4 files" }
+            Marker::Root {
+                Marker::Icon { Search { class: "size-4", "aria-hidden": "true" } }
+                Marker::Content { "Explored 4 files" }
             }
         }
     }

@@ -3,6 +3,8 @@ title: Pagination
 description: Pagination with page navigation, next and previous links.
 section: Components
 order: 290
+links:
+  doc: monoxus:pagination
 ---
 
 <ComponentPreview name="pagination-demo" />
@@ -49,35 +51,30 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink,
-    PaginationNext, PaginationPrevious,
-};
+use shadcn_dioxus::Pagination;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Pagination {
-            PaginationContent {
-                PaginationItem {
-                    PaginationPrevious { href: "#" }
-                }
-                PaginationItem {
-                    PaginationLink { href: "#", "1" }
-                }
-                PaginationItem {
-                    PaginationLink { href: "#", is_active: true, "2" }
-                }
-                PaginationItem {
-                    PaginationLink { href: "#", "3" }
-                }
-                PaginationItem {
-                    PaginationEllipsis {}
-                }
-                PaginationItem {
-                    PaginationNext { href: "#" }
-                }
+```rust showLineNumbers
+rsx! {
+    Pagination::Root {
+        Pagination::Content {
+            Pagination::Item {
+                Pagination::Previous { href: "#" }
+            }
+            Pagination::Item {
+                Pagination::Link { href: "#", "1" }
+            }
+            Pagination::Item {
+                Pagination::Link { href: "#", is_active: true, "2" }
+            }
+            Pagination::Item {
+                Pagination::Link { href: "#", "3" }
+            }
+            Pagination::Item {
+                Pagination::Ellipsis {}
+            }
+            Pagination::Item {
+                Pagination::Next { href: "#" }
             }
         }
     }
@@ -169,30 +166,3 @@ pub fn RouterPageItem(page: usize, is_active: bool) -> Element {
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl). Pass localized `text` props on `PaginationPrevious` and `PaginationNext`; chevron icons automatically flip in RTL layouts.
 
 <ComponentPreview name="pagination-rtl" direction="rtl" />
-
-## Accessibility
-
-`Pagination` renders a `<nav role="navigation" aria-label="pagination">` landmark. Active links set `aria-current="page"`, previous/next controls include descriptive `"aria-label"` attributes, and `PaginationEllipsis` hides its visual dots with `aria-hidden="true"` while exposing `"More pages"` to screen readers.
-
-## API Reference
-
-### Static Pagination
-
-| Component | Key Props |
-| --- | --- |
-| `Pagination` | `class` |
-| `PaginationContent` | `class` |
-| `PaginationItem` | `class` |
-| `PaginationLink` | `is_active` (`false`), `size` (`ButtonSize::Icon`), `href`, `on_click`, `child`, `class` |
-| `PaginationPrevious` | `text` (`"Previous"`), `is_active`, `href`, `on_click`, `class`, `children` |
-| `PaginationNext` | `text` (`"Next"`), `is_active`, `href`, `on_click`, `class`, `children` |
-| `PaginationEllipsis` | `class` |
-
-### Stateful Pagination
-
-| Component | Key Props |
-| --- | --- |
-| `PaginationRoot` | `count`, `per_page` (`1`), `sibling_count` (`1`), `page`, `default_page` (`1`), `on_page_change`, `loop_focus`, `dir`, `render_children`, `class` |
-| `PaginationPage` | `page: PageData`, `size`, `disabled`, `aria_label`, `on_click`, `child`, `class` |
-| `PaginationPrevButton` | `text` (`"Previous"`), `disabled`, `on_click`, `child`, `class`, `children` |
-| `PaginationNextButton` | `text` (`"Next"`), `disabled`, `on_click`, `child`, `class`, `children` |

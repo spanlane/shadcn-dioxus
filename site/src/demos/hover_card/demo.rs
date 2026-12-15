@@ -1,13 +1,13 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Button, ButtonVariant, HoverCard, HoverCardContent, HoverCardTrigger};
+use shadcn_dioxus::{Button, ButtonVariant, HoverCard};
 
 #[component]
 pub fn HoverCardDemo() -> Element {
     rsx! {
-        HoverCard {
+        HoverCard::Root {
             open_delay: 10,
             close_delay: 100,
-            HoverCardTrigger {
+            HoverCard::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -18,7 +18,7 @@ pub fn HoverCardDemo() -> Element {
                     }
                 }),
             }
-            HoverCardContent {
+            HoverCard::Content {
                 class: "flex w-64 flex-col gap-0.5",
                 div { class: "font-semibold", "@dioxus" }
                 div { "Fullstack Rust framework for web, desktop, and mobile apps." }

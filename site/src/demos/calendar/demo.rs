@@ -7,7 +7,7 @@ pub fn CalendarDemo() -> Element {
     let mut selected = use_signal(|| Some(today));
 
     rsx! {
-        Calendar {
+        Calendar::Root {
             class: "rounded-lg border",
             caption_layout: CalendarCaptionLayout::Dropdown,
             today: Some(today),

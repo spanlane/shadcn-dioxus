@@ -1,39 +1,36 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink,
-    NavigationMenuList, NavigationMenuTrigger, navigation_menu_trigger_style,
-};
+use shadcn_dioxus::{NavigationMenu, navigation_menu_trigger_style};
 
 #[component]
 pub fn NavigationMenuSimple() -> Element {
     rsx! {
-        NavigationMenu {
-            NavigationMenuList {
-                NavigationMenuItem { value: "guides",
-                    NavigationMenuTrigger { "Guides" }
-                    NavigationMenuContent {
+        NavigationMenu::Root {
+            NavigationMenu::List {
+                NavigationMenu::Item { value: "guides",
+                    NavigationMenu::Trigger { "Guides" }
+                    NavigationMenu::Content {
                         ul { class: "grid w-48 gap-1 p-1",
                             li {
-                                NavigationMenuLink { href: "/docs", "Introduction" }
+                                NavigationMenu::Link { href: "/docs", "Introduction" }
                             }
                             li {
-                                NavigationMenuLink { href: "/docs/installation", "Installation" }
+                                NavigationMenu::Link { href: "/docs/installation", "Installation" }
                             }
                             li {
-                                NavigationMenuLink { href: "/docs/theming", "Theming" }
+                                NavigationMenu::Link { href: "/docs/theming", "Theming" }
                             }
                         }
                     }
                 }
-                NavigationMenuItem { value: "components",
-                    NavigationMenuLink {
+                NavigationMenu::Item { value: "components",
+                    NavigationMenu::Link {
                         href: "/docs/components",
                         class: navigation_menu_trigger_style(),
                         "Components"
                     }
                 }
-                NavigationMenuItem { value: "blocks",
-                    NavigationMenuLink {
+                NavigationMenu::Item { value: "blocks",
+                    NavigationMenu::Link {
                         href: "/blocks",
                         class: navigation_menu_trigger_style(),
                         "Blocks"

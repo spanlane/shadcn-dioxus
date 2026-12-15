@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Kbd, KbdGroup};
+use shadcn_dioxus::Kbd;
 
 #[component]
 pub fn KbdGroupExample() -> Element {
@@ -9,9 +9,9 @@ pub fn KbdGroupExample() -> Element {
             p {
                 class: "text-sm text-muted-foreground",
                 "Use "
-                KbdGroup {
-                    Kbd { "Ctrl + B" }
-                    Kbd { "Ctrl + K" }
+                Kbd::Group {
+                    Kbd::Root { "Ctrl + B" }
+                    Kbd::Root { "Ctrl + K" }
                 }
                 " to open the command palette"
             }

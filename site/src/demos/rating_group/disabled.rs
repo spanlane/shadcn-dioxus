@@ -5,7 +5,7 @@ use shadcn_dioxus::RatingGroup;
 pub fn RatingGroupDisabled() -> Element {
     rsx! {
         div { class: "flex flex-col items-center gap-2",
-            RatingGroup {
+            RatingGroup::Root {
                 default_value: Some(3.0),
                 max: 5,
                 disabled: true,

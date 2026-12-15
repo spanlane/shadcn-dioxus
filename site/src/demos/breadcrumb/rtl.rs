@@ -1,11 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Dot;
 use shadcn_dioxus::icons::ChevronDown;
-use shadcn_dioxus::{
-    Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage,
-    BreadcrumbSeparator, Direction, DropdownMenu, DropdownMenuContent, DropdownMenuGroup,
-    DropdownMenuItem, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Breadcrumb, Direction, DropdownMenu};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -54,34 +50,34 @@ pub fn BreadcrumbRtl() -> Element {
     let components_label = copy.components;
 
     rsx! {
-        Breadcrumb { dir: "{dir_str}",
-            BreadcrumbList {
-                BreadcrumbItem {
-                    BreadcrumbLink { href: "#home", "{copy.home}" }
+        Breadcrumb::Root { dir: "{dir_str}",
+            Breadcrumb::List {
+                Breadcrumb::Item {
+                    Breadcrumb::Link { href: "#home", "{copy.home}" }
                 }
-                BreadcrumbSeparator {
+                Breadcrumb::Separator {
                     Dot { class: "size-4", "aria-hidden": "true" }
                 }
-                BreadcrumbItem {
-                    DropdownMenu { dir: Some(lang.dir()),
-                        DropdownMenuTrigger { class: "flex items-center gap-1",
+                Breadcrumb::Item {
+                    DropdownMenu::Root { dir: Some(lang.dir()),
+                        DropdownMenu::Trigger { class: "flex items-center gap-1",
                             "{components_label}"
                             ChevronDown { class: "size-3.5" }
                         }
-                        DropdownMenuContent { "data-lang": data_lang,
-                            DropdownMenuGroup {
-                                DropdownMenuItem { "{copy.documentation}" }
-                                DropdownMenuItem { "{copy.themes}" }
-                                DropdownMenuItem { "{copy.github}" }
+                        DropdownMenu::Content { "data-lang": data_lang,
+                            DropdownMenu::Group {
+                                DropdownMenu::Item { "{copy.documentation}" }
+                                DropdownMenu::Item { "{copy.themes}" }
+                                DropdownMenu::Item { "{copy.github}" }
                             }
                         }
                     }
                 }
-                BreadcrumbSeparator {
+                Breadcrumb::Separator {
                     Dot { class: "size-4", "aria-hidden": "true" }
                 }
-                BreadcrumbItem {
-                    BreadcrumbPage { "{copy.breadcrumb}" }
+                Breadcrumb::Item {
+                    Breadcrumb::Page { "{copy.breadcrumb}" }
                 }
             }
         }

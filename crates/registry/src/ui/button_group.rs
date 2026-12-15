@@ -6,7 +6,7 @@
 use dioxus::prelude::*;
 use monoxus::foundation::compose::merge_props;
 
-use crate::ui::separator::{Separator, SeparatorOrientation};
+use crate::ui::separator::{Separator as UiSeparator, SeparatorOrientation};
 use crate::utils::cn;
 
 const BUTTON_GROUP_BASE_CLASS: &str = "cn-button-group group/button-group flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1";
@@ -166,7 +166,7 @@ pub fn ButtonGroupSeparator(props: ButtonGroupSeparatorProps) -> Element {
     );
 
     rsx! {
-        Separator {
+        UiSeparator {
             id: props.id,
             class: merged_class,
             style: props.style,
@@ -177,6 +177,15 @@ pub fn ButtonGroupSeparator(props: ButtonGroupSeparatorProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    ButtonGroup as Root,
+    ButtonGroupProps as RootProps,
+    ButtonGroupText as Text,
+    ButtonGroupTextProps as TextProps,
+    ButtonGroupSeparator as Separator,
+    ButtonGroupSeparatorProps as SeparatorProps,
+};
 
 #[cfg(test)]
 mod tests {

@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Calculator, Calendar, CreditCard, Settings, Smile, User};
-use shadcn_dioxus::{
-    Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
-    CommandShortcut,
-};
+use shadcn_dioxus::Command;
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -62,55 +59,55 @@ pub fn CommandRtl() -> Element {
     let dir = lang.dir_str();
 
     rsx! {
-        Command {
+        Command::Root {
             label: t.suggestions,
             class: "max-w-sm rounded-lg border",
             dir: dir,
-            CommandInput {
+            Command::Input {
                 placeholder: t.placeholder,
                 dir: dir,
             }
-            CommandList {
-                CommandEmpty { "{t.empty}" }
-                CommandGroup {
+            Command::List {
+                Command::Empty { "{t.empty}" }
+                Command::Group {
                     heading: t.suggestions,
-                    CommandItem {
+                    Command::Item {
                         value: t.calendar,
                         Calendar { class: "size-4", "aria-hidden": "true" }
                         span { "{t.calendar}" }
                     }
-                    CommandItem {
+                    Command::Item {
                         value: t.search_emoji,
                         Smile { class: "size-4", "aria-hidden": "true" }
                         span { "{t.search_emoji}" }
                     }
-                    CommandItem {
+                    Command::Item {
                         value: t.calculator,
                         disabled: true,
                         Calculator { class: "size-4", "aria-hidden": "true" }
                         span { "{t.calculator}" }
                     }
                 }
-                CommandSeparator {}
-                CommandGroup {
+                Command::Separator {}
+                Command::Group {
                     heading: t.settings,
-                    CommandItem {
+                    Command::Item {
                         value: t.profile,
                         User { class: "size-4", "aria-hidden": "true" }
                         span { "{t.profile}" }
-                        CommandShortcut { "⌘P" }
+                        Command::Shortcut { "⌘P" }
                     }
-                    CommandItem {
+                    Command::Item {
                         value: t.billing,
                         CreditCard { class: "size-4", "aria-hidden": "true" }
                         span { "{t.billing}" }
-                        CommandShortcut { "⌘B" }
+                        Command::Shortcut { "⌘B" }
                     }
-                    CommandItem {
+                    Command::Item {
                         value: t.settings,
                         Settings { class: "size-4", "aria-hidden": "true" }
                         span { "{t.settings}" }
-                        CommandShortcut { "⌘S" }
+                        Command::Shortcut { "⌘S" }
                     }
                 }
             }

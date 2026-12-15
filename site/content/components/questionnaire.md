@@ -60,80 +60,75 @@ shadcn-dioxus add button
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDefinition,
-    QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireInput,
-    QuestionnaireItem, QuestionnaireItemDefinition, QuestionnaireNext, QuestionnairePrevious,
-    QuestionnaireProgress, QuestionnaireShortcutMode, QuestionnaireSkip, QuestionnaireSubmit,
-    QuestionnaireSubmitData, QuestionnaireTitle,
+    Questionnaire, QuestionnaireChoiceDefinition, QuestionnaireItemDefinition,
+    QuestionnaireShortcutMode, QuestionnaireSubmitData,
 };
+```
 
-#[component]
-pub fn Example() -> Element {
-    let items = vec![
-        QuestionnaireItemDefinition::new("direction")
-            .with_required(true)
-            .with_has_input(true)
-            .with_choices(vec![
-                QuestionnaireChoiceDefinition::new("delegation"),
-                QuestionnaireChoiceDefinition::new("questions"),
-                QuestionnaireChoiceDefinition::new("both"),
-            ]),
-        QuestionnaireItemDefinition::new("detail").with_choices(vec![
-            QuestionnaireChoiceDefinition::new("focused"),
-            QuestionnaireChoiceDefinition::new("complete"),
+```rust showLineNumbers
+let items = vec![
+    QuestionnaireItemDefinition::new("direction")
+        .with_required(true)
+        .with_has_input(true)
+        .with_choices(vec![
+            QuestionnaireChoiceDefinition::new("delegation"),
+            QuestionnaireChoiceDefinition::new("questions"),
+            QuestionnaireChoiceDefinition::new("both"),
         ]),
-    ];
+    QuestionnaireItemDefinition::new("detail").with_choices(vec![
+        QuestionnaireChoiceDefinition::new("focused"),
+        QuestionnaireChoiceDefinition::new("complete"),
+    ]),
+];
 
-    rsx! {
-        Questionnaire {
-            items: Some(items),
-            default_item: "direction",
-            shortcuts: Some(QuestionnaireShortcutMode::Letters),
-            on_submit: move |data: QuestionnaireSubmitData| {
-                let _ = data.values.get("direction");
-            },
-            QuestionnaireProgress {}
-            QuestionnaireItem { name: "direction", required: true,
-                QuestionnaireTitle { "What should we prototype next?" }
-                QuestionnaireDescription { "Choose a direction or write your own." }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "delegation",
-                        span { class: "font-medium", "Delegation" }
-                        span { class: "text-muted-foreground",
-                            "Show how work moves to a specialist."
-                        }
-                    }
-                    QuestionnaireChoice { value: "questions",
-                        span { class: "font-medium", "Question prompts" }
-                        span { class: "text-muted-foreground",
-                            "Show choices while the interface waits."
-                        }
-                    }
-                    QuestionnaireChoice { value: "both", "Both together" }
-                    QuestionnaireInput {
-                        "aria-label": "Another answer",
-                        placeholder: "Type another answer...",
+rsx! {
+    Questionnaire::Root {
+        items: Some(items),
+        default_item: "direction",
+        shortcuts: Some(QuestionnaireShortcutMode::Letters),
+        on_submit: move |data: QuestionnaireSubmitData| {
+            let _ = data.values.get("direction");
+        },
+        Questionnaire::Progress {}
+        Questionnaire::Item { name: "direction", required: true,
+            Questionnaire::Title { "What should we prototype next?" }
+            Questionnaire::Description { "Choose a direction or write your own." }
+            Questionnaire::Choices {
+                Questionnaire::Choice { value: "delegation",
+                    span { class: "font-medium", "Delegation" }
+                    span { class: "text-muted-foreground",
+                        "Show how work moves to a specialist."
                     }
                 }
-                QuestionnaireError {}
-            }
-            QuestionnaireItem { name: "detail",
-                QuestionnaireTitle { "How much detail should it include?" }
-                QuestionnaireDescription { "Skip this if you are not sure yet." }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "focused", "Focused" }
-                    QuestionnaireChoice { value: "complete", "Complete flow" }
+                Questionnaire::Choice { value: "questions",
+                    span { class: "font-medium", "Question prompts" }
+                    span { class: "text-muted-foreground",
+                        "Show choices while the interface waits."
+                    }
                 }
-                QuestionnaireError {}
+                Questionnaire::Choice { value: "both", "Both together" }
+                Questionnaire::Input {
+                    "aria-label": "Another answer",
+                    placeholder: "Type another answer...",
+                }
             }
-            QuestionnaireActions {
-                QuestionnairePrevious {}
-                QuestionnaireSkip {}
-                QuestionnaireNext {}
-                QuestionnaireSubmit {}
+            Questionnaire::Error {}
+        }
+        Questionnaire::Item { name: "detail",
+            Questionnaire::Title { "How much detail should it include?" }
+            Questionnaire::Description { "Skip this if you are not sure yet." }
+            Questionnaire::Choices {
+                Questionnaire::Choice { value: "focused", "Focused" }
+                Questionnaire::Choice { value: "complete", "Complete flow" }
             }
+            Questionnaire::Error {}
+        }
+        Questionnaire::Actions {
+            Questionnaire::Previous {}
+            Questionnaire::Skip {}
+            Questionnaire::Next {}
+            Questionnaire::Submit {}
         }
     }
 }
@@ -295,6 +290,13 @@ Compose `Questionnaire` inside a `Dialog` while keeping dismissal and cancellati
   previewClassName="min-h-[320px] p-4 sm:p-8"
 />
 
+## Accessibility
+
+- Each `QuestionnaireItem` renders a `<fieldset>` with `QuestionnaireTitle` as its `<legend>`, associating `QuestionnaireDescription` and active `QuestionnaireError` messages via deterministic ARIA IDs and exposing `aria-invalid` on invalid steps and controls.
+- Fixed choices preserve native radio (`multiple: false`) and checkbox (`multiple: true`) behavior with arrow-key navigation and optional letter or number shortcuts.
+- `QuestionnaireProgress` exposes `role="progressbar"` with live step updates; inactive items and actions are hidden and non-interactive.
+- Always provide an accessible name on `QuestionnaireInput` using a visible label, `aria-label`, or `aria-labelledby`—a placeholder alone is not an accessible label.
+
 ## API Reference
 
 ### Questionnaire
@@ -336,10 +338,3 @@ Compose `Questionnaire` inside a `Dialog` while keeping dismissal and cancellati
 | `QuestionnaireError` | `class`, `child`, `children` | Validation error slot linked to the step via `aria-describedby`. |
 | `QuestionnaireActions` | `class` | Footer layout grid positioning previous, skip, next, and submit buttons. |
 | `QuestionnairePrevious` / `QuestionnaireSkip` / `QuestionnaireNext` / `QuestionnaireSubmit` | `variant`, `size`, `disabled`, `on_click`, `child` | Navigation and submission buttons accepting standard `ButtonVariant` and `ButtonSize` props. |
-
-## Accessibility
-
-- Each `QuestionnaireItem` renders a `<fieldset>` with `QuestionnaireTitle` as its `<legend>`, associating `QuestionnaireDescription` and active `QuestionnaireError` messages via deterministic ARIA IDs and exposing `aria-invalid` on invalid steps and controls.
-- Fixed choices preserve native radio (`multiple: false`) and checkbox (`multiple: true`) behavior with arrow-key navigation and optional letter or number shortcuts.
-- `QuestionnaireProgress` exposes `role="progressbar"` with live step updates; inactive items and actions are hidden and non-interactive.
-- Always provide an accessible name on `QuestionnaireInput` using a visible label, `aria-label`, or `aria-labelledby`—a placeholder alone is not an accessible label.

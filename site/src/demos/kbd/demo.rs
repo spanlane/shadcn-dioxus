@@ -1,21 +1,21 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Kbd, KbdGroup};
+use shadcn_dioxus::Kbd;
 
 #[component]
 pub fn KbdDemo() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-4",
-            KbdGroup {
-                Kbd { "⌘" }
-                Kbd { "⇧" }
-                Kbd { "⌥" }
-                Kbd { "⌃" }
+            Kbd::Group {
+                Kbd::Root { "⌘" }
+                Kbd::Root { "⇧" }
+                Kbd::Root { "⌥" }
+                Kbd::Root { "⌃" }
             }
-            KbdGroup {
-                Kbd { "Ctrl" }
+            Kbd::Group {
+                Kbd::Root { "Ctrl" }
                 span { "+" }
-                Kbd { "B" }
+                Kbd::Root { "B" }
             }
         }
     }

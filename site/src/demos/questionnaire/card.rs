@@ -1,12 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDefinition,
-    QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireItem,
-    QuestionnaireItemDefinition, QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress,
-    QuestionnaireShortcutMode, QuestionnaireSubmit, QuestionnaireSubmitData, QuestionnaireTitle,
-    ToastOptions,
+    Card, Questionnaire, QuestionnaireChoiceDefinition, QuestionnaireItemDefinition,
+    QuestionnaireShortcutMode, QuestionnaireSubmitData, ToastOptions,
 };
 
 fn first_choice(data: &QuestionnaireSubmitData, name: &str) -> String {
@@ -36,7 +32,7 @@ pub fn QuestionnaireCard() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             default_item: "task",
             items: Some(items),
@@ -55,88 +51,88 @@ pub fn QuestionnaireCard() -> Element {
                     }),
                 );
             },
-            Card { has_footer: true,
-                QuestionnaireItem {
+            Card::Root { has_footer: true,
+                Questionnaire::Item {
                     name: "task",
                     required: true,
                     "aria-labelledby": "questionnaire-card-task-title",
-                    CardHeader { has_action: true, has_description: true,
-                        QuestionnaireTitle {
+                    Card::Header { has_action: true, has_description: true,
+                        Questionnaire::Title {
                             id: "questionnaire-card-task-title",
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
-                                    CardTitle { attributes: attrs,
+                                    Card::Title { attributes: attrs,
                                         "What should the agent work on?"
                                     }
                                 }
                             }),
                             ""
                         }
-                        QuestionnaireDescription {
+                        Questionnaire::Description {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
-                                    CardDescription { attributes: attrs,
+                                    Card::Description { attributes: attrs,
                                         "Choose the task that should be handled next."
                                     }
                                 }
                             }),
                             ""
                         }
-                        CardAction { QuestionnaireProgress {} }
+                        Card::Action { Questionnaire::Progress {} }
                     }
-                    CardContent {
-                        QuestionnaireChoices {
-                            QuestionnaireChoice { value: "fix", "Fix the failing tests" }
-                            QuestionnaireChoice { value: "refactor", "Refactor the data layer" }
-                            QuestionnaireChoice { value: "docs", "Update the integration guide" }
+                    Card::Content {
+                        Questionnaire::Choices {
+                            Questionnaire::Choice { value: "fix", "Fix the failing tests" }
+                            Questionnaire::Choice { value: "refactor", "Refactor the data layer" }
+                            Questionnaire::Choice { value: "docs", "Update the integration guide" }
                         }
-                        QuestionnaireError {}
+                        Questionnaire::Error {}
                     }
                 }
 
-                QuestionnaireItem {
+                Questionnaire::Item {
                     name: "output",
                     required: true,
                     "aria-labelledby": "questionnaire-card-output-title",
-                    CardHeader { has_action: true, has_description: true,
-                        QuestionnaireTitle {
+                    Card::Header { has_action: true, has_description: true,
+                        Questionnaire::Title {
                             id: "questionnaire-card-output-title",
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
-                                    CardTitle { attributes: attrs,
+                                    Card::Title { attributes: attrs,
                                         "What should the final handoff include?"
                                     }
                                 }
                             }),
                             ""
                         }
-                        QuestionnaireDescription {
+                        Questionnaire::Description {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
-                                    CardDescription { attributes: attrs,
+                                    Card::Description { attributes: attrs,
                                         "Pick the level of detail needed for review."
                                     }
                                 }
                             }),
                             ""
                         }
-                        CardAction { QuestionnaireProgress {} }
+                        Card::Action { Questionnaire::Progress {} }
                     }
-                    CardContent {
-                        QuestionnaireChoices {
-                            QuestionnaireChoice { value: "summary", "Summary only" }
-                            QuestionnaireChoice { value: "files", "Summary and changed files" }
-                            QuestionnaireChoice { value: "review", "Full review handoff" }
+                    Card::Content {
+                        Questionnaire::Choices {
+                            Questionnaire::Choice { value: "summary", "Summary only" }
+                            Questionnaire::Choice { value: "files", "Summary and changed files" }
+                            Questionnaire::Choice { value: "review", "Full review handoff" }
                         }
-                        QuestionnaireError {}
+                        Questionnaire::Error {}
                     }
                 }
 
-                CardFooter {
-                    QuestionnaireActions { class: "w-full",
-                        QuestionnairePrevious {}
-                        QuestionnaireNext { "Next" }
-                        QuestionnaireSubmit { "Create task" }
+                Card::Footer {
+                    Questionnaire::Actions { class: "w-full",
+                        Questionnaire::Previous {}
+                        Questionnaire::Next { "Next" }
+                        Questionnaire::Submit { "Create task" }
                     }
                 }
             }

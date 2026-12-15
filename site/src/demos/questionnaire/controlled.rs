@@ -1,10 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices,
-    QuestionnaireDescription, QuestionnaireError, QuestionnaireItem, QuestionnaireItemDefinition,
-    QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress, QuestionnaireSubmit,
-    QuestionnaireSubmitData, QuestionnaireTitle, ToastOptions,
+    Questionnaire, QuestionnaireItemDefinition, QuestionnaireSubmitData, ToastOptions,
 };
 
 fn checkpoint_label(name: &str) -> &'static str {
@@ -43,7 +40,7 @@ pub fn QuestionnaireControlled() -> Element {
                 "Current checkpoint: {active_label}"
             }
 
-            Questionnaire {
+            Questionnaire::Root {
                 class: "mt-auto",
                 item: item(),
                 items: Some(items),
@@ -63,45 +60,45 @@ pub fn QuestionnaireControlled() -> Element {
                         }),
                     );
                 },
-                QuestionnaireProgress {}
+                Questionnaire::Progress {}
 
-                QuestionnaireItem { name: "scope", required: true,
-                    QuestionnaireTitle { "What may the agent change?" }
-                    QuestionnaireDescription {
+                Questionnaire::Item { name: "scope", required: true,
+                    Questionnaire::Title { "What may the agent change?" }
+                    Questionnaire::Description {
                         "The host stores the active checkpoint while Questionnaire navigates."
                     }
-                    QuestionnaireChoices {
-                        QuestionnaireChoice { value: "component", "Only the target component" }
-                        QuestionnaireChoice { value: "tests", "Component and related tests" }
-                        QuestionnaireChoice { value: "feature", "The complete feature area" }
+                    Questionnaire::Choices {
+                        Questionnaire::Choice { value: "component", "Only the target component" }
+                        Questionnaire::Choice { value: "tests", "Component and related tests" }
+                        Questionnaire::Choice { value: "feature", "The complete feature area" }
                     }
-                    QuestionnaireError {}
+                    Questionnaire::Error {}
                 }
 
-                QuestionnaireItem { name: "checks", required: true,
-                    QuestionnaireTitle { "Which verification level should it use?" }
-                    QuestionnaireChoices {
-                        QuestionnaireChoice { value: "targeted", "Targeted tests" }
-                        QuestionnaireChoice { value: "package", "Package tests and typecheck" }
-                        QuestionnaireChoice { value: "full", "Full workspace verification" }
+                Questionnaire::Item { name: "checks", required: true,
+                    Questionnaire::Title { "Which verification level should it use?" }
+                    Questionnaire::Choices {
+                        Questionnaire::Choice { value: "targeted", "Targeted tests" }
+                        Questionnaire::Choice { value: "package", "Package tests and typecheck" }
+                        Questionnaire::Choice { value: "full", "Full workspace verification" }
                     }
-                    QuestionnaireError {}
+                    Questionnaire::Error {}
                 }
 
-                QuestionnaireItem { name: "output", required: true,
-                    QuestionnaireTitle { "What should the agent return when finished?" }
-                    QuestionnaireChoices {
-                        QuestionnaireChoice { value: "summary", "Concise summary" }
-                        QuestionnaireChoice { value: "diff", "Summary with changed files" }
-                        QuestionnaireChoice { value: "handoff", "Detailed implementation handoff" }
+                Questionnaire::Item { name: "output", required: true,
+                    Questionnaire::Title { "What should the agent return when finished?" }
+                    Questionnaire::Choices {
+                        Questionnaire::Choice { value: "summary", "Concise summary" }
+                        Questionnaire::Choice { value: "diff", "Summary with changed files" }
+                        Questionnaire::Choice { value: "handoff", "Detailed implementation handoff" }
                     }
-                    QuestionnaireError {}
+                    Questionnaire::Error {}
                 }
 
-                QuestionnaireActions {
-                    QuestionnairePrevious {}
-                    QuestionnaireNext { "Next" }
-                    QuestionnaireSubmit { "Save workflow" }
+                Questionnaire::Actions {
+                    Questionnaire::Previous {}
+                    Questionnaire::Next { "Next" }
+                    Questionnaire::Submit { "Save workflow" }
                 }
             }
         }

@@ -1,10 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::{ToastOptions, toast};
 use shadcn_dioxus::{
-    Badge, BadgeVariant, Button, ButtonVariant, Drawer, DrawerClose, DrawerContent,
-    DrawerDescription, DrawerFooter, DrawerHeader, DrawerSwipeDirection, DrawerTitle,
-    DrawerTrigger, Field, FieldContent, FieldDescription, FieldLabel, FieldOrientation, FieldTitle,
-    RadioGroup, RadioGroupItem, use_is_mobile,
+    Badge, BadgeVariant, Button, ButtonVariant, Drawer, DrawerSwipeDirection, Field,
+    FieldOrientation, RadioGroup, use_is_mobile,
 };
 
 struct DeliveryTime {
@@ -66,12 +64,12 @@ pub fn DrawerDemo() -> Element {
     };
 
     rsx! {
-        Drawer {
+        Drawer::Root {
             open: Some(open()),
             on_open_change: move |next: bool| open.set(next),
             show_swipe_handle: is_mobile(),
             swipe_direction: Some(swipe_direction),
-            DrawerTrigger {
+            Drawer::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -82,29 +80,29 @@ pub fn DrawerDemo() -> Element {
                     }
                 }),
             }
-            DrawerContent {
-                DrawerHeader {
-                    DrawerTitle { "Pick a delivery time" }
-                    DrawerDescription {
+            Drawer::Content {
+                Drawer::Header {
+                    Drawer::Title { "Pick a delivery time" }
+                    Drawer::Description {
                         "We'll prepare your order as soon as possible."
                     }
                 }
                 div {
-                    class: "flex-1 overflow-y-auto p-4",
-                    RadioGroup {
+                    class: "flex-1 scroll-fade overflow-y-auto p-4",
+                    RadioGroup::Root {
                         value: delivery_time(),
                         on_value_change: move |next: String| delivery_time.set(next),
                         class: "gap-2",
                         for time in DELIVERY_TIMES {
-                            FieldLabel {
+                            Field::Label {
                                 key: "{time.value}",
                                 r#for: time.id,
                                 has_field: true,
-                                Field {
+                                Field::Root {
                                     orientation: FieldOrientation::Horizontal,
                                     has_content: true,
-                                    FieldContent {
-                                        FieldTitle {
+                                    Field::Content {
+                                        Field::Title {
                                             class: "flex items-center gap-2",
                                             "{time.label}"
                                             if let Some(badge) = time.badge {
@@ -114,9 +112,9 @@ pub fn DrawerDemo() -> Element {
                                                 }
                                             }
                                         }
-                                        FieldDescription { "{time.description}" }
+                                        Field::Description { "{time.description}" }
                                     }
-                                    RadioGroupItem {
+                                    RadioGroup::Item {
                                         value: time.value,
                                         id: time.id,
                                     }
@@ -125,7 +123,7 @@ pub fn DrawerDemo() -> Element {
                         }
                     }
                 }
-                DrawerFooter {
+                Drawer::Footer {
                     Button {
                         class: "h-[34px]",
                         on_click: move |_| {
@@ -145,7 +143,7 @@ pub fn DrawerDemo() -> Element {
                         },
                         "Confirm Delivery Time"
                     }
-                    DrawerClose {
+                    Drawer::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

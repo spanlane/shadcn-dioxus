@@ -1,20 +1,20 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldGroup, FieldLabel, FieldOrientation, Switch, SwitchSize};
+use shadcn_dioxus::{Field, FieldOrientation, Switch, SwitchSize};
 
 #[component]
 pub fn SwitchSizeDemo() -> Element {
     rsx! {
-        FieldGroup {
+        Field::Group {
             class: "w-full max-w-[10rem]",
-            Field {
+            Field::Root {
                 orientation: FieldOrientation::Horizontal,
                 Switch { id: "switch-size-sm", size: SwitchSize::Sm }
-                FieldLabel { r#for: "switch-size-sm", "Small" }
+                Field::Label { r#for: "switch-size-sm", "Small" }
             }
-            Field {
+            Field::Root {
                 orientation: FieldOrientation::Horizontal,
                 Switch { id: "switch-size-default", size: SwitchSize::Default }
-                FieldLabel { r#for: "switch-size-default", "Default" }
+                Field::Label { r#for: "switch-size-default", "Default" }
             }
         }
     }

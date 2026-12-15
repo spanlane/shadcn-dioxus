@@ -322,6 +322,25 @@ pub fn TableCaption(props: TableCaptionProps) -> Element {
     }
 }
 
+pub use self::{
+    Table as Root,
+    TableProps as RootProps,
+    TableHeader as Header,
+    TableHeaderProps as HeaderProps,
+    TableBody as Body,
+    TableBodyProps as BodyProps,
+    TableFooter as Footer,
+    TableFooterProps as FooterProps,
+    TableRow as Row,
+    TableRowProps as RowProps,
+    TableHead as Head,
+    TableHeadProps as HeadProps,
+    TableCell as Cell,
+    TableCellProps as CellProps,
+    TableCaption as Caption,
+    TableCaptionProps as CaptionProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

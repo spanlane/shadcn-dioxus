@@ -4,13 +4,7 @@ use dioxus_icons::lucide::{
     Folder, FolderOpen, FolderSearch, Keyboard, Languages, LayoutGrid, LogOut, Mail, Monitor, Moon,
     Palette, Save, Settings, Shield, Sun, User,
 };
-use shadcn_dioxus::{
-    Button, ButtonVariant, CheckedState, DropdownMenu, DropdownMenuCheckboxItem,
-    DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuItemVariant,
-    DropdownMenuLabel, DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem,
-    DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent,
-    DropdownMenuSubTrigger, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, CheckedState, DropdownMenu, DropdownMenuItemVariant};
 
 #[component]
 pub fn DropdownMenuComplex() -> Element {
@@ -20,8 +14,8 @@ pub fn DropdownMenuComplex() -> Element {
     let mut theme = use_signal(|| "light".to_string());
 
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -32,49 +26,49 @@ pub fn DropdownMenuComplex() -> Element {
                     }
                 }),
             }
-            DropdownMenuContent {
+            DropdownMenu::Content {
                 class: "w-44",
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "File" }
-                    DropdownMenuItem {
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "File" }
+                    DropdownMenu::Item {
                         File { class: "size-4", "aria-hidden": "true" }
                         "New File"
-                        DropdownMenuShortcut { "⌘N" }
+                        DropdownMenu::Shortcut { "⌘N" }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         Folder { class: "size-4", "aria-hidden": "true" }
                         "New Folder"
-                        DropdownMenuShortcut { "⇧⌘N" }
+                        DropdownMenu::Shortcut { "⇧⌘N" }
                     }
-                    DropdownMenuSub {
-                        DropdownMenuSubTrigger {
+                    DropdownMenu::Sub {
+                        DropdownMenu::SubTrigger {
                             FolderOpen { class: "size-4", "aria-hidden": "true" }
                             "Open Recent"
                         }
-                        DropdownMenuPortal {
-                            DropdownMenuSubContent {
-                                DropdownMenuGroup {
-                                    DropdownMenuLabel { "Recent Projects" }
-                                    DropdownMenuItem {
+                        DropdownMenu::Portal {
+                            DropdownMenu::SubContent {
+                                DropdownMenu::Group {
+                                    DropdownMenu::Label { "Recent Projects" }
+                                    DropdownMenu::Item {
                                         FileCode { class: "size-4", "aria-hidden": "true" }
                                         "Project Alpha"
                                     }
-                                    DropdownMenuItem {
+                                    DropdownMenu::Item {
                                         FileCode { class: "size-4", "aria-hidden": "true" }
                                         "Project Beta"
                                     }
-                                    DropdownMenuSub {
-                                        DropdownMenuSubTrigger {
+                                    DropdownMenu::Sub {
+                                        DropdownMenu::SubTrigger {
                                             Ellipsis { class: "size-4", "aria-hidden": "true" }
                                             "More Projects"
                                         }
-                                        DropdownMenuPortal {
-                                            DropdownMenuSubContent {
-                                                DropdownMenuItem {
+                                        DropdownMenu::Portal {
+                                            DropdownMenu::SubContent {
+                                                DropdownMenu::Item {
                                                     FileCode { class: "size-4", "aria-hidden": "true" }
                                                     "Project Gamma"
                                                 }
-                                                DropdownMenuItem {
+                                                DropdownMenu::Item {
                                                     FileCode { class: "size-4", "aria-hidden": "true" }
                                                     "Project Delta"
                                                 }
@@ -82,9 +76,9 @@ pub fn DropdownMenuComplex() -> Element {
                                         }
                                     }
                                 }
-                                DropdownMenuSeparator {}
-                                DropdownMenuGroup {
-                                    DropdownMenuItem {
+                                DropdownMenu::Separator {}
+                                DropdownMenu::Group {
+                                    DropdownMenu::Item {
                                         FolderSearch { class: "size-4", "aria-hidden": "true" }
                                         "Browse..."
                                     }
@@ -92,56 +86,56 @@ pub fn DropdownMenuComplex() -> Element {
                             }
                         }
                     }
-                    DropdownMenuSeparator {}
-                    DropdownMenuItem {
+                    DropdownMenu::Separator {}
+                    DropdownMenu::Item {
                         Save { class: "size-4", "aria-hidden": "true" }
                         "Save"
-                        DropdownMenuShortcut { "⌘S" }
+                        DropdownMenu::Shortcut { "⌘S" }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         Download { class: "size-4", "aria-hidden": "true" }
                         "Export"
-                        DropdownMenuShortcut { "⇧⌘E" }
+                        DropdownMenu::Shortcut { "⇧⌘E" }
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "View" }
-                    DropdownMenuCheckboxItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "View" }
+                    DropdownMenu::CheckboxItem {
                         checked: Some(email_notif()),
                         on_checked_change: move |next: CheckedState| email_notif.set(next),
                         Eye { class: "size-4", "aria-hidden": "true" }
                         "Show Sidebar"
                     }
-                    DropdownMenuCheckboxItem {
+                    DropdownMenu::CheckboxItem {
                         checked: Some(sms_notif()),
                         on_checked_change: move |next: CheckedState| sms_notif.set(next),
                         LayoutGrid { class: "size-4", "aria-hidden": "true" }
                         "Show Status Bar"
                     }
-                    DropdownMenuSub {
-                        DropdownMenuSubTrigger {
+                    DropdownMenu::Sub {
+                        DropdownMenu::SubTrigger {
                             Palette { class: "size-4", "aria-hidden": "true" }
                             "Theme"
                         }
-                        DropdownMenuPortal {
-                            DropdownMenuSubContent {
-                                DropdownMenuGroup {
-                                    DropdownMenuLabel { "Appearance" }
-                                    DropdownMenuRadioGroup {
+                        DropdownMenu::Portal {
+                            DropdownMenu::SubContent {
+                                DropdownMenu::Group {
+                                    DropdownMenu::Label { "Appearance" }
+                                    DropdownMenu::RadioGroup {
                                         value: theme(),
                                         on_value_change: move |next: String| theme.set(next),
-                                        DropdownMenuRadioItem {
+                                        DropdownMenu::RadioItem {
                                             value: "light",
                                             Sun { class: "size-4", "aria-hidden": "true" }
                                             "Light"
                                         }
-                                        DropdownMenuRadioItem {
+                                        DropdownMenu::RadioItem {
                                             value: "dark",
                                             Moon { class: "size-4", "aria-hidden": "true" }
                                             "Dark"
                                         }
-                                        DropdownMenuRadioItem {
+                                        DropdownMenu::RadioItem {
                                             value: "system",
                                             Monitor { class: "size-4", "aria-hidden": "true" }
                                             "System"
@@ -152,51 +146,51 @@ pub fn DropdownMenuComplex() -> Element {
                         }
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "Account" }
-                    DropdownMenuItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "Account" }
+                    DropdownMenu::Item {
                         User { class: "size-4", "aria-hidden": "true" }
                         "Profile"
-                        DropdownMenuShortcut { "⇧⌘P" }
+                        DropdownMenu::Shortcut { "⇧⌘P" }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         CreditCard { class: "size-4", "aria-hidden": "true" }
                         "Billing"
                     }
-                    DropdownMenuSub {
-                        DropdownMenuSubTrigger {
+                    DropdownMenu::Sub {
+                        DropdownMenu::SubTrigger {
                             Settings { class: "size-4", "aria-hidden": "true" }
                             "Settings"
                         }
-                        DropdownMenuPortal {
-                            DropdownMenuSubContent {
-                                DropdownMenuGroup {
-                                    DropdownMenuLabel { "Preferences" }
-                                    DropdownMenuItem {
+                        DropdownMenu::Portal {
+                            DropdownMenu::SubContent {
+                                DropdownMenu::Group {
+                                    DropdownMenu::Label { "Preferences" }
+                                    DropdownMenu::Item {
                                         Keyboard { class: "size-4", "aria-hidden": "true" }
                                         "Keyboard Shortcuts"
                                     }
-                                    DropdownMenuItem {
+                                    DropdownMenu::Item {
                                         Languages { class: "size-4", "aria-hidden": "true" }
                                         "Language"
                                     }
-                                    DropdownMenuSub {
-                                        DropdownMenuSubTrigger {
+                                    DropdownMenu::Sub {
+                                        DropdownMenu::SubTrigger {
                                             Bell { class: "size-4", "aria-hidden": "true" }
                                             "Notifications"
                                         }
-                                        DropdownMenuPortal {
-                                            DropdownMenuSubContent {
-                                                DropdownMenuGroup {
-                                                    DropdownMenuLabel { "Notification Types" }
-                                                    DropdownMenuCheckboxItem {
+                                        DropdownMenu::Portal {
+                                            DropdownMenu::SubContent {
+                                                DropdownMenu::Group {
+                                                    DropdownMenu::Label { "Notification Types" }
+                                                    DropdownMenu::CheckboxItem {
                                                         checked: Some(push_notif()),
                                                         on_checked_change: move |next: CheckedState| push_notif.set(next),
                                                         Bell { class: "size-4", "aria-hidden": "true" }
                                                         "Push Notifications"
                                                     }
-                                                    DropdownMenuCheckboxItem {
+                                                    DropdownMenu::CheckboxItem {
                                                         checked: Some(email_notif()),
                                                         on_checked_change: move |next: CheckedState| email_notif.set(next),
                                                         Mail { class: "size-4", "aria-hidden": "true" }
@@ -207,9 +201,9 @@ pub fn DropdownMenuComplex() -> Element {
                                         }
                                     }
                                 }
-                                DropdownMenuSeparator {}
-                                DropdownMenuGroup {
-                                    DropdownMenuItem {
+                                DropdownMenu::Separator {}
+                                DropdownMenu::Group {
+                                    DropdownMenu::Item {
                                         Shield { class: "size-4", "aria-hidden": "true" }
                                         "Privacy & Security"
                                     }
@@ -218,24 +212,24 @@ pub fn DropdownMenuComplex() -> Element {
                         }
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Item {
                         CircleQuestionMark { class: "size-4", "aria-hidden": "true" }
                         "Help & Support"
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         FileText { class: "size-4", "aria-hidden": "true" }
                         "Documentation"
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Item {
                         variant: DropdownMenuItemVariant::Destructive,
                         LogOut { class: "size-4", "aria-hidden": "true" }
                         "Sign Out"
-                        DropdownMenuShortcut { "⇧⌘Q" }
+                        DropdownMenu::Shortcut { "⇧⌘Q" }
                     }
                 }
             }

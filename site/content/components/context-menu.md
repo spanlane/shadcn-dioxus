@@ -3,6 +3,9 @@ title: Context Menu
 description: Displays a menu of actions triggered by a right click or long press.
 section: Components
 order: 205
+links:
+  doc: monoxus:context-menu
+  api: monoxus:context-menu#api-reference
 ---
 
 <ComponentPreview
@@ -52,26 +55,22 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuTrigger,
-};
+use shadcn_dioxus::ContextMenu;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        ContextMenu {
-            ContextMenuTrigger {
-                class: "flex h-[150px] w-[300px] items-center justify-center rounded-md border border-dashed text-sm",
-                "Right click here"
-            }
-            ContextMenuContent {
-                ContextMenuGroup {
-                    ContextMenuItem { "Profile" }
-                    ContextMenuItem { "Billing" }
-                    ContextMenuItem { "Team" }
-                    ContextMenuItem { "Subscription" }
-                }
+```rust showLineNumbers
+rsx! {
+    ContextMenu::Root {
+        ContextMenu::Trigger {
+            class: "flex h-[150px] w-[300px] items-center justify-center rounded-md border border-dashed text-sm",
+            "Right click here"
+        }
+        ContextMenu::Content {
+            ContextMenu::Group {
+                ContextMenu::Item { "Profile" }
+                ContextMenu::Item { "Billing" }
+                ContextMenu::Item { "Team" }
+                ContextMenu::Item { "Subscription" }
             }
         }
     }
@@ -168,26 +167,3 @@ Pass `side: Some(ContextMenuSide::Top | Right | Bottom | Left)` to control prefe
 To enable RTL support across your app, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="context-menu-rtl" direction="rtl" />
-
-## API Reference
-
-| Component | Key Props | Description |
-|---|---|---|
-| `ContextMenu` | `open`, `default_open`, `on_open_change`, `modal`, `dir`, `loop_focus`, `submenu_open_delay_ms` | Root provider managing menu open state, directionality, and focus looping. |
-| `ContextMenuTrigger` | `disabled`, `class`, `child` | Interactive region opened on right-click (`contextmenu`) or touch long-press. |
-| `ContextMenuContent` | `side`, `align`, `side_offset`, `align_offset`, `avoid_collisions`, `dir`, `class` | Floating portaled menu surface with collision handling. |
-| `ContextMenuGroup` | `aria_labelledby`, `class` | Semantic group container for related menu items. |
-| `ContextMenuItem` | `inset`, `variant`, `disabled`, `close_on_select`, `on_select` | Actionable menu item (`Default` or `Destructive` variant). |
-| `ContextMenuCheckboxItem` | `checked`, `default_checked`, `on_checked_change`, `inset`, `disabled` | Toggleable menu item supporting `CheckedState`. |
-| `ContextMenuRadioGroup` | `value`, `default_value`, `on_value_change` | Exclusive single-selection group for `ContextMenuRadioItem` children. |
-| `ContextMenuRadioItem` | `value`, `inset`, `disabled`, `on_select` | Selectable radio option displaying a check indicator when active. |
-| `ContextMenuSub` | `open`, `default_open`, `on_open_change`, `open_delay_ms` | Nested submenu state container. |
-| `ContextMenuSubTrigger` | `inset`, `disabled`, `open_delay_ms` | Item that opens a `ContextMenuSubContent` with a directional trailing chevron. |
-| `ContextMenuSubContent` | `side`, `align`, `side_offset`, `align_offset`, `class` | Floating submenu panel anchored to `ContextMenuSubTrigger`. |
-| `ContextMenuLabel` | `inset`, `class` | Non-interactive section heading inside a menu group. |
-| `ContextMenuSeparator` | `class` | Visual divider between groups of items. |
-| `ContextMenuShortcut` | `class` | End-aligned keyboard shortcut hint inside an item. |
-
-## Accessibility
-
-`ContextMenu` implements WAI-ARIA `menu`, `menuitem`, `menuitemcheckbox`, and `menuitemradio` roles with roving keyboard navigation (`ArrowDown`, `ArrowUp`, `ArrowRight`, `ArrowLeft`, `Home`, `End`, `Enter`, `Space`, and `Escape`), typeahead search, and focus restoration on close. Submenus automatically flip open/close arrow keys when `dir` is `Direction::Rtl`.

@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemData,
-    ComboboxList,
-};
+use shadcn_dioxus::{Combobox, ComboboxItemData};
 
 const FRAMEWORKS: &[(&str, &str)] = &[
     ("dioxus", "Dioxus"),
@@ -20,13 +17,13 @@ pub fn ComboboxDemo() -> Element {
         .collect();
 
     rsx! {
-        Combobox { items: items,
-            ComboboxInput { placeholder: "Select a framework" }
-            ComboboxContent {
-                ComboboxEmpty { "No items found." }
-                ComboboxList {
+        Combobox::Root { items: items,
+            Combobox::Input { placeholder: "Select a framework" }
+            Combobox::Content {
+                Combobox::Empty { "No items found." }
+                Combobox::List {
                     for (val, label) in FRAMEWORKS {
-                        ComboboxItem { key: "{val}", value: *val, label: *label,
+                        Combobox::Item { key: "{val}", value: *val, label: *label,
                             "{label}"
                         }
                     }

@@ -69,3 +69,10 @@ pub fn KbdGroup(props: KbdGroupProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    Kbd as Root,
+    KbdProps as RootProps,
+    KbdGroup as Group,
+    KbdGroupProps as GroupProps,
+};

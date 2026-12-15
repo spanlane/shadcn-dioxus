@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{BarChart, ChartConfig, ChartContainer, ChartDatum};
+use shadcn_dioxus::{BarChart, Chart, ChartConfig, ChartDatum};
 
 fn monthly_data() -> Vec<ChartDatum> {
     vec![
@@ -32,7 +32,7 @@ pub fn ChartExampleGrid() -> Element {
     let data = monthly_data();
 
     rsx! {
-        ChartContainer {
+        Chart::Container {
             config: config,
             data: data.clone(),
             class: "min-h-[200px] w-full",

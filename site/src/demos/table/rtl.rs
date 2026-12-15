@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow,
-};
+use shadcn_dioxus::Table;
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -138,18 +136,18 @@ pub fn TableRtl() -> Element {
     let dir_str = lang.dir_str();
 
     rsx! {
-        Table {
+        Table::Root {
             "dir": dir_str,
-            TableCaption { "{t.caption}" }
-            TableHeader {
-                TableRow {
-                    TableHead { class: "w-[100px]", "{t.invoice}" }
-                    TableHead { "{t.status}" }
-                    TableHead { "{t.method}" }
-                    TableHead { class: "text-end", "{t.amount}" }
+            Table::Caption { "{t.caption}" }
+            Table::Header {
+                Table::Row {
+                    Table::Head { class: "w-[100px]", "{t.invoice}" }
+                    Table::Head { "{t.status}" }
+                    Table::Head { "{t.method}" }
+                    Table::Head { class: "text-end", "{t.amount}" }
                 }
             }
-            TableBody {
+            Table::Body {
                 for row in INVOICES {
                     {
                         let status_label = match row.status {
@@ -163,21 +161,21 @@ pub fn TableRtl() -> Element {
                             PaymentMethod::BankTransfer => t.bank_transfer,
                         };
                         rsx! {
-                            TableRow {
+                            Table::Row {
                                 key: "{row.invoice}",
-                                TableCell { class: "font-medium", "{row.invoice}" }
-                                TableCell { "{status_label}" }
-                                TableCell { "{method_label}" }
-                                TableCell { class: "text-end", "{row.amount}" }
+                                Table::Cell { class: "font-medium", "{row.invoice}" }
+                                Table::Cell { "{status_label}" }
+                                Table::Cell { "{method_label}" }
+                                Table::Cell { class: "text-end", "{row.amount}" }
                             }
                         }
                     }
                 }
             }
-            TableFooter {
-                TableRow {
-                    TableCell { colspan: "3", "{t.total}" }
-                    TableCell { class: "text-end", "$2,500.00" }
+            Table::Footer {
+                Table::Row {
+                    Table::Cell { colspan: "3", "{t.total}" }
+                    Table::Cell { class: "text-end", "$2,500.00" }
                 }
             }
         }

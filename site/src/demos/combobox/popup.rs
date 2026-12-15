@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::ChevronDown;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem,
-    ComboboxItemData, ComboboxList, ComboboxTrigger, ComboboxValue,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Combobox, ComboboxItemData};
 
 const COUNTRIES: &[(&str, &str)] = &[
     ("argentina", "Argentina"),
@@ -26,31 +23,31 @@ pub fn ComboboxPopup() -> Element {
         .collect();
 
     rsx! {
-        Combobox {
+        Combobox::Root {
             items: items,
             default_value: "argentina",
-            ComboboxTrigger {
+            Combobox::Trigger {
                 child: Callback::new(|attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
                             variant: ButtonVariant::Outline,
                             class: "w-64 justify-between font-normal",
                             attributes: attrs,
-                            ComboboxValue { placeholder: "Select country" }
+                            Combobox::Value { placeholder: "Select country" }
                             ChevronDown { class: "size-4 text-muted-foreground", "aria-hidden": "true" }
                         }
                     }
                 }),
             }
-            ComboboxContent { class: "w-64",
-                ComboboxInput {
+            Combobox::Content { class: "w-64",
+                Combobox::Input {
                     show_trigger: false,
                     placeholder: "Search",
                 }
-                ComboboxEmpty { "No items found." }
-                ComboboxList {
+                Combobox::Empty { "No items found." }
+                Combobox::List {
                     for (val, label) in COUNTRIES {
-                        ComboboxItem { key: "{val}", value: *val, label: *label,
+                        Combobox::Item { key: "{val}", value: *val, label: *label,
                             "{label}"
                         }
                     }

@@ -7,7 +7,7 @@ pub fn ButtonGroupSize() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-8",
-            ButtonGroup {
+            ButtonGroup::Root {
                 Button { variant: ButtonVariant::Outline, size: ButtonSize::Sm, "Small" }
                 Button { variant: ButtonVariant::Outline, size: ButtonSize::Sm, "Button" }
                 Button { variant: ButtonVariant::Outline, size: ButtonSize::Sm, "Group" }
@@ -18,7 +18,7 @@ pub fn ButtonGroupSize() -> Element {
                     Plus { "aria-hidden": "true" }
                 }
             }
-            ButtonGroup {
+            ButtonGroup::Root {
                 Button { variant: ButtonVariant::Outline, "Default" }
                 Button { variant: ButtonVariant::Outline, "Button" }
                 Button { variant: ButtonVariant::Outline, "Group" }
@@ -29,7 +29,7 @@ pub fn ButtonGroupSize() -> Element {
                     Plus { "aria-hidden": "true" }
                 }
             }
-            ButtonGroup {
+            ButtonGroup::Root {
                 Button { variant: ButtonVariant::Outline, size: ButtonSize::Lg, "Large" }
                 Button { variant: ButtonVariant::Outline, size: ButtonSize::Lg, "Button" }
                 Button { variant: ButtonVariant::Outline, size: ButtonSize::Lg, "Group" }

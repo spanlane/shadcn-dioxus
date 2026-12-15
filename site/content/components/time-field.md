@@ -3,6 +3,9 @@ title: Time Field
 description: A segmented wall-clock time input supporting 12-hour and 24-hour cycles, configurable granularity, and keyboard spinbutton editing.
 section: Components
 order: 325
+links:
+  doc: monoxus:time-field
+  api: monoxus:time-field#api-reference
 ---
 
 <ComponentPreview
@@ -58,20 +61,18 @@ cargo add monoxus
 Pass a deterministic `default_value` or `default_placeholder` (such as `CalendarTime::new(9, 30, 0, 0)`) when rendering under SSG or SSR so server and client hydration match.
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{CalendarTime, TimeField, TimeFieldInput, TimeFieldLabel, TimeValue};
+use shadcn_dioxus::{CalendarTime, TimeField, TimeValue};
+```
 
-#[component]
-pub fn Example() -> Element {
-    let initial = CalendarTime::new(9, 30, 0, 0).map(TimeValue::Time);
+```rust showLineNumbers
+let initial = CalendarTime::new(9, 30, 0, 0).map(TimeValue::Time);
 
-    rsx! {
-        TimeField {
-            default_value: initial,
-            default_placeholder: initial,
-            TimeFieldLabel { "Start time" }
-            TimeFieldInput {}
-        }
+rsx! {
+    TimeField::Root {
+        default_value: initial,
+        default_placeholder: initial,
+        TimeField::Label { "Start time" }
+        TimeField::Input {}
     }
 }
 ```
@@ -116,35 +117,3 @@ Combine `min_value`, `max_value`, and a custom `validate` callback with `on_inva
 Disable the entire field with `disabled: true`, prevent edits with `read_only: true`, or lock individual segments using `read_only_segments`.
 
 <ComponentPreview name="time-field-disabled" />
-
-## API Reference
-
-### TimeField
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` | `Option<Option<TimeValue>>` | `None` | Controlled wall-clock time or date-time value. |
-| `default_value` | `Option<TimeValue>` | `None` | Initial uncontrolled value. |
-| `on_value_change` | `Option<EventHandler<Option<TimeValue>>>` | `None` | Fired whenever the committed value changes. |
-| `placeholder` / `default_placeholder` | `Option<TimeValue>` | `None` | Starting reference time when stepping empty segments. |
-| `granularity` | `TimeGranularity` | `Minute` | Visible precision (`Hour`, `Minute`, `Second`). |
-| `hour_cycle` | `Option<HourCycle>` | Locale default | Selects `H12` or `H24` clock display. |
-| `locale` | `Option<CalendarLocale>` | `EnUs` | Controls segment formatting, separators, and placeholders. |
-| `min_value` / `max_value` | `Option<TimeValue>` | `None` | Inclusive lower and upper validation bounds. |
-| `disabled` / `read_only` / `required` | `bool` | `false` | Standard form control state flags. |
-| `read_only_segments` | `Vec<EditableSegmentKind>` | `[]` | Locks specific segments while keeping sibling segments editable. |
-| `validate` | `Option<Callback<TimeValue, Option<Vec<String>>>>` | `None` | Custom validator returning error messages when invalid. |
-| `on_invalid` | `Option<EventHandler<FieldInvalidEvent>>` | `None` | Fired with `FieldInvalidReason` and messages when validation fails. |
-| `dir` | `Option<Direction>` | Inherited | Overrides reading direction (`Ltr` or `Rtl`). |
-
-### Subcomponents
-
-| Component | Key Props | Description |
-| --- | --- | --- |
-| `TimeFieldLabel` | `class`, `child` | Accessible label that focuses the first interactive segment when clicked. |
-| `TimeFieldInput` | `name`, `form`, `render_children`, `child`, `class` | Styled segment container (`role="group"`) that auto-renders `TimeFieldSegment`s by default. |
-| `TimeFieldSegment` | `part: SegmentKind`, `index`, `class`, `child` | Individual `role="spinbutton"` or literal separator segment. |
-
-## Accessibility
-
-`TimeField` exposes `role="group"` on the input container linked to `TimeFieldLabel` and `role="spinbutton"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and `aria-valuetext` on each editable segment. Users can type digits directly, toggle AM/PM with letter keys or arrow keys, step values with `ArrowUp`/`ArrowDown` or `PageUp`/`PageDown`, move across segments with `ArrowLeft`/`ArrowRight`, jump to bounds with `Home`/`End`, and clear segments with `Backspace` or `Delete`.

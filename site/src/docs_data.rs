@@ -77,6 +77,8 @@ pub struct DocPage {
     pub title: &'static str,
     pub description: &'static str,
     pub section: &'static str,
+    pub doc_url: Option<&'static str>,
+    pub api_url: Option<&'static str>,
     pub blocks: &'static [DocBlock],
     pub toc: &'static [TocEntry],
     pub raw_md: &'static str,

@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, CheckedState, DropdownMenu, DropdownMenuCheckboxItem,
-    DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, CheckedState, DropdownMenu};
 
 #[component]
 pub fn DropdownMenuCheckboxes() -> Element {
@@ -11,8 +8,8 @@ pub fn DropdownMenuCheckboxes() -> Element {
     let mut show_panel = use_signal(|| CheckedState::Unchecked);
 
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -23,22 +20,22 @@ pub fn DropdownMenuCheckboxes() -> Element {
                     }
                 }),
             }
-            DropdownMenuContent {
+            DropdownMenu::Content {
                 class: "w-40",
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "Appearance" }
-                    DropdownMenuCheckboxItem {
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "Appearance" }
+                    DropdownMenu::CheckboxItem {
                         checked: Some(show_status_bar()),
                         on_checked_change: move |next: CheckedState| show_status_bar.set(next),
                         "Status Bar"
                     }
-                    DropdownMenuCheckboxItem {
+                    DropdownMenu::CheckboxItem {
                         checked: Some(show_activity_bar()),
                         on_checked_change: move |next: CheckedState| show_activity_bar.set(next),
                         disabled: true,
                         "Activity Bar"
                     }
-                    DropdownMenuCheckboxItem {
+                    DropdownMenu::CheckboxItem {
                         checked: Some(show_panel()),
                         on_checked_change: move |next: CheckedState| show_panel.set(next),
                         "Panel"

@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter,
-    DrawerHeader, DrawerSwipeArea, DrawerSwipeDirection, DrawerTitle, DrawerTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Drawer, DrawerSwipeDirection};
 
 #[component]
 pub fn DrawerSwipeAreaDemo() -> Element {
@@ -11,10 +8,10 @@ pub fn DrawerSwipeAreaDemo() -> Element {
     rsx! {
         div {
             class: "relative flex h-48 w-full max-w-md flex-col items-center justify-center gap-3 overflow-hidden rounded-lg border border-dashed bg-muted/20 p-6 text-center",
-            Drawer {
+            Drawer::Root {
                 swipe_direction: Some(DrawerSwipeDirection::Left),
                 show_swipe_handle: true,
-                DrawerSwipeArea {
+                Drawer::SwipeArea {
                     id: "drawer-swipe-area-zone",
                     disabled: area_disabled(),
                     class: "absolute inset-y-0 left-0 flex w-10 cursor-ew-resize items-center justify-center border-r border-dashed border-primary/40 bg-primary/10 text-xs text-primary data-disabled:cursor-not-allowed data-disabled:opacity-40",
@@ -31,7 +28,7 @@ pub fn DrawerSwipeAreaDemo() -> Element {
                 }
                 div {
                     class: "flex flex-wrap items-center justify-center gap-2",
-                    DrawerTrigger {
+                    Drawer::Trigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -53,11 +50,11 @@ pub fn DrawerSwipeAreaDemo() -> Element {
                         }
                     }
                 }
-                DrawerContent {
+                Drawer::Content {
                     id: "drawer-swipe-area-popup",
-                    DrawerHeader {
-                        DrawerTitle { "Edge Swipe Drawer" }
-                        DrawerDescription {
+                    Drawer::Header {
+                        Drawer::Title { "Edge Swipe Drawer" }
+                        Drawer::Description {
                             "Opened via DrawerSwipeArea gesture or trigger button. Swipe left to dismiss."
                         }
                     }
@@ -65,8 +62,8 @@ pub fn DrawerSwipeAreaDemo() -> Element {
                         class: "flex-1 p-4 text-sm text-muted-foreground",
                         "DrawerSwipeArea automatically defaults its open gesture direction to the opposite of the root drawer's dismiss swipe direction."
                     }
-                    DrawerFooter {
-                        DrawerClose {
+                    Drawer::Footer {
+                        Drawer::Close {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
                                     Button {

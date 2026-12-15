@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{NativeSelect, NativeSelectOption};
+use shadcn_dioxus::NativeSelect;
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -42,12 +42,12 @@ pub fn NativeSelectRtl() -> Element {
     let dir = lang.dir_str();
 
     rsx! {
-        NativeSelect { "dir": dir, "aria-label": "{t.placeholder}",
-            NativeSelectOption { value: "", "{t.placeholder}" }
-            NativeSelectOption { value: "todo", "{t.todo}" }
-            NativeSelectOption { value: "in-progress", "{t.in_progress}" }
-            NativeSelectOption { value: "done", "{t.done}" }
-            NativeSelectOption { value: "cancelled", "{t.cancelled}" }
+        NativeSelect::Root { "dir": dir, "aria-label": "{t.placeholder}",
+            NativeSelect::Option { value: "", "{t.placeholder}" }
+            NativeSelect::Option { value: "todo", "{t.todo}" }
+            NativeSelect::Option { value: "in-progress", "{t.in_progress}" }
+            NativeSelect::Option { value: "done", "{t.done}" }
+            NativeSelect::Option { value: "cancelled", "{t.cancelled}" }
         }
     }
 }

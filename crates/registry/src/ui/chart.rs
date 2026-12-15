@@ -698,6 +698,21 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
     }
 }
 
+pub use self::{
+    ChartContainer as Container,
+    ChartContainerProps as ContainerProps,
+    ChartStyle as Style,
+    ChartStyleProps as StyleProps,
+    ChartTooltip as Tooltip,
+    ChartTooltipProps as TooltipProps,
+    ChartTooltipContent as TooltipContent,
+    ChartTooltipContentProps as TooltipContentProps,
+    ChartLegend as Legend,
+    ChartLegendProps as LegendProps,
+    ChartLegendContent as LegendContent,
+    ChartLegendContentProps as LegendContentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

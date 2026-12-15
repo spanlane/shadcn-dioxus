@@ -1,28 +1,25 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Copy, CornerDownLeft, FileCode, RefreshCw};
-use shadcn_dioxus::{
-    ButtonVariant, InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupButton,
-    InputGroupButtonSize, InputGroupText, InputGroupTextarea,
-};
+use shadcn_dioxus::{ButtonVariant, InputGroup, InputGroupAddonAlign, InputGroupButtonSize};
 
 #[component]
 pub fn InputGroupTextareaExample() -> Element {
     rsx! {
         div {
             class: "grid w-full max-w-md gap-4",
-            InputGroup {
+            InputGroup::Root {
                 has_block_addon: true,
                 has_textarea: true,
-                InputGroupTextarea {
+                InputGroup::Textarea {
                     id: "textarea-code-demo",
                     placeholder: "println!(\"Hello, world!\");",
                     class: "min-h-[200px] font-mono text-sm",
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::BlockEnd,
                     class: "border-t",
-                    InputGroupText { "Line 1, Column 1" }
-                    InputGroupButton {
+                    InputGroup::Text { "Line 1, Column 1" }
+                    InputGroup::Button {
                         size: InputGroupButtonSize::Sm,
                         class: "ms-auto",
                         variant: ButtonVariant::Default,
@@ -30,21 +27,21 @@ pub fn InputGroupTextareaExample() -> Element {
                         CornerDownLeft { class: "size-3.5", "aria-hidden": "true" }
                     }
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::BlockStart,
                     class: "border-b",
-                    InputGroupText {
+                    InputGroup::Text {
                         class: "font-mono font-medium",
                         FileCode { class: "size-4", "aria-hidden": "true" }
                         "main.rs"
                     }
-                    InputGroupButton {
+                    InputGroup::Button {
                         class: "ms-auto",
                         size: InputGroupButtonSize::IconXs,
                         "aria-label": "Refresh",
                         RefreshCw { class: "size-3.5", "aria-hidden": "true" }
                     }
-                    InputGroupButton {
+                    InputGroup::Button {
                         variant: ButtonVariant::Ghost,
                         size: InputGroupButtonSize::IconXs,
                         "aria-label": "Copy",

@@ -3,6 +3,9 @@ title: Command
 description: Fast, composable command menu for search and quick actions.
 section: Components
 order: 280
+links:
+  doc: monoxus:command
+  api: monoxus:command#api-reference
 ---
 
 <ComponentPreview
@@ -56,45 +59,40 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
-    CommandSeparator, CommandShortcut,
-};
+use shadcn_dioxus::Command;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Command {
-            label: "Command Menu",
-            class: "max-w-sm rounded-lg border",
-            CommandInput { placeholder: "Type a command or search..." }
-            CommandList {
-                CommandEmpty { "No results found." }
-                CommandGroup {
-                    heading: "Suggestions",
-                    CommandItem { value: "calendar", "Calendar" }
-                    CommandItem { value: "search-emoji", "Search Emoji" }
-                    CommandItem { value: "calculator", "Calculator" }
+```rust showLineNumbers
+rsx! {
+    Command::Root {
+        label: "Command Menu",
+        class: "max-w-sm rounded-lg border",
+        Command::Input { placeholder: "Type a command or search..." }
+        Command::List {
+            Command::Empty { "No results found." }
+            Command::Group {
+                heading: "Suggestions",
+                Command::Item { value: "calendar", "Calendar" }
+                Command::Item { value: "search-emoji", "Search Emoji" }
+                Command::Item { value: "calculator", "Calculator" }
+            }
+            Command::Separator {}
+            Command::Group {
+                heading: "Settings",
+                Command::Item {
+                    value: "profile",
+                    "Profile"
+                    Command::Shortcut { "⌘P" }
                 }
-                CommandSeparator {}
-                CommandGroup {
-                    heading: "Settings",
-                    CommandItem {
-                        value: "profile",
-                        "Profile"
-                        CommandShortcut { "⌘P" }
-                    }
-                    CommandItem {
-                        value: "billing",
-                        "Billing"
-                        CommandShortcut { "⌘B" }
-                    }
-                    CommandItem {
-                        value: "settings",
-                        "Settings"
-                        CommandShortcut { "⌘S" }
-                    }
+                Command::Item {
+                    value: "billing",
+                    "Billing"
+                    Command::Shortcut { "⌘B" }
+                }
+                Command::Item {
+                    value: "settings",
+                    "Settings"
+                    Command::Shortcut { "⌘S" }
                 }
             }
         }
@@ -161,21 +159,3 @@ To enable RTL support across your app, see the [RTL configuration guide](/docs/r
   align="start"
   previewClassName="h-[24.5rem]"
 />
-
-## API Reference
-
-| Component | Key Props | Description |
-|---|---|---|
-| `Command` | `value`, `default_value`, `on_value_change`, `label`, `should_filter`, `filter`, `loop_focus`, `vim_bindings` | Root command palette container managing search, filtering, and active item state. |
-| `CommandDialog` | `open`, `default_open`, `on_open_change`, `title`, `description`, `show_close_button` | Modal dialog wrapper around `Command` with screen-reader title and description. |
-| `CommandInput` | `value`, `default_value`, `on_value_change`, `placeholder`, `disabled`, `auto_focus` | Search input with a leading search icon. |
-| `CommandList` | `aria_label`, `class` | Scrollable results viewport for command groups and empty states. |
-| `CommandEmpty` | `force_mount`, `class` | Rendered automatically when no items match the current query. |
-| `CommandGroup` | `heading`, `value`, `force_mount` | Groups related command items under an optional heading. |
-| `CommandItem` | `value`, `disabled`, `checked`, `keywords`, `on_select`, `force_mount` | Interactive option supporting filtering, keyword matching, and optional check indicator. |
-| `CommandSeparator` | `force_mount`, `class` | Visual divider between command groups. |
-| `CommandShortcut` | `class` | End-aligned keyboard shortcut hint inside a `CommandItem`. |
-
-## Accessibility
-
-`Command` implements WAI-ARIA combobox and listbox semantics with live text filtering, active descendant tracking, and full keyboard navigation (`ArrowDown`, `ArrowUp`, `Home`, `End`, `Enter`, and `Escape`). `CommandDialog` traps focus inside the modal surface and announces its accessible title and description to assistive technologies.

@@ -190,7 +190,7 @@ pub fn RangeCalendarRtl() -> Element {
     };
 
     rsx! {
-        RangeCalendar {
+        RangeCalendar::Root {
             today: Some(today),
             default_placeholder: Some(today),
             value: Some(range()),

@@ -1,17 +1,14 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Building2, CreditCard, Wallet};
-use shadcn_dioxus::{
-    Button, ButtonVariant, DropdownMenu, DropdownMenuContent, DropdownMenuGroup,
-    DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, DropdownMenu};
 
 #[component]
 pub fn DropdownMenuRadioIcons() -> Element {
     let mut payment_method = use_signal(|| "card".to_string());
 
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -22,24 +19,24 @@ pub fn DropdownMenuRadioIcons() -> Element {
                     }
                 }),
             }
-            DropdownMenuContent {
+            DropdownMenu::Content {
                 class: "min-w-56",
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "Select Payment Method" }
-                    DropdownMenuRadioGroup {
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "Select Payment Method" }
+                    DropdownMenu::RadioGroup {
                         value: payment_method(),
                         on_value_change: move |next: String| payment_method.set(next),
-                        DropdownMenuRadioItem {
+                        DropdownMenu::RadioItem {
                             value: "card",
                             CreditCard { class: "size-4", "aria-hidden": "true" }
                             "Credit Card"
                         }
-                        DropdownMenuRadioItem {
+                        DropdownMenu::RadioItem {
                             value: "paypal",
                             Wallet { class: "size-4", "aria-hidden": "true" }
                             "PayPal"
                         }
-                        DropdownMenuRadioItem {
+                        DropdownMenu::RadioItem {
                             value: "bank",
                             Building2 { class: "size-4", "aria-hidden": "true" }
                             "Bank Transfer"

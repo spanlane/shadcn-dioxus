@@ -4,9 +4,8 @@ use shadcn_dioxus::{Button, Field, FieldOrientation, Input};
 #[component]
 pub fn InputInline() -> Element {
     rsx! {
-        Field {
+        Field::Root {
             orientation: FieldOrientation::Horizontal,
-            class: "w-full max-w-xs",
             Input { r#type: "search", placeholder: "Search..." }
             Button { "Search" }
         }

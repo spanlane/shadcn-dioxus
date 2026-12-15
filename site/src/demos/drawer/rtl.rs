@@ -1,10 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::{ToastOptions, toast};
 use shadcn_dioxus::{
-    Badge, BadgeVariant, Button, ButtonVariant, Direction, Drawer, DrawerClose, DrawerContent,
-    DrawerDescription, DrawerFooter, DrawerHeader, DrawerSwipeDirection, DrawerTitle,
-    DrawerTrigger, Field, FieldContent, FieldDescription, FieldLabel, FieldOrientation, FieldTitle,
-    RadioGroup, RadioGroupItem, use_is_mobile,
+    Badge, BadgeVariant, Button, ButtonVariant, Direction, Drawer, DrawerSwipeDirection, Field,
+    FieldOrientation, RadioGroup, use_is_mobile,
 };
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
@@ -150,13 +148,13 @@ pub fn DrawerRtl() -> Element {
     ];
 
     rsx! {
-        Drawer {
+        Drawer::Root {
             open: Some(open()),
             on_open_change: move |next: bool| open.set(next),
             show_swipe_handle: is_mobile(),
             swipe_direction: Some(swipe_direction),
             dir: Some(dir),
-            DrawerTrigger {
+            Drawer::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -167,31 +165,31 @@ pub fn DrawerRtl() -> Element {
                     }
                 }),
             }
-            DrawerContent {
+            Drawer::Content {
                 "dir": dir_str,
                 "data-lang": data_lang,
-                DrawerHeader {
-                    DrawerTitle { "{t.title}" }
-                    DrawerDescription { "{t.description}" }
+                Drawer::Header {
+                    Drawer::Title { "{t.title}" }
+                    Drawer::Description { "{t.description}" }
                 }
                 div {
-                    class: "flex-1 overflow-y-auto p-4",
-                    RadioGroup {
+                    class: "flex-1 scroll-fade overflow-y-auto p-4",
+                    RadioGroup::Root {
                         value: delivery_time(),
                         on_value_change: move |next: String| delivery_time.set(next),
                         class: "gap-2",
                         dir: Some(dir),
                         for (value, id, label, desc, badge) in slots {
-                            FieldLabel {
+                            Field::Label {
                                 key: "{value}",
                                 r#for: id,
                                 has_field: true,
                                 "dir": dir_str,
-                                Field {
+                                Field::Root {
                                     orientation: FieldOrientation::Horizontal,
                                     has_content: true,
-                                    FieldContent {
-                                        FieldTitle {
+                                    Field::Content {
+                                        Field::Title {
                                             class: "flex items-center gap-2",
                                             "{label}"
                                             if let Some(badge_text) = badge {
@@ -201,12 +199,12 @@ pub fn DrawerRtl() -> Element {
                                                 }
                                             }
                                         }
-                                        FieldDescription {
+                                        Field::Description {
                                             "dir": dir_str,
                                             "{desc}"
                                         }
                                     }
-                                    RadioGroupItem {
+                                    RadioGroup::Item {
                                         value: value,
                                         id: id,
                                         "dir": dir_str,
@@ -216,7 +214,7 @@ pub fn DrawerRtl() -> Element {
                         }
                     }
                 }
-                DrawerFooter {
+                Drawer::Footer {
                     Button {
                         class: "h-[34px]",
                         on_click: move |_| {
@@ -236,7 +234,7 @@ pub fn DrawerRtl() -> Element {
                         },
                         "{confirm_label}"
                     }
-                    DrawerClose {
+                    Drawer::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

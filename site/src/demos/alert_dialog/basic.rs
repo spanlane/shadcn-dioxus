@@ -1,15 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-    AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, Button,
-    ButtonVariant,
-};
+use shadcn_dioxus::{AlertDialog, Button, ButtonVariant};
 
 #[component]
 pub fn AlertDialogBasic() -> Element {
     rsx! {
-        AlertDialog {
-            AlertDialogTrigger {
+        AlertDialog::Root {
+            AlertDialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -20,16 +16,16 @@ pub fn AlertDialogBasic() -> Element {
                     }
                 }),
             }
-            AlertDialogContent {
-                AlertDialogHeader {
-                    AlertDialogTitle { "Are you absolutely sure?" }
-                    AlertDialogDescription {
+            AlertDialog::Content {
+                AlertDialog::Header {
+                    AlertDialog::Title { "Are you absolutely sure?" }
+                    AlertDialog::Description {
                         "This action cannot be undone. This will permanently delete your account and remove your data from our servers."
                     }
                 }
-                AlertDialogFooter {
-                    AlertDialogCancel { "Cancel" }
-                    AlertDialogAction { "Continue" }
+                AlertDialog::Footer {
+                    AlertDialog::Cancel { "Cancel" }
+                    AlertDialog::Action { "Continue" }
                 }
             }
         }

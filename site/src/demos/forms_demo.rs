@@ -3,10 +3,8 @@ use formoxus::{
     Form, FormModel, ManagedSubmitResult, SubmissionOutcome, ValidationTrigger, use_form_with,
 };
 use shadcn_dioxus::{
-    Button, ButtonType, ButtonVariant, Card, CardContent, CardDescription, CardHeader, CardTitle,
-    Checkbox, CheckedState, Field, FieldContent, FieldDescription, FieldError, FieldGroup,
-    FieldLabel, FieldOrientation, Input, Select, SelectContent, SelectGroup, SelectItem,
-    SelectLabel, SelectPosition, SelectTrigger, SelectValue, Switch,
+    Button, ButtonType, ButtonVariant, Card, Checkbox, CheckedState, Field, FieldOrientation,
+    Input, Select, SelectPosition, Switch,
 };
 
 #[derive(Clone, Debug, PartialEq, Form)]
@@ -147,16 +145,16 @@ pub fn FormsDemo() -> Element {
     };
 
     rsx! {
-        Card {
+        Card::Root {
             class: "w-full max-w-md",
-            CardHeader {
+            Card::Header {
                 has_description: true,
-                CardTitle { "Profile Settings" }
-                CardDescription {
+                Card::Title { "Profile Settings" }
+                Card::Description {
                     "Typed validation and managed submission powered by formoxus."
                 }
             }
-            CardContent {
+            Card::Content {
                 form {
                     class: "flex flex-col gap-5",
                     novalidate: true,
@@ -164,11 +162,11 @@ pub fn FormsDemo() -> Element {
                         evt.prevent_default();
                         trigger_submit();
                     },
-                    FieldGroup {
-                        Field {
+                    Field::Group {
+                        Field::Root {
                             invalid: username_invalid,
                             required: true,
-                            FieldLabel {
+                            Field::Label {
                                 r#for: "forms-demo-username",
                                 "Username"
                             }
@@ -181,20 +179,20 @@ pub fn FormsDemo() -> Element {
                                 oninput: move |evt: FormEvent| username.set_value(evt.value()),
                                 onblur: move |_| username.blur(),
                             }
-                            FieldDescription {
+                            Field::Description {
                                 "This is your public display handle."
                             }
                             if username_invalid {
-                                FieldError {
+                                Field::Error {
                                     errors: username_errors,
                                 }
                             }
                         }
 
-                        Field {
+                        Field::Root {
                             invalid: email_invalid,
                             required: true,
-                            FieldLabel {
+                            Field::Label {
                                 r#for: "forms-demo-email",
                                 "Work Email"
                             }
@@ -207,67 +205,67 @@ pub fn FormsDemo() -> Element {
                                 oninput: move |evt: FormEvent| email.set_value(evt.value()),
                                 onblur: move |_| email.blur(),
                             }
-                            FieldDescription {
+                            Field::Description {
                                 "Used for security alerts and workspace invitations."
                             }
                             if email_invalid {
-                                FieldError {
+                                Field::Error {
                                     errors: email_errors,
                                 }
                             }
                         }
 
-                        Field {
+                        Field::Root {
                             invalid: role_invalid,
                             required: true,
-                            FieldLabel {
+                            Field::Label {
                                 r#for: "forms-demo-role",
                                 "Role"
                             }
-                            Select {
+                            Select::Root {
                                 value: Some(role.value()),
                                 invalid: Some(role_invalid),
                                 on_value_change: move |next: Option<String>| {
                                     role.set_value(next.unwrap_or_default());
                                     role.blur();
                                 },
-                                SelectTrigger {
+                                Select::Trigger {
                                     id: "forms-demo-role",
                                     class: "w-full",
                                     invalid: Some(role_invalid),
                                     on_blur: move |_| role.blur(),
-                                    SelectValue { placeholder: "Select a role" }
+                                    Select::Value { placeholder: "Select a role" }
                                 }
-                                SelectContent {
+                                Select::Content {
                                     position: SelectPosition::Popper,
-                                    SelectGroup {
-                                        SelectLabel { "Workspace Roles" }
-                                        SelectItem { value: "developer", "Developer" }
-                                        SelectItem { value: "designer", "Designer" }
-                                        SelectItem { value: "manager", "Product Manager" }
-                                        SelectItem { value: "security", "Security Engineer" }
+                                    Select::Group {
+                                        Select::Label { "Workspace Roles" }
+                                        Select::Item { value: "developer", "Developer" }
+                                        Select::Item { value: "designer", "Designer" }
+                                        Select::Item { value: "manager", "Product Manager" }
+                                        Select::Item { value: "security", "Security Engineer" }
                                     }
                                 }
                             }
-                            FieldDescription {
+                            Field::Description {
                                 "Determines default permissions for new projects."
                             }
                             if role_invalid {
-                                FieldError {
+                                Field::Error {
                                     errors: role_errors,
                                 }
                             }
                         }
 
-                        Field {
+                        Field::Root {
                             orientation: FieldOrientation::Horizontal,
                             class: "items-center justify-between rounded-md border p-3",
-                            FieldContent {
-                                FieldLabel {
+                            Field::Content {
+                                Field::Label {
                                     r#for: "forms-demo-marketing",
                                     "Marketing emails"
                                 }
-                                FieldDescription {
+                                Field::Description {
                                     "Receive product updates and release notes."
                                 }
                             }
@@ -280,7 +278,7 @@ pub fn FormsDemo() -> Element {
                             }
                         }
 
-                        Field {
+                        Field::Root {
                             orientation: FieldOrientation::Horizontal,
                             invalid: terms_invalid,
                             required: true,
@@ -297,16 +295,16 @@ pub fn FormsDemo() -> Element {
                                     accept_terms.blur();
                                 },
                             }
-                            FieldContent {
-                                FieldLabel {
+                            Field::Content {
+                                Field::Label {
                                     r#for: "forms-demo-terms",
                                     "Accept terms and conditions"
                                 }
-                                FieldDescription {
+                                Field::Description {
                                     "You agree to our Terms of Service and Privacy Policy."
                                 }
                                 if terms_invalid {
-                                    FieldError {
+                                    Field::Error {
                                         errors: terms_errors,
                                     }
                                 }

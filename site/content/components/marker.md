@@ -5,7 +5,7 @@ section: Components
 order: 70
 ---
 
-<ComponentPreview name="marker-demo" previewClassName="h-auto" />
+<ComponentPreview name="marker-demo" previewClassName="h-auto theme-blue" />
 
 The `Marker` component displays inline conversation markers such as status updates, system notes, bordered rows, and labeled separators. Compose it with [`Message`](/docs/components/message) in a conversation thread.
 
@@ -45,17 +45,15 @@ shadcn-dioxus add marker
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use dioxus_icons::lucide::Check;
-use shadcn_dioxus::{Marker, MarkerContent, MarkerIcon};
+use shadcn_dioxus::Marker;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Marker {
-            MarkerIcon { Check { class: "size-4", "aria-hidden": "true" } }
-            MarkerContent { "Explored 4 files" }
-        }
+```rust showLineNumbers
+rsx! {
+    Marker::Root {
+        Marker::Icon { Check { class: "size-4", "aria-hidden": "true" } }
+        Marker::Content { "Explored 4 files" }
     }
 }
 ```
@@ -82,7 +80,7 @@ Marker
 
 Use `variant` to switch between an inline marker, bordered row, and labeled separator.
 
-<ComponentPreview name="marker-variants" previewClassName="h-auto" />
+<ComponentPreview name="marker-variants" previewClassName="h-auto theme-blue" />
 
 | Variant | Description |
 | --- | --- |
@@ -94,37 +92,37 @@ Use `variant` to switch between an inline marker, bordered row, and labeled sepa
 
 Set `role: "status"` and include a [`Spinner`](/docs/components/spinner) for streaming or in-progress markers so updates are announced.
 
-<ComponentPreview name="marker-status" previewClassName="h-auto" />
+<ComponentPreview name="marker-status" previewClassName="h-auto theme-blue" />
 
 ## Shimmer
 
 Add the `shimmer` utility class to `MarkerContent` for an animated streaming-text effect. The `.shimmer` utility ships with the base stylesheet and respects `prefers-reduced-motion`.
 
-<ComponentPreview name="marker-shimmer" previewClassName="h-auto" />
+<ComponentPreview name="marker-shimmer" previewClassName="h-auto theme-blue" />
 
 ## Separator
 
 Use `MarkerVariant::Separator` for labeled dividers, such as dates or section breaks, in a conversation.
 
-<ComponentPreview name="marker-separator" previewClassName="h-auto" />
+<ComponentPreview name="marker-separator" previewClassName="h-auto theme-blue" />
 
 ## Border
 
 Use `MarkerVariant::Border` for status rows that keep the default marker alignment while separating consecutive entries.
 
-<ComponentPreview name="marker-border" previewClassName="h-auto" />
+<ComponentPreview name="marker-border" previewClassName="h-auto theme-blue" />
 
 ## With Icon
 
 Use `MarkerIcon` to render an icon alongside the content. Add `class: "flex-col"` on `Marker` to stack the icon above the content.
 
-<ComponentPreview name="marker-icon" previewClassName="h-auto" />
+<ComponentPreview name="marker-icon" previewClassName="h-auto theme-blue" />
 
 ## Links and Buttons
 
 Turn a marker into a clickable link or button by passing a `child` callback on `Marker`.
 
-<ComponentPreview name="marker-button" previewClassName="h-auto" />
+<ComponentPreview name="marker-button" previewClassName="h-auto theme-blue" />
 
 ```rust showLineNumbers
 use dioxus::prelude::*;
@@ -150,7 +148,7 @@ pub fn MarkerLinkExample() -> Element {
 
 Compose separator, bordered, and shimmering status markers to summarize multi-step activity inside a thread.
 
-<ComponentPreview name="marker-group" previewClassName="h-auto" />
+<ComponentPreview name="marker-group" previewClassName="h-auto theme-blue" />
 
 ## Accessibility
 

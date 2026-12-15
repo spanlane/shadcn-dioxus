@@ -1,12 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Button, ButtonType, ButtonVariant, Dialog, DialogClose, DialogContent, DialogDescription,
-    DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Questionnaire, QuestionnaireActions,
-    QuestionnaireChoice, QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError,
-    QuestionnaireItem, QuestionnaireItemDefinition, QuestionnaireNext, QuestionnairePrevious,
-    QuestionnaireProgress, QuestionnaireSubmit, QuestionnaireSubmitData, QuestionnaireTitle,
-    ToastOptions,
+    Button, ButtonType, ButtonVariant, Dialog, Questionnaire, QuestionnaireItemDefinition,
+    QuestionnaireSubmitData, ToastOptions,
 };
 
 fn first_choice(data: &QuestionnaireSubmitData, name: &str) -> String {
@@ -26,10 +22,10 @@ pub fn QuestionnaireDialog() -> Element {
     ];
 
     rsx! {
-        Dialog {
+        Dialog::Root {
             open: Some(open()),
             on_open_change: move |next| open.set(next),
-            DialogTrigger {
+            Dialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -40,8 +36,8 @@ pub fn QuestionnaireDialog() -> Element {
                     }
                 }),
             }
-            DialogContent {
-                Questionnaire {
+            Dialog::Content {
+                Questionnaire::Root {
                     default_item: "scope",
                     items: Some(items),
                     on_submit: move |data: QuestionnaireSubmitData| {
@@ -59,23 +55,23 @@ pub fn QuestionnaireDialog() -> Element {
                             }),
                         );
                     },
-                    QuestionnaireItem { name: "scope", required: true,
-                        DialogHeader {
-                            QuestionnaireProgress {}
-                            QuestionnaireTitle {
+                    Questionnaire::Item { name: "scope", required: true,
+                        Dialog::Header {
+                            Questionnaire::Progress {}
+                            Questionnaire::Title {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
-                                        DialogTitle { attributes: attrs,
+                                        Dialog::Title { attributes: attrs,
                                             "Which files are in scope?"
                                         }
                                     }
                                 }),
                                 ""
                             }
-                            QuestionnaireDescription {
+                            Questionnaire::Description {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
-                                        DialogDescription { attributes: attrs,
+                                        Dialog::Description { attributes: attrs,
                                             "Choose how broadly the agent can update the workspace."
                                         }
                                     }
@@ -83,34 +79,34 @@ pub fn QuestionnaireDialog() -> Element {
                                 ""
                             }
                         }
-                        QuestionnaireChoices { class: "mt-4",
-                            QuestionnaireChoice { value: "component", "Component only" }
-                            QuestionnaireChoice { value: "feature", "Complete feature directory" }
-                            QuestionnaireChoice {
+                        Questionnaire::Choices { class: "mt-4",
+                            Questionnaire::Choice { value: "component", "Component only" }
+                            Questionnaire::Choice { value: "feature", "Complete feature directory" }
+                            Questionnaire::Choice {
                                 value: "workspace",
                                 "Any related workspace file"
                             }
                         }
-                        QuestionnaireError {}
+                        Questionnaire::Error {}
                     }
 
-                    QuestionnaireItem { name: "tests", required: true,
-                        DialogHeader {
-                            QuestionnaireProgress {}
-                            QuestionnaireTitle {
+                    Questionnaire::Item { name: "tests", required: true,
+                        Dialog::Header {
+                            Questionnaire::Progress {}
+                            Questionnaire::Title {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
-                                        DialogTitle { attributes: attrs,
+                                        Dialog::Title { attributes: attrs,
                                             "How much verification is needed?"
                                         }
                                     }
                                 }),
                                 ""
                             }
-                            QuestionnaireDescription {
+                            Questionnaire::Description {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
-                                        DialogDescription { attributes: attrs,
+                                        Dialog::Description { attributes: attrs,
                                             "Choose the checks the agent should run before handoff."
                                         }
                                     }
@@ -118,16 +114,16 @@ pub fn QuestionnaireDialog() -> Element {
                                 ""
                             }
                         }
-                        QuestionnaireChoices { class: "mt-4",
-                            QuestionnaireChoice { value: "targeted", "Targeted tests" }
-                            QuestionnaireChoice { value: "package", "Package tests" }
-                            QuestionnaireChoice { value: "full", "Full workspace verification" }
+                        Questionnaire::Choices { class: "mt-4",
+                            Questionnaire::Choice { value: "targeted", "Targeted tests" }
+                            Questionnaire::Choice { value: "package", "Package tests" }
+                            Questionnaire::Choice { value: "full", "Full workspace verification" }
                         }
-                        QuestionnaireError {}
+                        Questionnaire::Error {}
                     }
 
-                    DialogFooter { class: "mt-4",
-                        DialogClose {
+                    Dialog::Footer { class: "mt-4",
+                        Dialog::Close {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
                                     Button {
@@ -139,10 +135,10 @@ pub fn QuestionnaireDialog() -> Element {
                                 }
                             }),
                         }
-                        QuestionnaireActions {
-                            QuestionnairePrevious {}
-                            QuestionnaireNext { "Next" }
-                            QuestionnaireSubmit { "Send answer" }
+                        Questionnaire::Actions {
+                            Questionnaire::Previous {}
+                            Questionnaire::Next { "Next" }
+                            Questionnaire::Submit { "Send answer" }
                         }
                     }
                 }

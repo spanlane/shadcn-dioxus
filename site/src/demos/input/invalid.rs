@@ -1,19 +1,18 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldLabel, Input};
+use shadcn_dioxus::{Field, Input};
 
 #[component]
 pub fn InputInvalid() -> Element {
     rsx! {
-        Field {
-            class: "w-full max-w-xs",
+        Field::Root {
             invalid: true,
-            FieldLabel { r#for: "input-invalid", "Invalid Input" }
+            Field::Label { r#for: "input-invalid", "Invalid Input" }
             Input {
                 id: "input-invalid",
                 placeholder: "Error",
                 "aria-invalid": "true",
             }
-            FieldDescription { "This field contains validation errors." }
+            Field::Description { "This field contains validation errors." }
         }
     }
 }

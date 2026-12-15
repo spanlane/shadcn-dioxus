@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter,
-    DialogHeader, DialogTitle, DialogTrigger, Direction, Field, FieldGroup, Input, Label,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Dialog, Direction, Field, Input, Label};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -60,8 +57,8 @@ pub fn DialogRtl() -> Element {
     let save_label = t.save_changes;
 
     rsx! {
-        Dialog {
-            DialogTrigger {
+        Dialog::Root {
+            Dialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -72,16 +69,16 @@ pub fn DialogRtl() -> Element {
                     }
                 }),
             }
-            DialogContent {
+            Dialog::Content {
                 class: "sm:max-w-sm",
                 "dir": dir_str,
                 "data-lang": data_lang,
-                DialogHeader {
-                    DialogTitle { "{t.edit_profile}" }
-                    DialogDescription { "{t.description}" }
+                Dialog::Header {
+                    Dialog::Title { "{t.edit_profile}" }
+                    Dialog::Description { "{t.description}" }
                 }
-                FieldGroup {
-                    Field {
+                Field::Group {
+                    Field::Root {
                         Label { r#for: "dialog-rtl-name", "{t.name}" }
                         Input {
                             id: "dialog-rtl-name",
@@ -89,7 +86,7 @@ pub fn DialogRtl() -> Element {
                             oninput: move |evt: FormEvent| name.set(evt.value()),
                         }
                     }
-                    Field {
+                    Field::Root {
                         Label { r#for: "dialog-rtl-username", "{t.username}" }
                         Input {
                             id: "dialog-rtl-username",
@@ -98,8 +95,8 @@ pub fn DialogRtl() -> Element {
                         }
                     }
                 }
-                DialogFooter {
-                    DialogClose {
+                Dialog::Footer {
+                    Dialog::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -110,7 +107,7 @@ pub fn DialogRtl() -> Element {
                             }
                         }),
                     }
-                    DialogClose {
+                    Dialog::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

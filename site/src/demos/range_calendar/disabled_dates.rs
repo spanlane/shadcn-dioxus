@@ -13,7 +13,7 @@ pub fn RangeCalendarDisabledDates() -> Element {
 
     rsx! {
         div { class: "flex flex-col items-center gap-3",
-            RangeCalendar {
+            RangeCalendar::Root {
                 class: "rounded-lg border shadow-sm",
                 today: Some(today),
                 default_placeholder: Some(today),

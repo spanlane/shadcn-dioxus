@@ -112,12 +112,26 @@ pub fn ensure_crate_root_mod(
 
 /// Walks parent directories from `written_rs_path` up to `src_root`, creating or idempotently
 /// appending `pub mod <snake_case>;` in each `mod.rs` without duplicates (`DEC-A3-03`),
-/// and wires the top-level module into `src/lib.rs` or `src/main.rs` when present (`DEC-CLI-04`).
+/// emitting `#[allow(non_snake_case)] pub use <snake_case> as <PascalName>;` for compound
+/// UI component files in the leaf `ui` directory (`T2-DEC-02`), and wiring the top-level
+/// module into `src/lib.rs` or `src/main.rs` when present (`DEC-CLI-04`).
 ///
 /// Never creates `src/mod.rs`.
 pub fn ensure_mod_declarations(
+    project_root: &Path,
+    src_root: &Path,
+    written_rs_path: &Path,
+    dry_run: bool,
+) -> Result<Vec<ModUpdate>> {
+    ensure_mod_declarations_with_ui_dir(project_root, src_root, None, written_rs_path, dry_run)
+}
+
+/// Same as [`ensure_mod_declarations`], matching the leaf directory against an explicit
+/// configured `ui_dir` (e.g. `paths.ui`) when provided, falling back to `dir.file_name() == Some("ui")`.
+pub fn ensure_mod_declarations_with_ui_dir(
     _project_root: &Path,
     src_root: &Path,
+    ui_dir: Option<&Path>,
     written_rs_path: &Path,
     dry_run: bool,
 ) -> Result<Vec<ModUpdate>> {
@@ -141,9 +155,24 @@ pub fn ensure_mod_declarations(
         let _ = ensure_crate_root_mod(src_root, top_mod, true)?;
     }
 
+    let leaf_dir = written_rs_path.parent();
+    let is_leaf_ui = leaf_dir.is_some_and(|parent| match ui_dir {
+        Some(configured) => parent == configured,
+        None => parent.file_name().and_then(|n| n.to_str()) == Some("ui"),
+    });
+    let leaf_mod_name = kebab_to_snake_case(stem);
+    let pascal_alias = if is_leaf_ui
+        && let Ok(src) = fs::read_to_string(written_rs_path)
+        && is_compound_component_source(&src)
+    {
+        Some(snake_to_pascal_namespace(&leaf_mod_name))
+    } else {
+        None
+    };
+
     let mut updates = Vec::new();
-    let mut child_mod = kebab_to_snake_case(stem);
-    let mut current_dir = written_rs_path.parent();
+    let mut child_mod = leaf_mod_name;
+    let mut current_dir = leaf_dir;
 
     while let Some(dir) = current_dir {
         if dir == src_root || !dir.starts_with(src_root) {
@@ -158,13 +187,30 @@ pub fn ensure_mod_declarations(
             String::new()
         };
 
-        if !has_mod_declaration(&existing, &child_mod) {
+        let is_leaf_dir = leaf_dir.is_some_and(|p| p == dir);
+        let need_mod = !has_mod_declaration(&existing, &child_mod);
+        let need_alias = is_leaf_dir
+            && pascal_alias
+                .as_deref()
+                .is_some_and(|alias| !has_namespace_alias(&existing, alias));
+
+        if need_mod || need_alias {
             let created = !mod_file.exists();
             let mut next_content = existing;
-            if !next_content.is_empty() && !next_content.ends_with('\n') {
-                next_content.push('\n');
+            if need_mod {
+                if !next_content.is_empty() && !next_content.ends_with('\n') {
+                    next_content.push('\n');
+                }
+                next_content.push_str(&format!("pub mod {child_mod};\n"));
             }
-            next_content.push_str(&format!("pub mod {child_mod};\n"));
+            if need_alias && let Some(ref alias) = pascal_alias {
+                if !next_content.is_empty() && !next_content.ends_with('\n') {
+                    next_content.push('\n');
+                }
+                next_content.push_str(&format!(
+                    "#[allow(non_snake_case)] pub use {child_mod} as {alias};\n"
+                ));
+            }
 
             let mut written = false;
             if !dry_run {
@@ -197,6 +243,64 @@ pub fn ensure_mod_declarations(
     }
 
     Ok(updates)
+}
+
+fn is_compound_component_source(source: &str) -> bool {
+    let Ok(file) = syn::parse_file(source) else {
+        return false;
+    };
+    let component_count = file
+        .items
+        .iter()
+        .filter(|item| match item {
+            syn::Item::Fn(item_fn) => {
+                matches!(item_fn.vis, syn::Visibility::Public(_))
+                    && item_fn
+                        .attrs
+                        .iter()
+                        .any(|attr| attr.path().is_ident("component"))
+            }
+            _ => false,
+        })
+        .count();
+    component_count >= 2
+}
+
+fn snake_to_pascal_namespace(snake: &str) -> String {
+    if snake == "input_otp" {
+        return "InputOTP".to_string();
+    }
+    let mut out = String::with_capacity(snake.len());
+    for part in snake.split('_') {
+        let mut chars = part.chars();
+        if let Some(first) = chars.next() {
+            out.extend(first.to_uppercase());
+            out.push_str(chars.as_str());
+        }
+    }
+    out
+}
+
+fn use_tree_renames_to(tree: &syn::UseTree, pascal_name: &str) -> bool {
+    match tree {
+        syn::UseTree::Rename(rename) => rename.rename == pascal_name,
+        syn::UseTree::Path(path) => use_tree_renames_to(&path.tree, pascal_name),
+        syn::UseTree::Group(group) => group
+            .items
+            .iter()
+            .any(|item| use_tree_renames_to(item, pascal_name)),
+        _ => false,
+    }
+}
+
+fn has_namespace_alias(content: &str, pascal_name: &str) -> bool {
+    if let Ok(file) = syn::parse_file(content) {
+        return file.items.iter().any(|item| match item {
+            syn::Item::Use(item_use) => use_tree_renames_to(&item_use.tree, pascal_name),
+            _ => false,
+        });
+    }
+    content.contains(&format!(" as {pascal_name};"))
 }
 
 fn has_mod_declaration(content: &str, module_name: &str) -> bool {
@@ -633,6 +737,140 @@ fn main() {
         assert!(
             !src_root.join("lib/mod.rs").exists(),
             "must fail fast before creating src/lib/mod.rs"
+        );
+    }
+
+    #[test]
+    fn emits_pascal_namespace_alias_for_compound_ui_components_only() {
+        let dir = TempDir::new().unwrap();
+        let src_root = dir.path().join("src");
+        let ui_dir = src_root.join("components/ui");
+        fs::create_dir_all(&ui_dir).unwrap();
+
+        let compound_src = r#"
+#[component]
+pub fn Accordion() -> Element { todo!() }
+#[component]
+pub fn AccordionItem() -> Element { todo!() }
+"#;
+        let accordion_rs = ui_dir.join("accordion.rs");
+        fs::write(&accordion_rs, compound_src).unwrap();
+
+        // (a) Compound `accordion` emits both `pub mod accordion;` and PascalCase alias; parent stays `pub mod ui;`
+        let updates = ensure_mod_declarations_with_ui_dir(
+            dir.path(),
+            &src_root,
+            Some(&ui_dir),
+            &accordion_rs,
+            false,
+        )
+        .unwrap();
+        assert_eq!(updates.len(), 2);
+        assert_eq!(
+            fs::read_to_string(ui_dir.join("mod.rs")).unwrap(),
+            "pub mod accordion;\n#[allow(non_snake_case)] pub use accordion as Accordion;\n"
+        );
+        assert_eq!(
+            fs::read_to_string(src_root.join("components/mod.rs")).unwrap(),
+            "pub mod ui;\n"
+        );
+
+        // Idempotent rerun
+        let rerun = ensure_mod_declarations_with_ui_dir(
+            dir.path(),
+            &src_root,
+            Some(&ui_dir),
+            &accordion_rs,
+            false,
+        )
+        .unwrap();
+        assert!(rerun.is_empty());
+
+        // (b) `input_otp` maps to `InputOTP`
+        let input_otp_rs = ui_dir.join("input_otp.rs");
+        fs::write(
+            &input_otp_rs,
+            "#[component]\npub fn InputOTP() -> Element { todo!() }\n#[component]\npub fn InputOTPGroup() -> Element { todo!() }\n",
+        )
+        .unwrap();
+        let otp_updates = ensure_mod_declarations_with_ui_dir(
+            dir.path(),
+            &src_root,
+            Some(&ui_dir),
+            &input_otp_rs,
+            false,
+        )
+        .unwrap();
+        assert_eq!(otp_updates.len(), 1);
+        let ui_mod = fs::read_to_string(ui_dir.join("mod.rs")).unwrap();
+        assert!(
+            ui_mod.contains("#[allow(non_snake_case)] pub use input_otp as InputOTP;\n"),
+            "got:\n{ui_mod}"
+        );
+
+        // (c) Pre-existing `pub mod accordion;` upgrade emits missing alias idempotently (and respects dry_run)
+        fs::write(ui_dir.join("mod.rs"), "pub mod accordion;\n").unwrap();
+        let dry_upgrade = ensure_mod_declarations_with_ui_dir(
+            dir.path(),
+            &src_root,
+            Some(&ui_dir),
+            &accordion_rs,
+            true,
+        )
+        .unwrap();
+        assert_eq!(dry_upgrade.len(), 1);
+        assert!(!dry_upgrade[0].written);
+        assert_eq!(
+            fs::read_to_string(ui_dir.join("mod.rs")).unwrap(),
+            "pub mod accordion;\n"
+        );
+
+        let upgrade = ensure_mod_declarations_with_ui_dir(
+            dir.path(),
+            &src_root,
+            Some(&ui_dir),
+            &accordion_rs,
+            false,
+        )
+        .unwrap();
+        assert_eq!(upgrade.len(), 1);
+        assert!(upgrade[0].written);
+        assert_eq!(
+            fs::read_to_string(ui_dir.join("mod.rs")).unwrap(),
+            "pub mod accordion;\n#[allow(non_snake_case)] pub use accordion as Accordion;\n"
+        );
+
+        // (d) Atomic `button` emits only `pub mod button;`
+        let button_rs = ui_dir.join("button.rs");
+        fs::write(&button_rs, "#[component]\npub fn Button() -> Element { todo!() }\n").unwrap();
+        let _ = ensure_mod_declarations_with_ui_dir(
+            dir.path(),
+            &src_root,
+            Some(&ui_dir),
+            &button_rs,
+            false,
+        )
+        .unwrap();
+        let ui_mod_after_btn = fs::read_to_string(ui_dir.join("mod.rs")).unwrap();
+        assert!(ui_mod_after_btn.contains("pub mod button;\n"));
+        assert!(!ui_mod_after_btn.contains("pub use button as Button;"));
+
+        // (e) Non-`ui` directories (`blocks/`, `hooks/`) emit no PascalCase alias even for multi-component files
+        let blocks_dir = src_root.join("components/blocks");
+        fs::create_dir_all(&blocks_dir).unwrap();
+        let block_rs = blocks_dir.join("dashboard_01.rs");
+        fs::write(&block_rs, compound_src).unwrap();
+        let _ = ensure_mod_declarations_with_ui_dir(
+            dir.path(),
+            &src_root,
+            Some(&ui_dir),
+            &block_rs,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            fs::read_to_string(blocks_dir.join("mod.rs")).unwrap(),
+            "pub mod dashboard_01;\n"
         );
     }
 }

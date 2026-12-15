@@ -81,6 +81,8 @@ pub fn DocPageView(slug: Vec<String>) -> Element {
                 description: doc.description.to_string(),
                 raw_md: doc.raw_md.to_string(),
                 page_path: doc.path.to_string(),
+                doc_url: doc.doc_url,
+                api_url: doc.api_url,
                 prev,
                 next,
             }

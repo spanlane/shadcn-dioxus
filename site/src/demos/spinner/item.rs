@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Item, ItemActions, ItemContent, ItemDescription,
-    ItemFooter, ItemMedia, ItemMediaVariant, ItemTitle, ItemVariant, Progress, Spinner,
+    Button, ButtonSize, ButtonVariant, Item, ItemMediaVariant, ItemVariant, Progress, Spinner,
 };
 
 #[component]
@@ -9,17 +8,17 @@ pub fn SpinnerItem() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-md flex-col gap-4 [--radius:1rem]",
-            Item {
+            Item::Root {
                 variant: ItemVariant::Outline,
-                ItemMedia {
+                Item::Media {
                     variant: ItemMediaVariant::Icon,
                     Spinner {}
                 }
-                ItemContent {
-                    ItemTitle { "Downloading..." }
-                    ItemDescription { "129 MB / 1000 MB" }
+                Item::Content {
+                    Item::Title { "Downloading..." }
+                    Item::Description { "129 MB / 1000 MB" }
                 }
-                ItemActions {
+                Item::Actions {
                     class: "hidden sm:flex",
                     Button {
                         variant: ButtonVariant::Outline,
@@ -27,7 +26,7 @@ pub fn SpinnerItem() -> Element {
                         "Cancel"
                     }
                 }
-                ItemFooter {
+                Item::Footer {
                     Progress { value: Some(75.0) }
                 }
             }

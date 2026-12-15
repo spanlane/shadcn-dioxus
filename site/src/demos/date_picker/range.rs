@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{CalendarDate, DateRange, DateRangePicker, Field, FieldLabel};
+use shadcn_dioxus::{CalendarDate, DatePicker, DateRange, Field};
 
 #[component]
 pub fn DatePickerRange() -> Element {
@@ -11,10 +11,10 @@ pub fn DatePickerRange() -> Element {
     });
 
     rsx! {
-        Field {
-            class: "mx-auto w-72",
-            FieldLabel { r#for: "date-picker-range", "Date Picker Range" }
-            DateRangePicker {
+        Field::Root {
+            class: "mx-auto w-60",
+            Field::Label { r#for: "date-picker-range", "Date Picker Range" }
+            DatePicker::Range {
                 id: "date-picker-range",
                 class: "w-full",
                 default_placeholder: CalendarDate::new(2026, 4, 10),

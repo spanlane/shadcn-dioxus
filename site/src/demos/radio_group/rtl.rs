@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldContent, FieldDescription, FieldLabel, FieldOrientation, RadioGroup, RadioGroupItem,
-};
+use shadcn_dioxus::{Field, FieldOrientation, RadioGroup};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -48,30 +46,30 @@ pub fn RadioGroupRtl() -> Element {
     let dir_str = lang.dir_str();
 
     rsx! {
-        RadioGroup {
+        RadioGroup::Root {
             default_value: "comfortable",
             dir: Some(lang.dir()),
             class: "w-fit",
             "dir": dir_str,
-            Field { orientation: FieldOrientation::Horizontal, has_content: true,
-                RadioGroupItem { value: "default", id: "r1-rtl" }
-                FieldContent {
-                    FieldLabel { r#for: "r1-rtl", "{t.default_label}" }
-                    FieldDescription { "{t.default_desc}" }
+            Field::Root { orientation: FieldOrientation::Horizontal, has_content: true,
+                RadioGroup::Item { value: "default", id: "r1-rtl" }
+                Field::Content {
+                    Field::Label { r#for: "r1-rtl", "{t.default_label}" }
+                    Field::Description { "{t.default_desc}" }
                 }
             }
-            Field { orientation: FieldOrientation::Horizontal, has_content: true,
-                RadioGroupItem { value: "comfortable", id: "r2-rtl" }
-                FieldContent {
-                    FieldLabel { r#for: "r2-rtl", "{t.comfortable}" }
-                    FieldDescription { "{t.comfortable_desc}" }
+            Field::Root { orientation: FieldOrientation::Horizontal, has_content: true,
+                RadioGroup::Item { value: "comfortable", id: "r2-rtl" }
+                Field::Content {
+                    Field::Label { r#for: "r2-rtl", "{t.comfortable}" }
+                    Field::Description { "{t.comfortable_desc}" }
                 }
             }
-            Field { orientation: FieldOrientation::Horizontal, has_content: true,
-                RadioGroupItem { value: "compact", id: "r3-rtl" }
-                FieldContent {
-                    FieldLabel { r#for: "r3-rtl", "{t.compact}" }
-                    FieldDescription { "{t.compact_desc}" }
+            Field::Root { orientation: FieldOrientation::Horizontal, has_content: true,
+                RadioGroup::Item { value: "compact", id: "r3-rtl" }
+                Field::Content {
+                    Field::Label { r#for: "r3-rtl", "{t.compact}" }
+                    Field::Description { "{t.compact_desc}" }
                 }
             }
         }

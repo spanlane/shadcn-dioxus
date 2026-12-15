@@ -8,7 +8,7 @@ use shadcn_dioxus::{
 use shadcn_dioxus_schema::{FONT_HEADINGS, FONTS, font_css_family};
 
 use crate::components::PageHead;
-use crate::design_system::{copy_text_to_clipboard, use_design_system};
+use crate::design_system::{PresetScope, copy_text_to_clipboard, use_design_system};
 
 const BASE_SIZES: &[u32] = &[14, 15, 16, 18];
 const LEADINGS: &[&str] = &["1.5", "1.6", "1.75", "1.9"];
@@ -109,9 +109,12 @@ pub fn Typeset() -> Element {
             description: "Interactive typography playground for body and heading fonts, scale, leading, tracking, and line measure.".to_string(),
             canonical_path: Some("/typeset".to_string()),
         }
-        div {
-            "data-slot": "designer",
-            class: "min-h-0 flex-1 overflow-y-auto",
+        PresetScope {
+            portal_id: "preset-portal",
+            class: "flex min-h-0 flex-1 flex-col",
+            div {
+                "data-slot": "designer",
+                class: "min-h-0 flex-1 overflow-y-auto",
             div {
                 class: "container-wrapper py-8",
                 div {
@@ -522,6 +525,7 @@ pub fn Typeset() -> Element {
                     }
                 }
             }
+        }
         }
     }
 }

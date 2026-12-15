@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::PaginationRoot;
+use shadcn_dioxus::Pagination;
 
 #[component]
 pub fn PaginationStateful() -> Element {
@@ -7,7 +7,7 @@ pub fn PaginationStateful() -> Element {
 
     rsx! {
         div { class: "flex flex-col items-center gap-3",
-            PaginationRoot {
+            Pagination::StatefulRoot {
                 count: 100,
                 per_page: 10,
                 sibling_count: 1,

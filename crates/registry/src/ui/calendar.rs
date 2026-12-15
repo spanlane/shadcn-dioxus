@@ -1234,6 +1234,37 @@ pub fn CalendarYearSelect(props: CalendarYearSelectProps) -> Element {
     }
 }
 
+pub use self::{
+    Calendar as Root,
+    CalendarProps as RootProps,
+    CalendarHeader as Header,
+    CalendarHeaderProps as HeaderProps,
+    CalendarHeading as Heading,
+    CalendarHeadingProps as HeadingProps,
+    CalendarPrevButton as PrevButton,
+    CalendarPrevButtonProps as PrevButtonProps,
+    CalendarNextButton as NextButton,
+    CalendarNextButtonProps as NextButtonProps,
+    CalendarGrid as Grid,
+    CalendarGridProps as GridProps,
+    CalendarGridHead as GridHead,
+    CalendarGridHeadProps as GridHeadProps,
+    CalendarGridBody as GridBody,
+    CalendarGridBodyProps as GridBodyProps,
+    CalendarGridRow as GridRow,
+    CalendarGridRowProps as GridRowProps,
+    CalendarHeadCell as HeadCell,
+    CalendarHeadCellProps as HeadCellProps,
+    CalendarCell as Cell,
+    CalendarCellProps as CellProps,
+    CalendarDay as Day,
+    CalendarDayProps as DayProps,
+    CalendarMonthSelect as MonthSelect,
+    CalendarMonthSelectProps as MonthSelectProps,
+    CalendarYearSelect as YearSelect,
+    CalendarYearSelectProps as YearSelectProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

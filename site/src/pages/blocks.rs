@@ -1,10 +1,9 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Check, Copy, ExternalLink, FileCode, Terminal};
-use shadcn_dioxus_schema::STYLES;
 
 use crate::components::PageHead;
 use crate::components::doc_page_header::schedule_copied_reset;
-use crate::design_system::{copy_text_to_clipboard, use_design_system};
+use crate::design_system::copy_text_to_clipboard;
 use crate::docs_data::{
     block_source, component_source, highlighted_block_source, highlighted_component_source,
 };
@@ -277,14 +276,6 @@ fn category_meta(category: Option<&str>) -> Option<&'static CategoryMeta> {
     CATEGORIES.iter().find(|c| c.slug == category)
 }
 
-fn validate_style(style: &str) -> &str {
-    if STYLES.contains(&style) {
-        style
-    } else {
-        "nova"
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BlockViewMode {
     Preview,
@@ -390,7 +381,7 @@ fn BlocksGallery(active_category: Option<String>) -> Element {
             canonical_path: Some(canonical_path),
         }
         div {
-            class: "container-wrapper py-8",
+            class: "style-nova container-wrapper py-8",
             div {
                 class: "container",
                 div {
@@ -518,10 +509,7 @@ fn BlockCard(block: &'static BlockMeta) -> Element {
         code_copied.set(false);
     }
 
-    let ds = use_design_system();
-    let current_style_owned = ds.current().style;
-    let active_style = validate_style(&current_style_owned);
-    let view_url = format!("/view/{active_style}/{}", block.name);
+    let view_url = format!("/view/nova/{}", block.name);
     let cli_cmd = format!("shadcn-dioxus add {}", block.name);
     let cli_for_copy = cli_cmd.clone();
 

@@ -4,10 +4,7 @@ use dioxus_icons::lucide::{
     FolderPlus, House, Image, Inbox, Info, LayoutGrid, List, Plus, Scissors, Settings, Trash, User,
     ZoomIn, ZoomOut,
 };
-use shadcn_dioxus::{
-    Button, ButtonVariant, Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput,
-    CommandItem, CommandList, CommandSeparator, CommandShortcut,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Command};
 
 #[component]
 pub fn CommandScrollable() -> Element {
@@ -22,180 +19,180 @@ pub fn CommandScrollable() -> Element {
                 on_click: move |_| open.set(true),
                 "Open Menu"
             }
-            CommandDialog {
+            Command::Dialog {
                 open: Some(open()),
                 on_open_change: move |next| open.set(next),
-                Command {
+                Command::Root {
                     label: "Scrollable command palette",
-                    CommandInput { placeholder: "Type a command or search..." }
-                    CommandList {
-                        CommandEmpty { "No results found." }
-                        CommandGroup {
+                    Command::Input { placeholder: "Type a command or search..." }
+                    Command::List {
+                        Command::Empty { "No results found." }
+                        Command::Group {
                             heading: "Navigation",
-                            CommandItem {
+                            Command::Item {
                                 value: "home",
                                 on_select: move |_: ()| open.set(false),
                                 House { class: "size-4", "aria-hidden": "true" }
                                 span { "Home" }
-                                CommandShortcut { "⌘H" }
+                                Command::Shortcut { "⌘H" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "inbox",
                                 on_select: move |_: ()| open.set(false),
                                 Inbox { class: "size-4", "aria-hidden": "true" }
                                 span { "Inbox" }
-                                CommandShortcut { "⌘I" }
+                                Command::Shortcut { "⌘I" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "documents",
                                 on_select: move |_: ()| open.set(false),
                                 FileText { class: "size-4", "aria-hidden": "true" }
                                 span { "Documents" }
-                                CommandShortcut { "⌘D" }
+                                Command::Shortcut { "⌘D" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "folders",
                                 on_select: move |_: ()| open.set(false),
                                 Folder { class: "size-4", "aria-hidden": "true" }
                                 span { "Folders" }
-                                CommandShortcut { "⌘F" }
+                                Command::Shortcut { "⌘F" }
                             }
                         }
-                        CommandSeparator {}
-                        CommandGroup {
+                        Command::Separator {}
+                        Command::Group {
                             heading: "Actions",
-                            CommandItem {
+                            Command::Item {
                                 value: "new-file",
                                 on_select: move |_: ()| open.set(false),
                                 Plus { class: "size-4", "aria-hidden": "true" }
                                 span { "New File" }
-                                CommandShortcut { "⌘N" }
+                                Command::Shortcut { "⌘N" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "new-folder",
                                 on_select: move |_: ()| open.set(false),
                                 FolderPlus { class: "size-4", "aria-hidden": "true" }
                                 span { "New Folder" }
-                                CommandShortcut { "⇧⌘N" }
+                                Command::Shortcut { "⇧⌘N" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "copy",
                                 on_select: move |_: ()| open.set(false),
                                 Copy { class: "size-4", "aria-hidden": "true" }
                                 span { "Copy" }
-                                CommandShortcut { "⌘C" }
+                                Command::Shortcut { "⌘C" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "cut",
                                 on_select: move |_: ()| open.set(false),
                                 Scissors { class: "size-4", "aria-hidden": "true" }
                                 span { "Cut" }
-                                CommandShortcut { "⌘X" }
+                                Command::Shortcut { "⌘X" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "paste",
                                 on_select: move |_: ()| open.set(false),
                                 ClipboardPaste { class: "size-4", "aria-hidden": "true" }
                                 span { "Paste" }
-                                CommandShortcut { "⌘V" }
+                                Command::Shortcut { "⌘V" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "delete",
                                 on_select: move |_: ()| open.set(false),
                                 Trash { class: "size-4", "aria-hidden": "true" }
                                 span { "Delete" }
-                                CommandShortcut { "⌫" }
+                                Command::Shortcut { "⌫" }
                             }
                         }
-                        CommandSeparator {}
-                        CommandGroup {
+                        Command::Separator {}
+                        Command::Group {
                             heading: "View",
-                            CommandItem {
+                            Command::Item {
                                 value: "grid-view",
                                 on_select: move |_: ()| open.set(false),
                                 LayoutGrid { class: "size-4", "aria-hidden": "true" }
                                 span { "Grid View" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "list-view",
                                 on_select: move |_: ()| open.set(false),
                                 List { class: "size-4", "aria-hidden": "true" }
                                 span { "List View" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "zoom-in",
                                 on_select: move |_: ()| open.set(false),
                                 ZoomIn { class: "size-4", "aria-hidden": "true" }
                                 span { "Zoom In" }
-                                CommandShortcut { "⌘+" }
+                                Command::Shortcut { "⌘+" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "zoom-out",
                                 on_select: move |_: ()| open.set(false),
                                 ZoomOut { class: "size-4", "aria-hidden": "true" }
                                 span { "Zoom Out" }
-                                CommandShortcut { "⌘-" }
+                                Command::Shortcut { "⌘-" }
                             }
                         }
-                        CommandSeparator {}
-                        CommandGroup {
+                        Command::Separator {}
+                        Command::Group {
                             heading: "Account",
-                            CommandItem {
+                            Command::Item {
                                 value: "profile",
                                 on_select: move |_: ()| open.set(false),
                                 User { class: "size-4", "aria-hidden": "true" }
                                 span { "Profile" }
-                                CommandShortcut { "⌘P" }
+                                Command::Shortcut { "⌘P" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "billing",
                                 on_select: move |_: ()| open.set(false),
                                 CreditCard { class: "size-4", "aria-hidden": "true" }
                                 span { "Billing" }
-                                CommandShortcut { "⌘B" }
+                                Command::Shortcut { "⌘B" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "settings",
                                 on_select: move |_: ()| open.set(false),
                                 Settings { class: "size-4", "aria-hidden": "true" }
                                 span { "Settings" }
-                                CommandShortcut { "⌘S" }
+                                Command::Shortcut { "⌘S" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "notifications",
                                 on_select: move |_: ()| open.set(false),
                                 Bell { class: "size-4", "aria-hidden": "true" }
                                 span { "Notifications" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "help-support",
                                 on_select: move |_: ()| open.set(false),
                                 Info { class: "size-4", "aria-hidden": "true" }
                                 span { "Help & Support" }
                             }
                         }
-                        CommandSeparator {}
-                        CommandGroup {
+                        Command::Separator {}
+                        Command::Group {
                             heading: "Tools",
-                            CommandItem {
+                            Command::Item {
                                 value: "calculator",
                                 on_select: move |_: ()| open.set(false),
                                 Calculator { class: "size-4", "aria-hidden": "true" }
                                 span { "Calculator" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "calendar",
                                 on_select: move |_: ()| open.set(false),
                                 Calendar { class: "size-4", "aria-hidden": "true" }
                                 span { "Calendar" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "image-editor",
                                 on_select: move |_: ()| open.set(false),
                                 Image { class: "size-4", "aria-hidden": "true" }
                                 span { "Image Editor" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "code-editor",
                                 on_select: move |_: ()| open.set(false),
                                 Code { class: "size-4", "aria-hidden": "true" }

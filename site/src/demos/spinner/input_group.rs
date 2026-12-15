@@ -1,8 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::ArrowUp;
 use shadcn_dioxus::{
-    ButtonVariant, InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupButton,
-    InputGroupButtonSize, InputGroupInput, InputGroupTextarea, Spinner,
+    ButtonVariant, InputGroup, InputGroupAddonAlign, InputGroupButtonSize, Spinner,
 };
 
 #[component]
@@ -10,26 +9,26 @@ pub fn SpinnerInputGroup() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-md flex-col gap-4",
-            InputGroup {
-                InputGroupInput {
+            InputGroup::Root {
+                InputGroup::Input {
                     placeholder: "Send a message...",
                     disabled: true,
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     Spinner {}
                 }
             }
-            InputGroup {
-                InputGroupTextarea {
+            InputGroup::Root {
+                InputGroup::Textarea {
                     placeholder: "Send a message...",
                     disabled: true,
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::BlockEnd,
                     Spinner {}
                     "Validating..."
-                    InputGroupButton {
+                    InputGroup::Button {
                         class: "ms-auto",
                         variant: ButtonVariant::Default,
                         size: InputGroupButtonSize::IconXs,

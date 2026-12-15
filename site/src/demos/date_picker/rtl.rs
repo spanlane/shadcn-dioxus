@@ -26,7 +26,8 @@ pub fn DatePickerRtl() -> Element {
     let mut date = use_signal(|| Option::<CalendarDate>::None);
 
     rsx! {
-        DatePicker {
+        DatePicker::Root {
+            class: "w-[212px] justify-between font-normal",
             default_placeholder: CalendarDate::new(2026, 4, 15),
             value: Some(date()),
             on_value_change: move |next| date.set(next),

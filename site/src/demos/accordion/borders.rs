@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Accordion, AccordionContent, AccordionItem, AccordionMode, AccordionTrigger,
-};
+use shadcn_dioxus::{Accordion, AccordionMode};
 
 const ITEMS: &[(&str, &str, &str)] = &[
     (
@@ -24,17 +22,17 @@ const ITEMS: &[(&str, &str, &str)] = &[
 #[component]
 pub fn AccordionBorders() -> Element {
     rsx! {
-        Accordion {
+        Accordion::Root {
             mode: AccordionMode::Single { collapsible: true },
             default_value: "billing",
             class: "max-w-lg rounded-lg border",
             for (value, trigger, content) in ITEMS {
-                AccordionItem {
+                Accordion::Item {
                     key: "{value}",
                     value: *value,
                     class: "border-b px-4 last:border-b-0",
-                    AccordionTrigger { "{trigger}" }
-                    AccordionContent { "{content}" }
+                    Accordion::Trigger { "{trigger}" }
+                    Accordion::Content { "{content}" }
                 }
             }
         }

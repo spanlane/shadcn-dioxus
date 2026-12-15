@@ -1,15 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
-    DropdownMenuPortal, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub,
-    DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, DropdownMenu};
 
 #[component]
 pub fn DropdownMenuSubmenu() -> Element {
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -20,34 +16,34 @@ pub fn DropdownMenuSubmenu() -> Element {
                     }
                 }),
             }
-            DropdownMenuContent {
-                DropdownMenuGroup {
-                    DropdownMenuItem { "Team" }
-                    DropdownMenuSub {
-                        DropdownMenuSubTrigger { "Invite users" }
-                        DropdownMenuPortal {
-                            DropdownMenuSubContent {
-                                DropdownMenuItem { "Email" }
-                                DropdownMenuItem { "Message" }
-                                DropdownMenuSub {
-                                    DropdownMenuSubTrigger { "More options" }
-                                    DropdownMenuPortal {
-                                        DropdownMenuSubContent {
-                                            DropdownMenuItem { "Calendly" }
-                                            DropdownMenuItem { "Slack" }
-                                            DropdownMenuSeparator {}
-                                            DropdownMenuItem { "Webhook" }
+            DropdownMenu::Content {
+                DropdownMenu::Group {
+                    DropdownMenu::Item { "Team" }
+                    DropdownMenu::Sub {
+                        DropdownMenu::SubTrigger { "Invite users" }
+                        DropdownMenu::Portal {
+                            DropdownMenu::SubContent {
+                                DropdownMenu::Item { "Email" }
+                                DropdownMenu::Item { "Message" }
+                                DropdownMenu::Sub {
+                                    DropdownMenu::SubTrigger { "More options" }
+                                    DropdownMenu::Portal {
+                                        DropdownMenu::SubContent {
+                                            DropdownMenu::Item { "Calendly" }
+                                            DropdownMenu::Item { "Slack" }
+                                            DropdownMenu::Separator {}
+                                            DropdownMenu::Item { "Webhook" }
                                         }
                                     }
                                 }
-                                DropdownMenuSeparator {}
-                                DropdownMenuItem { "Advanced..." }
+                                DropdownMenu::Separator {}
+                                DropdownMenu::Item { "Advanced..." }
                             }
                         }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         "New Team"
-                        DropdownMenuShortcut { "⌘+T" }
+                        DropdownMenu::Shortcut { "⌘+T" }
                     }
                 }
             }

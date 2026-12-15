@@ -3,6 +3,9 @@ title: Dropdown Menu
 description: Displays a menu to the user — such as a set of actions or functions — triggered by a button.
 section: Components
 order: 215
+links:
+  doc: monoxus:dropdown-menu
+  api: monoxus:dropdown-menu#api-reference
 ---
 
 <ComponentPreview name="dropdown-menu-demo" description="A dropdown menu with groups, keyboard shortcuts, and submenus." />
@@ -49,38 +52,33 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
-    DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, DropdownMenu};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
-                child: Callback::new(move |attrs: Vec<Attribute>| {
-                    rsx! {
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            attributes: attrs,
-                            "Open"
-                        }
+```rust showLineNumbers
+rsx! {
+    DropdownMenu::Root {
+        DropdownMenu::Trigger {
+            child: Callback::new(move |attrs: Vec<Attribute>| {
+                rsx! {
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        attributes: attrs,
+                        "Open"
                     }
-                }),
+                }
+            }),
+        }
+        DropdownMenu::Content {
+            DropdownMenu::Group {
+                DropdownMenu::Label { "My Account" }
+                DropdownMenu::Item { "Profile" }
+                DropdownMenu::Item { "Billing" }
             }
-            DropdownMenuContent {
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "My Account" }
-                    DropdownMenuItem { "Profile" }
-                    DropdownMenuItem { "Billing" }
-                }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuItem { "Team" }
-                    DropdownMenuItem { "Subscription" }
-                }
+            DropdownMenu::Separator {}
+            DropdownMenu::Group {
+                DropdownMenu::Item { "Team" }
+                DropdownMenu::Item { "Subscription" }
             }
         }
     }
@@ -191,27 +189,3 @@ A richer example combining groups, icons, checkboxes, radios, and nested submenu
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="dropdown-menu-rtl" direction="rtl" />
-
-## Accessibility
-
-`DropdownMenu` implements WAI-ARIA `menu`, `menuitem`, `menuitemcheckbox`, and `menuitemradio` roles with `aria-haspopup="menu"`, `aria-expanded`, typeahead search, and full keyboard navigation (`ArrowDown`, `ArrowUp`, `ArrowRight`, `ArrowLeft`, `Home`, `End`, `Enter`, `Space`, and `Escape`). Use the `child` callback on `DropdownMenuTrigger` when rendering a `Button` so trigger attributes bind directly without nesting interactive buttons.
-
-## API Reference
-
-| Component | Key Props |
-| --- | --- |
-| `DropdownMenu` | `open`, `default_open`, `on_open_change`, `modal`, `dir`, `loop_focus` |
-| `DropdownMenuTrigger` | `disabled`, `child`, `class` |
-| `DropdownMenuPortal` | `host`, `disabled`, `force_mount` |
-| `DropdownMenuContent` | `side`, `align`, `side_offset`, `align_offset`, `avoid_collisions`, `dir`, `class` |
-| `DropdownMenuGroup` | `aria_labelledby`, `class` |
-| `DropdownMenuItem` | `variant` (`Default \| Destructive`), `inset`, `disabled`, `close_on_select`, `on_select`, `child`, `class` |
-| `DropdownMenuCheckboxItem` | `checked`, `default_checked`, `on_checked_change`, `inset`, `disabled`, `class` |
-| `DropdownMenuRadioGroup` | `value`, `default_value`, `on_value_change`, `class` |
-| `DropdownMenuRadioItem` | `value`, `inset`, `disabled`, `class` |
-| `DropdownMenuLabel` | `inset`, `class` |
-| `DropdownMenuSeparator` | `class` |
-| `DropdownMenuShortcut` | `class` |
-| `DropdownMenuSub` | `open`, `default_open`, `on_open_change`, `open_delay_ms` |
-| `DropdownMenuSubTrigger` | `inset`, `disabled`, `class` |
-| `DropdownMenuSubContent` | `side`, `align`, `side_offset`, `align_offset`, `class` |

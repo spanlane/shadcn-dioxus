@@ -627,6 +627,31 @@ pub fn PaginationNextButton(props: PaginationNextButtonProps) -> Element {
     }
 }
 
+pub use self::{
+    Pagination as Root,
+    PaginationProps as RootProps,
+    PaginationContent as Content,
+    PaginationContentProps as ContentProps,
+    PaginationItem as Item,
+    PaginationItemProps as ItemProps,
+    PaginationLink as Link,
+    PaginationLinkProps as LinkProps,
+    PaginationPrevious as Previous,
+    PaginationPreviousProps as PreviousProps,
+    PaginationNext as Next,
+    PaginationNextProps as NextProps,
+    PaginationEllipsis as Ellipsis,
+    PaginationEllipsisProps as EllipsisProps,
+    PaginationRoot as StatefulRoot,
+    PaginationRootProps as StatefulRootProps,
+    PaginationPage as Page,
+    PaginationPageProps as PageProps,
+    PaginationPrevButton as PrevButton,
+    PaginationPrevButtonProps as PrevButtonProps,
+    PaginationNextButton as NextButton,
+    PaginationNextButtonProps as NextButtonProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

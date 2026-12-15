@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, CalendarTime, TimeRange, TimeRangeField,
-    TimeRangeFieldEndInput, TimeRangeFieldLabel, TimeRangeFieldStartInput, TimeValue,
+    Button, ButtonSize, ButtonVariant, CalendarTime, TimeRange, TimeRangeField, TimeValue,
 };
 
 #[component]
@@ -23,16 +22,16 @@ pub fn TimeRangeFieldControlled() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            TimeRangeField {
+            TimeRangeField::Root {
                 value: Some(range()),
                 default_placeholder: morning_start,
                 on_value_change: move |next: TimeRange| range.set(next),
-                TimeRangeFieldLabel { "Shift window" }
+                TimeRangeField::Label { "Shift window" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
             div {

@@ -2,9 +2,8 @@ use dioxus::prelude::keyboard_types::{Key, NamedKey};
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::Calendar as CalendarIcon;
 use shadcn_dioxus::{
-    ButtonVariant, Calendar, CalendarDate, CalendarLocale, Field, FieldLabel, InputGroup,
-    InputGroupAddon, InputGroupAddonAlign, InputGroupButton, InputGroupButtonSize,
-    InputGroupInput, Popover, PopoverAlign, PopoverContent, PopoverTrigger,
+    ButtonVariant, Calendar, CalendarDate, CalendarLocale, Field, InputGroup, InputGroupAddonAlign,
+    InputGroupButtonSize, Popover, PopoverAlign,
 };
 
 fn format_date(date: Option<CalendarDate>) -> String {
@@ -36,11 +35,11 @@ pub fn DatePickerInput() -> Element {
     let mut input_value = use_signal(move || format_date(initial));
 
     rsx! {
-        Field {
-            class: "mx-auto w-56",
-            FieldLabel { r#for: "date-picker-input", "Subscription Date" }
-            InputGroup {
-                InputGroupInput {
+        Field::Root {
+            class: "mx-auto w-48",
+            Field::Label { r#for: "date-picker-input", "Subscription Date" }
+            InputGroup::Root {
+                InputGroup::Input {
                     id: "date-picker-input",
                     value: "{input_value}",
                     placeholder: "2026-06-01",
@@ -59,16 +58,16 @@ pub fn DatePickerInput() -> Element {
                         }
                     },
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     has_button: true,
-                    Popover {
+                    Popover::Root {
                         open: Some(open()),
                         on_open_change: move |next| open.set(next),
-                        PopoverTrigger {
+                        Popover::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
-                                    InputGroupButton {
+                                    InputGroup::Button {
                                         variant: ButtonVariant::Ghost,
                                         size: InputGroupButtonSize::IconXs,
                                         "aria-label": "Select date",
@@ -79,12 +78,12 @@ pub fn DatePickerInput() -> Element {
                                 }
                             }),
                         }
-                        PopoverContent {
+                        Popover::Content {
                             class: "w-auto overflow-hidden p-0",
                             align: PopoverAlign::End,
                             align_offset: Some(-8.0),
                             side_offset: 10.0,
-                            Calendar {
+                            Calendar::Root {
                                 value: Some(date()),
                                 placeholder: month(),
                                 default_placeholder: initial,

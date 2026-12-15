@@ -47,31 +47,27 @@ shadcn-dioxus add table
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow,
-};
+use shadcn_dioxus::Table;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Table {
-            TableCaption { "A list of your recent invoices." }
-            TableHeader {
-                TableRow {
-                    TableHead { class: "w-[100px]", "Invoice" }
-                    TableHead { "Status" }
-                    TableHead { "Method" }
-                    TableHead { class: "text-end", "Amount" }
-                }
+```rust showLineNumbers
+rsx! {
+    Table::Root {
+        Table::Caption { "A list of your recent invoices." }
+        Table::Header {
+            Table::Row {
+                Table::Head { class: "w-[100px]", "Invoice" }
+                Table::Head { "Status" }
+                Table::Head { "Method" }
+                Table::Head { class: "text-end", "Amount" }
             }
-            TableBody {
-                TableRow {
-                    TableCell { class: "font-medium", "INV001" }
-                    TableCell { "Paid" }
-                    TableCell { "Credit Card" }
-                    TableCell { class: "text-end", "$250.00" }
-                }
+        }
+        Table::Body {
+            Table::Row {
+                Table::Cell { class: "font-medium", "INV001" }
+                Table::Cell { "Paid" }
+                Table::Cell { "Credit Card" }
+                Table::Cell { class: "text-end", "$250.00" }
             }
         }
     }
@@ -126,17 +122,3 @@ For sorting, filtering, pagination, column visibility, and row selection, use th
 To enable RTL support across your app, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="table-rtl" direction="rtl" previewClassName="h-auto" />
-
-## API Reference
-
-| Component | Key Props | Description |
-|---|---|---|
-| `Table` | `class`, `attributes` | Responsive horizontally scrollable container wrapping a semantic `<table>`. |
-| `TableHeader` / `TableBody` / `TableFooter` | `class`, `attributes` | Semantic `<thead>`, `<tbody>`, and `<tfoot>` table sections. |
-| `TableRow` | `expanded`, `class`, `attributes` | Semantic `<tr>` element with optional `expanded` highlight state. |
-| `TableHead` / `TableCell` | `has_checkbox`, `class`, `attributes` | Semantic `<th>` and `<td>` cells (`has_checkbox` trims trailing padding for selection checkboxes). |
-| `TableCaption` | `class`, `attributes` | Accessible `<caption>` describing the table contents. |
-
-## Accessibility
-
-`Table` uses native HTML table semantics (`<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<tr>`, `<th>`, `<td>`, and `<caption>`) so screen readers announce headers, row counts, and column relationships accurately. Use `TableCaption` to describe the dataset and logical alignment classes (`text-start` / `text-end`) so columns mirror cleanly in RTL layouts.

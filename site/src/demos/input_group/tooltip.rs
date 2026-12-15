@@ -1,30 +1,28 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{CircleQuestionMark, Info};
 use shadcn_dioxus::{
-    ButtonVariant, InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupButton,
-    InputGroupButtonSize, InputGroupInput, Tooltip, TooltipContent, TooltipProvider, TooltipSide,
-    TooltipTrigger,
+    ButtonVariant, InputGroup, InputGroupAddonAlign, InputGroupButtonSize, Tooltip, TooltipSide,
 };
 
 #[component]
 pub fn InputGroupTooltip() -> Element {
     rsx! {
-        TooltipProvider {
+        Tooltip::Provider {
             div {
                 class: "grid w-full max-w-sm gap-4",
-                InputGroup {
-                    InputGroupInput {
+                InputGroup::Root {
+                    InputGroup::Input {
                         placeholder: "Enter password",
                         r#type: "password",
                     }
-                    InputGroupAddon {
+                    InputGroup::Addon {
                         align: InputGroupAddonAlign::InlineEnd,
                         has_button: true,
-                        Tooltip {
-                            TooltipTrigger {
+                        Tooltip::Root {
+                            Tooltip::Trigger {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
-                                        InputGroupButton {
+                                        InputGroup::Button {
                                             variant: ButtonVariant::Ghost,
                                             size: InputGroupButtonSize::IconXs,
                                             "aria-label": "Info",
@@ -34,22 +32,22 @@ pub fn InputGroupTooltip() -> Element {
                                     }
                                 }),
                             }
-                            TooltipContent {
+                            Tooltip::Content {
                                 p { "Password must be at least 8 characters" }
                             }
                         }
                     }
                 }
-                InputGroup {
-                    InputGroupInput { placeholder: "Your email address" }
-                    InputGroupAddon {
+                InputGroup::Root {
+                    InputGroup::Input { placeholder: "Your email address" }
+                    InputGroup::Addon {
                         align: InputGroupAddonAlign::InlineEnd,
                         has_button: true,
-                        Tooltip {
-                            TooltipTrigger {
+                        Tooltip::Root {
+                            Tooltip::Trigger {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
-                                        InputGroupButton {
+                                        InputGroup::Button {
                                             variant: ButtonVariant::Ghost,
                                             size: InputGroupButtonSize::IconXs,
                                             "aria-label": "Help",
@@ -59,21 +57,21 @@ pub fn InputGroupTooltip() -> Element {
                                     }
                                 }),
                             }
-                            TooltipContent {
+                            Tooltip::Content {
                                 p { "We'll use this to send you notifications" }
                             }
                         }
                     }
                 }
-                InputGroup {
-                    InputGroupInput { placeholder: "Enter API key" }
-                    InputGroupAddon {
+                InputGroup::Root {
+                    InputGroup::Input { placeholder: "Enter API key" }
+                    InputGroup::Addon {
                         has_button: true,
-                        Tooltip {
-                            TooltipTrigger {
+                        Tooltip::Root {
+                            Tooltip::Trigger {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
-                                        InputGroupButton {
+                                        InputGroup::Button {
                                             variant: ButtonVariant::Ghost,
                                             size: InputGroupButtonSize::IconXs,
                                             "aria-label": "Help",
@@ -83,7 +81,7 @@ pub fn InputGroupTooltip() -> Element {
                                     }
                                 }),
                             }
-                            TooltipContent {
+                            Tooltip::Content {
                                 side: TooltipSide::Left,
                                 p { "Click for help with API keys" }
                             }

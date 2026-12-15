@@ -3,6 +3,9 @@ title: Label
 description: Renders an accessible label associated with controls.
 section: Components
 order: 65
+links:
+  doc: monoxus:label
+  api: monoxus:label#api-reference
 ---
 
 <ComponentPreview name="label-demo" />
@@ -53,16 +56,14 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::{Input, Label};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        div { class: "grid gap-2",
-            Label { r#for: "email", "Your email address" }
-            Input { id: "email", r#type: "email", placeholder: "you@example.com" }
-        }
+```rust showLineNumbers
+rsx! {
+    div { class: "grid gap-2",
+        Label { r#for: "email", "Your email address" }
+        Input { id: "email", r#type: "email", placeholder: "you@example.com" }
     }
 }
 ```
@@ -99,20 +100,3 @@ Pass `disabled: Some(true)` on `Label` (or disable the enclosing `Field` or peer
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="label-rtl" direction="rtl" />
-
-## Accessibility
-
-Associate every `Label` with its control using `r#for` matching the control's `id`, or compose `FieldLabel` inside a `Field` to bind the label automatically. Clicking the label moves focus to or toggles the associated control, and assistive technology announces the label text when the control is focused.
-
-## API Reference
-
-### Label
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `r#for` | `Option<String>` | `None` | Matches the `id` of the associated form control. |
-| `disabled` | `Option<bool>` | `None` | Marks the label disabled (`data-disabled`) with muted opacity and `pointer-events-none`. |
-| `invalid` | `Option<bool>` | `None` | Reflects invalid validation state on the label (`data-invalid`). |
-| `required` | `Option<bool>` | `None` | Marks the label as corresponding to a required control (`data-required`). |
-| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Polymorphic render callback for rendering a custom element. |
-| `class` | `Option<String>` | `None` | Additional classes merged onto the label element. |

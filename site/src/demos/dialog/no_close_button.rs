@@ -1,14 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
-    DialogTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Dialog};
 
 #[component]
 pub fn DialogNoCloseButton() -> Element {
     rsx! {
-        Dialog {
-            DialogTrigger {
+        Dialog::Root {
+            Dialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -19,11 +16,11 @@ pub fn DialogNoCloseButton() -> Element {
                     }
                 }),
             }
-            DialogContent {
+            Dialog::Content {
                 show_close_button: false,
-                DialogHeader {
-                    DialogTitle { "No Close Button" }
-                    DialogDescription {
+                Dialog::Header {
+                    Dialog::Title { "No Close Button" }
+                    Dialog::Description {
                         "This dialog doesn't have a close button in the top-end corner. Press Escape or click outside to dismiss."
                     }
                 }

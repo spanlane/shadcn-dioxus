@@ -1,30 +1,27 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonType, ButtonVariant, Card, CardAction, CardContent, CardDescription, CardFooter,
-    CardHeader, CardTitle, Input, Label,
-};
+use shadcn_dioxus::{Button, ButtonType, ButtonVariant, Card, Input, Label};
 
 #[component]
 pub fn CardDemo() -> Element {
     rsx! {
-        Card {
+        Card::Root {
             class: "w-full max-w-sm",
             has_footer: true,
-            CardHeader {
+            Card::Header {
                 has_action: true,
                 has_description: true,
-                CardTitle { "Login to your account" }
-                CardDescription {
+                Card::Title { "Login to your account" }
+                Card::Description {
                     "Enter your email below to login to your account"
                 }
-                CardAction {
+                Card::Action {
                     Button {
                         variant: ButtonVariant::Link,
                         "Sign Up"
                     }
                 }
             }
-            CardContent {
+            Card::Content {
                 form {
                     div {
                         class: "flex flex-col gap-6",
@@ -58,7 +55,7 @@ pub fn CardDemo() -> Element {
                     }
                 }
             }
-            CardFooter {
+            Card::Footer {
                 class: "flex-col gap-2",
                 Button {
                     r#type: ButtonType::Submit,

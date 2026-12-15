@@ -1,33 +1,30 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Search;
-use shadcn_dioxus::{
-    Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle, InputGroup, InputGroupAddon,
-    InputGroupAddonAlign, InputGroupInput, Kbd,
-};
+use shadcn_dioxus::{Empty, InputGroup, InputGroupAddonAlign, Kbd};
 
 #[component]
 pub fn EmptyInputGroup() -> Element {
     rsx! {
-        Empty {
-            EmptyHeader {
-                EmptyTitle { "404 - Not Found" }
-                EmptyDescription {
+        Empty::Root {
+            Empty::Header {
+                Empty::Title { "404 - Not Found" }
+                Empty::Description {
                     "The page you're looking for doesn't exist. Try searching for what you need below."
                 }
             }
-            EmptyContent {
-                InputGroup {
+            Empty::Content {
+                InputGroup::Root {
                     class: "sm:w-3/4",
-                    InputGroupInput { placeholder: "Try searching for pages..." }
-                    InputGroupAddon {
+                    InputGroup::Input { placeholder: "Try searching for pages..." }
+                    InputGroup::Addon {
                         Search { class: "size-4", "aria-hidden": "true" }
                     }
-                    InputGroupAddon {
+                    InputGroup::Addon {
                         align: InputGroupAddonAlign::InlineEnd,
-                        Kbd { "/" }
+                        Kbd::Root { "/" }
                     }
                 }
-                EmptyDescription {
+                Empty::Description {
                     "Need help? "
                     a { href: "#", "Contact support" }
                 }

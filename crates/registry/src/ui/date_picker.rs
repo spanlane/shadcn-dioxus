@@ -376,6 +376,13 @@ pub fn DateRangePicker(props: DateRangePickerProps) -> Element {
     }
 }
 
+pub use self::{
+    DatePicker as Root,
+    DatePickerProps as RootProps,
+    DateRangePicker as Range,
+    DateRangePickerProps as RangeProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

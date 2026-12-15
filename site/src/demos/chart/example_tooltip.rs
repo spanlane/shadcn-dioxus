@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    BarChart, ChartConfig, ChartContainer, ChartDatum, ChartTooltip, ChartTooltipContent,
-};
+use shadcn_dioxus::{BarChart, Chart, ChartConfig, ChartDatum};
 
 fn monthly_data() -> Vec<ChartDatum> {
     vec![
@@ -34,7 +32,7 @@ pub fn ChartExampleTooltip() -> Element {
     let data = monthly_data();
 
     rsx! {
-        ChartContainer {
+        Chart::Container {
             config: config,
             data: data.clone(),
             class: "min-h-[200px] w-full",
@@ -44,8 +42,8 @@ pub fn ChartExampleTooltip() -> Element {
                 show_x_axis: true,
                 show_y_axis: false,
             }
-            ChartTooltip {
-                ChartTooltipContent {}
+            Chart::Tooltip {
+                Chart::TooltipContent {}
             }
         }
     }

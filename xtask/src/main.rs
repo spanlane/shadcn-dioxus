@@ -82,7 +82,7 @@ enum Command {
         #[arg(long)]
         styles_dir: Option<PathBuf>,
     },
-    /// Audit `site/content/components/*.md` previews against upstream `reference/shadcn-ui` Base UI `.mdx` docs.
+    /// Audit `site/content/components/*.md` and `site/src/demos` against upstream `reference/shadcn-ui` Base UI `.mdx`/`.tsx` files.
     AuditDocsParity {
         /// Directory containing local component docs (defaults to `<workspace>/site/content/components`).
         #[arg(long)]
@@ -90,6 +90,9 @@ enum Command {
         /// Directory containing upstream Base UI docs (defaults to `<workspace>/../reference/shadcn-ui/apps/v4/content/docs/components/base`).
         #[arg(long)]
         reference_docs_dir: Option<PathBuf>,
+        /// Skip upstream reference diffs with a warning when `reference_docs_dir` is absent (still runs local Usage & SSoT `links:` checks).
+        #[arg(long, default_value_t = false)]
+        allow_missing_reference: bool,
     },
     /// Audit CLI asset parity, SSoT URLs, Worker dep pins, and compiled registry invariants.
     AuditCliParity {
@@ -249,6 +252,7 @@ fn main() -> Result<()> {
             Command::AuditDocsParity {
                 site_docs_dir,
                 reference_docs_dir,
+                allow_missing_reference,
             } => {
                 let site_docs_dir =
                     site_docs_dir.unwrap_or_else(|| root.join("site/content/components"));
@@ -258,15 +262,24 @@ fn main() -> Result<()> {
                 let summary = docs_parity::run_audit_docs_parity(
                     &site_docs_dir,
                     &reference_docs_dir,
+                    allow_missing_reference,
                 )?;
-                println!(
-                    "Docs parity audit passed: {} shared ({} strict 1:1, {} allowlisted), {} local-only, {} deferred reference-only.",
-                    summary.shared_pages,
-                    summary.strict_identical_pages,
-                    summary.allowlisted_pages,
-                    summary.local_only_pages,
-                    summary.reference_only_pages,
-                );
+                if summary.reference_skipped {
+                    println!(
+                        "Docs parity audit (local-only mode; reference dir missing): {} local docs checked (Usage 2-block & SSoT links).",
+                        summary.local_docs_checked,
+                    );
+                } else {
+                    println!(
+                        "Docs parity audit passed (4-axis): {} shared ({} strict 1:1 previews, {} allowlisted), {} local-only, {} deferred reference-only, {} demos checked.",
+                        summary.shared_pages,
+                        summary.strict_identical_pages,
+                        summary.allowlisted_pages,
+                        summary.local_only_pages,
+                        summary.reference_only_pages,
+                        summary.demos_checked,
+                    );
+                }
                 Ok(())
             }
             Command::AuditCliParity { registry_output } => {

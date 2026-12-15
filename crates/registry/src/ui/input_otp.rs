@@ -306,6 +306,17 @@ pub fn InputOTPSeparator(props: InputOTPSeparatorProps) -> Element {
     }
 }
 
+pub use self::{
+    InputOTP as Root,
+    InputOTPProps as RootProps,
+    InputOTPGroup as Group,
+    InputOTPGroupProps as GroupProps,
+    InputOTPSlot as Slot,
+    InputOTPSlotProps as SlotProps,
+    InputOTPSeparator as Separator,
+    InputOTPSeparatorProps as SeparatorProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

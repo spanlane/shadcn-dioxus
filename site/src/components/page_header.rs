@@ -97,15 +97,18 @@ pub fn Announcement(
     let badge_class = badge_variants(BadgeVariant::Secondary, Some(extra_class.as_str()));
 
     rsx! {
-        Link {
-            to: Route::DocPageView {
-                slug: vec!["changelog".to_string()],
-            },
-            class: "{badge_class}",
-            "data-slot": "badge",
-            "data-variant": "secondary",
-            "{text}"
-            ArrowRight { class: "size-3", "aria-hidden": "true" }
+        span {
+            class: "style-nova inline-flex",
+            Link {
+                to: Route::DocPageView {
+                    slug: vec!["changelog".to_string()],
+                },
+                class: "{badge_class}",
+                "data-slot": "badge",
+                "data-variant": "secondary",
+                "{text}"
+                ArrowRight { class: "size-3", "aria-hidden": "true" }
+            }
         }
     }
 }

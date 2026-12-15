@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Calendar, CalendarDate, Card, CardContent, CardFooter,
-    CardSize,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Calendar, CalendarDate, Card, CardSize};
 
 const PRESETS: &[(&str, i64)] = &[
     ("Today", 0),
@@ -19,12 +16,12 @@ pub fn CalendarPresets() -> Element {
     let mut current_month = use_signal(|| base_today.start_of_month());
 
     rsx! {
-        Card {
+        Card::Root {
             size: CardSize::Sm,
             has_footer: true,
             class: "mx-auto w-fit max-w-[300px]",
-            CardContent {
-                Calendar {
+            Card::Content {
+                Calendar::Root {
                     today: Some(base_today),
                     value: Some(selected()),
                     on_value_change: move |next: Option<CalendarDate>| selected.set(next),
@@ -34,7 +31,7 @@ pub fn CalendarPresets() -> Element {
                     class: "p-0 [--cell-size:--spacing(9.5)]",
                 }
             }
-            CardFooter { class: "flex flex-wrap gap-2 border-t",
+            Card::Footer { class: "flex flex-wrap gap-2 border-t",
                 for (label, offset) in PRESETS {
                     Button {
                         key: "{offset}",

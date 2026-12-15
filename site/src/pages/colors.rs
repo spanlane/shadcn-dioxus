@@ -59,7 +59,7 @@ pub fn Colors() -> Element {
             canonical_path: Some("/colors".to_string()),
         }
         div {
-            class: "container-wrapper py-8",
+            class: "style-nova container-wrapper py-8",
             div {
                 class: "container",
                 div {

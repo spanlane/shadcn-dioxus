@@ -513,6 +513,29 @@ pub fn DialogDescription(props: DialogDescriptionProps) -> Element {
     }
 }
 
+pub use self::{
+    Dialog as Root,
+    DialogProps as RootProps,
+    DialogTrigger as Trigger,
+    DialogTriggerProps as TriggerProps,
+    DialogPortal as Portal,
+    DialogPortalProps as PortalProps,
+    DialogClose as Close,
+    DialogCloseProps as CloseProps,
+    DialogOverlay as Overlay,
+    DialogOverlayProps as OverlayProps,
+    DialogContent as Content,
+    DialogContentProps as ContentProps,
+    DialogHeader as Header,
+    DialogHeaderProps as HeaderProps,
+    DialogFooter as Footer,
+    DialogFooterProps as FooterProps,
+    DialogTitle as Title,
+    DialogTitleProps as TitleProps,
+    DialogDescription as Description,
+    DialogDescriptionProps as DescriptionProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

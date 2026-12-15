@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarDate, DateRangeField, DateRangeFieldEndInput, DateRangeFieldLabel,
-    DateRangeFieldStartInput, DateValue, DateValueRange,
-};
+use shadcn_dioxus::{CalendarDate, DateRangeField, DateValue, DateValueRange};
 
 #[component]
 pub fn DateRangeFieldDisabled() -> Element {
@@ -13,28 +10,28 @@ pub fn DateRangeFieldDisabled() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-4",
-            DateRangeField {
+            DateRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 disabled: true,
-                DateRangeFieldLabel { "Disabled" }
+                DateRangeField::Label { "Disabled" }
                 div {
                     class: "flex items-center gap-2",
-                    DateRangeFieldStartInput {}
+                    DateRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    DateRangeFieldEndInput {}
+                    DateRangeField::EndInput {}
                 }
             }
-            DateRangeField {
+            DateRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 read_only: true,
-                DateRangeFieldLabel { "Read-only" }
+                DateRangeField::Label { "Read-only" }
                 div {
                     class: "flex items-center gap-2",
-                    DateRangeFieldStartInput {}
+                    DateRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    DateRangeFieldEndInput {}
+                    DateRangeField::EndInput {}
                 }
             }
         }

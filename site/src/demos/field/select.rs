@@ -1,34 +1,31 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldDescription, FieldLabel, Select, SelectContent, SelectGroup, SelectItem,
-    SelectTrigger, SelectValue,
-};
+use shadcn_dioxus::{Field, Select};
 
 #[component]
 pub fn FieldSelect() -> Element {
     rsx! {
-        Field {
+        Field::Root {
             class: "w-full max-w-xs",
-            FieldLabel { "Department" }
-            Select {
-                SelectTrigger {
+            Field::Label { "Department" }
+            Select::Root {
+                Select::Trigger {
                     class: "w-full",
-                    SelectValue { placeholder: "Choose department" }
+                    Select::Value { placeholder: "Choose department" }
                 }
-                SelectContent {
-                    SelectGroup {
-                        SelectItem { value: "engineering", "Engineering" }
-                        SelectItem { value: "design", "Design" }
-                        SelectItem { value: "marketing", "Marketing" }
-                        SelectItem { value: "sales", "Sales" }
-                        SelectItem { value: "support", "Customer Support" }
-                        SelectItem { value: "hr", "Human Resources" }
-                        SelectItem { value: "finance", "Finance" }
-                        SelectItem { value: "operations", "Operations" }
+                Select::Content {
+                    Select::Group {
+                        Select::Item { value: "engineering", "Engineering" }
+                        Select::Item { value: "design", "Design" }
+                        Select::Item { value: "marketing", "Marketing" }
+                        Select::Item { value: "sales", "Sales" }
+                        Select::Item { value: "support", "Customer Support" }
+                        Select::Item { value: "hr", "Human Resources" }
+                        Select::Item { value: "finance", "Finance" }
+                        Select::Item { value: "operations", "Operations" }
                     }
                 }
             }
-            FieldDescription { "Select your department or area of work." }
+            Field::Description { "Select your department or area of work." }
         }
     }
 }

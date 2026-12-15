@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Popover, PopoverContent, PopoverDescription, PopoverHeader,
-    PopoverSide, PopoverTitle, PopoverTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Popover, PopoverSide};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -57,8 +54,8 @@ pub fn PopoverRtl() -> Element {
     rsx! {
         div { class: "flex flex-wrap justify-center gap-2",
             for (key, side, label) in sides {
-                Popover { key: "{key}",
-                    PopoverTrigger {
+                Popover::Root { key: "{key}",
+                    Popover::Trigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -69,10 +66,10 @@ pub fn PopoverRtl() -> Element {
                             }
                         }),
                     }
-                    PopoverContent { side: Some(side), "dir": dir_str,
-                        PopoverHeader {
-                            PopoverTitle { "{t.title}" }
-                            PopoverDescription { "{t.description}" }
+                    Popover::Content { side: Some(side), "dir": dir_str,
+                        Popover::Header {
+                            Popover::Title { "{t.title}" }
+                            Popover::Description { "{t.description}" }
                         }
                     }
                 }

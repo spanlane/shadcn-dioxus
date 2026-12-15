@@ -3,6 +3,9 @@ title: Toolbar
 description: A container for grouping a set of controls, such as buttons, toggle groups, links, and separators.
 section: Components
 order: 305
+links:
+  doc: monoxus:toolbar
+  api: monoxus:toolbar#api-reference
 ---
 
 <ComponentPreview
@@ -56,46 +59,41 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::icons::{Bold, Italic, Save, Underline};
-use shadcn_dioxus::{
-    Toolbar, ToolbarButton, ToolbarLink, ToolbarSeparator, ToolbarToggleGroup,
-    ToolbarToggleGroupMode, ToolbarToggleItem,
-};
+use shadcn_dioxus::{Toolbar, ToolbarToggleGroupMode};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Toolbar {
-            "aria-label": "Text formatting",
-            ToolbarToggleGroup {
-                r#type: ToolbarToggleGroupMode::Multiple,
-                default_values: Some(vec!["bold".to_string()]),
-                ToolbarToggleItem {
-                    value: "bold",
-                    "aria-label": "Toggle bold",
-                    Bold {}
-                }
-                ToolbarToggleItem {
-                    value: "italic",
-                    "aria-label": "Toggle italic",
-                    Italic {}
-                }
-                ToolbarToggleItem {
-                    value: "underline",
-                    "aria-label": "Toggle underline",
-                    Underline {}
-                }
+```rust showLineNumbers
+rsx! {
+    Toolbar::Root {
+        "aria-label": "Text formatting",
+        Toolbar::ToggleGroup {
+            r#type: ToolbarToggleGroupMode::Multiple,
+            default_values: Some(vec!["bold".to_string()]),
+            Toolbar::ToggleItem {
+                value: "bold",
+                "aria-label": "Toggle bold",
+                Bold {}
             }
-            ToolbarSeparator {}
-            ToolbarButton {
-                Save {}
-                "Save"
+            Toolbar::ToggleItem {
+                value: "italic",
+                "aria-label": "Toggle italic",
+                Italic {}
             }
-            ToolbarLink {
-                href: "#api-reference",
-                "API"
+            Toolbar::ToggleItem {
+                value: "underline",
+                "aria-label": "Toggle underline",
+                Underline {}
             }
+        }
+        Toolbar::Separator {}
+        Toolbar::Button {
+            Save {}
+            "Save"
+        }
+        Toolbar::Link {
+            href: "#api-reference",
+            "API"
         }
     }
 }
@@ -138,29 +136,3 @@ Pass `disabled: true` on individual `ToolbarButton`s, `ToolbarToggleItem`s, or a
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="toolbar-rtl" direction="rtl" />
-
-## API Reference
-
-### Toolbar
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `orientation` | `ToolbarOrientation` | `Horizontal` | Layout direction and arrow-key axis (`Horizontal` or `Vertical`). |
-| `dir` | `Option<ToolbarDirection>` | Inherited | Reading direction (`Ltr` or `Rtl`) governing horizontal arrow keys. |
-| `loop_focus` | `bool` | `true` | Wraps roving focus from the last control back to the first. |
-| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Custom child render callback receiving merged toolbar attributes. |
-| `class` | `Option<String>` | `None` | Additional CSS classes merged with the default toolbar container. |
-
-### Subcomponents
-
-| Component | Key Props | Description |
-| --- | --- | --- |
-| `ToolbarButton` | `disabled`, `value`, `on_click`, `child`, `class` | Action button participating in toolbar roving focus. |
-| `ToolbarLink` | `href`, `target`, `rel`, `download`, `on_click`, `child`, `class` | Anchor link participating in toolbar roving focus. |
-| `ToolbarSeparator` | `decorative: bool`, `child`, `class` | Visual or semantic separator whose orientation adapts to the parent toolbar. |
-| `ToolbarToggleGroup` | `r#type: ToolbarToggleGroupMode`, `value` / `default_value` / `on_value_change`, `values` / `default_values` / `on_values_change`, `disabled` | Single- or multiple-selection toggle group embedded inside the toolbar. |
-| `ToolbarToggleItem` | `value: String`, `disabled`, `on_click`, `child`, `class` | Toggleable item inside a `ToolbarToggleGroup`. |
-
-## Accessibility
-
-`Toolbar` exposes `role="toolbar"` and manages a single tab stop with roving keyboard focus across buttons, links, and toggle items using `ArrowLeft`/`ArrowRight` (or `ArrowUp`/`ArrowDown` when vertical), `Home`, and `End`. Always provide an `aria-label` on `Toolbar` when multiple toolbars appear on a page and on every icon-only button or toggle item.

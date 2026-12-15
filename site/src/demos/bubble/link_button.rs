@@ -1,17 +1,17 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
-use shadcn_dioxus::{Bubble, BubbleAlign, BubbleContent, BubbleGroup, BubbleVariant};
+use shadcn_dioxus::{Bubble, BubbleAlign, BubbleVariant};
 
 #[component]
 pub fn BubbleLinkButtonDemo() -> Element {
     rsx! {
         div { class: "flex w-full max-w-sm flex-col gap-8 py-12",
-            Bubble { variant: BubbleVariant::Muted,
-                BubbleContent { "How can I help you today?" }
+            Bubble::Root { variant: BubbleVariant::Muted,
+                Bubble::Content { "How can I help you today?" }
             }
-            BubbleGroup {
-                Bubble { variant: BubbleVariant::Tinted, align: BubbleAlign::End,
-                    BubbleContent {
+            Bubble::Group {
+                Bubble::Root { variant: BubbleVariant::Tinted, align: BubbleAlign::End,
+                    Bubble::Content {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 button {
@@ -26,8 +26,8 @@ pub fn BubbleLinkButtonDemo() -> Element {
                         }),
                     }
                 }
-                Bubble { variant: BubbleVariant::Tinted, align: BubbleAlign::End,
-                    BubbleContent {
+                Bubble::Root { variant: BubbleVariant::Tinted, align: BubbleAlign::End,
+                    Bubble::Content {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 button {
@@ -45,8 +45,8 @@ pub fn BubbleLinkButtonDemo() -> Element {
                         }),
                     }
                 }
-                Bubble { variant: BubbleVariant::Tinted, align: BubbleAlign::End,
-                    BubbleContent {
+                Bubble::Root { variant: BubbleVariant::Tinted, align: BubbleAlign::End,
+                    Bubble::Content {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 button {

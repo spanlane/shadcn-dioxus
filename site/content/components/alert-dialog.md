@@ -3,6 +3,9 @@ title: Alert Dialog
 description: A modal dialog that interrupts the user with important content and expects a response.
 section: Components
 order: 200
+links:
+  doc: monoxus:alert-dialog
+  api: monoxus:alert-dialog#api-reference
 ---
 
 <ComponentPreview
@@ -59,39 +62,33 @@ shadcn-dioxus add button
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-    AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-    AlertDialogTrigger, Button, ButtonVariant,
-};
+use shadcn_dioxus::{AlertDialog, Button, ButtonVariant};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        AlertDialog {
-            AlertDialogTrigger {
-                child: Callback::new(move |attrs: Vec<Attribute>| {
-                    rsx! {
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            attributes: attrs,
-                            "Show Dialog"
-                        }
+```rust showLineNumbers
+rsx! {
+    AlertDialog::Root {
+        AlertDialog::Trigger {
+            child: Callback::new(move |attrs: Vec<Attribute>| {
+                rsx! {
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        attributes: attrs,
+                        "Show Dialog"
                     }
-                }),
+                }
+            }),
+        }
+        AlertDialog::Content {
+            AlertDialog::Header {
+                AlertDialog::Title { "Are you absolutely sure?" }
+                AlertDialog::Description {
+                    "This action cannot be undone. This will permanently delete your account from our servers."
+                }
             }
-            AlertDialogContent {
-                AlertDialogHeader {
-                    AlertDialogTitle { "Are you absolutely sure?" }
-                    AlertDialogDescription {
-                        "This action cannot be undone. This will permanently delete your account from our servers."
-                    }
-                }
-                AlertDialogFooter {
-                    AlertDialogCancel { "Cancel" }
-                    AlertDialogAction { "Continue" }
-                }
+            AlertDialog::Footer {
+                AlertDialog::Cancel { "Cancel" }
+                AlertDialog::Action { "Continue" }
             }
         }
     }
@@ -197,7 +194,3 @@ Action buttons that close the alert dialog on activation.
 | `size` | `ButtonSize` | `ButtonSize::Default` | Button size. |
 | `on_click` | `Option<EventHandler<MouseEvent>>` | `None` | Click handler invoked alongside closing the dialog. |
 | `class` | `Option<String>` | `None` | Additional classes merged onto the button. |
-
-## Accessibility
-
-`AlertDialog` implements the WAI-ARIA Alert Dialog pattern with `role="alertdialog"`, `aria-modal="true"`, and automatic `aria-labelledby` and `aria-describedby` associations to `AlertDialogTitle` and `AlertDialogDescription`. Focus moves to `AlertDialogCancel` on open so destructive actions cannot be accidentally confirmed with `Enter`. Unlike a standard [`Dialog`](/docs/components/dialog), clicking outside the backdrop does not dismiss an alert dialog; users must choose an explicit action or press `Escape`.

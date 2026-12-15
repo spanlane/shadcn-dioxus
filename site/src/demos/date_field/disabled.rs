@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarDate, DateField, DateFieldInput, DateFieldLabel, DateValue, EditableSegmentKind,
-};
+use shadcn_dioxus::{CalendarDate, DateField, DateValue, EditableSegmentKind};
 
 #[component]
 pub fn DateFieldDisabled() -> Element {
@@ -10,26 +8,26 @@ pub fn DateFieldDisabled() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-4",
-            DateField {
+            DateField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 disabled: true,
-                DateFieldLabel { "Disabled" }
-                DateFieldInput {}
+                DateField::Label { "Disabled" }
+                DateField::Input {}
             }
-            DateField {
+            DateField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 read_only: true,
-                DateFieldLabel { "Read-only" }
-                DateFieldInput {}
+                DateField::Label { "Read-only" }
+                DateField::Input {}
             }
-            DateField {
+            DateField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 read_only_segments: vec![EditableSegmentKind::Year],
-                DateFieldLabel { "Year locked (month & day editable)" }
-                DateFieldInput {}
+                DateField::Label { "Year locked (month & day editable)" }
+                DateField::Input {}
             }
         }
     }

@@ -1,12 +1,30 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Meter, MeterIndicator};
+use shadcn_dioxus::Meter;
 
 #[component]
 pub fn MeterThresholds() -> Element {
     let readings = [
-        ("cpu", "CPU load", 28.0_f64, "28% (Optimal)", "bg-emerald-500"),
-        ("mem", "Memory usage", 72.0_f64, "72% (Elevated)", "bg-amber-500"),
-        ("disk", "Disk capacity", 94.0_f64, "94% (Critical)", "bg-destructive"),
+        (
+            "cpu",
+            "CPU load",
+            28.0_f64,
+            "28% (Optimal)",
+            "bg-emerald-500",
+        ),
+        (
+            "mem",
+            "Memory usage",
+            72.0_f64,
+            "72% (Elevated)",
+            "bg-amber-500",
+        ),
+        (
+            "disk",
+            "Disk capacity",
+            94.0_f64,
+            "94% (Critical)",
+            "bg-destructive",
+        ),
     ];
 
     rsx! {
@@ -17,13 +35,13 @@ pub fn MeterThresholds() -> Element {
                         span { id: "meter-threshold-{id}", class: "font-medium", "{label}" }
                         span { class: "tabular-nums text-muted-foreground", "{text}" }
                     }
-                    Meter {
+                    Meter::Root {
                         min: 0.0,
                         value: val,
                         max: 100.0,
                         "aria-labelledby": "meter-threshold-{id}",
                         "aria-valuetext": "{text}",
-                        MeterIndicator { class: bar_class }
+                        Meter::Indicator { class: bar_class }
                     }
                 }
             }

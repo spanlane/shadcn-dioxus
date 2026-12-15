@@ -1,15 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-    AlertDialogFooter, AlertDialogHeader, AlertDialogSize, AlertDialogTitle, AlertDialogTrigger,
-    Button, ButtonVariant,
-};
+use shadcn_dioxus::{AlertDialog, AlertDialogSize, Button, ButtonVariant};
 
 #[component]
 pub fn AlertDialogSmall() -> Element {
     rsx! {
-        AlertDialog {
-            AlertDialogTrigger {
+        AlertDialog::Root {
+            AlertDialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -20,16 +16,16 @@ pub fn AlertDialogSmall() -> Element {
                     }
                 }),
             }
-            AlertDialogContent { size: AlertDialogSize::Sm,
-                AlertDialogHeader {
-                    AlertDialogTitle { "Allow accessory to connect?" }
-                    AlertDialogDescription {
+            AlertDialog::Content { size: AlertDialogSize::Sm,
+                AlertDialog::Header {
+                    AlertDialog::Title { "Allow accessory to connect?" }
+                    AlertDialog::Description {
                         "Do you want to allow the USB accessory to connect to this device?"
                     }
                 }
-                AlertDialogFooter {
-                    AlertDialogCancel { "Don't allow" }
-                    AlertDialogAction { "Allow" }
+                AlertDialog::Footer {
+                    AlertDialog::Cancel { "Don't allow" }
+                    AlertDialog::Action { "Allow" }
                 }
             }
         }

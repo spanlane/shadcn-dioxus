@@ -1,17 +1,14 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldDescription, FieldLabel, ToggleGroup, ToggleGroupItem, ToggleGroupMode,
-    ToggleSize, ToggleVariant,
-};
+use shadcn_dioxus::{Field, ToggleGroup, ToggleGroupMode, ToggleSize, ToggleVariant};
 
 #[component]
 pub fn ToggleGroupCustom() -> Element {
     let mut font_weight = use_signal(|| "normal".to_string());
 
     rsx! {
-        Field {
-            FieldLabel { "Font Weight" }
-            ToggleGroup {
+        Field::Root {
+            Field::Label { "Font Weight" }
+            ToggleGroup::Root {
                 r#type: ToggleGroupMode::Single,
                 value: font_weight(),
                 on_value_change: move |next: String| {
@@ -22,28 +19,28 @@ pub fn ToggleGroupCustom() -> Element {
                 variant: Some(ToggleVariant::Outline),
                 spacing: 2,
                 size: Some(ToggleSize::Lg),
-                ToggleGroupItem {
+                ToggleGroup::Item {
                     value: "light",
                     "aria-label": "Light",
                     class: "flex size-16 flex-col items-center justify-center rounded-xl",
                     span { class: "text-2xl leading-none font-light", "Aa" }
                     span { class: "text-xs text-muted-foreground", "Light" }
                 }
-                ToggleGroupItem {
+                ToggleGroup::Item {
                     value: "normal",
                     "aria-label": "Normal",
                     class: "flex size-16 flex-col items-center justify-center rounded-xl",
                     span { class: "text-2xl leading-none font-normal", "Aa" }
                     span { class: "text-xs text-muted-foreground", "Normal" }
                 }
-                ToggleGroupItem {
+                ToggleGroup::Item {
                     value: "medium",
                     "aria-label": "Medium",
                     class: "flex size-16 flex-col items-center justify-center rounded-xl",
                     span { class: "text-2xl leading-none font-medium", "Aa" }
                     span { class: "text-xs text-muted-foreground", "Medium" }
                 }
-                ToggleGroupItem {
+                ToggleGroup::Item {
                     value: "bold",
                     "aria-label": "Bold",
                     class: "flex size-16 flex-col items-center justify-center rounded-xl",
@@ -51,7 +48,7 @@ pub fn ToggleGroupCustom() -> Element {
                     span { class: "text-xs text-muted-foreground", "Bold" }
                 }
             }
-            FieldDescription {
+            Field::Description {
                 "Use "
                 code {
                     class: "rounded-md bg-muted px-1 py-0.5 font-mono",

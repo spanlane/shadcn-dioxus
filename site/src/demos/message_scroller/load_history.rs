@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Bubble, BubbleContent, BubbleVariant, Button, ButtonSize, ButtonVariant, Card, CardContent,
-    CardHeader, CardTitle, Message, MessageAlign, MessageContent, MessageScroller,
-    MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider,
-    MessageScrollerViewport,
+    Bubble, BubbleVariant, Button, ButtonSize, ButtonVariant, Card, Message, MessageAlign,
+    MessageScroller,
 };
 
 #[component]
@@ -22,10 +20,10 @@ pub fn MessageScrollerLoadHistory() -> Element {
     });
 
     rsx! {
-        MessageScrollerProvider {
-            Card { class: "mx-auto h-96 w-full max-w-sm gap-0",
-                CardHeader { class: "flex-row items-center justify-between border-b py-3",
-                    CardTitle { class: "text-sm", "Prepend History" }
+        MessageScroller::Provider {
+            Card::Root { class: "mx-auto h-140 w-full max-w-sm gap-0",
+                Card::Header { class: "flex-row items-center justify-between border-b py-3",
+                    Card::Title { class: "text-sm", "Prepend History" }
                     Button {
                         size: ButtonSize::Sm,
                         variant: ButtonVariant::Outline,
@@ -50,20 +48,20 @@ pub fn MessageScrollerLoadHistory() -> Element {
                         "Load Earlier"
                     }
                 }
-                CardContent { class: "flex-1 overflow-hidden p-0",
-                    MessageScroller { preserve_scroll_on_prepend: true,
-                        MessageScrollerViewport {
-                            MessageScrollerContent { class: "gap-3 p-4",
+                Card::Content { class: "flex-1 overflow-hidden p-0",
+                    MessageScroller::Root { preserve_scroll_on_prepend: true,
+                        MessageScroller::Viewport {
+                            MessageScroller::Content { class: "gap-3 p-4",
                                 for (id, is_user, text) in messages() {
-                                    MessageScrollerItem {
+                                    MessageScroller::Item {
                                         key: "{id}",
                                         message_id: id.clone(),
-                                        Message {
+                                        Message::Root {
                                             align: if is_user { MessageAlign::End } else { MessageAlign::Start },
-                                            MessageContent {
-                                                Bubble {
+                                            Message::Content {
+                                                Bubble::Root {
                                                     variant: if is_user { BubbleVariant::Default } else { BubbleVariant::Muted },
-                                                    BubbleContent { "{text}" }
+                                                    Bubble::Content { "{text}" }
                                                 }
                                             }
                                         }
@@ -71,7 +69,7 @@ pub fn MessageScrollerLoadHistory() -> Element {
                                 }
                             }
                         }
-                        MessageScrollerButton {}
+                        MessageScroller::Button {}
                     }
                 }
             }

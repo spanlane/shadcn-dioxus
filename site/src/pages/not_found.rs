@@ -19,7 +19,7 @@ pub fn NotFound(segments: Vec<String>) -> Element {
             robots: Some("noindex, follow".to_string()),
         }
         div {
-            class: "container-wrapper flex-1",
+            class: "style-nova container-wrapper flex-1",
             div {
                 class: "container flex max-w-xl flex-col items-center justify-center py-28 text-center",
                 span {

@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Field, FieldGroup, FieldLabel, FieldOrientation, Input, Popover,
-    PopoverAlign, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Field, FieldOrientation, Input, Popover, PopoverAlign};
 
 #[component]
 pub fn PopoverForm() -> Element {
@@ -10,8 +7,8 @@ pub fn PopoverForm() -> Element {
     let mut height = use_signal(|| "25px".to_string());
 
     rsx! {
-        Popover {
-            PopoverTrigger {
+        Popover::Root {
+            Popover::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -22,22 +19,22 @@ pub fn PopoverForm() -> Element {
                     }
                 }),
             }
-            PopoverContent { class: "w-64", align: PopoverAlign::Start,
-                PopoverHeader {
-                    PopoverTitle { "Dimensions" }
-                    PopoverDescription { "Set the dimensions for the layer." }
+            Popover::Content { class: "w-64", align: PopoverAlign::Start,
+                Popover::Header {
+                    Popover::Title { "Dimensions" }
+                    Popover::Description { "Set the dimensions for the layer." }
                 }
-                FieldGroup { class: "gap-4",
-                    Field { orientation: FieldOrientation::Horizontal,
-                        FieldLabel { r#for: "popover-form-width", class: "w-1/2", "Width" }
+                Field::Group { class: "gap-4",
+                    Field::Root { orientation: FieldOrientation::Horizontal,
+                        Field::Label { r#for: "popover-form-width", class: "w-1/2", "Width" }
                         Input {
                             id: "popover-form-width",
                             value: "{width}",
                             oninput: move |evt: FormEvent| width.set(evt.value()),
                         }
                     }
-                    Field { orientation: FieldOrientation::Horizontal,
-                        FieldLabel { r#for: "popover-form-height", class: "w-1/2", "Height" }
+                    Field::Root { orientation: FieldOrientation::Horizontal,
+                        Field::Label { r#for: "popover-form-height", class: "w-1/2", "Height" }
                         Input {
                             id: "popover-form-height",
                             value: "{height}",

@@ -12,7 +12,8 @@ pub fn DatePickerDemo() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-2",
-            DatePicker {
+            DatePicker::Root {
+                class: "w-[212px] justify-between font-normal",
                 default_placeholder: CalendarDate::new(2026, 4, 15),
                 value: Some(selected_date()),
                 on_value_change: move |next: Option<CalendarDate>| selected_date.set(next),

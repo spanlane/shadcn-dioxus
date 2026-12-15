@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    BarChart, ChartConfig, ChartContainer, ChartDatum, ChartLegend, ChartLegendContent,
-    ChartTooltip, ChartTooltipContent, Direction,
-};
+use shadcn_dioxus::{BarChart, Chart, ChartConfig, ChartDatum, Direction};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -71,7 +68,7 @@ pub fn ChartRtl() -> Element {
         .collect();
 
     rsx! {
-        ChartContainer {
+        Chart::Container {
             config: config,
             data: data.clone(),
             class: "min-h-[200px] w-full",
@@ -82,8 +79,8 @@ pub fn ChartRtl() -> Element {
                 show_x_axis: true,
                 show_y_axis: false,
             }
-            ChartTooltip {
-                ChartTooltipContent {
+            Chart::Tooltip {
+                Chart::TooltipContent {
                     label_class: "w-32",
                     label_formatter: Callback::new(move |(label, _): (String, ChartDatum)| {
                         month_pairs
@@ -94,8 +91,8 @@ pub fn ChartRtl() -> Element {
                     }),
                 }
             }
-            ChartLegend {
-                ChartLegendContent {}
+            Chart::Legend {
+                Chart::LegendContent {}
             }
         }
     }

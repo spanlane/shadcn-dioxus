@@ -57,7 +57,7 @@ pub fn ButtonRtl() -> Element {
                 variant: ButtonVariant::Outline,
                 "{t.submit}"
                 ArrowRight {
-                    class: "cn-rtl-flip",
+                    class: "rtl:rotate-180",
                     "data-icon": "inline-end",
                     "aria-hidden": "true",
                 }

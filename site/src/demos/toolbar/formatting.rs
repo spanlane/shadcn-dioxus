@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::{Bold, Italic, Underline};
-use shadcn_dioxus::{
-    Toolbar, ToolbarButton, ToolbarSeparator, ToolbarToggleGroup, ToolbarToggleGroupMode,
-    ToolbarToggleItem, cn,
-};
+use shadcn_dioxus::{Toolbar, ToolbarToggleGroupMode, cn};
 
 #[component]
 pub fn ToolbarFormatting() -> Element {
@@ -25,36 +22,40 @@ pub fn ToolbarFormatting() -> Element {
         align_class,
         if is_bold { "font-bold" } else { "font-normal" },
         if is_italic { "italic" } else { "" },
-        if is_underline { "underline underline-offset-4" } else { "" },
+        if is_underline {
+            "underline underline-offset-4"
+        } else {
+            ""
+        },
     ]);
 
     rsx! {
         div {
             class: "flex w-full max-w-sm flex-col items-center gap-3",
-            Toolbar {
+            Toolbar::Root {
                 "aria-label": "Editor formatting",
-                ToolbarToggleGroup {
+                Toolbar::ToggleGroup {
                     r#type: ToolbarToggleGroupMode::Multiple,
                     values: Some(formats()),
                     on_values_change: move |next: Vec<String>| formats.set(next),
-                    ToolbarToggleItem {
+                    Toolbar::ToggleItem {
                         value: "bold",
                         "aria-label": "Bold",
                         Bold {}
                     }
-                    ToolbarToggleItem {
+                    Toolbar::ToggleItem {
                         value: "italic",
                         "aria-label": "Italic",
                         Italic {}
                     }
-                    ToolbarToggleItem {
+                    Toolbar::ToggleItem {
                         value: "underline",
                         "aria-label": "Underline",
                         Underline {}
                     }
                 }
-                ToolbarSeparator {}
-                ToolbarToggleGroup {
+                Toolbar::Separator {}
+                Toolbar::ToggleGroup {
                     r#type: ToolbarToggleGroupMode::Single,
                     value: alignment(),
                     on_value_change: move |next: String| {
@@ -62,12 +63,12 @@ pub fn ToolbarFormatting() -> Element {
                             alignment.set(next);
                         }
                     },
-                    ToolbarToggleItem { value: "start", "aria-label": "Align start", "Start" }
-                    ToolbarToggleItem { value: "center", "aria-label": "Align center", "Center" }
-                    ToolbarToggleItem { value: "end", "aria-label": "Align end", "End" }
+                    Toolbar::ToggleItem { value: "start", "aria-label": "Align start", "Start" }
+                    Toolbar::ToggleItem { value: "center", "aria-label": "Align center", "Center" }
+                    Toolbar::ToggleItem { value: "end", "aria-label": "Align end", "End" }
                 }
-                ToolbarSeparator {}
-                ToolbarButton {
+                Toolbar::Separator {}
+                Toolbar::Button {
                     on_click: move |_| {
                         formats.set(Vec::new());
                         alignment.set("start".to_string());

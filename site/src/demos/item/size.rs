@@ -1,51 +1,48 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Inbox;
-use shadcn_dioxus::{
-    Item, ItemContent, ItemDescription, ItemMedia, ItemMediaVariant, ItemSize, ItemTitle,
-    ItemVariant,
-};
+use shadcn_dioxus::{Item, ItemMediaVariant, ItemSize, ItemVariant};
 
 #[component]
 pub fn ItemSizeDemo() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-md flex-col gap-6",
-            Item {
+            Item::Root {
                 variant: ItemVariant::Outline,
-                ItemMedia {
+                Item::Media {
                     variant: ItemMediaVariant::Icon,
                     has_description: true,
                     Inbox { class: "size-4", "aria-hidden": "true" }
                 }
-                ItemContent {
-                    ItemTitle { "Default Size" }
-                    ItemDescription { "The standard size for most use cases." }
+                Item::Content {
+                    Item::Title { "Default Size" }
+                    Item::Description { "The standard size for most use cases." }
                 }
             }
-            Item {
+            Item::Root {
                 variant: ItemVariant::Outline,
                 size: ItemSize::Sm,
-                ItemMedia {
+                Item::Media {
                     variant: ItemMediaVariant::Icon,
                     has_description: true,
                     Inbox { class: "size-4", "aria-hidden": "true" }
                 }
-                ItemContent {
-                    ItemTitle { "Small Size" }
-                    ItemDescription { "A compact size for dense layouts." }
+                Item::Content {
+                    Item::Title { "Small Size" }
+                    Item::Description { "A compact size for dense layouts." }
                 }
             }
-            Item {
+            Item::Root {
                 variant: ItemVariant::Outline,
                 size: ItemSize::Xs,
-                ItemMedia {
+                Item::Media {
                     variant: ItemMediaVariant::Icon,
                     has_description: true,
                     Inbox { class: "size-4", "aria-hidden": "true" }
                 }
-                ItemContent {
-                    ItemTitle { "Extra Small Size" }
-                    ItemDescription { "The most compact size available." }
+                Item::Content {
+                    Item::Title { "Extra Small Size" }
+                    Item::Description { "The most compact size available." }
                 }
             }
         }

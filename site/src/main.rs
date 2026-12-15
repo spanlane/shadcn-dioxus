@@ -51,35 +51,21 @@ fn NativeHostedApp() -> Element {
 #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
 #[component]
 fn NativeStyleShell(children: Element) -> Element {
-    let ds = shadcn_dioxus_site::design_system::use_design_system();
     let theme = shadcn_dioxus_site::theme::use_theme();
     let layout = shadcn_dioxus_site::theme::use_layout();
 
-    let cfg = ds.current();
-    let active_style = shadcn_dioxus_site::design_system::normalize_style(&cfg.style);
-    let dark_class = if theme.is_dark() { " dark" } else { "" };
+    let dark_class = if theme.is_dark() { "dark " } else { "" };
     let layout_class = if layout.is_fixed() {
         "layout-fixed"
     } else {
         "layout-full"
     };
-    let menu_classes = shadcn_dioxus_site::design_system::menu_color_classes(&cfg.menu_color);
-    let menu_suffix = if menu_classes.is_empty() {
-        String::new()
-    } else {
-        format!(" {menu_classes}")
-    };
     let root_class = format!(
-        "style-{active_style}{dark_class}{menu_suffix} {layout_class} [--header-height:calc(var(--spacing)*14)] lg:[--header-height:calc(var(--spacing)*16)] bg-background text-foreground font-sans antialiased min-h-screen"
+        "{dark_class}{layout_class} [--header-height:calc(var(--spacing)*14)] lg:[--header-height:calc(var(--spacing)*16)] bg-background text-foreground font-sans antialiased min-h-screen"
     );
 
     rsx! {
-        for style_name in std::iter::once(active_style) {
-            style {
-                key: "{style_name}",
-                {shadcn_dioxus_site::design_system::style_css_str(style_name)}
-            }
-        }
+        style { {shadcn_dioxus_site::design_system::style_css_str("nova")} }
         div {
             class: "{root_class}",
             {children}
@@ -243,17 +229,37 @@ fn App() -> Element {
     #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
     let routed_content = rsx! {
         NativeStyleShell {
-            Router::<Route> {}
-            Toaster { position: ToastPosition::TopCenter }
-            ToastToaster {}
+            monoxus::MonoxusConfig {
+                default_portal_to: Some(monoxus::foundation::overlay::PortalHost::named("site-chrome-portal")),
+                Router::<Route> {}
+                div {
+                    class: "style-nova",
+                    Toaster { position: ToastPosition::TopCenter }
+                    ToastToaster {}
+                }
+            }
+            div {
+                id: "site-chrome-portal",
+                class: "style-nova",
+            }
         }
     };
 
     #[cfg(not(all(not(target_arch = "wasm32"), feature = "native")))]
     let routed_content = rsx! {
-        Router::<Route> {}
-        Toaster { position: ToastPosition::TopCenter }
-        ToastToaster {}
+        monoxus::MonoxusConfig {
+            default_portal_to: Some(monoxus::foundation::overlay::PortalHost::named("site-chrome-portal")),
+            Router::<Route> {}
+            div {
+                class: "style-nova",
+                Toaster { position: ToastPosition::TopCenter }
+                ToastToaster {}
+            }
+        }
+        div {
+            id: "site-chrome-portal",
+            class: "style-nova",
+        }
     };
 
     const GEIST_FONT: Asset = asset!("/assets/fonts/geist-latin-wght-normal.woff2");

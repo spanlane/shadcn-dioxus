@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink,
-    PaginationNext, PaginationPrevious,
-};
+use shadcn_dioxus::Pagination;
 
 #[component]
 pub fn PaginationDemo() -> Element {
@@ -10,10 +7,10 @@ pub fn PaginationDemo() -> Element {
     let page = current();
 
     rsx! {
-        Pagination {
-            PaginationContent {
-                PaginationItem {
-                    PaginationPrevious {
+        Pagination::Root {
+            Pagination::Content {
+                Pagination::Item {
+                    Pagination::Previous {
                         href: "#prev",
                         on_click: move |evt: MouseEvent| {
                             evt.prevent_default();
@@ -23,8 +20,8 @@ pub fn PaginationDemo() -> Element {
                     }
                 }
                 for n in 1..=3usize {
-                    PaginationItem { key: "{n}",
-                        PaginationLink {
+                    Pagination::Item { key: "{n}",
+                        Pagination::Link {
                             href: "#page-{n}",
                             is_active: page == n,
                             on_click: move |evt: MouseEvent| {
@@ -35,11 +32,11 @@ pub fn PaginationDemo() -> Element {
                         }
                     }
                 }
-                PaginationItem {
-                    PaginationEllipsis {}
+                Pagination::Item {
+                    Pagination::Ellipsis {}
                 }
-                PaginationItem {
-                    PaginationNext {
+                Pagination::Item {
+                    Pagination::Next {
                         href: "#next",
                         on_click: move |evt: MouseEvent| {
                             evt.prevent_default();

@@ -3,6 +3,9 @@ title: Scroll Area
 description: Augments native scroll functionality for custom, cross-browser styling.
 section: Components
 order: 240
+links:
+  doc: monoxus:scroll-area
+  api: monoxus:scroll-area#api-reference
 ---
 
 <ComponentPreview name="scroll-area-demo" previewClassName="h-96" description="Scroll Area with custom styled vertical scrollbar over a list of tags." />
@@ -49,15 +52,13 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::ScrollArea;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        ScrollArea { class: "h-[200px] w-[350px] rounded-md border p-4",
-            "Your scrollable content here."
-        }
+```rust showLineNumbers
+rsx! {
+    ScrollArea::Root { class: "h-[200px] w-[350px] rounded-md border p-4",
+        "Your scrollable content here."
     }
 }
 ```
@@ -85,31 +86,3 @@ Set `orientation: ScrollAreaOrientation::Horizontal` on `ScrollArea` to enable a
 To enable right-to-left support across your application, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="scroll-area-rtl" direction="rtl" previewClassName="h-auto" />
-
-## API Reference
-
-### ScrollArea
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `orientation` | `ScrollAreaOrientation` | `Vertical` | Controls which `ScrollBar` tracks are mounted (`Vertical`, `Horizontal`, or `Both`). |
-| `r#type` | `ScrollAreaType` | `Hover` | Scrollbar visibility behavior (`Auto`, `Always`, `Scroll`, or `Hover`). |
-| `scroll_hide_delay` | `u64` | `600` | Delay in milliseconds before hiding scrollbars after scrolling stops. |
-| `dir` | `Option<ScrollAreaDirection>` | Inherited | Overrides reading direction (`Ltr` or `Rtl`), placing the vertical scrollbar on the inline-end edge. |
-| `scrollbar_x_class` | `Option<String>` | `None` | Additional CSS classes forwarded to the horizontal `ScrollBar`. |
-| `scrollbar_y_class` | `Option<String>` | `None` | Additional CSS classes forwarded to the vertical `ScrollBar`. |
-| `class` | `Option<String>` | `None` | Additional CSS classes merged onto the outer scroll container. |
-
-### ScrollBar
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `orientation` | `ScrollAreaOrientation` | `Vertical` | Axis of the custom scrollbar track (`Vertical` or `Horizontal`). |
-| `force_mount` | `bool` | `false` | Keeps the scrollbar mounted regardless of overflow or visibility mode. |
-| `class` | `Option<String>` | `None` | Additional CSS classes merged onto the scrollbar track. |
-
-## Accessibility
-
-- Preserves native keyboard scrolling (`ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `PageUp`, `PageDown`, `Home`, and `End`) as well as mouse wheel and touch momentum.
-- Keeps the scrollable viewport keyboard-focusable with a visible focus ring so keyboard users can scroll overflow regions directly.
-- Set `orientation: ScrollAreaOrientation::Horizontal` or `ScrollAreaOrientation::Both` on `ScrollArea` when horizontal overflow is expected.

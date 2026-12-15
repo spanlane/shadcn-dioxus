@@ -3,6 +3,9 @@ title: Rating Group
 description: An interactive star rating input with keyboard slider semantics, hover preview, and optional half-star precision.
 section: Components
 order: 310
+links:
+  doc: monoxus:rating-group
+  api: monoxus:rating-group#api-reference
 ---
 
 <ComponentPreview name="rating-group-demo" description="Interactive star rating group supporting whole-star and half-star selection with hover preview." />
@@ -53,20 +56,18 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::RatingGroup;
+```
 
-#[component]
-pub fn Example() -> Element {
-    let mut rating = use_signal(|| 3.5_f64);
+```rust showLineNumbers
+let mut rating = use_signal(|| 3.5_f64);
 
-    rsx! {
-        RatingGroup {
-            value: Some(rating()),
-            max: 5,
-            allow_half: true,
-            on_value_change: move |next| rating.set(next),
-        }
+rsx! {
+    RatingGroup::Root {
+        value: Some(rating()),
+        max: 5,
+        allow_half: true,
+        on_value_change: move |next| rating.set(next),
     }
 }
 ```
@@ -129,38 +130,3 @@ RatingGroup {
     max: 5,
 }
 ```
-
-## API Reference
-
-### RatingGroup
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` / `default_value` | `Option<f64>` | `None` | Controlled or initial rating value. |
-| `on_value_change` | `Option<EventHandler<f64>>` | `None` | Fired whenever the rating value changes. |
-| `min` | `f64` | `0.0` | Minimum allowed rating value. |
-| `max` | `usize` | `5` | Maximum rating value and number of items rendered. |
-| `allow_half` | `bool` | `false` | Enables `0.5` half-star increments. |
-| `hover_preview` | `bool` | `true` | Highlights hovered ratings prior to clicking. |
-| `disabled` / `read_only` / `required` | `bool` | `false` | Standard form control state flags. |
-| `invalid` | `Option<bool>` | `None` | Applies invalid ring styling and `aria-invalid`. |
-| `orientation` | `RatingGroupOrientation` | `Horizontal` | Layout axis (`Horizontal` or `Vertical`). |
-| `dir` | `Option<RatingGroupDirection>` | Inherited | Overrides reading and arrow-key direction (`Ltr` or `Rtl`). |
-| `name` / `form` | `Option<String>` | `None` | Hidden input name and form association. |
-| `aria_valuetext` | `Option<RatingGroupAriaValuetext>` | `None` | Custom accessible value description formatter. |
-| `render_items` | `Option<Callback<Vec<RatingGroupItemData>, Element>>` | `None` | Custom renderer receiving each item's `index`, `value`, and `state`. |
-
-### RatingGroupItem
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `index` | `usize` | Required | Zero-based item index within the rating group. |
-| `disabled` | `bool` | `false` | Disables interaction on this item. |
-| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Custom wrapper renderer receiving item attributes. |
-| `class` | `Option<String>` | `None` | Additional CSS classes merged onto the item container. |
-
-## Accessibility
-
-- Uses the WAI-ARIA Slider pattern (`role="slider"` on `RatingGroup`, `role="presentation"` on `RatingGroupItem`) so the entire rating group acts as a single tab stop with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and optional `aria-valuetext`.
-- Supports arrow-key stepping (`ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`), `PageUp`/`PageDown`, `Home`/`End` bounds navigation, and direct numeric input (including decimal sequences like `2.5` when `allow_half: true`).
-- Reverses horizontal arrow keys and mirrors half-star fills automatically in `dir="rtl"`.

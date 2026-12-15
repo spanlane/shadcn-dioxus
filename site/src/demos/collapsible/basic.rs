@@ -1,17 +1,14 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::ChevronDown;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Card, CardContent, Collapsible, CollapsibleContent,
-    CollapsibleTrigger,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Card, Collapsible};
 
 #[component]
 pub fn CollapsibleBasic() -> Element {
     rsx! {
-        Card { class: "mx-auto w-full max-w-sm",
-            CardContent {
-                Collapsible { class: "rounded-md data-[state=open]:bg-muted",
-                    CollapsibleTrigger {
+        Card::Root { class: "mx-auto w-full max-w-sm",
+            Card::Content {
+                Collapsible::Root { class: "rounded-md data-[state=open]:bg-muted",
+                    Collapsible::Trigger {
                         child: Callback::new(|attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -27,7 +24,7 @@ pub fn CollapsibleBasic() -> Element {
                             }
                         }),
                     }
-                    CollapsibleContent { class: "flex flex-col items-start gap-2 p-2.5 pt-0 text-sm",
+                    Collapsible::Content { class: "flex flex-col items-start gap-2 p-2.5 pt-0 text-sm",
                         div {
                             "This panel can be expanded or collapsed to reveal additional content."
                         }

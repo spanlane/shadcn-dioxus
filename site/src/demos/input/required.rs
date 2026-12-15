@@ -1,13 +1,12 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldLabel, Input};
+use shadcn_dioxus::{Field, Input};
 
 #[component]
 pub fn InputRequired() -> Element {
     rsx! {
-        Field {
-            class: "w-full max-w-xs",
+        Field::Root {
             required: true,
-            FieldLabel {
+            Field::Label {
                 r#for: "input-required",
                 "Required Field "
                 span { class: "text-destructive", "*" }
@@ -17,7 +16,7 @@ pub fn InputRequired() -> Element {
                 placeholder: "This field is required",
                 required: true,
             }
-            FieldDescription { "This field must be filled out." }
+            Field::Description { "This field must be filled out." }
         }
     }
 }

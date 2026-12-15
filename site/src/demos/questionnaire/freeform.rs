@@ -1,10 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDefinition,
-    QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireInput,
-    QuestionnaireItem, QuestionnaireItemDefinition, QuestionnaireShortcutMode, QuestionnaireSubmit,
-    QuestionnaireSubmitData, QuestionnaireTitle, ToastOptions,
+    Questionnaire, QuestionnaireChoiceDefinition, QuestionnaireItemDefinition,
+    QuestionnaireShortcutMode, QuestionnaireSubmitData, ToastOptions,
 };
 
 #[component]
@@ -21,7 +19,7 @@ pub fn QuestionnaireFreeform() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             items: Some(items),
             shortcuts: Some(QuestionnaireShortcutMode::Letters),
@@ -47,24 +45,24 @@ pub fn QuestionnaireFreeform() -> Element {
                     }),
                 );
             },
-            QuestionnaireItem { name: "approach", required: true,
-                QuestionnaireTitle { "How should the agent approach this refactor?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "approach", required: true,
+                Questionnaire::Title { "How should the agent approach this refactor?" }
+                Questionnaire::Description {
                     "Choose a strategy or write a more specific instruction."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "incremental", "Make the smallest safe change" }
-                    QuestionnaireChoice { value: "module", "Refactor one module at a time" }
-                    QuestionnaireChoice { value: "rewrite", "Replace the implementation completely" }
-                    QuestionnaireInput {
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "incremental", "Make the smallest safe change" }
+                    Questionnaire::Choice { value: "module", "Refactor one module at a time" }
+                    Questionnaire::Choice { value: "rewrite", "Replace the implementation completely" }
+                    Questionnaire::Input {
                         "aria-label": "Another refactoring approach",
                         placeholder: "Describe another approach...",
                     }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
-            QuestionnaireActions {
-                QuestionnaireSubmit { "Use this approach" }
+            Questionnaire::Actions {
+                Questionnaire::Submit { "Use this approach" }
             }
         }
     }

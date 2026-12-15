@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, HoverCard, HoverCardContent, HoverCardSide, HoverCardTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, HoverCard, HoverCardSide};
 
 const HOVER_CARD_SIDES: [(HoverCardSide, &str); 4] = [
     (HoverCardSide::Left, "left"),
@@ -16,11 +14,11 @@ pub fn HoverCardSides() -> Element {
         div {
             class: "flex flex-wrap justify-center gap-2",
             for (side, label) in HOVER_CARD_SIDES {
-                HoverCard {
+                HoverCard::Root {
                     key: "{label}",
                     open_delay: 100,
                     close_delay: 100,
-                    HoverCardTrigger {
+                    HoverCard::Trigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -32,7 +30,7 @@ pub fn HoverCardSides() -> Element {
                             }
                         }),
                     }
-                    HoverCardContent {
+                    HoverCard::Content {
                         side: side,
                         div {
                             class: "flex flex-col gap-1",

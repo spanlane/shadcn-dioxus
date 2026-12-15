@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{InputOTP, InputOTPGroup, InputOTPSlot};
+use shadcn_dioxus::InputOTP;
 
 #[component]
 pub fn InputOtpControlled() -> Element {
@@ -8,17 +8,17 @@ pub fn InputOtpControlled() -> Element {
     rsx! {
         div {
             class: "space-y-2",
-            InputOTP {
+            InputOTP::Root {
                 max_length: 6,
                 value: Some(value()),
                 on_value_change: move |next: String| value.set(next),
-                InputOTPGroup {
-                    InputOTPSlot { index: 0 }
-                    InputOTPSlot { index: 1 }
-                    InputOTPSlot { index: 2 }
-                    InputOTPSlot { index: 3 }
-                    InputOTPSlot { index: 4 }
-                    InputOTPSlot { index: 5 }
+                InputOTP::Group {
+                    InputOTP::Slot { index: 0 }
+                    InputOTP::Slot { index: 1 }
+                    InputOTP::Slot { index: 2 }
+                    InputOTP::Slot { index: 3 }
+                    InputOTP::Slot { index: 4 }
+                    InputOTP::Slot { index: 5 }
                 }
             }
             div {

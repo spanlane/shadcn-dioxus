@@ -1,37 +1,34 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::{Bold, Italic, Save, Underline};
-use shadcn_dioxus::{
-    Toolbar, ToolbarButton, ToolbarOrientation, ToolbarSeparator, ToolbarToggleGroup,
-    ToolbarToggleGroupMode, ToolbarToggleItem,
-};
+use shadcn_dioxus::{Toolbar, ToolbarOrientation, ToolbarToggleGroupMode};
 
 #[component]
 pub fn ToolbarVertical() -> Element {
     rsx! {
-        Toolbar {
+        Toolbar::Root {
             orientation: ToolbarOrientation::Vertical,
             "aria-label": "Vertical formatting tools",
-            ToolbarToggleGroup {
+            Toolbar::ToggleGroup {
                 r#type: ToolbarToggleGroupMode::Multiple,
                 default_values: Some(vec!["bold".to_string()]),
-                ToolbarToggleItem {
+                Toolbar::ToggleItem {
                     value: "bold",
                     "aria-label": "Toggle bold",
                     Bold {}
                 }
-                ToolbarToggleItem {
+                Toolbar::ToggleItem {
                     value: "italic",
                     "aria-label": "Toggle italic",
                     Italic {}
                 }
-                ToolbarToggleItem {
+                Toolbar::ToggleItem {
                     value: "underline",
                     "aria-label": "Toggle underline",
                     Underline {}
                 }
             }
-            ToolbarSeparator {}
-            ToolbarButton {
+            Toolbar::Separator {}
+            Toolbar::Button {
                 "aria-label": "Save document",
                 Save {}
             }

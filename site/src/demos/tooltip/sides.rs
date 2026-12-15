@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Tooltip, TooltipContent, TooltipProvider, TooltipSide, TooltipTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Tooltip, TooltipSide};
 
 const SIDES: &[(TooltipSide, &str)] = &[
     (TooltipSide::Left, "Left"),
@@ -13,25 +11,25 @@ const SIDES: &[(TooltipSide, &str)] = &[
 #[component]
 pub fn TooltipSides() -> Element {
     rsx! {
-        TooltipProvider {
+        Tooltip::Provider {
             div {
                 class: "flex flex-wrap gap-2",
                 for &(side, label) in SIDES {
-                    Tooltip {
+                    Tooltip::Root {
                         key: "{label}",
-                        TooltipTrigger {
+                        Tooltip::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
                                     Button {
                                         variant: ButtonVariant::Outline,
-                                        class: "w-fit",
+                                        class: "w-fit capitalize",
                                         attributes: attrs,
                                         "{label}"
                                     }
                                 }
                             }),
                         }
-                        TooltipContent {
+                        Tooltip::Content {
                             side: side,
                             p { "Add to library" }
                         }

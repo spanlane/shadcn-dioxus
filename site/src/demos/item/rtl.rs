@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{BadgeCheck, ChevronRight};
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Item, ItemActions, ItemContent, ItemDescription, ItemMedia,
-    ItemSize, ItemTitle, ItemVariant,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Item, ItemSize, ItemVariant};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -46,14 +43,14 @@ pub fn ItemRtl() -> Element {
         div {
             class: "flex w-full max-w-md flex-col gap-6",
             dir: dir_str,
-            Item {
+            Item::Root {
                 variant: ItemVariant::Outline,
                 dir: dir_str,
-                ItemContent {
-                    ItemTitle { "{t.basic_item}" }
-                    ItemDescription { "{t.basic_item_desc}" }
+                Item::Content {
+                    Item::Title { "{t.basic_item}" }
+                    Item::Description { "{t.basic_item_desc}" }
                 }
-                ItemActions {
+                Item::Actions {
                     Button {
                         variant: ButtonVariant::Outline,
                         size: ButtonSize::Sm,
@@ -61,7 +58,7 @@ pub fn ItemRtl() -> Element {
                     }
                 }
             }
-            Item {
+            Item::Root {
                 variant: ItemVariant::Outline,
                 size: ItemSize::Sm,
                 dir: dir_str,
@@ -70,13 +67,13 @@ pub fn ItemRtl() -> Element {
                         a {
                             href: "#",
                             ..attrs,
-                            ItemMedia {
+                            Item::Media {
                                 BadgeCheck { class: "size-5", "aria-hidden": "true" }
                             }
-                            ItemContent {
-                                ItemTitle { "{verified_title}" }
+                            Item::Content {
+                                Item::Title { "{verified_title}" }
                             }
-                            ItemActions {
+                            Item::Actions {
                                 ChevronRight { class: "size-4 cn-rtl-flip", "aria-hidden": "true" }
                             }
                         }

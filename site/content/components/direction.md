@@ -55,20 +55,18 @@ cargo add monoxus
 
 Set both the HTML `dir="rtl"` attribute (so CSS logical properties and `rtl:*` variants activate) and `DirectionProvider` (so interactive primitives adapt keyboard arrow direction and overlay placement):
 
-```rust showLineNumbers /dir: "rtl"/ /Direction::Rtl/
-use dioxus::prelude::*;
+```rust showLineNumbers
 use shadcn_dioxus::{Direction, DirectionProvider};
+```
 
-#[component]
-pub fn App() -> Element {
-    rsx! {
-        div {
-            dir: "rtl",
-            lang: "ar",
-            DirectionProvider {
-                dir: Some(Direction::Rtl),
-                // Your application routes and components
-            }
+```rust showLineNumbers
+rsx! {
+    div {
+        dir: "rtl",
+        lang: "ar",
+        DirectionProvider {
+            dir: Some(Direction::Rtl),
+            // Your application routes and components
         }
     }
 }
@@ -99,15 +97,3 @@ pub fn DirectionReadout() -> Element {
 ## RTL Configuration
 
 For application-wide RTL setup, logical Tailwind utilities (`ps-*`, `pe-*`, `ms-*`, `me-*`, `border-s`, `text-start`), `cn-rtl-flip` icon mirroring, and `components.json` CLI transforms, read the [RTL guide](/docs/rtl).
-
-## API Reference
-
-| Symbol | Signature / Props | Description |
-|---|---|---|
-| `DirectionProvider` | `dir: Option<Direction>`, `direction: Option<Direction>`, `children: Element` | Provides reading direction context to descendants (`direction` takes precedence over `dir`; defaults to `Direction::Ltr`). |
-| `use_direction` | `fn use_direction(override_dir: Option<Direction>) -> Direction` | Returns `override_dir` if provided, otherwise reads the nearest `DirectionProvider` context (falling back to `Direction::Ltr`). |
-| `Direction` | `Direction::Ltr`, `Direction::Rtl` | Enum representing left-to-right and right-to-left reading directions. |
-
-## Accessibility
-
-Pairing HTML `dir="rtl"` with `DirectionProvider` ensures screen readers, bidirectional text layout, CSS logical spacing, floating overlay alignment, and keyboard arrow navigation (such as tabs, sliders, calendars, and menus) all stay consistent across languages.

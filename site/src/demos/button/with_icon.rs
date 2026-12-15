@@ -5,14 +5,17 @@ use shadcn_dioxus::{Button, ButtonSize, ButtonVariant};
 #[component]
 pub fn ButtonWithIcon() -> Element {
     rsx! {
-        Button {
-            variant: ButtonVariant::Outline,
-            size: ButtonSize::Sm,
-            GitBranch {
-                "data-icon": "inline-start",
-                "aria-hidden": "true",
+        div {
+            class: "flex gap-2",
+            Button {
+                variant: ButtonVariant::Outline,
+                size: ButtonSize::Sm,
+                GitBranch {
+                    "data-icon": "inline-start",
+                    "aria-hidden": "true",
+                }
+                "New Branch"
             }
-            "New Branch"
         }
     }
 }

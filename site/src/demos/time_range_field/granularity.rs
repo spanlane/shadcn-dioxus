@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarTime, TimeGranularity, TimeRange, TimeRangeField, TimeRangeFieldEndInput,
-    TimeRangeFieldLabel, TimeRangeFieldStartInput, TimeValue,
-};
+use shadcn_dioxus::{CalendarTime, TimeGranularity, TimeRange, TimeRangeField, TimeValue};
 
 #[component]
 pub fn TimeRangeFieldGranularity() -> Element {
@@ -13,40 +10,40 @@ pub fn TimeRangeFieldGranularity() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-4",
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 granularity: TimeGranularity::Hour,
-                TimeRangeFieldLabel { "Hour granularity" }
+                TimeRangeField::Label { "Hour granularity" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 granularity: TimeGranularity::Minute,
-                TimeRangeFieldLabel { "Minute granularity (default)" }
+                TimeRangeField::Label { "Minute granularity (default)" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 granularity: TimeGranularity::Second,
-                TimeRangeFieldLabel { "Second granularity" }
+                TimeRangeField::Label { "Second granularity" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
         }

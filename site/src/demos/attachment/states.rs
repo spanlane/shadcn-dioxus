@@ -1,103 +1,100 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Check, Clock, FileExclamationPoint, FileText, RefreshCw, X};
-use shadcn_dioxus::{
-    Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription,
-    AttachmentMedia, AttachmentState, AttachmentTitle, Spinner,
-};
+use shadcn_dioxus::{Attachment, AttachmentState, Spinner};
 
 #[component]
 pub fn AttachmentStates() -> Element {
     rsx! {
         div { class: "mx-auto flex w-full max-w-sm flex-col gap-2 py-12",
-            Attachment {
+            Attachment::Root {
                 state: AttachmentState::Idle,
                 has_media: true,
                 has_content: true,
                 class: "w-full",
-                AttachmentMedia {
+                Attachment::Media {
                     Clock { class: "size-4", "aria-hidden": "true" }
                 }
-                AttachmentContent {
-                    AttachmentTitle { "selected-file.pdf" }
-                    AttachmentDescription { "Ready to upload" }
+                Attachment::Content {
+                    Attachment::Title { "selected-file.pdf" }
+                    Attachment::Description { "Ready to upload" }
                 }
-                AttachmentActions {
-                    AttachmentAction { "aria-label": "Remove selected-file.pdf",
+                Attachment::Actions {
+                    Attachment::Action { "aria-label": "Remove selected-file.pdf",
                         X { class: "size-3.5", "aria-hidden": "true" }
                     }
                 }
             }
-            Attachment {
+            Attachment::Root {
                 state: AttachmentState::Uploading,
                 has_media: true,
                 has_content: true,
                 class: "w-full",
-                AttachmentMedia {
+                Attachment::Media {
                     Spinner {}
                 }
-                AttachmentContent {
-                    AttachmentTitle { "design-system.zip" }
-                    AttachmentDescription { "Uploading · 64%" }
+                Attachment::Content {
+                    Attachment::Title { "design-system.zip" }
+                    Attachment::Description { "Uploading · 64%" }
                 }
-                AttachmentActions {
-                    AttachmentAction { "aria-label": "Cancel upload",
+                Attachment::Actions {
+                    Attachment::Action { "aria-label": "Cancel upload",
                         X { class: "size-3.5", "aria-hidden": "true" }
                     }
                 }
             }
-            Attachment {
+            Attachment::Root {
                 state: AttachmentState::Processing,
                 has_media: true,
                 has_content: true,
                 class: "w-full",
-                AttachmentMedia {
+                Attachment::Media {
                     FileText { class: "size-4", "aria-hidden": "true" }
                 }
-                AttachmentContent {
-                    AttachmentTitle { "market-research.pdf" }
-                    AttachmentDescription { "Processing document" }
+                Attachment::Content {
+                    Attachment::Title { "market-research.pdf" }
+                    Attachment::Description { "Processing document" }
                 }
-                AttachmentActions {
-                    AttachmentAction { "aria-label": "Remove market-research.pdf",
+                Attachment::Actions {
+                    Attachment::Action { "aria-label": "Remove market-research.pdf",
                         X { class: "size-3.5", "aria-hidden": "true" }
                     }
                 }
             }
-            Attachment {
+            Attachment::Root {
                 state: AttachmentState::Error,
                 has_media: true,
                 has_content: true,
                 class: "w-full",
-                AttachmentMedia {
+                Attachment::Media {
                     FileExclamationPoint { class: "size-4", "aria-hidden": "true" }
                 }
-                AttachmentContent {
-                    AttachmentTitle { "financial-model.xlsx" }
-                    AttachmentDescription { "Upload failed. Try again." }
+                Attachment::Content {
+                    Attachment::Title { "financial-model.xlsx" }
+                    Attachment::Description { "Upload failed. Try again." }
                 }
-                AttachmentActions {
-                    AttachmentAction { "aria-label": "Retry upload",
+                Attachment::Actions {
+                    Attachment::Action { "aria-label": "Retry upload",
                         RefreshCw { class: "size-3.5", "aria-hidden": "true" }
                     }
-                    AttachmentAction { "aria-label": "Remove financial-model.xlsx",
+                    Attachment::Action { "aria-label": "Remove financial-model.xlsx",
                         X { class: "size-3.5", "aria-hidden": "true" }
                     }
                 }
             }
-            Attachment {
+            Attachment::Root {
                 state: AttachmentState::Done,
                 has_media: true,
                 has_content: true,
                 class: "w-full",
-                AttachmentMedia {
+                Attachment::Media {
                     Check { class: "size-4", "aria-hidden": "true" }
                 }
-                AttachmentContent {
-                    AttachmentTitle { "uploaded-report.pdf" }
-                    AttachmentDescription { "Uploaded · 1.8 MB" }
+                Attachment::Content {
+                    Attachment::Title { "uploaded-report.pdf" }
+                    Attachment::Description { "Uploaded · 1.8 MB" }
                 }
-                AttachmentActions {
-                    AttachmentAction { "aria-label": "Remove uploaded-report.pdf",
+                Attachment::Actions {
+                    Attachment::Action { "aria-label": "Remove uploaded-report.pdf",
                         X { class: "size-3.5", "aria-hidden": "true" }
                     }
                 }

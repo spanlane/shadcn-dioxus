@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Item, ItemContent, ItemDescription, ItemGroup, ItemHeader, ItemTitle, ItemVariant,
-};
+use shadcn_dioxus::{Item, ItemVariant};
 
 #[derive(Clone, Copy)]
 struct ModelCard {
@@ -33,13 +31,13 @@ pub fn ItemHeaderDemo() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-xl flex-col gap-6",
-            ItemGroup {
+            Item::Group {
                 class: "grid grid-cols-3 gap-4",
                 for model in MODELS {
-                    Item {
+                    Item::Root {
                         key: "{model.name}",
                         variant: ItemVariant::Outline,
-                        ItemHeader {
+                        Item::Header {
                             img {
                                 src: model.image,
                                 alt: model.name,
@@ -48,9 +46,9 @@ pub fn ItemHeaderDemo() -> Element {
                                 class: "aspect-square w-full rounded-sm object-cover",
                             }
                         }
-                        ItemContent {
-                            ItemTitle { "{model.name}" }
-                            ItemDescription { "{model.description}" }
+                        Item::Content {
+                            Item::Title { "{model.name}" }
+                            Item::Description { "{model.description}" }
                         }
                     }
                 }

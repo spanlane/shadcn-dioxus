@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Calendar, CalendarDate, Card, CardContent};
+use shadcn_dioxus::{Calendar, CalendarDate, Card};
 
 #[component]
 pub fn CalendarBookedDates() -> Element {
@@ -7,9 +7,9 @@ pub fn CalendarBookedDates() -> Element {
     let mut selected = use_signal(|| Some(initial));
 
     rsx! {
-        Card { class: "mx-auto w-fit p-0",
-            CardContent { class: "p-0",
-                Calendar {
+        Card::Root { class: "mx-auto w-fit p-0",
+            Card::Content { class: "p-0",
+                Calendar::Root {
                     today: Some(CalendarDate::from_ymd_clamped(2026, 4, 15)),
                     default_placeholder: Some(initial),
                     value: Some(selected()),

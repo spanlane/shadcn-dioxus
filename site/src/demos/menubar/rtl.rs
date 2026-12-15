@@ -1,9 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CheckedState, Menubar, MenubarCheckboxItem, MenubarContent, MenubarGroup, MenubarItem,
-    MenubarMenu, MenubarRadioGroup, MenubarRadioItem, MenubarSeparator, MenubarShortcut,
-    MenubarSub, MenubarSubContent, MenubarSubTrigger, MenubarTrigger,
-};
+use shadcn_dioxus::{CheckedState, Menubar};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -151,134 +147,134 @@ pub fn MenubarRtl() -> Element {
     let mut profile = use_signal(|| "benoit".to_string());
 
     rsx! {
-        Menubar { class: "w-72", dir: Some(dir),
-            MenubarMenu { value: "file",
-                MenubarTrigger { "{t.file}" }
-                MenubarContent { dir: Some(dir), "dir": dir_str,
-                    MenubarGroup {
-                        MenubarItem {
+        Menubar::Root { class: "w-72", dir: Some(dir),
+            Menubar::Menu { value: "file",
+                Menubar::Trigger { "{t.file}" }
+                Menubar::Content { dir: Some(dir), "dir": dir_str,
+                    Menubar::Group {
+                        Menubar::Item {
                             "{t.new_tab}"
-                            MenubarShortcut { "⌘T" }
+                            Menubar::Shortcut { "⌘T" }
                         }
-                        MenubarItem {
+                        Menubar::Item {
                             "{t.new_window}"
-                            MenubarShortcut { "⌘N" }
+                            Menubar::Shortcut { "⌘N" }
                         }
-                        MenubarItem { disabled: true, "{t.new_incognito_window}" }
+                        Menubar::Item { disabled: true, "{t.new_incognito_window}" }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarSub {
-                            MenubarSubTrigger { "{t.share}" }
-                            MenubarSubContent { "dir": dir_str,
-                                MenubarGroup {
-                                    MenubarItem { "{t.email_link}" }
-                                    MenubarItem { "{t.messages}" }
-                                    MenubarItem { "{t.notes}" }
+                    Menubar::Separator {}
+                    Menubar::Group {
+                        Menubar::Sub {
+                            Menubar::SubTrigger { "{t.share}" }
+                            Menubar::SubContent { "dir": dir_str,
+                                Menubar::Group {
+                                    Menubar::Item { "{t.email_link}" }
+                                    Menubar::Item { "{t.messages}" }
+                                    Menubar::Item { "{t.notes}" }
                                 }
                             }
                         }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarItem {
+                    Menubar::Separator {}
+                    Menubar::Group {
+                        Menubar::Item {
                             "{t.print}"
-                            MenubarShortcut { "⌘P" }
+                            Menubar::Shortcut { "⌘P" }
                         }
                     }
                 }
             }
-            MenubarMenu { value: "edit",
-                MenubarTrigger { "{t.edit}" }
-                MenubarContent { dir: Some(dir), "dir": dir_str,
-                    MenubarGroup {
-                        MenubarItem {
+            Menubar::Menu { value: "edit",
+                Menubar::Trigger { "{t.edit}" }
+                Menubar::Content { dir: Some(dir), "dir": dir_str,
+                    Menubar::Group {
+                        Menubar::Item {
                             "{t.undo}"
-                            MenubarShortcut { "⌘Z" }
+                            Menubar::Shortcut { "⌘Z" }
                         }
-                        MenubarItem {
+                        Menubar::Item {
                             "{t.redo}"
-                            MenubarShortcut { "⇧⌘Z" }
+                            Menubar::Shortcut { "⇧⌘Z" }
                         }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarSub {
-                            MenubarSubTrigger { "{t.find}" }
-                            MenubarSubContent { "dir": dir_str,
-                                MenubarGroup {
-                                    MenubarItem { "{t.search_the_web}" }
+                    Menubar::Separator {}
+                    Menubar::Group {
+                        Menubar::Sub {
+                            Menubar::SubTrigger { "{t.find}" }
+                            Menubar::SubContent { "dir": dir_str,
+                                Menubar::Group {
+                                    Menubar::Item { "{t.search_the_web}" }
                                 }
-                                MenubarSeparator {}
-                                MenubarGroup {
-                                    MenubarItem { "{t.find_item}" }
-                                    MenubarItem { "{t.find_next}" }
-                                    MenubarItem { "{t.find_previous}" }
+                                Menubar::Separator {}
+                                Menubar::Group {
+                                    Menubar::Item { "{t.find_item}" }
+                                    Menubar::Item { "{t.find_next}" }
+                                    Menubar::Item { "{t.find_previous}" }
                                 }
                             }
                         }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarItem { "{t.cut}" }
-                        MenubarItem { "{t.copy}" }
-                        MenubarItem { "{t.paste}" }
+                    Menubar::Separator {}
+                    Menubar::Group {
+                        Menubar::Item { "{t.cut}" }
+                        Menubar::Item { "{t.copy}" }
+                        Menubar::Item { "{t.paste}" }
                     }
                 }
             }
-            MenubarMenu { value: "view",
-                MenubarTrigger { "{t.view}" }
-                MenubarContent { class: "w-44", dir: Some(dir), "dir": dir_str,
-                    MenubarGroup {
-                        MenubarCheckboxItem {
+            Menubar::Menu { value: "view",
+                Menubar::Trigger { "{t.view}" }
+                Menubar::Content { class: "w-44", dir: Some(dir), "dir": dir_str,
+                    Menubar::Group {
+                        Menubar::CheckboxItem {
                             checked: Some(bookmarks_bar()),
                             on_checked_change: move |next| bookmarks_bar.set(next),
                             "{t.bookmarks_bar}"
                         }
-                        MenubarCheckboxItem {
+                        Menubar::CheckboxItem {
                             checked: Some(full_urls()),
                             on_checked_change: move |next| full_urls.set(next),
                             "{t.full_urls}"
                         }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarItem { inset: true,
+                    Menubar::Separator {}
+                    Menubar::Group {
+                        Menubar::Item { inset: true,
                             "{t.reload}"
-                            MenubarShortcut { "⌘R" }
+                            Menubar::Shortcut { "⌘R" }
                         }
-                        MenubarItem { disabled: true, inset: true,
+                        Menubar::Item { disabled: true, inset: true,
                             "{t.force_reload}"
-                            MenubarShortcut { "⇧⌘R" }
+                            Menubar::Shortcut { "⇧⌘R" }
                         }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarItem { inset: true, "{t.toggle_fullscreen}" }
+                    Menubar::Separator {}
+                    Menubar::Group {
+                        Menubar::Item { inset: true, "{t.toggle_fullscreen}" }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarItem { inset: true, "{t.hide_sidebar}" }
+                    Menubar::Separator {}
+                    Menubar::Group {
+                        Menubar::Item { inset: true, "{t.hide_sidebar}" }
                     }
                 }
             }
-            MenubarMenu { value: "profiles",
-                MenubarTrigger { "{t.profiles}" }
-                MenubarContent { dir: Some(dir), "dir": dir_str,
-                    MenubarRadioGroup {
+            Menubar::Menu { value: "profiles",
+                Menubar::Trigger { "{t.profiles}" }
+                Menubar::Content { dir: Some(dir), "dir": dir_str,
+                    Menubar::RadioGroup {
                         value: Some(profile()),
                         on_value_change: move |next| profile.set(next),
-                        MenubarRadioItem { value: "andy", "Andy" }
-                        MenubarRadioItem { value: "benoit", "Benoit" }
-                        MenubarRadioItem { value: "luis", "Luis" }
+                        Menubar::RadioItem { value: "andy", "Andy" }
+                        Menubar::RadioItem { value: "benoit", "Benoit" }
+                        Menubar::RadioItem { value: "luis", "Luis" }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarItem { inset: true, "{t.edit_profile}" }
+                    Menubar::Separator {}
+                    Menubar::Group {
+                        Menubar::Item { inset: true, "{t.edit_profile}" }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarItem { inset: true, "{t.add_profile}" }
+                    Menubar::Separator {}
+                    Menubar::Group {
+                        Menubar::Item { inset: true, "{t.add_profile}" }
                     }
                 }
             }

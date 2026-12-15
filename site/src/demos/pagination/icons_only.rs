@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{ChevronLeft, ChevronRight};
 use shadcn_dioxus::{
-    ButtonSize, Field, FieldLabel, FieldOrientation, Pagination, PaginationContent, PaginationItem,
-    PaginationNext, PaginationPrevious, Select, SelectAlign, SelectContent, SelectGroup,
-    SelectItem, SelectItemData, SelectTrigger, SelectValue,
+    ButtonSize, Field, FieldOrientation, Pagination, Select, SelectAlign, SelectItemData,
 };
 
 #[component]
@@ -17,34 +15,34 @@ pub fn PaginationIconsOnly() -> Element {
 
     rsx! {
         div { class: "flex items-center justify-between gap-4",
-            Field { orientation: FieldOrientation::Horizontal, class: "w-fit",
-                FieldLabel { r#for: "select-rows-per-page", "Rows per page" }
-                Select { items: Some(items), default_value: "25",
-                    SelectTrigger { class: "w-20", id: "select-rows-per-page",
-                        SelectValue {}
+            Field::Root { orientation: FieldOrientation::Horizontal, class: "w-fit",
+                Field::Label { r#for: "select-rows-per-page", "Rows per page" }
+                Select::Root { items: Some(items), default_value: "25",
+                    Select::Trigger { class: "w-20", id: "select-rows-per-page",
+                        Select::Value {}
                     }
-                    SelectContent { align: SelectAlign::Start,
-                        SelectGroup {
-                            SelectItem { value: "10", "10" }
-                            SelectItem { value: "25", "25" }
-                            SelectItem { value: "50", "50" }
-                            SelectItem { value: "100", "100" }
+                    Select::Content { align: SelectAlign::Start,
+                        Select::Group {
+                            Select::Item { value: "10", "10" }
+                            Select::Item { value: "25", "25" }
+                            Select::Item { value: "50", "50" }
+                            Select::Item { value: "100", "100" }
                         }
                     }
                 }
             }
-            Pagination { class: "mx-0 w-auto",
-                PaginationContent {
-                    PaginationItem {
-                        PaginationPrevious {
+            Pagination::Root { class: "mx-0 w-auto",
+                Pagination::Content {
+                    Pagination::Item {
+                        Pagination::Previous {
                             href: "#prev-rows",
                             size: ButtonSize::Icon,
                             on_click: move |evt: MouseEvent| evt.prevent_default(),
                             ChevronLeft { class: "size-4 cn-rtl-flip", "aria-hidden": "true" }
                         }
                     }
-                    PaginationItem {
-                        PaginationNext {
+                    Pagination::Item {
+                        Pagination::Next {
                             href: "#next-rows",
                             size: ButtonSize::Icon,
                             on_click: move |evt: MouseEvent| evt.prevent_default(),

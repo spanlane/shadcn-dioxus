@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Accordion, AccordionContent, AccordionItem, AccordionMode, AccordionTrigger, Card, CardContent,
-    CardDescription, CardHeader, CardTitle,
-};
+use shadcn_dioxus::{Accordion, AccordionMode, Card};
 
 const ITEMS: &[(&str, &str, &str)] = &[
     (
@@ -25,21 +22,21 @@ const ITEMS: &[(&str, &str, &str)] = &[
 #[component]
 pub fn AccordionCard() -> Element {
     rsx! {
-        Card { class: "w-full max-w-sm",
-            CardHeader { has_description: true,
-                CardTitle { "Subscription & Billing" }
-                CardDescription {
+        Card::Root { class: "w-full max-w-sm",
+            Card::Header { has_description: true,
+                Card::Title { "Subscription & Billing" }
+                Card::Description {
                     "Common questions about your account, plans, payments and cancellations."
                 }
             }
-            CardContent {
-                Accordion {
+            Card::Content {
+                Accordion::Root {
                     mode: AccordionMode::Single { collapsible: true },
                     default_value: "plans",
                     for (value, trigger, content) in ITEMS {
-                        AccordionItem { key: "{value}", value: *value,
-                            AccordionTrigger { "{trigger}" }
-                            AccordionContent { "{content}" }
+                        Accordion::Item { key: "{value}", value: *value,
+                            Accordion::Trigger { "{trigger}" }
+                            Accordion::Content { "{content}" }
                         }
                     }
                 }

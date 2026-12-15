@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Accordion, AccordionContent, AccordionDirection, AccordionItem, AccordionMode,
-    AccordionTrigger,
-};
+use shadcn_dioxus::{Accordion, AccordionDirection, AccordionMode};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -80,15 +77,15 @@ pub fn AccordionRtl() -> Element {
     };
 
     rsx! {
-        Accordion {
+        Accordion::Root {
             mode: AccordionMode::Single { collapsible: true },
             default_value: "item-1",
             dir: Some(dir),
             class: "max-w-md",
             for (value, question, answer) in copy.items {
-                AccordionItem { key: "{value}", value,
-                    AccordionTrigger { "{question}" }
-                    AccordionContent { "{answer}" }
+                Accordion::Item { key: "{value}", value,
+                    Accordion::Trigger { "{question}" }
+                    Accordion::Content { "{answer}" }
                 }
             }
         }

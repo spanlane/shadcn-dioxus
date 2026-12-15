@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink,
-    PaginationNext, PaginationPrevious,
-};
+use shadcn_dioxus::Pagination;
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -31,10 +28,7 @@ fn format_page_num(num: usize, lang: Language) -> String {
         const DIGITS: [char; 10] = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
         num.to_string()
             .chars()
-            .map(|c| {
-                c.to_digit(10)
-                    .map_or(c, |d| DIGITS[d as usize])
-            })
+            .map(|c| c.to_digit(10).map_or(c, |d| DIGITS[d as usize]))
             .collect()
     } else {
         num.to_string()
@@ -50,10 +44,10 @@ pub fn PaginationRtl() -> Element {
     let page = current();
 
     rsx! {
-        Pagination { "dir": dir,
-            PaginationContent {
-                PaginationItem {
-                    PaginationPrevious {
+        Pagination::Root { "dir": dir,
+            Pagination::Content {
+                Pagination::Item {
+                    Pagination::Previous {
                         href: "#rtl-prev",
                         text: t.previous,
                         on_click: move |evt: MouseEvent| {
@@ -63,8 +57,8 @@ pub fn PaginationRtl() -> Element {
                     }
                 }
                 for n in 1..=3usize {
-                    PaginationItem { key: "{n}",
-                        PaginationLink {
+                    Pagination::Item { key: "{n}",
+                        Pagination::Link {
                             href: "#rtl-{n}",
                             is_active: page == n,
                             on_click: move |evt: MouseEvent| {
@@ -75,11 +69,11 @@ pub fn PaginationRtl() -> Element {
                         }
                     }
                 }
-                PaginationItem {
-                    PaginationEllipsis {}
+                Pagination::Item {
+                    Pagination::Ellipsis {}
                 }
-                PaginationItem {
-                    PaginationNext {
+                Pagination::Item {
+                    Pagination::Next {
                         href: "#rtl-next",
                         text: t.next,
                         on_click: move |evt: MouseEvent| {

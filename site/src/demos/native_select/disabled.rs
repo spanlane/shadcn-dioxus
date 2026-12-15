@@ -1,14 +1,14 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{NativeSelect, NativeSelectOption};
+use shadcn_dioxus::NativeSelect;
 
 #[component]
 pub fn NativeSelectDisabled() -> Element {
     rsx! {
-        NativeSelect { disabled: true, "aria-label": "Disabled fruit select",
-            NativeSelectOption { value: "", "Disabled" }
-            NativeSelectOption { value: "apple", "Apple" }
-            NativeSelectOption { value: "banana", "Banana" }
-            NativeSelectOption { value: "blueberry", "Blueberry" }
+        NativeSelect::Root { disabled: true, "aria-label": "Disabled fruit select",
+            NativeSelect::Option { value: "", "Disabled" }
+            NativeSelect::Option { value: "apple", "Apple" }
+            NativeSelect::Option { value: "banana", "Banana" }
+            NativeSelect::Option { value: "blueberry", "Blueberry" }
         }
     }
 }

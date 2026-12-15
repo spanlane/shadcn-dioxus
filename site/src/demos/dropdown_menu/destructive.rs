@@ -1,15 +1,12 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Pencil, Share, Trash};
-use shadcn_dioxus::{
-    Button, ButtonVariant, DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
-    DropdownMenuItemVariant, DropdownMenuSeparator, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, DropdownMenu, DropdownMenuItemVariant};
 
 #[component]
 pub fn DropdownMenuDestructive() -> Element {
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -20,20 +17,20 @@ pub fn DropdownMenuDestructive() -> Element {
                     }
                 }),
             }
-            DropdownMenuContent {
-                DropdownMenuGroup {
-                    DropdownMenuItem {
+            DropdownMenu::Content {
+                DropdownMenu::Group {
+                    DropdownMenu::Item {
                         Pencil { class: "size-4", "aria-hidden": "true" }
                         "Edit"
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         Share { class: "size-4", "aria-hidden": "true" }
                         "Share"
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Item {
                         variant: DropdownMenuItemVariant::Destructive,
                         Trash { class: "size-4", "aria-hidden": "true" }
                         "Delete"

@@ -5,7 +5,7 @@ use shadcn_dioxus::{Button, ButtonGroup, ButtonSize, ButtonVariant, Input};
 #[component]
 pub fn ButtonGroupInput() -> Element {
     rsx! {
-        ButtonGroup {
+        ButtonGroup::Root {
             Input { placeholder: "Search..." }
             Button {
                 variant: ButtonVariant::Outline,

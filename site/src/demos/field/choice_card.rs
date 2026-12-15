@@ -1,49 +1,46 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldLegendVariant,
-    FieldOrientation, FieldSet, FieldTitle, RadioGroup, RadioGroupItem,
-};
+use shadcn_dioxus::{Field, FieldLegendVariant, FieldOrientation, RadioGroup};
 
 #[component]
 pub fn FieldChoiceCard() -> Element {
     rsx! {
-        FieldGroup {
+        Field::Group {
             class: "w-full max-w-xs",
-            FieldSet {
-                FieldLegend {
+            Field::Set {
+                Field::Legend {
                     variant: FieldLegendVariant::Label,
                     "Compute Environment"
                 }
-                FieldDescription { "Select the compute environment for your cluster." }
-                RadioGroup {
+                Field::Description { "Select the compute environment for your cluster." }
+                RadioGroup::Root {
                     default_value: "kubernetes",
-                    FieldLabel {
+                    Field::Label {
                         r#for: "compute-kubernetes",
                         has_field: true,
-                        Field {
+                        Field::Root {
                             orientation: FieldOrientation::Horizontal,
                             has_content: true,
-                            FieldContent {
-                                FieldTitle { "Kubernetes" }
-                                FieldDescription { "Run GPU workloads on a K8s cluster." }
+                            Field::Content {
+                                Field::Title { "Kubernetes" }
+                                Field::Description { "Run GPU workloads on a K8s cluster." }
                             }
-                            RadioGroupItem {
+                            RadioGroup::Item {
                                 value: "kubernetes",
                                 id: "compute-kubernetes",
                             }
                         }
                     }
-                    FieldLabel {
+                    Field::Label {
                         r#for: "compute-vm",
                         has_field: true,
-                        Field {
+                        Field::Root {
                             orientation: FieldOrientation::Horizontal,
                             has_content: true,
-                            FieldContent {
-                                FieldTitle { "Virtual Machine" }
-                                FieldDescription { "Access a cluster to run GPU workloads." }
+                            Field::Content {
+                                Field::Title { "Virtual Machine" }
+                                Field::Description { "Access a cluster to run GPU workloads." }
                             }
-                            RadioGroupItem {
+                            RadioGroup::Item {
                                 value: "vm",
                                 id: "compute-vm",
                             }

@@ -3,6 +3,9 @@ title: Button
 description: Displays a button or a component that looks like a button.
 section: Components
 order: 35
+links:
+  doc: monoxus:button
+  api: monoxus:button#api-reference
 ---
 
 <ComponentPreview name="button-demo" />
@@ -49,16 +52,14 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::{Button, ButtonVariant};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Button {
-            variant: ButtonVariant::Outline,
-            "Button"
-        }
+```rust showLineNumbers
+rsx! {
+    Button {
+        variant: ButtonVariant::Outline,
+        "Button"
     }
 }
 ```
@@ -168,9 +169,3 @@ The `Button` component wraps a native `<button>` (or `<a>` when `href` is provid
 | `class` | `Option<String>` | `None` |
 
 Use `button_variants(variant, size, class)` when you need the computed button classes directly on a custom element.
-
-## Accessibility
-
-- Renders a semantic `<button>` element (or `<a>` when `href` is set) with full keyboard activation via `Enter` and `Space`.
-- Icon-only buttons (`ButtonSize::Icon`, `IconXs`, `IconSm`, `IconLg`) should include an explicit `aria-label` describing the action.
-- Disabled and pending states prevent duplicate activation and expose clear focus and disabled styling.

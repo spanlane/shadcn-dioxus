@@ -203,7 +203,7 @@ pub fn ChartsCategory(chart_type: String) -> Element {
             canonical_path: Some(canonical),
         }
         div {
-            class: "container-wrapper py-8",
+            class: "style-nova container-wrapper py-8",
             div {
                 class: "container",
                 div {

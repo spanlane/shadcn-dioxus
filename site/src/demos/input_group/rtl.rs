@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Search;
 use shadcn_dioxus::{
-    ButtonVariant, Field, FieldDescription, FieldGroup, FieldLabel, InputGroup, InputGroupAddon,
-    InputGroupAddonAlign, InputGroupButton, InputGroupButtonSize, InputGroupInput, InputGroupText,
-    InputGroupTextarea, Spinner,
+    ButtonVariant, Field, InputGroup, InputGroupAddonAlign, InputGroupButtonSize, Spinner,
 };
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
@@ -70,47 +68,47 @@ pub fn InputGroupRtl() -> Element {
         div {
             class: "grid w-full max-w-sm gap-6",
             dir: dir_str,
-            InputGroup {
+            InputGroup::Root {
                 class: "max-w-xs",
-                InputGroupInput { placeholder: t.placeholder }
-                InputGroupAddon {
+                InputGroup::Input { placeholder: t.placeholder }
+                InputGroup::Addon {
                     Search { class: "size-4", "aria-hidden": "true" }
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     "{t.results}"
                 }
             }
-            InputGroup {
-                InputGroupInput { placeholder: t.searching }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: t.searching }
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     Spinner {}
                 }
             }
-            InputGroup {
-                InputGroupInput { placeholder: t.saving_changes }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: t.saving_changes }
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
-                    InputGroupText { "{t.saving}" }
+                    InputGroup::Text { "{t.saving}" }
                     Spinner {}
                 }
             }
-            FieldGroup {
+            Field::Group {
                 class: "max-w-sm",
-                Field {
-                    FieldLabel { r#for: "rtl-textarea", "{t.textarea_label}" }
-                    InputGroup {
+                Field::Root {
+                    Field::Label { r#for: "rtl-textarea", "{t.textarea_label}" }
+                    InputGroup::Root {
                         has_block_addon: true,
                         has_textarea: true,
-                        InputGroupTextarea {
+                        InputGroup::Textarea {
                             id: "rtl-textarea",
                             placeholder: t.textarea_placeholder,
                         }
-                        InputGroupAddon {
+                        InputGroup::Addon {
                             align: InputGroupAddonAlign::BlockEnd,
-                            InputGroupText { "{t.character_count}" }
-                            InputGroupButton {
+                            InputGroup::Text { "{t.character_count}" }
+                            InputGroup::Button {
                                 variant: ButtonVariant::Default,
                                 size: InputGroupButtonSize::Sm,
                                 class: "ms-auto",
@@ -118,7 +116,7 @@ pub fn InputGroupRtl() -> Element {
                             }
                         }
                     }
-                    FieldDescription { "{t.textarea_description}" }
+                    Field::Description { "{t.textarea_description}" }
                 }
             }
         }

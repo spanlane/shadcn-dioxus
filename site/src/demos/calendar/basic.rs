@@ -6,7 +6,7 @@ pub fn CalendarBasic() -> Element {
     let today = CalendarDate::from_ymd_clamped(2026, 4, 15);
 
     rsx! {
-        Calendar {
+        Calendar::Root {
             class: "rounded-lg border",
             today: Some(today),
             default_placeholder: Some(today),

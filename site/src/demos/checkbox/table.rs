@@ -1,9 +1,7 @@
 use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Checkbox, CheckedState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-};
+use shadcn_dioxus::{Checkbox, CheckedState, Table};
 
 struct MemberRow {
     id: &'static str,
@@ -52,10 +50,10 @@ pub fn CheckboxTable() -> Element {
     };
 
     rsx! {
-        Table {
-            TableHeader {
-                TableRow {
-                    TableHead { class: "w-8", has_checkbox: true,
+        Table::Root {
+            Table::Header {
+                Table::Row {
+                    Table::Head { class: "w-8", has_checkbox: true,
                         Checkbox {
                             id: "checkbox-table-select-all",
                             "aria-label": "Select all rows",
@@ -69,12 +67,12 @@ pub fn CheckboxTable() -> Element {
                             },
                         }
                     }
-                    TableHead { "Name" }
-                    TableHead { "Email" }
-                    TableHead { "Role" }
+                    Table::Head { "Name" }
+                    Table::Head { "Email" }
+                    Table::Head { "Role" }
                 }
             }
-            TableBody {
+            Table::Body {
                 for row in ROWS {
                     {
                         let row_id = row.id;
@@ -85,10 +83,10 @@ pub fn CheckboxTable() -> Element {
                             CheckedState::Unchecked
                         };
                         rsx! {
-                            TableRow {
+                            Table::Row {
                                 key: "{row_id}",
                                 "data-state": if is_selected { Some("selected") } else { None },
-                                TableCell { has_checkbox: true,
+                                Table::Cell { has_checkbox: true,
                                     Checkbox {
                                         id: "checkbox-table-row-{row_id}",
                                         "aria-label": "Select {row.name}",
@@ -104,9 +102,9 @@ pub fn CheckboxTable() -> Element {
                                         },
                                     }
                                 }
-                                TableCell { class: "font-medium", "{row.name}" }
-                                TableCell { "{row.email}" }
-                                TableCell { "{row.role}" }
+                                Table::Cell { class: "font-medium", "{row.name}" }
+                                Table::Cell { "{row.email}" }
+                                Table::Cell { "{row.role}" }
                             }
                         }
                     }

@@ -1,9 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldOrientation, Select,
-    SelectContent, SelectGroup, SelectItem, SelectItemData, SelectPosition, SelectTrigger,
-    SelectValue, Switch,
-};
+use shadcn_dioxus::{Field, FieldOrientation, Select, SelectItemData, SelectPosition, Switch};
 
 #[component]
 pub fn SelectAlignItem() -> Element {
@@ -24,11 +20,11 @@ pub fn SelectAlignItem() -> Element {
     };
 
     rsx! {
-        FieldGroup { class: "w-full max-w-xs",
-            Field { orientation: FieldOrientation::Horizontal, has_content: true,
-                FieldContent {
-                    FieldLabel { r#for: "align-item", "Align Item" }
-                    FieldDescription {
+        Field::Group { class: "w-full max-w-xs",
+            Field::Root { orientation: FieldOrientation::Horizontal, has_content: true,
+                Field::Content {
+                    Field::Label { r#for: "align-item", "Align Item" }
+                    Field::Description {
                         "Toggle to align the item with the trigger."
                     }
                 }
@@ -38,20 +34,20 @@ pub fn SelectAlignItem() -> Element {
                     on_checked_change: move |next| align_item_with_trigger.set(next),
                 }
             }
-            Field {
-                Select {
+            Field::Root {
+                Select::Root {
                     default_value: "banana",
                     items: Some(items),
-                    SelectTrigger {
-                        SelectValue {}
+                    Select::Trigger {
+                        Select::Value {}
                     }
-                    SelectContent { position: position,
-                        SelectGroup {
-                            SelectItem { value: "apple", "Apple" }
-                            SelectItem { value: "banana", "Banana" }
-                            SelectItem { value: "blueberry", "Blueberry" }
-                            SelectItem { value: "grapes", "Grapes" }
-                            SelectItem { value: "pineapple", "Pineapple" }
+                    Select::Content { position: position,
+                        Select::Group {
+                            Select::Item { value: "apple", "Apple" }
+                            Select::Item { value: "banana", "Banana" }
+                            Select::Item { value: "blueberry", "Blueberry" }
+                            Select::Item { value: "grapes", "Grapes" }
+                            Select::Item { value: "pineapple", "Pineapple" }
                         }
                     }
                 }

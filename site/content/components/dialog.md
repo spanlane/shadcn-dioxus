@@ -3,6 +3,9 @@ title: Dialog
 description: A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.
 section: Components
 order: 210
+links:
+  doc: monoxus:dialog
+  api: monoxus:dialog#api-reference
 ---
 
 <ComponentPreview
@@ -56,45 +59,40 @@ cargo add monoxus
 Use the `child` callback on `DialogTrigger` and `DialogClose` when rendering a `Button` so the trigger attributes merge onto a single `<button>` element instead of nesting buttons:
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter,
-    DialogHeader, DialogTitle, DialogTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Dialog};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Dialog {
-            DialogTrigger {
-                child: Callback::new(move |attrs: Vec<Attribute>| {
-                    rsx! {
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            attributes: attrs,
-                            "Edit Profile"
-                        }
-                    }
-                }),
-            }
-            DialogContent {
-                DialogHeader {
-                    DialogTitle { "Edit profile" }
-                    DialogDescription {
-                        "Make changes to your profile here. Click save when you're done."
+```rust showLineNumbers
+rsx! {
+    Dialog::Root {
+        Dialog::Trigger {
+            child: Callback::new(move |attrs: Vec<Attribute>| {
+                rsx! {
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        attributes: attrs,
+                        "Edit Profile"
                     }
                 }
-                DialogFooter {
-                    DialogClose {
-                        child: Callback::new(move |attrs: Vec<Attribute>| {
-                            rsx! {
-                                Button {
-                                    attributes: attrs,
-                                    "Save changes"
-                                }
+            }),
+        }
+        Dialog::Content {
+            Dialog::Header {
+                Dialog::Title { "Edit profile" }
+                Dialog::Description {
+                    "Make changes to your profile here. Click save when you're done."
+                }
+            }
+            Dialog::Footer {
+                Dialog::Close {
+                    child: Callback::new(move |attrs: Vec<Attribute>| {
+                        rsx! {
+                            Button {
+                                attributes: attrs,
+                                "Save changes"
                             }
-                        }),
-                    }
+                        }
+                    }),
                 }
             }
         }
@@ -146,21 +144,3 @@ Constrain the body height with `overflow-y-auto` so long content scrolls while t
 To enable RTL support across your app, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="dialog-rtl" direction="rtl" />
-
-## API Reference
-
-| Component | Key Props | Description |
-|---|---|---|
-| `Dialog` | `open`, `default_open`, `on_open_change`, `mode` | Root state provider managing modal (`DialogMode::Modal`) or non-modal open state. |
-| `DialogTrigger` | `disabled`, `child`, `class` | Trigger element opening the dialog; use `child` when composing with `Button`. |
-| `DialogContent` | `show_close_button`, `force_mount`, `keep_mounted`, `escape_key_down_behavior`, `interact_outside_behavior`, `class` | Portaled dialog panel including backdrop overlay and optional corner close button (`show_close_button: true` by default). |
-| `DialogHeader` | `class` | Vertical header container for `DialogTitle` and `DialogDescription`. |
-| `DialogTitle` | `class`, `child` | Accessible heading linked via `aria-labelledby`. |
-| `DialogDescription` | `class`, `child` | Accessible description linked via `aria-describedby`. |
-| `DialogFooter` | `show_close_button`, `class` | Responsive action row with an optional built-in `Close` outline button. |
-| `DialogClose` | `disabled`, `child`, `class` | Control that closes the enclosing dialog; use `child` when composing with `Button`. |
-| `DialogPortal` / `DialogOverlay` | `host`, `disabled`, `force_mount` | Lower-level portal and backdrop primitives for custom layouts. |
-
-## Accessibility
-
-`Dialog` implements the WAI-ARIA Dialog pattern with `role="dialog"`, modal focus trapping, background scroll locking, `Escape` and outside-click dismissal, focus restoration to the trigger on close, and automatic `aria-labelledby` / `aria-describedby` wiring to `DialogTitle` and `DialogDescription`.

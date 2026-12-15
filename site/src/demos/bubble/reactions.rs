@@ -1,17 +1,16 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Bubble, BubbleAlign, BubbleContent, BubbleReactions, BubbleReactionsSide, BubbleVariant,
-    Button, ButtonSize, ButtonVariant,
+    Bubble, BubbleAlign, BubbleReactionsSide, BubbleVariant, Button, ButtonSize, ButtonVariant,
 };
 
 #[component]
 pub fn BubbleReactionsDemo() -> Element {
     rsx! {
         div { class: "flex w-full max-w-sm flex-col gap-12 py-12",
-            Bubble { variant: BubbleVariant::Muted, align: BubbleAlign::End,
-                BubbleContent { "I don't need tests, I know my code works." }
-                BubbleReactions {
+            Bubble::Root { variant: BubbleVariant::Muted, align: BubbleAlign::End,
+                Bubble::Content { "I don't need tests, I know my code works." }
+                Bubble::Reactions {
                     align: BubbleAlign::Start,
                     role: "img",
                     "aria-label": "Reactions: thumbs up, surprised",
@@ -19,11 +18,11 @@ pub fn BubbleReactionsDemo() -> Element {
                     span { "😮" }
                 }
             }
-            Bubble { variant: BubbleVariant::Muted,
-                BubbleContent {
+            Bubble::Root { variant: BubbleVariant::Muted,
+                Bubble::Content {
                     "Bold. Fine I'll add some tests. I'll let you know when they're done."
                 }
-                BubbleReactions {
+                Bubble::Reactions {
                     role: "img",
                     "aria-label": "Reactions: eyes, rocket, and 2 more",
                     span { "👀" }
@@ -31,11 +30,11 @@ pub fn BubbleReactionsDemo() -> Element {
                     span { "+2" }
                 }
             }
-            Bubble { variant: BubbleVariant::Default, align: BubbleAlign::End,
-                BubbleContent {
+            Bubble::Root { variant: BubbleVariant::Default, align: BubbleAlign::End,
+                Bubble::Content {
                     "Tests passed on the first try. All 142 of them. Looking good!"
                 }
-                BubbleReactions {
+                Bubble::Reactions {
                     side: BubbleReactionsSide::Top,
                     align: BubbleAlign::Start,
                     role: "img",
@@ -44,9 +43,9 @@ pub fn BubbleReactionsDemo() -> Element {
                     span { "👏" }
                 }
             }
-            Bubble { variant: BubbleVariant::Destructive,
-                BubbleContent { "Are you sure I can run this command?" }
-                BubbleReactions { interactive: true,
+            Bubble::Root { variant: BubbleVariant::Destructive,
+                Bubble::Content { "Are you sure I can run this command?" }
+                Bubble::Reactions { interactive: true,
                     Button {
                         variant: ButtonVariant::Ghost,
                         size: ButtonSize::Xs,

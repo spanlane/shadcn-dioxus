@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Direction, Field, FieldGroup, FieldLabel, Input, Sheet, SheetClose,
-    SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetSide, SheetTitle, SheetTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Direction, Field, Input, Sheet, SheetSide};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -66,8 +63,8 @@ pub fn SheetRtl() -> Element {
     let close_label = t.close;
 
     rsx! {
-        Sheet {
-            SheetTrigger {
+        Sheet::Root {
+            Sheet::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -78,26 +75,26 @@ pub fn SheetRtl() -> Element {
                     }
                 }),
             }
-            SheetContent {
+            Sheet::Content {
                 side: side,
                 "dir": dir_str,
                 "data-lang": data_lang,
-                SheetHeader {
-                    SheetTitle { "{t.edit_profile}" }
-                    SheetDescription { "{t.description}" }
+                Sheet::Header {
+                    Sheet::Title { "{t.edit_profile}" }
+                    Sheet::Description { "{t.description}" }
                 }
-                FieldGroup {
+                Field::Group {
                     class: "px-4",
-                    Field {
-                        FieldLabel { r#for: "sheet-rtl-name", "{t.name}" }
+                    Field::Root {
+                        Field::Label { r#for: "sheet-rtl-name", "{t.name}" }
                         Input {
                             id: "sheet-rtl-name",
                             value: "{name}",
                             oninput: move |evt: FormEvent| name.set(evt.value()),
                         }
                     }
-                    Field {
-                        FieldLabel { r#for: "sheet-rtl-username", "{t.username}" }
+                    Field::Root {
+                        Field::Label { r#for: "sheet-rtl-username", "{t.username}" }
                         Input {
                             id: "sheet-rtl-username",
                             value: "{username}",
@@ -105,8 +102,8 @@ pub fn SheetRtl() -> Element {
                         }
                     }
                 }
-                SheetFooter {
-                    SheetClose {
+                Sheet::Footer {
+                    Sheet::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -116,7 +113,7 @@ pub fn SheetRtl() -> Element {
                             }
                         }),
                     }
-                    SheetClose {
+                    Sheet::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

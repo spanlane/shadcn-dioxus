@@ -1,11 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices,
-    QuestionnaireDescription, QuestionnaireError, QuestionnaireInput, QuestionnaireItem,
-    QuestionnaireItemDefinition, QuestionnaireItemStatus, QuestionnaireNext, QuestionnairePrevious,
-    QuestionnaireProgress, QuestionnaireSkip, QuestionnaireSubmit, QuestionnaireSubmitData,
-    QuestionnaireTitle, ToastOptions,
+    Questionnaire, QuestionnaireItemDefinition, QuestionnaireItemStatus, QuestionnaireSubmitData,
+    ToastOptions,
 };
 
 fn format_answer(data: &QuestionnaireSubmitData, name: &str) -> String {
@@ -28,7 +25,7 @@ pub fn QuestionnaireSkipExample() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             default_item: "task",
             items: Some(items),
@@ -52,57 +49,57 @@ pub fn QuestionnaireSkipExample() -> Element {
                     }),
                 );
             },
-            QuestionnaireProgress {}
+            Questionnaire::Progress {}
 
-            QuestionnaireItem { name: "task", required: true,
-                QuestionnaireTitle { "What kind of change is this?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "task", required: true,
+                Questionnaire::Title { "What kind of change is this?" }
+                Questionnaire::Description {
                     "Choose the category that best describes the work."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "feature", "New feature" }
-                    QuestionnaireChoice { value: "fix", "Bug fix" }
-                    QuestionnaireChoice { value: "refactor", "Refactor" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "feature", "New feature" }
+                    Questionnaire::Choice { value: "fix", "Bug fix" }
+                    Questionnaire::Choice { value: "refactor", "Refactor" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem {
+            Questionnaire::Item {
                 name: "constraints",
                 on_status_change: move |status| constraint_status.set(status),
-                QuestionnaireTitle { "Are there any implementation constraints?" }
-                QuestionnaireDescription {
+                Questionnaire::Title { "Are there any implementation constraints?" }
+                Questionnaire::Description {
                     "Answer if needed, or intentionally skip this question."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "no-dependencies", "Do not add dependencies" }
-                    QuestionnaireChoice { value: "no-migrations", "Do not change the database" }
-                    QuestionnaireChoice { value: "preserve-api", "Preserve the public API" }
-                    QuestionnaireInput {
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "no-dependencies", "Do not add dependencies" }
+                    Questionnaire::Choice { value: "no-migrations", "Do not change the database" }
+                    Questionnaire::Choice { value: "preserve-api", "Preserve the public API" }
+                    Questionnaire::Input {
                         "aria-label": "Another implementation constraint",
                         placeholder: "Describe another constraint...",
                     }
                 }
             }
 
-            QuestionnaireItem { name: "review", required: true,
-                QuestionnaireTitle { "How should the work be reviewed?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "review", required: true,
+                Questionnaire::Title { "How should the work be reviewed?" }
+                Questionnaire::Description {
                     "Choose the checks the agent should complete before handoff."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "tests", "Run the test suite" }
-                    QuestionnaireChoice { value: "diff", "Review the final diff" }
-                    QuestionnaireChoice { value: "both", "Tests and diff review" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "tests", "Run the test suite" }
+                    Questionnaire::Choice { value: "diff", "Review the final diff" }
+                    Questionnaire::Choice { value: "both", "Tests and diff review" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireActions {
-                QuestionnairePrevious {}
-                QuestionnaireSkip {}
-                QuestionnaireNext { "Next" }
-                QuestionnaireSubmit { "Submit brief" }
+            Questionnaire::Actions {
+                Questionnaire::Previous {}
+                Questionnaire::Skip {}
+                Questionnaire::Next { "Next" }
+                Questionnaire::Submit { "Submit brief" }
             }
         }
     }

@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Button, ButtonVariant, Input, Label, Popover, PopoverContent, PopoverTrigger};
+use shadcn_dioxus::{Button, ButtonVariant, Input, Label, Popover};
 
 #[component]
 pub fn PopoverDemo() -> Element {
@@ -9,8 +9,8 @@ pub fn PopoverDemo() -> Element {
     let mut max_height = use_signal(|| "none".to_string());
 
     rsx! {
-        Popover {
-            PopoverTrigger {
+        Popover::Root {
+            Popover::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -21,7 +21,7 @@ pub fn PopoverDemo() -> Element {
                     }
                 }),
             }
-            PopoverContent { class: "w-80",
+            Popover::Content { class: "w-80",
                 div { class: "grid gap-4",
                     div { class: "space-y-2",
                         h4 { class: "leading-none font-medium", "Dimensions" }

@@ -1,10 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices,
-    QuestionnaireError, QuestionnaireItem, QuestionnaireItemDefinition, QuestionnaireNext,
-    QuestionnairePrevious, QuestionnaireProgress, QuestionnaireSubmit, QuestionnaireSubmitData,
-    QuestionnaireTitle, ToastOptions, use_questionnaire,
+    Questionnaire, QuestionnaireItemDefinition, QuestionnaireSubmitData, ToastOptions,
+    use_questionnaire,
 };
 
 fn first_choice(data: &QuestionnaireSubmitData, name: &str) -> String {
@@ -19,7 +17,7 @@ fn SegmentedProgress() -> Element {
     let state = use_questionnaire().root_state();
 
     rsx! {
-        QuestionnaireProgress { class: "w-full",
+        Questionnaire::Progress { class: "w-full",
             div { class: "mb-2 flex gap-1.5", "aria-hidden": "true",
                 for index in 0..state.total {
                     span {
@@ -47,7 +45,7 @@ pub fn QuestionnaireProgressExample() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             default_item: "scope",
             items: Some(items),
@@ -69,50 +67,50 @@ pub fn QuestionnaireProgressExample() -> Element {
             },
             SegmentedProgress {}
 
-            QuestionnaireItem { name: "scope", required: true,
-                QuestionnaireTitle { "How large is the change?" }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "small", "Small patch" }
-                    QuestionnaireChoice { value: "medium", "Feature-sized change" }
-                    QuestionnaireChoice { value: "large", "Cross-package change" }
+            Questionnaire::Item { name: "scope", required: true,
+                Questionnaire::Title { "How large is the change?" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "small", "Small patch" }
+                    Questionnaire::Choice { value: "medium", "Feature-sized change" }
+                    Questionnaire::Choice { value: "large", "Cross-package change" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { name: "strategy", required: true,
-                QuestionnaireTitle { "How should commits be organized?" }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "single", "Single commit" }
-                    QuestionnaireChoice { value: "logical", "Logical commits" }
-                    QuestionnaireChoice { value: "squash", "Squash before review" }
+            Questionnaire::Item { name: "strategy", required: true,
+                Questionnaire::Title { "How should commits be organized?" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "single", "Single commit" }
+                    Questionnaire::Choice { value: "logical", "Logical commits" }
+                    Questionnaire::Choice { value: "squash", "Squash before review" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { name: "tests", required: true,
-                QuestionnaireTitle { "Which tests should run?" }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "targeted", "Targeted tests" }
-                    QuestionnaireChoice { value: "package", "Package suite" }
-                    QuestionnaireChoice { value: "workspace", "Full workspace" }
+            Questionnaire::Item { name: "tests", required: true,
+                Questionnaire::Title { "Which tests should run?" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "targeted", "Targeted tests" }
+                    Questionnaire::Choice { value: "package", "Package suite" }
+                    Questionnaire::Choice { value: "workspace", "Full workspace" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { name: "delivery", required: true,
-                QuestionnaireTitle { "How should the work be delivered?" }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "patch", "Patch only" }
-                    QuestionnaireChoice { value: "commit", "Committed locally" }
-                    QuestionnaireChoice { value: "branch", "Push a review branch" }
+            Questionnaire::Item { name: "delivery", required: true,
+                Questionnaire::Title { "How should the work be delivered?" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "patch", "Patch only" }
+                    Questionnaire::Choice { value: "commit", "Committed locally" }
+                    Questionnaire::Choice { value: "branch", "Push a review branch" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireActions {
-                QuestionnairePrevious {}
-                QuestionnaireNext { "Next" }
-                QuestionnaireSubmit { "Finish plan" }
+            Questionnaire::Actions {
+                Questionnaire::Previous {}
+                Questionnaire::Next { "Next" }
+                Questionnaire::Submit { "Finish plan" }
             }
         }
     }

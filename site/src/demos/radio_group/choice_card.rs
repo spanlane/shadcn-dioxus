@@ -1,40 +1,37 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldContent, FieldDescription, FieldLabel, FieldOrientation, FieldTitle, RadioGroup,
-    RadioGroupItem,
-};
+use shadcn_dioxus::{Field, FieldOrientation, RadioGroup};
 
 #[component]
 pub fn RadioGroupChoiceCard() -> Element {
     rsx! {
-        RadioGroup {
+        RadioGroup::Root {
             default_value: "plus",
             class: "max-w-sm",
-            FieldLabel { r#for: "plus-plan", has_field: true,
-                Field { orientation: FieldOrientation::Horizontal, has_content: true,
-                    FieldContent {
-                        FieldTitle { "Plus" }
-                        FieldDescription { "For individuals and small teams." }
+            Field::Label { r#for: "plus-plan", has_field: true,
+                Field::Root { orientation: FieldOrientation::Horizontal, has_content: true,
+                    Field::Content {
+                        Field::Title { "Plus" }
+                        Field::Description { "For individuals and small teams." }
                     }
-                    RadioGroupItem { value: "plus", id: "plus-plan" }
+                    RadioGroup::Item { value: "plus", id: "plus-plan" }
                 }
             }
-            FieldLabel { r#for: "pro-plan", has_field: true,
-                Field { orientation: FieldOrientation::Horizontal, has_content: true,
-                    FieldContent {
-                        FieldTitle { "Pro" }
-                        FieldDescription { "For growing businesses." }
+            Field::Label { r#for: "pro-plan", has_field: true,
+                Field::Root { orientation: FieldOrientation::Horizontal, has_content: true,
+                    Field::Content {
+                        Field::Title { "Pro" }
+                        Field::Description { "For growing businesses." }
                     }
-                    RadioGroupItem { value: "pro", id: "pro-plan" }
+                    RadioGroup::Item { value: "pro", id: "pro-plan" }
                 }
             }
-            FieldLabel { r#for: "enterprise-plan", has_field: true,
-                Field { orientation: FieldOrientation::Horizontal, has_content: true,
-                    FieldContent {
-                        FieldTitle { "Enterprise" }
-                        FieldDescription { "For large teams and enterprises." }
+            Field::Label { r#for: "enterprise-plan", has_field: true,
+                Field::Root { orientation: FieldOrientation::Horizontal, has_content: true,
+                    Field::Content {
+                        Field::Title { "Enterprise" }
+                        Field::Description { "For large teams and enterprises." }
                     }
-                    RadioGroupItem { value: "enterprise", id: "enterprise-plan" }
+                    RadioGroup::Item { value: "enterprise", id: "enterprise-plan" }
                 }
             }
         }

@@ -1,16 +1,16 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Tabs, TabsList, TabsOrientation, TabsTrigger};
+use shadcn_dioxus::{Tabs, TabsOrientation};
 
 #[component]
 pub fn TabsVertical() -> Element {
     rsx! {
-        Tabs {
+        Tabs::Root {
             default_value: "account",
             orientation: TabsOrientation::Vertical,
-            TabsList {
-                TabsTrigger { value: "account", "Account" }
-                TabsTrigger { value: "password", "Password" }
-                TabsTrigger { value: "notifications", "Notifications" }
+            Tabs::List {
+                Tabs::Trigger { value: "account", "Account" }
+                Tabs::Trigger { value: "password", "Password" }
+                Tabs::Trigger { value: "notifications", "Notifications" }
             }
         }
     }

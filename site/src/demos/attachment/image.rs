@@ -1,10 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::X;
-use shadcn_dioxus::{
-    Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription,
-    AttachmentGroup, AttachmentMedia, AttachmentMediaVariant, AttachmentOrientation,
-    AttachmentTitle, AttachmentTrigger,
-};
+use shadcn_dioxus::{Attachment, AttachmentMediaVariant, AttachmentOrientation};
 
 const IMAGES: &[(&str, &str, &str, &str)] = &[
     (
@@ -31,27 +27,27 @@ const IMAGES: &[(&str, &str, &str, &str)] = &[
 pub fn AttachmentImage() -> Element {
     rsx! {
         div { class: "mx-auto w-full max-w-sm py-12",
-            AttachmentGroup { class: "w-full",
+            Attachment::Group { class: "w-full",
                 for &(name, meta, src, alt) in IMAGES {
-                    Attachment {
+                    Attachment::Root {
                         key: "{name}",
                         orientation: AttachmentOrientation::Vertical,
                         interactive: true,
                         has_media: true,
                         has_content: true,
-                        AttachmentMedia { variant: AttachmentMediaVariant::Image,
+                        Attachment::Media { variant: AttachmentMediaVariant::Image,
                             img { src, alt }
                         }
-                        AttachmentContent {
-                            AttachmentTitle { "{name}" }
-                            AttachmentDescription { "{meta}" }
+                        Attachment::Content {
+                            Attachment::Title { "{name}" }
+                            Attachment::Description { "{meta}" }
                         }
-                        AttachmentActions {
-                            AttachmentAction { "aria-label": "Remove {name}",
+                        Attachment::Actions {
+                            Attachment::Action { "aria-label": "Remove {name}",
                                 X { class: "size-3.5", "aria-hidden": "true" }
                             }
                         }
-                        AttachmentTrigger {
+                        Attachment::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
                                     a {

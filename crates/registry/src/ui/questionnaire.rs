@@ -865,6 +865,39 @@ pub fn QuestionnaireSubmit(props: QuestionnaireSubmitProps) -> Element {
     }
 }
 
+pub use self::{
+    Questionnaire as Root,
+    QuestionnaireProps as RootProps,
+    QuestionnaireProgress as Progress,
+    QuestionnaireProgressProps as ProgressProps,
+    QuestionnaireItem as Item,
+    QuestionnaireItemProps as ItemProps,
+    QuestionnaireTitle as Title,
+    QuestionnaireTitleProps as TitleProps,
+    QuestionnaireDescription as Description,
+    QuestionnaireDescriptionProps as DescriptionProps,
+    QuestionnaireChoices as Choices,
+    QuestionnaireChoicesProps as ChoicesProps,
+    QuestionnaireChoice as Choice,
+    QuestionnaireChoiceProps as ChoiceProps,
+    QuestionnaireChoiceDescription as ChoiceDescription,
+    QuestionnaireChoiceDescriptionProps as ChoiceDescriptionProps,
+    QuestionnaireInput as Input,
+    QuestionnaireInputProps as InputProps,
+    QuestionnaireError as Error,
+    QuestionnaireErrorProps as ErrorProps,
+    QuestionnaireActions as Actions,
+    QuestionnaireActionsProps as ActionsProps,
+    QuestionnairePrevious as Previous,
+    QuestionnairePreviousProps as PreviousProps,
+    QuestionnaireSkip as Skip,
+    QuestionnaireSkipProps as SkipProps,
+    QuestionnaireNext as Next,
+    QuestionnaireNextProps as NextProps,
+    QuestionnaireSubmit as Submit,
+    QuestionnaireSubmitProps as SubmitProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

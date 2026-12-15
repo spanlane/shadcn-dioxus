@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, HoverCard, HoverCardContent, HoverCardSide, HoverCardTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, HoverCard, HoverCardSide};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -57,11 +55,11 @@ pub fn HoverCardRtl() -> Element {
         div {
             class: "flex flex-wrap justify-center gap-2",
             for (side, key, label) in sides {
-                HoverCard {
+                HoverCard::Root {
                     key: "{key}",
                     open_delay: 10,
                     close_delay: 100,
-                    HoverCardTrigger {
+                    HoverCard::Trigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -72,7 +70,7 @@ pub fn HoverCardRtl() -> Element {
                             }
                         }),
                     }
-                    HoverCardContent {
+                    HoverCard::Content {
                         side: side,
                         class: "flex w-64 flex-col gap-1",
                         "dir": dir_str,

@@ -1,16 +1,16 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Avatar, AvatarFallback, AvatarImage};
+use shadcn_dioxus::Avatar;
 
 #[component]
 pub fn AvatarBasic() -> Element {
     rsx! {
-        Avatar {
-            AvatarImage {
+        Avatar::Root {
+            Avatar::Image {
                 src: "https://github.com/shadcn.png",
                 alt: "@shadcn",
                 class: "grayscale",
             }
-            AvatarFallback { "CN" }
+            Avatar::Fallback { "CN" }
         }
     }
 }

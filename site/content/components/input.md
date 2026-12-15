@@ -49,14 +49,12 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::Input;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Input { r#type: "email", placeholder: "Email" }
-    }
+```rust showLineNumbers
+rsx! {
+    Input { r#type: "email", placeholder: "Email" }
 }
 ```
 
@@ -141,16 +139,3 @@ A full form example combining multiple inputs, a `Select`, and form actions.
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="input-rtl" direction="rtl" previewClassName="*:max-w-xs" />
-
-## Accessibility
-
-When placed inside a `Field`, `Input` automatically inherits its associated `id`, `aria-describedby`, `aria-invalid`, and `disabled` attributes. When used standalone, pair it with a `Label` using matching `r#for` and `id` values.
-
-## API Reference
-
-| Prop | Type | Default |
-| --- | --- | --- |
-| `id` | `Option<String>` | `None` |
-| `r#type` | `Option<String>` | `None` |
-| `class` | `Option<String>` | `None` |
-| `attributes` | `Vec<Attribute>` (`extends = input`) | `vec![]` |

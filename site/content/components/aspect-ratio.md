@@ -3,6 +3,9 @@ title: Aspect Ratio
 description: Displays content within a desired ratio.
 section: Components
 order: 15
+links:
+  doc: monoxus:aspect-ratio
+  api: monoxus:aspect-ratio#api-reference
 ---
 
 <ComponentPreview
@@ -52,19 +55,17 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::AspectRatio;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        div { class: "w-full max-w-sm",
-            AspectRatio { ratio: 16.0 / 9.0, class: "rounded-lg bg-muted",
-                img {
-                    src: "/images/landscape.jpg",
-                    alt: "Landscape photo",
-                    class: "size-full rounded-lg object-cover",
-                }
+```rust showLineNumbers
+rsx! {
+    div { class: "w-full max-w-sm",
+        AspectRatio { ratio: 16.0 / 9.0, class: "rounded-lg bg-muted",
+            img {
+                src: "/images/landscape.jpg",
+                alt: "Landscape photo",
+                class: "size-full rounded-lg object-cover",
             }
         }
     }
@@ -105,7 +106,3 @@ Displays content constrained to a desired width-to-height ratio.
 | `class` | `Option<String>` | `None` | Additional classes merged onto the container. |
 | `style` | `Option<String>` | `None` | Optional inline CSS styles. |
 | `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Polymorphic render callback for a custom wrapper element. |
-
-## Accessibility
-
-`AspectRatio` is a purely presentational layout container. Provide meaningful `alt` text on `<img>` elements or an `aria-label` on non-text media rendered inside it, and pair captioned figures with semantic `<figure>` and `<figcaption>` elements.

@@ -1,24 +1,24 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot};
+use shadcn_dioxus::InputOTP;
 
 #[component]
 pub fn InputOtpSeparator() -> Element {
     rsx! {
-        InputOTP {
+        InputOTP::Root {
             max_length: 6,
-            InputOTPGroup {
-                InputOTPSlot { index: 0 }
-                InputOTPSlot { index: 1 }
+            InputOTP::Group {
+                InputOTP::Slot { index: 0 }
+                InputOTP::Slot { index: 1 }
             }
-            InputOTPSeparator {}
-            InputOTPGroup {
-                InputOTPSlot { index: 2 }
-                InputOTPSlot { index: 3 }
+            InputOTP::Separator {}
+            InputOTP::Group {
+                InputOTP::Slot { index: 2 }
+                InputOTP::Slot { index: 3 }
             }
-            InputOTPSeparator {}
-            InputOTPGroup {
-                InputOTPSlot { index: 4 }
-                InputOTPSlot { index: 5 }
+            InputOTP::Separator {}
+            InputOTP::Group {
+                InputOTP::Slot { index: 4 }
+                InputOTP::Slot { index: 5 }
             }
         }
     }

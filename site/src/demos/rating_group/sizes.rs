@@ -1,12 +1,12 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::{Star, StarHalf};
-use shadcn_dioxus::{RatingGroup, RatingGroupItem, RatingGroupItemData, RatingGroupItemState};
+use shadcn_dioxus::{RatingGroup, RatingGroupItemData, RatingGroupItemState};
 
 fn render_sized_stars(icon_size: &'static str) -> Callback<Vec<RatingGroupItemData>, Element> {
     Callback::new(move |items: Vec<RatingGroupItemData>| {
         rsx! {
             for item in items {
-                RatingGroupItem { key: "{item.index}", index: item.index,
+                RatingGroup::Item { key: "{item.index}", index: item.index,
                     match item.state {
                         RatingGroupItemState::Active => rsx! {
                             Star { class: "{icon_size} fill-current text-primary" }
@@ -33,7 +33,7 @@ pub fn RatingGroupSizes() -> Element {
         div { class: "flex flex-col items-start gap-4",
             div { class: "flex items-center gap-3",
                 span { class: "w-16 text-xs text-muted-foreground", "Small" }
-                RatingGroup {
+                RatingGroup::Root {
                     default_value: Some(3.5),
                     max: 5,
                     allow_half: true,
@@ -42,7 +42,7 @@ pub fn RatingGroupSizes() -> Element {
             }
             div { class: "flex items-center gap-3",
                 span { class: "w-16 text-xs text-muted-foreground", "Default" }
-                RatingGroup {
+                RatingGroup::Root {
                     default_value: Some(3.5),
                     max: 5,
                     allow_half: true,
@@ -50,7 +50,7 @@ pub fn RatingGroupSizes() -> Element {
             }
             div { class: "flex items-center gap-3",
                 span { class: "w-16 text-xs text-muted-foreground", "Large" }
-                RatingGroup {
+                RatingGroup::Root {
                     default_value: Some(3.5),
                     max: 5,
                     allow_half: true,

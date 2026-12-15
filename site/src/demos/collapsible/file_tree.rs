@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{ChevronRight, File, Folder};
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Card, CardContent, CardHeader, CardSize, Collapsible,
-    CollapsibleContent, CollapsibleTrigger, Tabs, TabsList, TabsTrigger,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Card, CardSize, Collapsible, Tabs};
 
 #[derive(Clone, PartialEq)]
 enum TreeEntry {
@@ -58,8 +55,8 @@ fn TreeNode(entry: TreeEntry) -> Element {
         TreeEntry::Dir { name, children } => {
             let default_open = name == "components" || name == "ui";
             rsx! {
-                Collapsible { default_open: default_open,
-                    CollapsibleTrigger {
+                Collapsible::Root { default_open: default_open,
+                    Collapsible::Trigger {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -77,7 +74,7 @@ fn TreeNode(entry: TreeEntry) -> Element {
                             }
                         }),
                     }
-                    CollapsibleContent { class: "mt-1 ms-5 flex flex-col gap-1",
+                    Collapsible::Content { class: "mt-1 ms-5 flex flex-col gap-1",
                         for child in children {
                             TreeNode { key: "{child.name()}", entry: child.clone() }
                         }
@@ -100,16 +97,16 @@ fn TreeNode(entry: TreeEntry) -> Element {
 #[component]
 pub fn CollapsibleFileTree() -> Element {
     rsx! {
-        Card { size: CardSize::Sm, class: "mx-auto w-full max-w-[16rem] gap-2",
-            CardHeader {
-                Tabs { default_value: "explorer",
-                    TabsList { class: "w-full",
-                        TabsTrigger { value: "explorer", "Explorer" }
-                        TabsTrigger { value: "outline", "Outline" }
+        Card::Root { size: CardSize::Sm, class: "mx-auto w-full max-w-[16rem] gap-2",
+            Card::Header {
+                Tabs::Root { default_value: "explorer",
+                    Tabs::List { class: "w-full",
+                        Tabs::Trigger { value: "explorer", "Explorer" }
+                        Tabs::Trigger { value: "outline", "Outline" }
                     }
                 }
             }
-            CardContent {
+            Card::Content {
                 div { class: "flex flex-col gap-1",
                     for entry in FILE_TREE {
                         TreeNode { key: "{entry.name()}", entry: entry.clone() }

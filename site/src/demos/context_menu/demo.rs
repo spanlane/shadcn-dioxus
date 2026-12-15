@@ -1,10 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CheckedState, ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuGroup,
-    ContextMenuItem, ContextMenuItemVariant, ContextMenuLabel, ContextMenuRadioGroup,
-    ContextMenuRadioItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuSub,
-    ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger,
-};
+use shadcn_dioxus::{CheckedState, ContextMenu, ContextMenuItemVariant};
 
 #[component]
 pub fn ContextMenuDemo() -> Element {
@@ -13,8 +8,8 @@ pub fn ContextMenuDemo() -> Element {
     let mut person = use_signal(|| "pedro".to_string());
 
     rsx! {
-        ContextMenu {
-            ContextMenuTrigger {
+        ContextMenu::Root {
+            ContextMenu::Trigger {
                 class: "flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm",
                 span {
                     class: "pointer-coarse:hidden",
@@ -25,38 +20,38 @@ pub fn ContextMenuDemo() -> Element {
                     "Long press here"
                 }
             }
-            ContextMenuContent {
+            ContextMenu::Content {
                 class: "w-48",
-                ContextMenuGroup {
-                    ContextMenuItem {
+                ContextMenu::Group {
+                    ContextMenu::Item {
                         "Back"
-                        ContextMenuShortcut { "⌘[" }
+                        ContextMenu::Shortcut { "⌘[" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         disabled: true,
                         "Forward"
-                        ContextMenuShortcut { "⌘]" }
+                        ContextMenu::Shortcut { "⌘]" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         "Reload"
-                        ContextMenuShortcut { "⌘R" }
+                        ContextMenu::Shortcut { "⌘R" }
                     }
-                    ContextMenuSub {
-                        ContextMenuSubTrigger { "More Tools" }
-                        ContextMenuSubContent {
+                    ContextMenu::Sub {
+                        ContextMenu::SubTrigger { "More Tools" }
+                        ContextMenu::SubContent {
                             class: "w-44",
-                            ContextMenuGroup {
-                                ContextMenuItem { "Save Page..." }
-                                ContextMenuItem { "Create Shortcut..." }
-                                ContextMenuItem { "Name Window..." }
+                            ContextMenu::Group {
+                                ContextMenu::Item { "Save Page..." }
+                                ContextMenu::Item { "Create Shortcut..." }
+                                ContextMenu::Item { "Name Window..." }
                             }
-                            ContextMenuSeparator {}
-                            ContextMenuGroup {
-                                ContextMenuItem { "Developer Tools" }
+                            ContextMenu::Separator {}
+                            ContextMenu::Group {
+                                ContextMenu::Item { "Developer Tools" }
                             }
-                            ContextMenuSeparator {}
-                            ContextMenuGroup {
-                                ContextMenuItem {
+                            ContextMenu::Separator {}
+                            ContextMenu::Group {
+                                ContextMenu::Item {
                                     variant: ContextMenuItemVariant::Destructive,
                                     "Delete"
                                 }
@@ -64,30 +59,30 @@ pub fn ContextMenuDemo() -> Element {
                         }
                     }
                 }
-                ContextMenuSeparator {}
-                ContextMenuGroup {
-                    ContextMenuCheckboxItem {
+                ContextMenu::Separator {}
+                ContextMenu::Group {
+                    ContextMenu::CheckboxItem {
                         checked: Some(show_bookmarks()),
                         on_checked_change: move |next: CheckedState| show_bookmarks.set(next),
                         "Show Bookmarks"
                     }
-                    ContextMenuCheckboxItem {
+                    ContextMenu::CheckboxItem {
                         checked: Some(show_full_urls()),
                         on_checked_change: move |next: CheckedState| show_full_urls.set(next),
                         "Show Full URLs"
                     }
                 }
-                ContextMenuSeparator {}
-                ContextMenuGroup {
-                    ContextMenuRadioGroup {
+                ContextMenu::Separator {}
+                ContextMenu::Group {
+                    ContextMenu::RadioGroup {
                         value: person(),
                         on_value_change: move |val: String| person.set(val),
-                        ContextMenuLabel { "People" }
-                        ContextMenuRadioItem {
+                        ContextMenu::Label { "People" }
+                        ContextMenu::RadioItem {
                             value: "pedro",
                             "Pedro Duarte"
                         }
-                        ContextMenuRadioItem {
+                        ContextMenu::RadioItem {
                             value: "colm",
                             "Colm Tuite"
                         }

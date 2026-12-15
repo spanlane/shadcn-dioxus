@@ -288,6 +288,17 @@ pub fn TabsContent(props: TabsContentProps) -> Element {
     }
 }
 
+pub use self::{
+    Tabs as Root,
+    TabsProps as RootProps,
+    TabsList as List,
+    TabsListProps as ListProps,
+    TabsTrigger as Trigger,
+    TabsTriggerProps as TriggerProps,
+    TabsContent as Content,
+    TabsContentProps as ContentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

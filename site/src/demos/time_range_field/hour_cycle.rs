@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarTime, HourCycle, TimeRange, TimeRangeField, TimeRangeFieldEndInput,
-    TimeRangeFieldLabel, TimeRangeFieldStartInput, TimeValue,
-};
+use shadcn_dioxus::{CalendarTime, HourCycle, TimeRange, TimeRangeField, TimeValue};
 
 #[component]
 pub fn TimeRangeFieldHourCycle() -> Element {
@@ -13,28 +10,28 @@ pub fn TimeRangeFieldHourCycle() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-4",
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 hour_cycle: Some(HourCycle::H12),
-                TimeRangeFieldLabel { "12-hour clock" }
+                TimeRangeField::Label { "12-hour clock" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 hour_cycle: Some(HourCycle::H24),
-                TimeRangeFieldLabel { "24-hour clock" }
+                TimeRangeField::Label { "24-hour clock" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
         }

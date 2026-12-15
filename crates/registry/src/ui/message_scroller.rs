@@ -11,7 +11,7 @@ pub use shadcn_dioxus_primitives::message_scroller::{
 };
 
 use crate::icons::ArrowDown;
-use crate::ui::button::{Button, ButtonSize, ButtonVariant, button_variants};
+use crate::ui::button::{Button as UiButton, ButtonSize, ButtonVariant, button_variants};
 use crate::utils::cn2;
 
 const MESSAGE_SCROLLER_CLASS: &str = "cn-message-scroller group/message-scroller relative flex size-full min-h-0 flex-col overflow-hidden";
@@ -365,7 +365,7 @@ pub fn MessageScrollerButton(props: MessageScrollerButtonProps) -> Element {
 
     let default_child = Callback::new(move |attrs: Vec<Attribute>| {
         rsx! {
-            Button {
+            UiButton {
                 variant: variant,
                 size: size,
                 class: scroller_class.clone(),
@@ -387,6 +387,21 @@ pub fn MessageScrollerButton(props: MessageScrollerButtonProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    MessageScrollerProvider as Provider,
+    MessageScrollerProviderProps as ProviderProps,
+    MessageScroller as Root,
+    MessageScrollerProps as RootProps,
+    MessageScrollerViewport as Viewport,
+    MessageScrollerViewportProps as ViewportProps,
+    MessageScrollerContent as Content,
+    MessageScrollerContentProps as ContentProps,
+    MessageScrollerItem as Item,
+    MessageScrollerItemProps as ItemProps,
+    MessageScrollerButton as Button,
+    MessageScrollerButtonProps as ButtonProps,
+};
 
 #[cfg(test)]
 mod tests {

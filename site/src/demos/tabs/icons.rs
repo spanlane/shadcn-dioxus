@@ -1,19 +1,19 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{AppWindow, Code};
-use shadcn_dioxus::{Tabs, TabsList, TabsTrigger};
+use shadcn_dioxus::Tabs;
 
 #[component]
 pub fn TabsIcons() -> Element {
     rsx! {
-        Tabs {
+        Tabs::Root {
             default_value: "preview",
-            TabsList {
-                TabsTrigger {
+            Tabs::List {
+                Tabs::Trigger {
                     value: "preview",
                     AppWindow { class: "size-4", "aria-hidden": "true" }
                     "Preview"
                 }
-                TabsTrigger {
+                Tabs::Trigger {
                     value: "code",
                     Code { class: "size-4", "aria-hidden": "true" }
                     "Code"

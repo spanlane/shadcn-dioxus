@@ -1,19 +1,19 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{ToggleGroup, ToggleGroupItem, ToggleGroupMode, ToggleVariant};
+use shadcn_dioxus::{ToggleGroup, ToggleGroupMode, ToggleVariant};
 
 #[component]
 pub fn ToggleGroupOutline() -> Element {
     rsx! {
-        ToggleGroup {
+        ToggleGroup::Root {
             r#type: ToggleGroupMode::Single,
             variant: Some(ToggleVariant::Outline),
             default_value: "all",
-            ToggleGroupItem {
+            ToggleGroup::Item {
                 value: "all",
                 "aria-label": "Toggle all",
                 "All"
             }
-            ToggleGroupItem {
+            ToggleGroup::Item {
                 value: "missed",
                 "aria-label": "Toggle missed",
                 "Missed"

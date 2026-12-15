@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Card, CardContent, Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselOptions,
-    CarouselPrevious,
-};
+use shadcn_dioxus::{Card, Carousel, CarouselOptions};
 
 use crate::components::language_selector::{Language, use_current_language};
 
@@ -27,16 +24,16 @@ pub fn CarouselRtl() -> Element {
     let lang = use_current_language(Language::Ar);
 
     rsx! {
-        Carousel {
+        Carousel::Root {
             dir: Some(lang.dir()),
             opts: Some(CarouselOptions::new().with_direction(lang.dir())),
             class: "w-full max-w-[12rem] sm:max-w-xs",
-            CarouselContent {
+            Carousel::Content {
                 for index in 1..=5usize {
-                    CarouselItem { key: "{index}",
+                    Carousel::Item { key: "{index}",
                         div { class: "p-1",
-                            Card {
-                                CardContent { class: "flex aspect-square items-center justify-center p-6",
+                            Card::Root {
+                                Card::Content { class: "flex aspect-square items-center justify-center p-6",
                                     span { class: "text-4xl font-semibold",
                                         "{format_slide_number(index, lang)}"
                                     }
@@ -46,8 +43,8 @@ pub fn CarouselRtl() -> Element {
                     }
                 }
             }
-            CarouselPrevious {}
-            CarouselNext {}
+            Carousel::Previous {}
+            Carousel::Next {}
         }
     }
 }

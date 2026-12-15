@@ -240,6 +240,17 @@ pub fn AccordionContent(props: AccordionContentProps) -> Element {
     }
 }
 
+pub use self::{
+    Accordion as Root,
+    AccordionProps as RootProps,
+    AccordionItem as Item,
+    AccordionItemProps as ItemProps,
+    AccordionTrigger as Trigger,
+    AccordionTriggerProps as TriggerProps,
+    AccordionContent as Content,
+    AccordionContentProps as ContentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

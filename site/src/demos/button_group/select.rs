@@ -1,15 +1,10 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::ArrowRight;
 use shadcn_dioxus::{
-    Button, ButtonGroup, ButtonSize, ButtonVariant, Input, Select, SelectContent, SelectGroup,
-    SelectItem, SelectItemData, SelectTrigger,
+    Button, ButtonGroup, ButtonSize, ButtonVariant, Input, Select, SelectItemData,
 };
 
-const CURRENCIES: &[(&str, &str)] = &[
-    ("$", "US Dollar"),
-    ("€", "Euro"),
-    ("£", "British Pound"),
-];
+const CURRENCIES: &[(&str, &str)] = &[("$", "US Dollar"), ("€", "Euro"), ("£", "British Pound")];
 
 #[component]
 pub fn ButtonGroupSelect() -> Element {
@@ -20,9 +15,9 @@ pub fn ButtonGroupSelect() -> Element {
         .collect();
 
     rsx! {
-        ButtonGroup { nested: true,
-            ButtonGroup {
-                Select {
+        ButtonGroup::Root { nested: true,
+            ButtonGroup::Root {
+                Select::Root {
                     items: Some(items),
                     value: currency(),
                     on_value_change: move |next: Option<String>| {
@@ -30,11 +25,11 @@ pub fn ButtonGroupSelect() -> Element {
                             currency.set(val);
                         }
                     },
-                    SelectTrigger { class: "font-mono", "{currency}" }
-                    SelectContent { class: "min-w-28",
-                        SelectGroup {
+                    Select::Trigger { class: "font-mono", "{currency}" }
+                    Select::Content {
+                        Select::Group {
                             for (sym, label) in CURRENCIES {
-                                SelectItem { key: "{sym}", value: *sym,
+                                Select::Item { key: "{sym}", value: *sym,
                                     "{sym} "
                                     span { class: "text-muted-foreground", "{label}" }
                                 }
@@ -44,7 +39,7 @@ pub fn ButtonGroupSelect() -> Element {
                 }
                 Input { placeholder: "10.00", pattern: "[0-9]*" }
             }
-            ButtonGroup {
+            ButtonGroup::Root {
                 Button {
                     variant: ButtonVariant::Outline,
                     size: ButtonSize::Icon,

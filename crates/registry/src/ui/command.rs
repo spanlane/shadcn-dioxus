@@ -5,7 +5,7 @@ use monoxus::command::CommandFilterCallback;
 use monoxus::foundation::compose::merge_props;
 use monoxus::foundation::overlay::PortalHost;
 
-use crate::ui::dialog::{Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle};
+use crate::ui::dialog::{Dialog as UiDialog, DialogContent, DialogDescription, DialogHeader, DialogTitle};
 use crate::ui::input_group::{InputGroup, InputGroupAddon, InputGroupContext};
 
 const COMMAND_BASE_CLASS: &str = "cn-command flex size-full flex-col overflow-hidden";
@@ -136,7 +136,7 @@ pub fn CommandDialog(props: CommandDialogProps) -> Element {
     let merged_class = crate::utils::cn2(COMMAND_DIALOG_CLASS, props.class.as_deref());
 
     rsx! {
-        Dialog {
+        UiDialog {
             id: props.id,
             open: props.open,
             default_open: props.default_open,
@@ -562,6 +562,27 @@ pub fn CommandShortcut(props: CommandShortcutProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    Command as Root,
+    CommandProps as RootProps,
+    CommandDialog as Dialog,
+    CommandDialogProps as DialogProps,
+    CommandInput as Input,
+    CommandInputProps as InputProps,
+    CommandList as List,
+    CommandListProps as ListProps,
+    CommandEmpty as Empty,
+    CommandEmptyProps as EmptyProps,
+    CommandGroup as Group,
+    CommandGroupProps as GroupProps,
+    CommandSeparator as Separator,
+    CommandSeparatorProps as SeparatorProps,
+    CommandItem as Item,
+    CommandItemProps as ItemProps,
+    CommandShortcut as Shortcut,
+    CommandShortcutProps as ShortcutProps,
+};
 
 #[cfg(test)]
 mod tests {

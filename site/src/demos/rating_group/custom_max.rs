@@ -8,7 +8,7 @@ pub fn RatingGroupCustomMax() -> Element {
 
     rsx! {
         div { class: "flex flex-col items-center gap-3",
-            RatingGroup {
+            RatingGroup::Root {
                 value: Some(current),
                 min: 1.0,
                 max: 10,

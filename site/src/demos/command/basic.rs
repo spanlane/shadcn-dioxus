@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput,
-    CommandItem, CommandList,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Command};
 
 #[component]
 pub fn CommandBasic() -> Element {
@@ -17,27 +14,27 @@ pub fn CommandBasic() -> Element {
                 on_click: move |_| open.set(true),
                 "Open Menu"
             }
-            CommandDialog {
+            Command::Dialog {
                 open: Some(open()),
                 on_open_change: move |next| open.set(next),
-                Command {
+                Command::Root {
                     label: "Basic command menu",
-                    CommandInput { placeholder: "Type a command or search..." }
-                    CommandList {
-                        CommandEmpty { "No results found." }
-                        CommandGroup {
+                    Command::Input { placeholder: "Type a command or search..." }
+                    Command::List {
+                        Command::Empty { "No results found." }
+                        Command::Group {
                             heading: "Suggestions",
-                            CommandItem {
+                            Command::Item {
                                 value: "calendar",
                                 on_select: move |_: ()| open.set(false),
                                 "Calendar"
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "search-emoji",
                                 on_select: move |_: ()| open.set(false),
                                 "Search Emoji"
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "calculator",
                                 on_select: move |_: ()| open.set(false),
                                 "Calculator"

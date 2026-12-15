@@ -5,7 +5,7 @@ use shadcn_dioxus::{Button, ButtonGroup, ButtonGroupOrientation, ButtonSize, But
 #[component]
 pub fn ButtonGroupOrientationDemo() -> Element {
     rsx! {
-        ButtonGroup {
+        ButtonGroup::Root {
             orientation: ButtonGroupOrientation::Vertical,
             "aria-label": "Media controls",
             class: "h-fit",

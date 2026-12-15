@@ -127,3 +127,12 @@ pub fn MarkerContent(props: MarkerContentProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    Marker as Root,
+    MarkerProps as RootProps,
+    MarkerIcon as Icon,
+    MarkerIconProps as IconProps,
+    MarkerContent as Content,
+    MarkerContentProps as ContentProps,
+};

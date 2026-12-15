@@ -1,18 +1,17 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldLabel, Input};
+use shadcn_dioxus::{Field, Input};
 
 #[component]
 pub fn InputField() -> Element {
     rsx! {
-        Field {
-            class: "w-full max-w-xs",
-            FieldLabel { r#for: "input-field-username", "Username" }
+        Field::Root {
+            Field::Label { r#for: "input-field-username", "Username" }
             Input {
                 id: "input-field-username",
                 r#type: "text",
                 placeholder: "Enter your username",
             }
-            FieldDescription { "Choose a unique username for your account." }
+            Field::Description { "Choose a unique username for your account." }
         }
     }
 }

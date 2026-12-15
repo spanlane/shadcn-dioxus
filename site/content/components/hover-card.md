@@ -3,6 +3,9 @@ title: Hover Card
 description: For sighted users to preview content available behind a link.
 section: Components
 order: 220
+links:
+  doc: monoxus:hover-card
+  api: monoxus:hover-card#api-reference
 ---
 
 <ComponentPreview name="hover-card-demo" previewClassName="h-80" />
@@ -49,27 +52,25 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{Button, ButtonVariant, HoverCard, HoverCardContent, HoverCardTrigger};
+use shadcn_dioxus::{Button, ButtonVariant, HoverCard};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        HoverCard {
-            HoverCardTrigger {
-                child: Callback::new(move |attrs: Vec<Attribute>| {
-                    rsx! {
-                        Button {
-                            variant: ButtonVariant::Link,
-                            attributes: attrs,
-                            "@dioxus"
-                        }
+```rust showLineNumbers
+rsx! {
+    HoverCard::Root {
+        HoverCard::Trigger {
+            child: Callback::new(move |attrs: Vec<Attribute>| {
+                rsx! {
+                    Button {
+                        variant: ButtonVariant::Link,
+                        attributes: attrs,
+                        "@dioxus"
                     }
-                }),
-            }
-            HoverCardContent {
-                "Fullstack Rust framework for web, desktop, and mobile apps."
-            }
+                }
+            }),
+        }
+        HoverCard::Content {
+            "Fullstack Rust framework for web, desktop, and mobile apps."
         }
     }
 }
@@ -134,15 +135,3 @@ HoverCard {
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="hover-card-rtl" direction="rtl" previewClassName="h-80" />
-
-## Accessibility
-
-`HoverCard` is intended for supplementary visual previews triggered on pointer hover or keyboard focus. Keep essential actions directly reachable from the trigger element or destination page, and use the `child` callback on `HoverCardTrigger` when wrapping a `Button` so trigger attributes apply without nested interactive elements.
-
-## API Reference
-
-| Component | Key Props |
-| --- | --- |
-| `HoverCard` | `open`, `default_open`, `on_open_change`, `open_delay` (`700`), `close_delay` (`300`), `disabled` |
-| `HoverCardTrigger` | `href`, `target`, `rel`, `disabled`, `child`, `class` |
-| `HoverCardContent` | `side` (`HoverCardSide`), `align` (`HoverCardAlign`), `side_offset` (`4.0`), `align_offset`, `avoid_collisions`, `class` |

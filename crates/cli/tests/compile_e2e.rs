@@ -268,3 +268,67 @@ dioxus = "0.8.0-alpha.4"
 
     run_cargo_check(project.path(), None, "cargo check (host) library crate");
 }
+
+#[test]
+#[ignore = "invokes real cargo check (host + wasm32); run with --ignored --nocapture"]
+fn compile_e2e_copy_paste_compound_namespace_under_deny_non_snake_case() {
+    let registry_dir = compiled_registry_dir();
+    let reg_str = registry_dir.to_string_lossy().into_owned();
+
+    let project = TempDir::new().unwrap();
+    assert_ok(
+        &run_cli(project.path(), &["init", "-y", "-t", "web"]),
+        "init -y -t web for namespace e2e",
+    );
+    assert_ok(
+        &run_cli(project.path(), &["add", "--registry", &reg_str, "accordion"]),
+        "add accordion for namespace e2e",
+    );
+
+    let ui_mod = fs::read_to_string(project.path().join("src/components/ui/mod.rs")).unwrap();
+    assert!(
+        ui_mod.contains("#[allow(non_snake_case)] pub use accordion as Accordion;"),
+        "expected PascalCase namespace alias in src/components/ui/mod.rs:\n{ui_mod}"
+    );
+
+    fs::write(
+        project.path().join("src/main.rs"),
+        r#"#![deny(non_snake_case)]
+
+mod components;
+mod lib;
+
+use dioxus::prelude::*;
+use crate::components::ui::Accordion;
+
+fn main() {
+    dioxus::launch(App);
+}
+
+#[component]
+fn App() -> Element {
+    rsx! {
+        Accordion::Root {
+            Accordion::Item {
+                value: "item-1",
+                Accordion::Trigger { "Is it accessible?" }
+                Accordion::Content { "Yes. It adheres to the WAI-ARIA design pattern." }
+            }
+        }
+    }
+}
+"#,
+    )
+    .unwrap();
+
+    run_cargo_check(
+        project.path(),
+        None,
+        "cargo check (host) copy-paste Accordion::Root under #![deny(non_snake_case)]",
+    );
+    run_cargo_check(
+        project.path(),
+        Some("wasm32-unknown-unknown"),
+        "cargo check (wasm32) copy-paste Accordion::Root under #![deny(non_snake_case)]",
+    );
+}

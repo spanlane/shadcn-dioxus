@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarDate, DateField, DateFieldInput, DateFieldLabel, DateValue, FieldInvalidEvent,
-    FieldInvalidReason,
-};
+use shadcn_dioxus::{CalendarDate, DateField, DateValue, FieldInvalidEvent, FieldInvalidReason};
 
 #[component]
 pub fn DateFieldValidation() -> Element {
@@ -14,7 +11,7 @@ pub fn DateFieldValidation() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            DateField {
+            DateField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 min_value: min_date,
@@ -37,8 +34,8 @@ pub fn DateFieldValidation() -> Element {
                     };
                     error_msg.set(Some(text));
                 },
-                DateFieldLabel { "Booking date (Apr 10 – Apr 25, excluding Apr 13)" }
-                DateFieldInput {}
+                DateField::Label { "Booking date (Apr 10 – Apr 25, excluding Apr 13)" }
+                DateField::Input {}
             }
             if let Some(msg) = error_msg() {
                 p {

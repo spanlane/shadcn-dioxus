@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Meter, MeterIndicator};
+use shadcn_dioxus::Meter;
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -39,13 +39,13 @@ pub fn MeterRtl() -> Element {
                 span { id: "meter-rtl-label", class: "font-medium", "{t.label}" }
                 span { class: "tabular-nums text-muted-foreground", "{t.display}" }
             }
-            Meter {
+            Meter::Root {
                 min: 0.0,
                 value: 68.0,
                 max: 100.0,
                 "aria-labelledby": "meter-rtl-label",
                 "aria-valuetext": "{t.value_text}",
-                MeterIndicator {}
+                Meter::Indicator {}
             }
         }
     }

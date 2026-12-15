@@ -250,3 +250,20 @@ pub fn BreadcrumbEllipsis(props: BreadcrumbEllipsisProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    Breadcrumb as Root,
+    BreadcrumbProps as RootProps,
+    BreadcrumbList as List,
+    BreadcrumbListProps as ListProps,
+    BreadcrumbItem as Item,
+    BreadcrumbItemProps as ItemProps,
+    BreadcrumbLink as Link,
+    BreadcrumbLinkProps as LinkProps,
+    BreadcrumbPage as Page,
+    BreadcrumbPageProps as PageProps,
+    BreadcrumbSeparator as Separator,
+    BreadcrumbSeparatorProps as SeparatorProps,
+    BreadcrumbEllipsis as Ellipsis,
+    BreadcrumbEllipsisProps as EllipsisProps,
+};

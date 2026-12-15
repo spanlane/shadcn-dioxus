@@ -1,67 +1,64 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuItemVariant,
-    ContextMenuLabel, ContextMenuSeparator, ContextMenuShortcut, ContextMenuTrigger,
-};
+use shadcn_dioxus::{ContextMenu, ContextMenuItemVariant};
 
 #[component]
 pub fn ContextMenuGroups() -> Element {
     rsx! {
-        ContextMenu {
-            ContextMenuTrigger {
+        ContextMenu::Root {
+            ContextMenu::Trigger {
                 class: "flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm",
                 span { class: "pointer-coarse:hidden", "Right click here" }
                 span { class: "hidden pointer-coarse:inline-block", "Long press here" }
             }
-            ContextMenuContent {
-                ContextMenuGroup {
-                    ContextMenuLabel { "File" }
-                    ContextMenuItem {
+            ContextMenu::Content {
+                ContextMenu::Group {
+                    ContextMenu::Label { "File" }
+                    ContextMenu::Item {
                         "New File"
-                        ContextMenuShortcut { "⌘N" }
+                        ContextMenu::Shortcut { "⌘N" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         "Open File"
-                        ContextMenuShortcut { "⌘O" }
+                        ContextMenu::Shortcut { "⌘O" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         "Save"
-                        ContextMenuShortcut { "⌘S" }
+                        ContextMenu::Shortcut { "⌘S" }
                     }
                 }
-                ContextMenuSeparator {}
-                ContextMenuGroup {
-                    ContextMenuLabel { "Edit" }
-                    ContextMenuItem {
+                ContextMenu::Separator {}
+                ContextMenu::Group {
+                    ContextMenu::Label { "Edit" }
+                    ContextMenu::Item {
                         "Undo"
-                        ContextMenuShortcut { "⌘Z" }
+                        ContextMenu::Shortcut { "⌘Z" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         "Redo"
-                        ContextMenuShortcut { "⇧⌘Z" }
+                        ContextMenu::Shortcut { "⇧⌘Z" }
                     }
                 }
-                ContextMenuSeparator {}
-                ContextMenuGroup {
-                    ContextMenuItem {
+                ContextMenu::Separator {}
+                ContextMenu::Group {
+                    ContextMenu::Item {
                         "Cut"
-                        ContextMenuShortcut { "⌘X" }
+                        ContextMenu::Shortcut { "⌘X" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         "Copy"
-                        ContextMenuShortcut { "⌘C" }
+                        ContextMenu::Shortcut { "⌘C" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         "Paste"
-                        ContextMenuShortcut { "⌘V" }
+                        ContextMenu::Shortcut { "⌘V" }
                     }
                 }
-                ContextMenuSeparator {}
-                ContextMenuGroup {
-                    ContextMenuItem {
+                ContextMenu::Separator {}
+                ContextMenu::Group {
+                    ContextMenu::Item {
                         variant: ContextMenuItemVariant::Destructive,
                         "Delete"
-                        ContextMenuShortcut { "⌫" }
+                        ContextMenu::Shortcut { "⌫" }
                     }
                 }
             }

@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Bubble, BubbleContent, BubbleVariant, Button, ButtonSize, ButtonVariant, Card, CardContent,
-    CardFooter, CardHeader, CardTitle, Message, MessageAlign, MessageContent, MessageScroller,
-    MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider,
-    MessageScrollerViewport,
+    Bubble, BubbleVariant, Button, ButtonSize, ButtonVariant, Card, Message, MessageAlign,
+    MessageScroller,
 };
 
 #[derive(Clone, PartialEq)]
@@ -14,7 +12,11 @@ struct TurnMessage {
 }
 
 const INITIAL_TURNS: &[(&str, bool, &str)] = &[
-    ("a-1", true, "How does turn anchoring keep new exchanges readable?"),
+    (
+        "a-1",
+        true,
+        "How does turn anchoring keep new exchanges readable?",
+    ),
     (
         "a-2",
         false,
@@ -40,10 +42,10 @@ pub fn MessageScrollerAnchoring() -> Element {
     let is_user_anchor = anchor_user();
 
     rsx! {
-        MessageScrollerProvider { scroll_previous_item_peek: Some(48.0),
-            Card { class: "mx-auto h-96 w-full max-w-sm gap-0",
-                CardHeader { class: "flex-row items-center justify-between border-b py-3",
-                    CardTitle { class: "text-sm", "Turn Anchoring" }
+        MessageScroller::Provider { scroll_previous_item_peek: Some(48.0),
+            Card::Root { class: "mx-auto h-140 w-full max-w-sm gap-0",
+                Card::Header { class: "flex-row items-center justify-between border-b py-3",
+                    Card::Title { class: "text-sm", "Turn Anchoring" }
                     Button {
                         variant: ButtonVariant::Outline,
                         size: ButtonSize::Sm,
@@ -51,22 +53,22 @@ pub fn MessageScrollerAnchoring() -> Element {
                         if is_user_anchor { "Anchor: User" } else { "Anchor: Assistant" }
                     }
                 }
-                CardContent { class: "flex-1 overflow-hidden p-0",
-                    MessageScroller {
-                        MessageScrollerViewport {
-                            MessageScrollerContent { class: "gap-4 p-4",
+                Card::Content { class: "flex-1 overflow-hidden p-0",
+                    MessageScroller::Root {
+                        MessageScroller::Viewport {
+                            MessageScroller::Content { class: "gap-4 p-4",
                                 for msg in messages() {
-                                    MessageScrollerItem {
+                                    MessageScroller::Item {
                                         key: "{msg.id}",
                                         message_id: msg.id.clone(),
                                         scroll_anchor: msg.is_user == is_user_anchor,
-                                        Message {
+                                        Message::Root {
                                             align: if msg.is_user { MessageAlign::End } else { MessageAlign::Start },
                                             ghost_bubble: !msg.is_user,
-                                            MessageContent {
-                                                Bubble {
+                                            Message::Content {
+                                                Bubble::Root {
                                                     variant: if msg.is_user { BubbleVariant::Muted } else { BubbleVariant::Ghost },
-                                                    BubbleContent { "{msg.text}" }
+                                                    Bubble::Content { "{msg.text}" }
                                                 }
                                             }
                                         }
@@ -74,10 +76,10 @@ pub fn MessageScrollerAnchoring() -> Element {
                                 }
                             }
                         }
-                        MessageScrollerButton {}
+                        MessageScroller::Button {}
                     }
                 }
-                CardFooter { class: "justify-between border-t py-3",
+                Card::Footer { class: "justify-between border-t py-3",
                     span { class: "text-xs text-muted-foreground",
                         "Appends a user prompt and reply."
                     }

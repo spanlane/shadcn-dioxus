@@ -9,7 +9,9 @@ struct ScrollAreaCopy {
 
 const TRANSLATIONS: Translations<ScrollAreaCopy> = Translations {
     en: ScrollAreaCopy { tags: "Tags" },
-    ar: ScrollAreaCopy { tags: "العلامات" },
+    ar: ScrollAreaCopy {
+        tags: "العلامات"
+    },
     he: ScrollAreaCopy { tags: "תגיות" },
 };
 
@@ -17,13 +19,10 @@ const TRANSLATIONS: Translations<ScrollAreaCopy> = Translations {
 pub fn ScrollAreaRtl() -> Element {
     let lang = use_current_language(Language::Ar);
     let t = TRANSLATIONS.get(lang);
-    let tags: Vec<String> = (1..=50)
-        .rev()
-        .map(|i| format!("v1.2.0-beta.{i}"))
-        .collect();
+    let tags: Vec<String> = (1..=50).rev().map(|i| format!("v1.2.0-beta.{i}")).collect();
 
     rsx! {
-        ScrollArea {
+        ScrollArea::Root {
             dir: Some(lang.dir()),
             class: "h-72 w-48 rounded-md border",
             "dir": lang.dir_str(),

@@ -1,15 +1,15 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{NativeSelect, NativeSelectOption};
+use shadcn_dioxus::NativeSelect;
 
 #[component]
 pub fn NativeSelectDemo() -> Element {
     rsx! {
-        NativeSelect { "aria-label": "Select status",
-            NativeSelectOption { value: "", "Select status" }
-            NativeSelectOption { value: "todo", "Todo" }
-            NativeSelectOption { value: "in-progress", "In Progress" }
-            NativeSelectOption { value: "done", "Done" }
-            NativeSelectOption { value: "cancelled", "Cancelled" }
+        NativeSelect::Root { "aria-label": "Select status",
+            NativeSelect::Option { value: "", "Select status" }
+            NativeSelect::Option { value: "todo", "Todo" }
+            NativeSelect::Option { value: "in-progress", "In Progress" }
+            NativeSelect::Option { value: "done", "Done" }
+            NativeSelect::Option { value: "cancelled", "Cancelled" }
         }
     }
 }

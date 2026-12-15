@@ -3,6 +3,9 @@ title: Navigation Menu
 description: A collection of links for navigating websites.
 section: Components
 order: 230
+links:
+  doc: monoxus:navigation-menu
+  api: monoxus:navigation-menu#api-reference
 ---
 
 <ComponentPreview
@@ -53,30 +56,25 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink,
-    NavigationMenuList, NavigationMenuTrigger, navigation_menu_trigger_style,
-};
+use shadcn_dioxus::{NavigationMenu, navigation_menu_trigger_style};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        NavigationMenu {
-            NavigationMenuList {
-                NavigationMenuItem { value: "item-1",
-                    NavigationMenuTrigger { "Item One" }
-                    NavigationMenuContent {
-                        NavigationMenuLink { href: "/docs", active: true, "Introduction" }
-                        NavigationMenuLink { href: "/docs/installation", "Installation" }
-                    }
+```rust showLineNumbers
+rsx! {
+    NavigationMenu::Root {
+        NavigationMenu::List {
+            NavigationMenu::Item { value: "item-1",
+                NavigationMenu::Trigger { "Item One" }
+                NavigationMenu::Content {
+                    NavigationMenu::Link { href: "/docs", active: true, "Introduction" }
+                    NavigationMenu::Link { href: "/docs/installation", "Installation" }
                 }
-                NavigationMenuItem { value: "docs",
-                    NavigationMenuLink {
-                        href: "/docs",
-                        class: navigation_menu_trigger_style(),
-                        "Documentation"
-                    }
+            }
+            NavigationMenu::Item { value: "docs",
+                NavigationMenu::Link {
+                    href: "/docs",
+                    class: navigation_menu_trigger_style(),
+                    "Documentation"
                 }
             }
         }
@@ -148,21 +146,3 @@ To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/
   previewClassName="h-96"
   className="overflow-visible"
 />
-
-## Accessibility
-
-`NavigationMenu` renders a semantic `<nav>` landmark with `aria-label` (default `"Main"`), connects each `NavigationMenuTrigger` to its panel with `aria-expanded` and `aria-controls`, and supports full keyboard navigation (`Tab`, `ArrowLeft`, `ArrowRight`, `Enter`, `Space`, and `Escape`). Active links receive `aria-current="page"` and `data-active="true"`.
-
-## API Reference
-
-| Component | Key Props |
-| --- | --- |
-| `NavigationMenu` | `align` (`Start`), `portal_host`, `portal_disabled`, `value`, `default_value`, `on_value_change`, `delay`, `close_delay`, `dir`, `orientation`, `activation_mode`, `aria_label`, `class` |
-| `NavigationMenuList` | `child`, `class` |
-| `NavigationMenuItem` | `value`, `open_on_hover`, `child`, `class` |
-| `NavigationMenuTrigger` | `disabled`, `child`, `class` |
-| `NavigationMenuContent` | `keep_mounted`, `force_mount`, `escape_keydown_behavior`, `interact_outside_behavior`, `child`, `class` |
-| `NavigationMenuPositioner` | `side`, `side_offset`, `align`, `align_offset`, `avoid_collisions`, `collision_padding`, `portal_host`, `portal_disabled`, `class` |
-| `NavigationMenuLink` | `href`, `target`, `rel`, `active`, `close_on_click`, `on_select`, `child`, `class` |
-| `NavigationMenuViewport` | `force_mount`, `child`, `class` |
-| `NavigationMenuIndicator` | `force_mount`, `child`, `class` |

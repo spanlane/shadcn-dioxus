@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Kbd, KbdGroup};
+use shadcn_dioxus::Kbd;
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -33,16 +33,16 @@ pub fn KbdRtl() -> Element {
                 class: "text-sm text-muted-foreground",
                 "{t.hint}"
             }
-            KbdGroup {
-                Kbd { "⌘" }
-                Kbd { "⇧" }
-                Kbd { "⌥" }
-                Kbd { "⌃" }
+            Kbd::Group {
+                Kbd::Root { "⌘" }
+                Kbd::Root { "⇧" }
+                Kbd::Root { "⌥" }
+                Kbd::Root { "⌃" }
             }
-            KbdGroup {
-                Kbd { "Ctrl" }
+            Kbd::Group {
+                Kbd::Root { "Ctrl" }
                 span { "+" }
-                Kbd { "B" }
+                Kbd::Root { "B" }
             }
         }
     }

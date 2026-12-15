@@ -43,16 +43,14 @@ shadcn-dioxus add kbd
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{Kbd, KbdGroup};
+use shadcn_dioxus::Kbd;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        KbdGroup {
-            Kbd { "Ctrl" }
-            Kbd { "B" }
-        }
+```rust showLineNumbers
+rsx! {
+    Kbd::Group {
+        Kbd::Root { "Ctrl" }
+        Kbd::Root { "B" }
     }
 }
 ```
@@ -97,10 +95,6 @@ Use `Kbd` inside `InputGroupAddon` to advertise search or command shortcuts.
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="kbd-rtl" direction="rtl" />
-
-## Accessibility
-
-`Kbd` renders a native `<kbd>` element, and `KbdGroup` nests individual keycaps inside a semantic `<kbd>` sequence so screen readers recognize multi-key combinations.
 
 ## API Reference
 

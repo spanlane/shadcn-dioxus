@@ -1,16 +1,12 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Trash2;
-use shadcn_dioxus::{
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-    AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogSize, AlertDialogTitle,
-    AlertDialogTrigger, Button, ButtonVariant,
-};
+use shadcn_dioxus::{AlertDialog, AlertDialogSize, Button, ButtonVariant};
 
 #[component]
 pub fn AlertDialogDestructive() -> Element {
     rsx! {
-        AlertDialog {
-            AlertDialogTrigger {
+        AlertDialog::Root {
+            AlertDialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -21,22 +17,22 @@ pub fn AlertDialogDestructive() -> Element {
                     }
                 }),
             }
-            AlertDialogContent { size: AlertDialogSize::Sm,
-                AlertDialogHeader {
-                    AlertDialogMedia {
+            AlertDialog::Content { size: AlertDialogSize::Sm,
+                AlertDialog::Header {
+                    AlertDialog::Media {
                         class: "bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive",
                         Trash2 { "aria-hidden": "true" }
                     }
-                    AlertDialogTitle { "Delete chat?" }
-                    AlertDialogDescription {
+                    AlertDialog::Title { "Delete chat?" }
+                    AlertDialog::Description {
                         "This will permanently delete this chat conversation. View "
                         a { href: "#", "Settings" }
                         " delete any memories saved during this chat."
                     }
                 }
-                AlertDialogFooter {
-                    AlertDialogCancel { variant: ButtonVariant::Outline, "Cancel" }
-                    AlertDialogAction { variant: ButtonVariant::Destructive, "Delete" }
+                AlertDialog::Footer {
+                    AlertDialog::Cancel { variant: ButtonVariant::Outline, "Cancel" }
+                    AlertDialog::Action { variant: ButtonVariant::Destructive, "Delete" }
                 }
             }
         }

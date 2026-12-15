@@ -1,55 +1,52 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarShortcut,
-    MenubarSub, MenubarSubContent, MenubarSubTrigger, MenubarTrigger,
-};
+use shadcn_dioxus::Menubar;
 
 #[component]
 pub fn MenubarSubmenu() -> Element {
     rsx! {
-        Menubar { class: "w-72",
-            MenubarMenu { value: "file",
-                MenubarTrigger { "File" }
-                MenubarContent {
-                    MenubarSub {
-                        MenubarSubTrigger { "Share" }
-                        MenubarSubContent {
-                            MenubarItem { "Email link" }
-                            MenubarItem { "Messages" }
-                            MenubarItem { "Notes" }
+        Menubar::Root { class: "w-72",
+            Menubar::Menu { value: "file",
+                Menubar::Trigger { "File" }
+                Menubar::Content {
+                    Menubar::Sub {
+                        Menubar::SubTrigger { "Share" }
+                        Menubar::SubContent {
+                            Menubar::Item { "Email link" }
+                            Menubar::Item { "Messages" }
+                            Menubar::Item { "Notes" }
                         }
                     }
-                    MenubarSeparator {}
-                    MenubarItem {
+                    Menubar::Separator {}
+                    Menubar::Item {
                         "Print..."
-                        MenubarShortcut { "⌘P" }
+                        Menubar::Shortcut { "⌘P" }
                     }
                 }
             }
-            MenubarMenu { value: "edit",
-                MenubarTrigger { "Edit" }
-                MenubarContent {
-                    MenubarItem {
+            Menubar::Menu { value: "edit",
+                Menubar::Trigger { "Edit" }
+                Menubar::Content {
+                    Menubar::Item {
                         "Undo"
-                        MenubarShortcut { "⌘Z" }
+                        Menubar::Shortcut { "⌘Z" }
                     }
-                    MenubarItem {
+                    Menubar::Item {
                         "Redo"
-                        MenubarShortcut { "⇧⌘Z" }
+                        Menubar::Shortcut { "⇧⌘Z" }
                     }
-                    MenubarSeparator {}
-                    MenubarSub {
-                        MenubarSubTrigger { "Find" }
-                        MenubarSubContent {
-                            MenubarItem { "Find..." }
-                            MenubarItem { "Find Next" }
-                            MenubarItem { "Find Previous" }
+                    Menubar::Separator {}
+                    Menubar::Sub {
+                        Menubar::SubTrigger { "Find" }
+                        Menubar::SubContent {
+                            Menubar::Item { "Find..." }
+                            Menubar::Item { "Find Next" }
+                            Menubar::Item { "Find Previous" }
                         }
                     }
-                    MenubarSeparator {}
-                    MenubarItem { "Cut" }
-                    MenubarItem { "Copy" }
-                    MenubarItem { "Paste" }
+                    Menubar::Separator {}
+                    Menubar::Item { "Cut" }
+                    Menubar::Item { "Copy" }
+                    Menubar::Item { "Paste" }
                 }
             }
         }

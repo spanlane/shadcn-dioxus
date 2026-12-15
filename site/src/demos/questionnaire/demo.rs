@@ -1,11 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDefinition,
-    QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError, QuestionnaireInput,
-    QuestionnaireItem, QuestionnaireItemDefinition, QuestionnaireNext, QuestionnairePrevious,
-    QuestionnaireProgress, QuestionnaireShortcutMode, QuestionnaireSkip, QuestionnaireSubmit,
-    QuestionnaireSubmitData, QuestionnaireTitle, ToastOptions,
+    Questionnaire, QuestionnaireChoiceDefinition, QuestionnaireItemDefinition,
+    QuestionnaireShortcutMode, QuestionnaireSubmitData, ToastOptions,
 };
 
 fn format_answer(data: &QuestionnaireSubmitData, name: &str) -> String {
@@ -45,7 +42,7 @@ pub fn QuestionnaireDemo() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             default_item: "direction",
             items: Some(items),
@@ -65,72 +62,72 @@ pub fn QuestionnaireDemo() -> Element {
                     }),
                 );
             },
-            QuestionnaireProgress {}
+            Questionnaire::Progress {}
 
-            QuestionnaireItem { name: "direction", required: true,
-                QuestionnaireTitle { "What should the agent build next?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "direction", required: true,
+                Questionnaire::Title { "What should the agent build next?" }
+                Questionnaire::Description {
                     "Choose a direction or describe another task."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "tool-calls",
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "tool-calls",
                         span { class: "font-medium", "Tool call timeline" }
                         span { class: "text-muted-foreground",
                             "Show what the agent ran and what came back."
                         }
                     }
-                    QuestionnaireChoice { value: "approvals",
+                    Questionnaire::Choice { value: "approvals",
                         span { class: "font-medium", "Approval checkpoints" }
                         span { class: "text-muted-foreground",
                             "Ask before sensitive or destructive actions."
                         }
                     }
-                    QuestionnaireChoice { value: "handoffs",
+                    Questionnaire::Choice { value: "handoffs",
                         span { class: "font-medium", "Sub-agent handoffs" }
                         span { class: "text-muted-foreground",
                             "Make delegated work and results easier to follow."
                         }
                     }
-                    QuestionnaireInput {
+                    Questionnaire::Input {
                         "aria-label": "Another agent feature",
                         placeholder: "Describe another feature...",
                     }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { name: "signals", multiple: true,
-                QuestionnaireTitle { "What should every progress update include?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "signals", multiple: true,
+                Questionnaire::Title { "What should every progress update include?" }
+                Questionnaire::Description {
                     "Select all that apply, or skip this question."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "progress", "Progress" }
-                    QuestionnaireChoice { value: "decisions", "Decisions" }
-                    QuestionnaireChoice { value: "risks", "Risks" }
-                    QuestionnaireChoice { value: "next-step", "Next step" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "progress", "Progress" }
+                    Questionnaire::Choice { value: "decisions", "Decisions" }
+                    Questionnaire::Choice { value: "risks", "Risks" }
+                    Questionnaire::Choice { value: "next-step", "Next step" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { name: "timing", required: true,
-                QuestionnaireTitle { "When should work begin?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "timing", required: true,
+                Questionnaire::Title { "When should work begin?" }
+                Questionnaire::Description {
                     "Choose when the agent should begin the work."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "now", "Start now" }
-                    QuestionnaireChoice { value: "next-cycle", "Next development cycle" }
-                    QuestionnaireChoice { value: "backlog", "Add it to the backlog" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "now", "Start now" }
+                    Questionnaire::Choice { value: "next-cycle", "Next development cycle" }
+                    Questionnaire::Choice { value: "backlog", "Add it to the backlog" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireActions {
-                QuestionnairePrevious {}
-                QuestionnaireSkip {}
-                QuestionnaireNext { "Next" }
-                QuestionnaireSubmit { "Save plan" }
+            Questionnaire::Actions {
+                Questionnaire::Previous {}
+                Questionnaire::Skip {}
+                Questionnaire::Next { "Next" }
+                Questionnaire::Submit { "Save plan" }
             }
         }
     }

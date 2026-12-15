@@ -350,6 +350,21 @@ pub fn ToolbarToggleItem(props: ToolbarToggleItemProps) -> Element {
     }
 }
 
+pub use self::{
+    Toolbar as Root,
+    ToolbarProps as RootProps,
+    ToolbarButton as Button,
+    ToolbarButtonProps as ButtonProps,
+    ToolbarLink as Link,
+    ToolbarLinkProps as LinkProps,
+    ToolbarSeparator as Separator,
+    ToolbarSeparatorProps as SeparatorProps,
+    ToolbarToggleGroup as ToggleGroup,
+    ToolbarToggleGroupProps as ToggleGroupProps,
+    ToolbarToggleItem as ToggleItem,
+    ToolbarToggleItemProps as ToggleItemProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

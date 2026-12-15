@@ -1,15 +1,15 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldLabel, Textarea};
+use shadcn_dioxus::{Field, Textarea};
 
 #[component]
 pub fn TextareaField() -> Element {
     rsx! {
-        Field {
-            FieldLabel {
+        Field::Root {
+            Field::Label {
                 r#for: "textarea-message",
                 "Message"
             }
-            FieldDescription {
+            Field::Description {
                 "Enter your message below."
             }
             Textarea {

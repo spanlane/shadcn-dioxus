@@ -1,11 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{ArrowLeft, ArrowRight, RotateCw};
-use shadcn_dioxus::{
-    CheckedState, ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuGroup,
-    ContextMenuItem, ContextMenuItemVariant, ContextMenuLabel, ContextMenuRadioGroup,
-    ContextMenuRadioItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuSub,
-    ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger, Direction,
-};
+use shadcn_dioxus::{CheckedState, ContextMenu, ContextMenuItemVariant, Direction};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -101,63 +96,63 @@ pub fn ContextMenuRtl() -> Element {
     let mut people = use_signal(|| "pedro".to_string());
 
     rsx! {
-        ContextMenu {
+        ContextMenu::Root {
             dir: Some(dir),
-            ContextMenuTrigger {
+            ContextMenu::Trigger {
                 class: "flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm",
                 span { class: "pointer-coarse:hidden", "{t.right_click}" }
                 span { class: "hidden pointer-coarse:inline-block", "{t.long_press}" }
             }
-            ContextMenuContent {
+            ContextMenu::Content {
                 class: "w-48",
                 dir: Some(dir),
                 "dir": dir_str,
                 "data-lang": data_lang,
-                ContextMenuGroup {
-                    ContextMenuSub {
-                        ContextMenuSubTrigger { "{t.navigation}" }
-                        ContextMenuSubContent {
+                ContextMenu::Group {
+                    ContextMenu::Sub {
+                        ContextMenu::SubTrigger { "{t.navigation}" }
+                        ContextMenu::SubContent {
                             class: "w-44",
                             "dir": dir_str,
                             "data-lang": data_lang,
-                            ContextMenuGroup {
-                                ContextMenuItem {
+                            ContextMenu::Group {
+                                ContextMenu::Item {
                                     ArrowLeft { class: "cn-rtl-flip size-4", "aria-hidden": "true" }
                                     "{t.back}"
-                                    ContextMenuShortcut { "⌘[" }
+                                    ContextMenu::Shortcut { "⌘[" }
                                 }
-                                ContextMenuItem {
+                                ContextMenu::Item {
                                     disabled: true,
                                     ArrowRight { class: "cn-rtl-flip size-4", "aria-hidden": "true" }
                                     "{t.forward}"
-                                    ContextMenuShortcut { "⌘]" }
+                                    ContextMenu::Shortcut { "⌘]" }
                                 }
-                                ContextMenuItem {
+                                ContextMenu::Item {
                                     RotateCw { class: "size-4", "aria-hidden": "true" }
                                     "{t.reload}"
-                                    ContextMenuShortcut { "⌘R" }
+                                    ContextMenu::Shortcut { "⌘R" }
                                 }
                             }
                         }
                     }
-                    ContextMenuSub {
-                        ContextMenuSubTrigger { "{t.more_tools}" }
-                        ContextMenuSubContent {
+                    ContextMenu::Sub {
+                        ContextMenu::SubTrigger { "{t.more_tools}" }
+                        ContextMenu::SubContent {
                             class: "w-44",
                             "dir": dir_str,
                             "data-lang": data_lang,
-                            ContextMenuGroup {
-                                ContextMenuItem { "{t.save_page}" }
-                                ContextMenuItem { "{t.create_shortcut}" }
-                                ContextMenuItem { "{t.name_window}" }
+                            ContextMenu::Group {
+                                ContextMenu::Item { "{t.save_page}" }
+                                ContextMenu::Item { "{t.create_shortcut}" }
+                                ContextMenu::Item { "{t.name_window}" }
                             }
-                            ContextMenuSeparator {}
-                            ContextMenuGroup {
-                                ContextMenuItem { "{t.developer_tools}" }
+                            ContextMenu::Separator {}
+                            ContextMenu::Group {
+                                ContextMenu::Item { "{t.developer_tools}" }
                             }
-                            ContextMenuSeparator {}
-                            ContextMenuGroup {
-                                ContextMenuItem {
+                            ContextMenu::Separator {}
+                            ContextMenu::Group {
+                                ContextMenu::Item {
                                     variant: ContextMenuItemVariant::Destructive,
                                     "{t.delete}"
                                 }
@@ -165,27 +160,27 @@ pub fn ContextMenuRtl() -> Element {
                         }
                     }
                 }
-                ContextMenuSeparator {}
-                ContextMenuGroup {
-                    ContextMenuCheckboxItem {
+                ContextMenu::Separator {}
+                ContextMenu::Group {
+                    ContextMenu::CheckboxItem {
                         checked: Some(show_bookmarks()),
                         on_checked_change: move |next| show_bookmarks.set(next),
                         "{t.show_bookmarks}"
                     }
-                    ContextMenuCheckboxItem {
+                    ContextMenu::CheckboxItem {
                         checked: Some(show_full_urls()),
                         on_checked_change: move |next| show_full_urls.set(next),
                         "{t.show_full_urls}"
                     }
                 }
-                ContextMenuSeparator {}
-                ContextMenuGroup {
-                    ContextMenuRadioGroup {
+                ContextMenu::Separator {}
+                ContextMenu::Group {
+                    ContextMenu::RadioGroup {
                         value: people(),
                         on_value_change: move |next| people.set(next),
-                        ContextMenuLabel { "{t.people}" }
-                        ContextMenuRadioItem { value: "pedro", "{t.pedro}" }
-                        ContextMenuRadioItem { value: "colm", "{t.colm}" }
+                        ContextMenu::Label { "{t.people}" }
+                        ContextMenu::RadioItem { value: "pedro", "{t.pedro}" }
+                        ContextMenu::RadioItem { value: "colm", "{t.colm}" }
                     }
                 }
             }

@@ -1,13 +1,16 @@
 use dioxus::prelude::*;
-use shadcn_dioxus_schema::{PresetConfig, encode_preset};
+use monoxus::MonoxusConfig;
+use monoxus::foundation::overlay::PortalHost;
+use shadcn_dioxus_schema::{PresetConfig, encode_preset, resolve_theme_vars};
 
 #[cfg(target_arch = "wasm32")]
-use shadcn_dioxus_schema::{STYLES, decode_preset, google_fonts_url, resolve_theme_vars};
+use shadcn_dioxus_schema::{decode_preset, google_fonts_url};
 #[cfg(target_arch = "wasm32")]
-use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen::JsValue;
 
 #[cfg(target_arch = "wasm32")]
-use crate::theme::{ThemeMode, use_theme};
+use crate::theme::ThemeMode;
+use crate::theme::use_theme;
 
 #[cfg(target_arch = "wasm32")]
 const PRESET_STORAGE_KEY: &str = "shadcn-dioxus-preset";
@@ -68,25 +71,25 @@ pub const fn style_css_str(style: &str) -> &'static str {
     }
 }
 
-/// Conditionally mounts an extra per-style stylesheet when a route renders a fixed `.style-*`
-/// scope that differs from the currently active design-system style.
+/// Conditionally mounts an extra per-style stylesheet when a route renders a `.style-*`
+/// scope other than the statically loaded `"nova"` base style.
 #[component]
 pub fn ExtraStyleSheet(style: String) -> Element {
-    let ds = use_design_system();
-    let active_style = normalize_style(&ds.current().style);
     let target_style = normalize_style(&style);
 
-    if active_style == target_style {
+    if target_style == "nova" {
         return rsx! {};
     }
 
     #[cfg(not(feature = "native"))]
     {
-        let id = format!("shadcn-extra-style-{target_style}");
         rsx! {
-            document::Stylesheet {
-                id: "{id}",
-                href: style_asset(target_style),
+            for style_name in std::iter::once(target_style) {
+                document::Stylesheet {
+                    key: "extra-style-{style_name}",
+                    id: "shadcn-extra-style-{style_name}",
+                    href: style_asset(style_name),
+                }
             }
         }
     }
@@ -99,6 +102,101 @@ pub fn ExtraStyleSheet(style: String) -> Element {
                     key: "extra-style-{style_name}",
                     {style_css_str(style_name)}
                 }
+            }
+        }
+    }
+}
+
+/// Builds an inline CSS custom property declaration string (`--radius:...; --key:...;`)
+/// from the resolved theme variables for `config` in either light or dark mode.
+pub fn preset_inline_style(config: &PresetConfig, is_dark: bool) -> String {
+    let resolved = resolve_theme_vars(config);
+    let mut out = String::new();
+
+    if let Some(radius) = resolved.light.get("radius") {
+        out.push_str("--radius: ");
+        out.push_str(radius);
+        out.push_str("; ");
+    }
+
+    let color_vars = if is_dark {
+        &resolved.dark
+    } else {
+        &resolved.light
+    };
+    for (key, value) in color_vars {
+        if !key.starts_with("--") {
+            out.push_str("--");
+        }
+        out.push_str(key);
+        out.push_str(": ");
+        out.push_str(value);
+        out.push_str("; ");
+    }
+
+    for (key, value) in &resolved.theme {
+        if !key.starts_with("--") {
+            out.push_str("--");
+        }
+        out.push_str(key);
+        out.push_str(": ");
+        out.push_str(value);
+        out.push_str("; ");
+    }
+
+    out
+}
+
+/// Scopes dynamic design-system preset styling (`.style-*`, `menu-*`, resolved inline CSS vars,
+/// dynamic Google Fonts, and a matching scoped portal host) strictly to preset preview/studio
+/// routes (`/create`, `/typeset`, `/preview/:name`) without mutating `<html>`.
+#[component]
+pub fn PresetScope(
+    portal_id: &'static str,
+    #[props(default, into)] class: Option<String>,
+    children: Element,
+) -> Element {
+    let ds = use_design_system();
+    let theme = use_theme();
+
+    let cfg = ds.current();
+    let active_style = normalize_style(&cfg.style);
+    let menu_classes = menu_color_classes(&cfg.menu_color);
+    let inline_style = preset_inline_style(&cfg, theme.is_dark());
+
+    let mut merged_class = format!("style-{active_style}");
+    if !menu_classes.is_empty() {
+        merged_class.push(' ');
+        merged_class.push_str(menu_classes);
+    }
+    merged_class.push_str(" bg-background text-foreground font-sans");
+    if let Some(extra) = class.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        merged_class.push(' ');
+        merged_class.push_str(extra);
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    {
+        use_effect(move || {
+            let current_cfg = ds.current();
+            sync_dynamic_font_link(&current_cfg);
+        });
+        use_drop(move || {
+            remove_dynamic_font_link();
+        });
+    }
+
+    rsx! {
+        ExtraStyleSheet { style: active_style.to_string() }
+        div {
+            class: "{merged_class}",
+            style: "{inline_style}",
+            MonoxusConfig {
+                default_portal_to: Some(PortalHost::named(portal_id)),
+                {children}
+            }
+            div {
+                id: "{portal_id}",
             }
         }
     }
@@ -197,9 +295,8 @@ pub fn copy_text_to_clipboard(text: &str) {
     }
 }
 
-/// Provides reactive V2 preset state synchronized with URL query parameters, `localStorage`,
-/// `<html>` `style-*` / `menu-translucent` / `menu-inverted` root classes, resolved OKLCH CSS
-/// custom properties, dynamic Google Fonts, and the active per-style stylesheet.
+/// Provides reactive V2 preset state synchronized with URL query parameters and `localStorage`,
+/// and statically mounts the base `"nova"` stylesheet on Web/SSR.
 ///
 /// Must be mounted inside [`crate::theme::ThemeProvider`].
 #[component]
@@ -214,31 +311,15 @@ pub fn DesignSystemProvider(children: Element) -> Element {
     use_effect(move || {
         #[cfg(target_arch = "wasm32")]
         {
-            // Subscribe to ThemeContext so toggling light/dark re-applies resolved CSS variables.
-            let is_dark = theme.is_dark();
-
             if !hydrated() {
                 let (initial_preset, url_mode) = hydrate_initial_state();
                 if let Some(mode) = url_mode {
                     theme.set(mode);
                 }
-                let effective_dark = url_mode.map(ThemeMode::is_dark).unwrap_or(is_dark);
                 hydrated.set(true);
                 if let Some(cfg) = initial_preset {
-                    apply_design_system_to_dom(&cfg, effective_dark);
-                    apply_menu_color_classes_to_dom(&cfg.menu_color);
                     preset_signal.set(Some(cfg));
-                } else {
-                    apply_menu_color_classes_to_dom("default");
                 }
-                return;
-            }
-
-            if let Some(cfg) = preset_signal() {
-                apply_design_system_to_dom(&cfg, is_dark);
-                apply_menu_color_classes_to_dom(&cfg.menu_color);
-            } else {
-                apply_menu_color_classes_to_dom("default");
             }
         }
     });
@@ -249,14 +330,10 @@ pub fn DesignSystemProvider(children: Element) -> Element {
 
     #[cfg(not(feature = "native"))]
     {
-        let active_style = preset_signal()
-            .as_ref()
-            .map(|cfg| normalize_style(&cfg.style))
-            .unwrap_or("nova");
         rsx! {
             document::Stylesheet {
-                id: "shadcn-active-style",
-                href: style_asset(active_style),
+                id: "shadcn-base-style-nova",
+                href: style_asset("nova"),
             }
             {children}
         }
@@ -283,43 +360,7 @@ fn clear_preset_from_storage() {
 
 fn clear_design_system_from_dom() {
     #[cfg(target_arch = "wasm32")]
-    {
-        let Some(window) = web_sys::window() else {
-            return;
-        };
-        let Some(document) = window.document() else {
-            return;
-        };
-        if let Some(root) = document.document_element() {
-            let class_list = root.class_list();
-            for style_name in STYLES {
-                let _ = class_list.remove_1(&format!("style-{style_name}"));
-            }
-            let _ = class_list.add_1(&format!("style-{}", STYLES[0]));
-            if let Some(html_el) = root.dyn_ref::<web_sys::HtmlElement>() {
-                let style = html_el.style();
-                let resolved = resolve_theme_vars(&PresetConfig::default());
-                let _ = style.remove_property("--radius");
-                for key in resolved
-                    .light
-                    .keys()
-                    .chain(resolved.dark.keys())
-                    .chain(resolved.theme.keys())
-                {
-                    let prop = if key.starts_with("--") {
-                        key.clone()
-                    } else {
-                        format!("--{key}")
-                    };
-                    let _ = style.remove_property(&prop);
-                }
-            }
-        }
-        if let Some(existing) = document.get_element_by_id(DYNAMIC_FONT_LINK_ID) {
-            existing.remove();
-        }
-        apply_menu_color_classes_to_dom("default");
-    }
+    remove_dynamic_font_link();
 }
 
 fn persist_preset_to_storage(config: &PresetConfig) {
@@ -376,7 +417,20 @@ fn hydrate_initial_state() -> (Option<PresetConfig>, Option<ThemeMode>) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn apply_design_system_to_dom(config: &PresetConfig, is_dark: bool) {
+fn remove_dynamic_font_link() {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Some(document) = window.document() else {
+        return;
+    };
+    if let Some(existing) = document.get_element_by_id(DYNAMIC_FONT_LINK_ID) {
+        existing.remove();
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn sync_dynamic_font_link(config: &PresetConfig) {
     let Some(window) = web_sys::window() else {
         return;
     };
@@ -384,57 +438,8 @@ fn apply_design_system_to_dom(config: &PresetConfig, is_dark: bool) {
         return;
     };
 
-    if let Some(root) = document.document_element() {
-        // 1. Apply active `style-*` class (remove all 8 known styles first).
-        let class_list = root.class_list();
-        for style_name in STYLES {
-            let class_name = format!("style-{style_name}");
-            let _ = class_list.remove_1(&class_name);
-        }
-        let active_style = if STYLES.contains(&config.style.as_str()) {
-            config.style.as_str()
-        } else {
-            STYLES[0]
-        };
-        let _ = class_list.add_1(&format!("style-{active_style}"));
-
-        // 2. Apply resolved OKLCH light/dark CSS custom properties + font variables.
-        if let Some(html_el) = root.dyn_ref::<web_sys::HtmlElement>() {
-            let style = html_el.style();
-            let resolved = resolve_theme_vars(config);
-
-            // Always apply `--radius` from `resolved.light` so dark mode keeps radius overrides.
-            if let Some(radius) = resolved.light.get("radius") {
-                let _ = style.set_property("--radius", radius);
-            }
-
-            let color_vars = if is_dark {
-                &resolved.dark
-            } else {
-                &resolved.light
-            };
-            for (key, value) in color_vars {
-                let prop = if key.starts_with("--") {
-                    key.clone()
-                } else {
-                    format!("--{key}")
-                };
-                let _ = style.set_property(&prop, value);
-            }
-
-            for (key, value) in &resolved.theme {
-                let prop = if key.starts_with("--") {
-                    key.clone()
-                } else {
-                    format!("--{key}")
-                };
-                let _ = style.set_property(&prop, value);
-            }
-        }
-    }
-
-    // 3. Synchronize dynamic Google Fonts `<link id="shadcn-dynamic-font">`, skipping
-    //    self-hosted `geist` and `geist-mono` families bundled under `/assets/fonts/`.
+    // Synchronize dynamic Google Fonts `<link id="shadcn-dynamic-font">`, skipping
+    // self-hosted `geist` and `geist-mono` families bundled under `/assets/fonts/`.
     let remote_body = if matches!(config.font.as_str(), "geist" | "geist-mono") {
         ""
     } else {
@@ -467,32 +472,6 @@ fn apply_design_system_to_dom(config: &PresetConfig, is_dark: bool) {
                 existing.remove();
             }
         }
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-fn apply_menu_color_classes_to_dom(menu_color: &str) {
-    let Some(window) = web_sys::window() else {
-        return;
-    };
-    let Some(document) = window.document() else {
-        return;
-    };
-    let Some(root) = document.document_element() else {
-        return;
-    };
-    let class_list = root.class_list();
-    let is_inverted = matches!(menu_color, "inverted" | "inverted-translucent");
-    let is_translucent = matches!(menu_color, "default-translucent" | "inverted-translucent");
-    if is_inverted {
-        let _ = class_list.add_1("menu-inverted");
-    } else {
-        let _ = class_list.remove_1("menu-inverted");
-    }
-    if is_translucent {
-        let _ = class_list.add_1("menu-translucent");
-    } else {
-        let _ = class_list.remove_1("menu-translucent");
     }
 }
 

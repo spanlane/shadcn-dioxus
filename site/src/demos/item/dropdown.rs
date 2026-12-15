@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::ChevronDown;
 use shadcn_dioxus::{
-    Avatar, AvatarFallback, AvatarImage, Button, ButtonVariant, DropdownMenu, DropdownMenuAlign,
-    DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger, Item,
-    ItemContent, ItemDescription, ItemMedia, ItemSize, ItemTitle,
+    Avatar, Button, ButtonVariant, DropdownMenu, DropdownMenuAlign, Item, ItemSize,
 };
 
 #[derive(Clone, Copy)]
@@ -38,8 +36,8 @@ const PEOPLE: [Person; 3] = [
 #[component]
 pub fn ItemDropdown() -> Element {
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -51,31 +49,31 @@ pub fn ItemDropdown() -> Element {
                     }
                 }),
             }
-            DropdownMenuContent {
+            DropdownMenu::Content {
                 class: "w-48",
                 align: DropdownMenuAlign::End,
-                DropdownMenuGroup {
+                DropdownMenu::Group {
                     for person in PEOPLE {
-                        DropdownMenuItem {
+                        DropdownMenu::Item {
                             key: "{person.username}",
-                            Item {
+                            Item::Root {
                                 size: ItemSize::Xs,
                                 class: "w-full p-2",
-                                ItemMedia {
-                                    Avatar {
-                                        class: "size-6",
-                                        AvatarImage {
+                                Item::Media {
+                                    Avatar::Root {
+                                        class: "size-[--spacing(6.5)]",
+                                        Avatar::Image {
                                             src: person.avatar,
                                             alt: person.username,
                                             class: "grayscale",
                                         }
-                                        AvatarFallback { "{person.initials}" }
+                                        Avatar::Fallback { "{person.initials}" }
                                     }
                                 }
-                                ItemContent {
+                                Item::Content {
                                     class: "gap-0",
-                                    ItemTitle { "{person.username}" }
-                                    ItemDescription {
+                                    Item::Title { "{person.username}" }
+                                    Item::Description {
                                         class: "leading-none",
                                         "{person.email}"
                                     }

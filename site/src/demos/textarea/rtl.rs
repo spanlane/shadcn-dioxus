@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldLabel, Textarea};
+use shadcn_dioxus::{Field, Textarea};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -34,10 +34,10 @@ pub fn TextareaRtl() -> Element {
     let dir_str = lang.dir_str();
 
     rsx! {
-        Field {
+        Field::Root {
             class: "w-full max-w-xs",
             dir: dir_str,
-            FieldLabel {
+            Field::Label {
                 r#for: "textarea-feedback-rtl",
                 dir: dir_str,
                 "{t.label}"
@@ -48,7 +48,7 @@ pub fn TextareaRtl() -> Element {
                 dir: dir_str,
                 rows: Some(4),
             }
-            FieldDescription {
+            Field::Description {
                 dir: dir_str,
                 "{t.description}"
             }

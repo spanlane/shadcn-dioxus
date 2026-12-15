@@ -680,6 +680,27 @@ pub fn NavigationMenuIndicator(props: NavigationMenuIndicatorProps) -> Element {
     }
 }
 
+pub use self::{
+    NavigationMenu as Root,
+    NavigationMenuProps as RootProps,
+    NavigationMenuList as List,
+    NavigationMenuListProps as ListProps,
+    NavigationMenuItem as Item,
+    NavigationMenuItemProps as ItemProps,
+    NavigationMenuTrigger as Trigger,
+    NavigationMenuTriggerProps as TriggerProps,
+    NavigationMenuContent as Content,
+    NavigationMenuContentProps as ContentProps,
+    NavigationMenuPositioner as Positioner,
+    NavigationMenuPositionerProps as PositionerProps,
+    NavigationMenuViewport as Viewport,
+    NavigationMenuViewportProps as ViewportProps,
+    NavigationMenuLink as Link,
+    NavigationMenuLinkProps as LinkProps,
+    NavigationMenuIndicator as Indicator,
+    NavigationMenuIndicatorProps as IndicatorProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,4 +1,6 @@
 use dioxus::prelude::*;
+use monoxus::MonoxusConfig;
+use monoxus::foundation::overlay::PortalHost;
 #[cfg(feature = "demo-examples")]
 use shadcn_dioxus_registry::blocks::{
     dashboard_01::Dashboard01,
@@ -65,47 +67,15 @@ pub(crate) fn render_block(_name: &str) -> Option<Element> {
     None
 }
 
-#[cfg(target_arch = "wasm32")]
-fn apply_document_style_class(style_name: &str) {
-    if let Some(window) = web_sys::window() {
-        if let Some(doc) = window.document() {
-            if let Some(root) = doc.document_element() {
-                let list = root.class_list();
-                for candidate in STYLES {
-                    let _ = list.remove_1(&format!("style-{candidate}"));
-                }
-                let _ = list.add_1(&format!("style-{style_name}"));
-            }
-        }
-    }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn apply_document_style_class(_style_name: &str) {}
-
 /// Chromeless full-bleed block and demo preview route at `/view/:style/:name`.
 ///
-/// Temporarily applies the validated `style-{style}` class on `document.documentElement`
-/// (so both CSS cascade and portal overlays resolve the requested style) without mutating
-/// the user's persisted `localStorage` preset, restoring the active design-system style on unmount.
+/// Scopes the validated `style-{style}` class to the view root and its `#view-portal` host
+/// without mutating `document.documentElement` or the user's persisted `localStorage` preset.
 #[component]
 pub fn View(style: String, name: String) -> Element {
     let validated_style = validate_style(&style);
-    let validated_style_for_effect = validated_style.to_string();
-    let ds = crate::design_system::use_design_system();
     let wrapper_class =
         format!("style-{validated_style} min-h-screen w-full bg-background text-foreground");
-
-    use_effect(move || {
-        // Subscribe to design system preset changes so route style wins over DesignSystemProvider.
-        let _ = ds.preset.read();
-        apply_document_style_class(&validated_style_for_effect);
-    });
-
-    use_drop(move || {
-        let saved_style = ds.current().style;
-        apply_document_style_class(&saved_style);
-    });
 
     let content = if let Some(block_el) = render_block(&name) {
         block_el
@@ -153,7 +123,14 @@ pub fn View(style: String, name: String) -> Element {
             class: "{wrapper_class}",
             "data-view-style": "{validated_style}",
             "data-view-name": "{name}",
-            {content}
+            MonoxusConfig {
+                default_portal_to: Some(PortalHost::named("view-portal")),
+                {content}
+            }
+        }
+        div {
+            id: "view-portal",
+            class: "style-{validated_style}",
         }
     }
 }

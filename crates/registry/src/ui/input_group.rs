@@ -8,9 +8,9 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use monoxus::foundation::compose::{merge_props, push_event_handler};
 
-use crate::ui::button::{Button, ButtonSize, ButtonType, ButtonVariant};
-use crate::ui::input::Input;
-use crate::ui::textarea::Textarea;
+use crate::ui::button::{Button as UiButton, ButtonSize, ButtonType, ButtonVariant};
+use crate::ui::input::Input as UiInput;
+use crate::ui::textarea::Textarea as UiTextarea;
 use crate::utils::cn;
 
 const INPUT_GROUP_BASE_CLASS: &str = "group/input-group cn-input-group relative flex w-full min-w-0 items-center outline-none has-[>textarea]:h-auto";
@@ -339,7 +339,7 @@ pub fn InputGroupButton(props: InputGroupButtonProps) -> Element {
     );
 
     rsx! {
-        Button {
+        UiButton {
             id: props.id,
             gui_test_id: props.gui_test_id,
             class: merged_class,
@@ -435,7 +435,7 @@ pub fn InputGroupInput(props: InputGroupInputProps) -> Element {
     let attributes = merge_props(slot_attrs, props.attributes);
 
     rsx! {
-        Input {
+        UiInput {
             id: props.id,
             class: merged_class,
             r#type: props.r#type,
@@ -486,7 +486,7 @@ pub fn InputGroupTextarea(props: InputGroupTextareaProps) -> Element {
     let attributes = merge_props(slot_attrs, props.attributes);
 
     rsx! {
-        Textarea {
+        UiTextarea {
             id: props.id,
             class: merged_class,
             rows: props.rows,
@@ -494,6 +494,21 @@ pub fn InputGroupTextarea(props: InputGroupTextareaProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    InputGroup as Root,
+    InputGroupProps as RootProps,
+    InputGroupAddon as Addon,
+    InputGroupAddonProps as AddonProps,
+    InputGroupButton as Button,
+    InputGroupButtonProps as ButtonProps,
+    InputGroupText as Text,
+    InputGroupTextProps as TextProps,
+    InputGroupInput as Input,
+    InputGroupInputProps as InputProps,
+    InputGroupTextarea as Textarea,
+    InputGroupTextareaProps as TextareaProps,
+};
 
 #[cfg(test)]
 mod tests {

@@ -3,6 +3,9 @@ title: Checkbox
 description: A control that allows the user to toggle between checked, unchecked, and indeterminate states.
 section: Components
 order: 140
+links:
+  doc: monoxus:checkbox
+  api: monoxus:checkbox#api-reference
 ---
 
 <ComponentPreview name="checkbox-demo" previewClassName="h-80" />
@@ -49,22 +52,20 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{Checkbox, CheckedState, Field, FieldLabel, FieldOrientation};
+use shadcn_dioxus::{Checkbox, CheckedState, Field, FieldOrientation};
+```
 
-#[component]
-pub fn Example() -> Element {
-    let mut state = use_signal(|| CheckedState::Unchecked);
+```rust showLineNumbers
+let mut state = use_signal(|| CheckedState::Unchecked);
 
-    rsx! {
-        Field { orientation: FieldOrientation::Horizontal,
-            Checkbox {
-                id: "terms",
-                checked: Some(state()),
-                on_checked_change: move |next| state.set(next),
-            }
-            FieldLabel { r#for: "terms", "Accept terms and conditions" }
+rsx! {
+    Field::Root { orientation: FieldOrientation::Horizontal,
+        Checkbox {
+            id: "terms",
+            checked: Some(state()),
+            on_checked_change: move |next| state.set(next),
         }
+        Field::Label { r#for: "terms", "Accept terms and conditions" }
     }
 }
 ```
@@ -97,7 +98,7 @@ Pass `disabled: true` on both `Checkbox` and its wrapping `Field` to disable int
 
 <ComponentPreview name="checkbox-disabled" />
 
-## Invalid
+## Invalid State
 
 Pass `invalid: Some(true)` on `Checkbox` and `invalid: true` on `Field` to display validation styling.
 
@@ -120,27 +121,3 @@ Use `Checkbox` inside `TableHeader` and `TableBody` for row selection with an in
 To enable right-to-left support across your application, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="checkbox-rtl" direction="rtl" previewClassName="h-80" />
-
-## API Reference
-
-### Checkbox
-
-| Prop | Type | Default |
-| --- | --- | --- |
-| `checked` | `Option<CheckedState>` (`Unchecked`, `Checked`, `Indeterminate`) | `None` |
-| `default_checked` | `CheckedState` | `CheckedState::Unchecked` |
-| `on_checked_change` | `Option<EventHandler<CheckedState>>` | `None` |
-| `disabled` | `bool` | `false` |
-| `required` | `bool` | `false` |
-| `read_only` | `bool` | `false` |
-| `invalid` | `Option<bool>` | `None` |
-| `name` | `Option<String>` | `None` |
-| `value` | `String` | `"on"` |
-| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` |
-| `class` | `Option<String>` | `None` |
-
-## Accessibility
-
-- Exposes `role="checkbox"` and keeps `aria-checked` synchronized across `"false"`, `"true"`, and `"mixed"` (indeterminate) states.
-- Supports toggling via click and the `Space` key, as well as standard form submission via `name`, `value`, `required`, and `disabled`.
-- Pair every checkbox with an explicit `FieldLabel`, `Label`, or `aria-label`.

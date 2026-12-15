@@ -1,16 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, DropdownMenu, DropdownMenuAlign, DropdownMenuContent,
-    DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal,
-    DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent,
-    DropdownMenuSubTrigger, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, DropdownMenu, DropdownMenuAlign};
 
 #[component]
 pub fn DropdownMenuDemo() -> Element {
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -21,54 +16,54 @@ pub fn DropdownMenuDemo() -> Element {
                     }
                 }),
             }
-            DropdownMenuContent {
+            DropdownMenu::Content {
                 class: "w-40",
                 align: DropdownMenuAlign::Start,
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "My Account" }
-                    DropdownMenuItem {
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "My Account" }
+                    DropdownMenu::Item {
                         "Profile"
-                        DropdownMenuShortcut { "⇧⌘P" }
+                        DropdownMenu::Shortcut { "⇧⌘P" }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         "Billing"
-                        DropdownMenuShortcut { "⌘B" }
+                        DropdownMenu::Shortcut { "⌘B" }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         "Settings"
-                        DropdownMenuShortcut { "⌘S" }
+                        DropdownMenu::Shortcut { "⌘S" }
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuItem { "Team" }
-                    DropdownMenuSub {
-                        DropdownMenuSubTrigger { "Invite users" }
-                        DropdownMenuPortal {
-                            DropdownMenuSubContent {
-                                DropdownMenuItem { "Email" }
-                                DropdownMenuItem { "Message" }
-                                DropdownMenuSeparator {}
-                                DropdownMenuItem { "More..." }
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Item { "Team" }
+                    DropdownMenu::Sub {
+                        DropdownMenu::SubTrigger { "Invite users" }
+                        DropdownMenu::Portal {
+                            DropdownMenu::SubContent {
+                                DropdownMenu::Item { "Email" }
+                                DropdownMenu::Item { "Message" }
+                                DropdownMenu::Separator {}
+                                DropdownMenu::Item { "More..." }
                             }
                         }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         "New Team"
-                        DropdownMenuShortcut { "⌘+T" }
+                        DropdownMenu::Shortcut { "⌘+T" }
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuItem { "GitHub" }
-                    DropdownMenuItem { "Support" }
-                    DropdownMenuItem { disabled: true, "API" }
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Item { "GitHub" }
+                    DropdownMenu::Item { "Support" }
+                    DropdownMenu::Item { disabled: true, "API" }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Item {
                         "Log out"
-                        DropdownMenuShortcut { "⇧⌘Q" }
+                        DropdownMenu::Shortcut { "⇧⌘Q" }
                     }
                 }
             }

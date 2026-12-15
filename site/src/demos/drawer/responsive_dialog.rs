@@ -1,8 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Button, ButtonType, ButtonVariant, Dialog, DialogContent, DialogDescription, DialogHeader,
-    DialogTitle, DialogTrigger, Drawer, DrawerClose, DrawerContent, DrawerDescription,
-    DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger, Input, Label, cn, use_is_mobile,
+    Button, ButtonType, ButtonVariant, Dialog, Drawer, Input, Label, cn, use_is_mobile,
 };
 
 #[component]
@@ -55,10 +53,10 @@ pub fn DrawerResponsiveDialog() -> Element {
 
     if !is_mobile() {
         return rsx! {
-            Dialog {
+            Dialog::Root {
                 open: Some(open()),
                 on_open_change: move |next| open.set(next),
-                DialogTrigger {
+                Dialog::Trigger {
                     child: Callback::new(move |attrs: Vec<Attribute>| {
                         rsx! {
                             Button {
@@ -69,11 +67,11 @@ pub fn DrawerResponsiveDialog() -> Element {
                         }
                     }),
                 }
-                DialogContent {
+                Dialog::Content {
                     class: "sm:max-w-[425px]",
-                    DialogHeader {
-                        DialogTitle { "Edit profile" }
-                        DialogDescription {
+                    Dialog::Header {
+                        Dialog::Title { "Edit profile" }
+                        Dialog::Description {
                             "Make changes to your profile here. Click save when you're done."
                         }
                     }
@@ -86,10 +84,10 @@ pub fn DrawerResponsiveDialog() -> Element {
     }
 
     rsx! {
-        Drawer {
+        Drawer::Root {
             open: Some(open()),
             on_open_change: move |next| open.set(next),
-            DrawerTrigger {
+            Drawer::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -100,11 +98,11 @@ pub fn DrawerResponsiveDialog() -> Element {
                     }
                 }),
             }
-            DrawerContent {
-                DrawerHeader {
+            Drawer::Content {
+                Drawer::Header {
                     class: "text-left",
-                    DrawerTitle { "Edit profile" }
-                    DrawerDescription {
+                    Drawer::Title { "Edit profile" }
+                    Drawer::Description {
                         "Make changes to your profile here. Click save when you're done."
                     }
                 }
@@ -112,9 +110,9 @@ pub fn DrawerResponsiveDialog() -> Element {
                     class: "p-4",
                     on_save: move |_| open.set(false),
                 }
-                DrawerFooter {
+                Drawer::Footer {
                     class: "pt-2",
-                    DrawerClose {
+                    Drawer::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

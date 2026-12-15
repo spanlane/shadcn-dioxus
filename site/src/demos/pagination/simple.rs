@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Pagination, PaginationContent, PaginationItem, PaginationLink};
+use shadcn_dioxus::Pagination;
 
 #[component]
 pub fn PaginationSimple() -> Element {
@@ -7,11 +7,11 @@ pub fn PaginationSimple() -> Element {
     let page = current();
 
     rsx! {
-        Pagination {
-            PaginationContent {
+        Pagination::Root {
+            Pagination::Content {
                 for n in 1..=5usize {
-                    PaginationItem { key: "{n}",
-                        PaginationLink {
+                    Pagination::Item { key: "{n}",
+                        Pagination::Link {
                             href: "#simple-{n}",
                             is_active: page == n,
                             on_click: move |evt: MouseEvent| {

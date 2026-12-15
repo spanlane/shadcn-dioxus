@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Bubble, BubbleContent, BubbleVariant, Button, ButtonSize, ButtonVariant, Card, CardContent,
-    CardFooter, CardHeader, CardTitle, Marker, MarkerContent, MarkerIcon, Message, MessageAlign,
-    MessageContent, MessageScroller, MessageScrollerButton, MessageScrollerContent,
-    MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport, Spinner,
+    Bubble, BubbleVariant, Button, ButtonSize, ButtonVariant, Card, Marker, Message, MessageAlign,
+    MessageScroller, Spinner,
 };
 
 const STREAM_SEGMENTS: &[&str] = &[
@@ -21,47 +19,47 @@ pub fn MessageScrollerStreaming() -> Element {
     let streamed_text = STREAM_SEGMENTS[..current_step].concat();
 
     rsx! {
-        MessageScrollerProvider { auto_scroll: true,
-            Card { class: "mx-auto h-88 w-full max-w-sm gap-0",
-                CardHeader { class: "border-b py-3",
-                    CardTitle { class: "text-sm", "Streaming Follow-Output" }
+        MessageScroller::Provider { auto_scroll: true,
+            Card::Root { class: "mx-auto h-140 w-full max-w-sm gap-0",
+                Card::Header { class: "border-b py-3",
+                    Card::Title { class: "text-sm", "Streaming Follow-Output" }
                 }
-                CardContent { class: "flex-1 overflow-hidden p-0",
-                    MessageScroller {
-                        MessageScrollerViewport {
-                            MessageScrollerContent {
+                Card::Content { class: "flex-1 overflow-hidden p-0",
+                    MessageScroller::Root {
+                        MessageScroller::Viewport {
+                            MessageScroller::Content {
                                 class: "gap-4 p-4",
                                 "aria-busy": if is_streaming { "true" } else { "false" },
-                                MessageScrollerItem { message_id: "st-1", scroll_anchor: true,
-                                    Message { align: MessageAlign::End,
-                                        MessageContent {
-                                            Bubble {
-                                                BubbleContent { "How does auto-scroll behave during streaming?" }
+                                MessageScroller::Item { message_id: "st-1", scroll_anchor: true,
+                                    Message::Root { align: MessageAlign::End,
+                                        Message::Content {
+                                            Bubble::Root {
+                                                Bubble::Content { "How does auto-scroll behave during streaming?" }
                                             }
                                         }
                                     }
                                 }
-                                MessageScrollerItem { message_id: "st-2",
-                                    Message { ghost_bubble: true,
-                                        MessageContent {
+                                MessageScroller::Item { message_id: "st-2",
+                                    Message::Root { ghost_bubble: true,
+                                        Message::Content {
                                             if is_streaming {
-                                                Marker { role: "status",
-                                                    MarkerIcon { Spinner {} }
-                                                    MarkerContent { class: "shimmer", "Streaming response..." }
+                                                Marker::Root { role: "status",
+                                                    Marker::Icon { Spinner {} }
+                                                    Marker::Content { class: "shimmer", "Streaming response..." }
                                                 }
                                             }
-                                            Bubble { variant: BubbleVariant::Ghost,
-                                                BubbleContent { "{streamed_text}" }
+                                            Bubble::Root { variant: BubbleVariant::Ghost,
+                                                Bubble::Content { "{streamed_text}" }
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                        MessageScrollerButton {}
+                        MessageScroller::Button {}
                     }
                 }
-                CardFooter { class: "justify-between border-t py-3",
+                Card::Footer { class: "justify-between border-t py-3",
                     Button {
                         size: ButtonSize::Sm,
                         variant: ButtonVariant::Outline,

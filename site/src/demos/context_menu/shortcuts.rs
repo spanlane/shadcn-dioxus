@@ -1,43 +1,40 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator,
-    ContextMenuShortcut, ContextMenuTrigger,
-};
+use shadcn_dioxus::ContextMenu;
 
 #[component]
 pub fn ContextMenuShortcuts() -> Element {
     rsx! {
-        ContextMenu {
-            ContextMenuTrigger {
+        ContextMenu::Root {
+            ContextMenu::Trigger {
                 class: "flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm",
                 span { class: "pointer-coarse:hidden", "Right click here" }
                 span { class: "hidden pointer-coarse:inline-block", "Long press here" }
             }
-            ContextMenuContent {
-                ContextMenuGroup {
-                    ContextMenuItem {
+            ContextMenu::Content {
+                ContextMenu::Group {
+                    ContextMenu::Item {
                         "Back"
-                        ContextMenuShortcut { "⌘[" }
+                        ContextMenu::Shortcut { "⌘[" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         disabled: true,
                         "Forward"
-                        ContextMenuShortcut { "⌘]" }
+                        ContextMenu::Shortcut { "⌘]" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         "Reload"
-                        ContextMenuShortcut { "⌘R" }
+                        ContextMenu::Shortcut { "⌘R" }
                     }
                 }
-                ContextMenuSeparator {}
-                ContextMenuGroup {
-                    ContextMenuItem {
+                ContextMenu::Separator {}
+                ContextMenu::Group {
+                    ContextMenu::Item {
                         "Save"
-                        ContextMenuShortcut { "⌘S" }
+                        ContextMenu::Shortcut { "⌘S" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         "Save As..."
-                        ContextMenuShortcut { "⇧⌘S" }
+                        ContextMenu::Shortcut { "⇧⌘S" }
                     }
                 }
             }

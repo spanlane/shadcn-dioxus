@@ -10,6 +10,7 @@ order: 365
   align="start"
   previewClassName="items-start h-auto px-4 md:px-8"
   description="Interactive Data Table with sorting, filtering, pagination, row selection, column visibility, and row actions."
+  hideCode
 />
 
 ## Installation
@@ -52,9 +53,12 @@ shadcn-dioxus add data-table
 `DataTable<T>` is implemented in pure Rust on top of `Table`, `Input`, `Button`, `Checkbox`, and `DropdownMenu` with zero JavaScript table dependencies.
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{DataTable, DataTableAlign, DataTableColumn, DataTableState, RowIdFn};
+use shadcn_dioxus::{
+    DataTable, DataTableAlign, DataTableColumn, DataTableState, RowIdFn,
+};
+```
 
+```rust showLineNumbers
 #[derive(Clone, PartialEq)]
 struct Payment {
     id: &'static str,
@@ -63,47 +67,44 @@ struct Payment {
     amount_cents: i64,
 }
 
-#[component]
-pub fn Example() -> Element {
-    let data = vec![
-        Payment {
-            id: "pay_01",
-            email: "ken99@example.com",
-            status: "Success",
-            amount_cents: 31_600,
-        },
-        Payment {
-            id: "pay_02",
-            email: "abe45@example.com",
-            status: "Processing",
-            amount_cents: 24_200,
-        },
-    ];
+let data = vec![
+    Payment {
+        id: "pay_01",
+        email: "ken99@example.com",
+        status: "Success",
+        amount_cents: 31_600,
+    },
+    Payment {
+        id: "pay_02",
+        email: "abe45@example.com",
+        status: "Processing",
+        amount_cents: 24_200,
+    },
+];
 
-    let columns = vec![
-        DataTableColumn::new("status", "Status", |row: &Payment| row.status.to_string())
-            .with_sortable(true),
-        DataTableColumn::new("email", "Email", |row: &Payment| row.email.to_string())
-            .with_sortable(true),
-        DataTableColumn::new("amount", "Amount", |row: &Payment| {
-            format!("${:.2}", row.amount_cents as f64 / 100.0)
-        })
-        .with_sortable(true)
-        .with_align(DataTableAlign::Right)
-        .with_comparator(|a, b| a.amount_cents.cmp(&b.amount_cents)),
-    ];
+let columns = vec![
+    DataTableColumn::new("status", "Status", |row: &Payment| row.status.to_string())
+        .with_sortable(true),
+    DataTableColumn::new("email", "Email", |row: &Payment| row.email.to_string())
+        .with_sortable(true),
+    DataTableColumn::new("amount", "Amount", |row: &Payment| {
+        format!("${:.2}", row.amount_cents as f64 / 100.0)
+    })
+    .with_sortable(true)
+    .with_align(DataTableAlign::Right)
+    .with_comparator(|a, b| a.amount_cents.cmp(&b.amount_cents)),
+];
 
-    let state = use_signal(|| DataTableState::with_page_size(10));
+let state = use_signal(|| DataTableState::with_page_size(10));
 
-    rsx! {
-        DataTable {
-            data: data,
-            columns: columns,
-            row_id: RowIdFn(|row: &Payment| row.id.to_string()),
-            state: Some(state),
-            filter_column: "email",
-            filter_placeholder: "Filter emails...",
-        }
+rsx! {
+    DataTable::Root {
+        data: data,
+        columns: columns,
+        row_id: RowIdFn(|row: &Payment| row.id.to_string()),
+        state: Some(state),
+        filter_column: "email",
+        filter_placeholder: "Filter emails...",
     }
 }
 ```
@@ -333,22 +334,6 @@ To enable RTL support across your app, see the [RTL configuration guide](/docs/r
 <ComponentPreview
   name="data-table-rtl"
   direction="rtl"
-  align="start"
   previewClassName="items-start h-auto px-4 md:px-8"
+  hideCode
 />
-
-## API Reference
-
-| Symbol | Key Props / Methods | Description |
-|---|---|---|
-| `DataTable<T>` | `data`, `columns`, `row_id`, `state`, `filter_column`, `filter_placeholder`, `enable_row_selection`, `enable_column_visibility`, `enable_pagination`, `page_size`, `empty_message`, `on_row_selection_change` | Complete interactive data table with internal or controlled `DataTableState`. |
-| `DataTableColumn<T>` | `new(id, header, accessor_text)`, `with_sortable`, `with_hideable`, `with_align`, `with_comparator`, `with_render_cell` | Column configuration supporting custom comparators and stateful `CellRenderer<T>` closures. |
-| `CellRenderer<T>` | `CellRenderer::new(closure)` | Reference-counted cell renderer accepting `'static` closures or plain function pointers. |
-| `DataTableState` | `sorting`, `column_filters`, `pagination`, `row_selection`, `column_visibility`, `toggle_sort`, `set_filter`, `toggle_row`, `toggle_column_visibility`, `prev_page`, `next_page` | Pure-Rust headless state engine for sorting, filtering, pagination, selection, and visibility. |
-| `DataTableToolbar` | `filter_value`, `filter_placeholder`, `show_filter`, `on_filter_change`, `show_column_visibility`, `columns`, `on_toggle_column` | Reusable toolbar with search input and column visibility menu. |
-| `DataTableColumnHeader` | `title`, `sortable`, `sort_direction`, `align`, `on_toggle_sort` | Sortable header control with ascending/descending chevron indicators. |
-| `DataTablePagination` | `page_index`, `page_count`, `selected_count`, `total_filtered_rows`, `show_selection_count`, `on_prev_page`, `on_next_page` | Footer summary and Previous/Next pagination controls. |
-
-## Accessibility
-
-`DataTable` builds on native HTML `<table>` semantics and reflects active sorting with `aria-sort="ascending"`, `aria-sort="descending"`, or `aria-sort="none"` on column headers. Row selection checkboxes expose explicit accessible labels (`Select all rows on page` and `Select row`), and toolbar filters, column visibility menus, row action menus, and pagination controls are fully keyboard-operable.

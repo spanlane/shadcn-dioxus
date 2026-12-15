@@ -1,19 +1,19 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{InputOTP, InputOTPGroup, InputOTPSlot};
+use shadcn_dioxus::InputOTP;
 
 #[component]
 pub fn InputOtpDemo() -> Element {
     rsx! {
-        InputOTP {
+        InputOTP::Root {
             max_length: 6,
             default_value: "123456",
-            InputOTPGroup {
-                InputOTPSlot { index: 0 }
-                InputOTPSlot { index: 1 }
-                InputOTPSlot { index: 2 }
-                InputOTPSlot { index: 3 }
-                InputOTPSlot { index: 4 }
-                InputOTPSlot { index: 5 }
+            InputOTP::Group {
+                InputOTP::Slot { index: 0 }
+                InputOTP::Slot { index: 1 }
+                InputOTP::Slot { index: 2 }
+                InputOTP::Slot { index: 3 }
+                InputOTP::Slot { index: 4 }
+                InputOTP::Slot { index: 5 }
             }
         }
     }

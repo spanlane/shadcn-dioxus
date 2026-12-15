@@ -1,43 +1,40 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    ButtonVariant, Field, FieldDescription, FieldGroup, FieldLabel, InputGroup, InputGroupAddon,
-    InputGroupAddonAlign, InputGroupButton, InputGroupButtonSize, InputGroupInput, InputGroupText,
-    InputGroupTextarea,
-};
+use shadcn_dioxus::{ButtonVariant, Field, InputGroup, InputGroupAddonAlign, InputGroupButtonSize};
 
 #[component]
 pub fn InputGroupBlockEnd() -> Element {
     rsx! {
-        FieldGroup {
-            class: "w-full max-w-sm",
-            Field {
-                FieldLabel { r#for: "block-end-input", "Input" }
-                InputGroup {
+        Field::Group {
+            class: "max-w-sm",
+            Field::Root {
+                Field::Label { r#for: "block-end-input", "Input" }
+                InputGroup::Root {
+                    class: "h-auto",
                     has_block_addon: true,
-                    InputGroupInput {
+                    InputGroup::Input {
                         id: "block-end-input",
                         placeholder: "Enter amount",
                     }
-                    InputGroupAddon {
+                    InputGroup::Addon {
                         align: InputGroupAddonAlign::BlockEnd,
-                        InputGroupText { "USD" }
+                        InputGroup::Text { "USD" }
                     }
                 }
-                FieldDescription { "Footer positioned below the input." }
+                Field::Description { "Footer positioned below the input." }
             }
-            Field {
-                FieldLabel { r#for: "block-end-textarea", "Textarea" }
-                InputGroup {
+            Field::Root {
+                Field::Label { r#for: "block-end-textarea", "Textarea" }
+                InputGroup::Root {
                     has_block_addon: true,
                     has_textarea: true,
-                    InputGroupTextarea {
+                    InputGroup::Textarea {
                         id: "block-end-textarea",
                         placeholder: "Write a comment...",
                     }
-                    InputGroupAddon {
+                    InputGroup::Addon {
                         align: InputGroupAddonAlign::BlockEnd,
-                        InputGroupText { "0/280" }
-                        InputGroupButton {
+                        InputGroup::Text { "0/280" }
+                        InputGroup::Button {
                             variant: ButtonVariant::Default,
                             size: InputGroupButtonSize::Sm,
                             class: "ms-auto",
@@ -45,7 +42,7 @@ pub fn InputGroupBlockEnd() -> Element {
                         }
                     }
                 }
-                FieldDescription { "Footer positioned below the textarea." }
+                Field::Description { "Footer positioned below the textarea." }
             }
         }
     }

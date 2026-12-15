@@ -1,9 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{FileCode, X};
 use shadcn_dioxus::{
-    Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription,
-    AttachmentGroup, AttachmentMedia, AttachmentMediaVariant, AttachmentOrientation,
-    AttachmentState, AttachmentTitle, Spinner,
+    Attachment, AttachmentMediaVariant, AttachmentOrientation, AttachmentState, Spinner,
 };
 
 const IMAGES: &[(&str, &str, &str, &str)] = &[
@@ -31,54 +29,54 @@ const IMAGES: &[(&str, &str, &str, &str)] = &[
 pub fn AttachmentDemo() -> Element {
     rsx! {
         div { class: "mx-auto flex w-full max-w-sm flex-col gap-3 py-12",
-            AttachmentGroup {
+            Attachment::Group {
                 for (name, meta, src, alt) in IMAGES {
-                    Attachment {
+                    Attachment::Root {
                         key: "{name}",
                         orientation: AttachmentOrientation::Vertical,
                         has_media: true,
                         has_content: true,
-                        AttachmentMedia { variant: AttachmentMediaVariant::Image,
+                        Attachment::Media { variant: AttachmentMediaVariant::Image,
                             img { src: *src, alt: *alt }
                         }
-                        AttachmentContent {
-                            AttachmentTitle { "{name}" }
-                            AttachmentDescription { "{meta}" }
+                        Attachment::Content {
+                            Attachment::Title { "{name}" }
+                            Attachment::Description { "{meta}" }
                         }
                     }
                 }
             }
-            Attachment {
+            Attachment::Root {
                 state: AttachmentState::Uploading,
                 has_media: true,
                 has_content: true,
                 class: "w-full",
-                AttachmentMedia {
+                Attachment::Media {
                     Spinner {}
                 }
-                AttachmentContent {
-                    AttachmentTitle { "sales-dashboard.pdf" }
-                    AttachmentDescription { "Uploading · 64%" }
+                Attachment::Content {
+                    Attachment::Title { "sales-dashboard.pdf" }
+                    Attachment::Description { "Uploading · 64%" }
                 }
-                AttachmentActions {
-                    AttachmentAction { "aria-label": "Cancel upload",
+                Attachment::Actions {
+                    Attachment::Action { "aria-label": "Cancel upload",
                         X { class: "size-3.5", "aria-hidden": "true" }
                     }
                 }
             }
-            Attachment {
+            Attachment::Root {
                 has_media: true,
                 has_content: true,
                 class: "w-full",
-                AttachmentMedia {
+                Attachment::Media {
                     FileCode { class: "size-4", "aria-hidden": "true" }
                 }
-                AttachmentContent {
-                    AttachmentTitle { "message-renderer.rs" }
-                    AttachmentDescription { "Rust · 12 KB" }
+                Attachment::Content {
+                    Attachment::Title { "message-renderer.rs" }
+                    Attachment::Description { "Rust · 12 KB" }
                 }
-                AttachmentActions {
-                    AttachmentAction { "aria-label": "Remove message-renderer.rs",
+                Attachment::Actions {
+                    Attachment::Action { "aria-label": "Remove message-renderer.rs",
                         X { class: "size-3.5", "aria-hidden": "true" }
                     }
                 }

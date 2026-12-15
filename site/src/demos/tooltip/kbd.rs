@@ -1,16 +1,13 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::Save;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Kbd, Tooltip, TooltipContent, TooltipProvider,
-    TooltipTrigger,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Kbd, Tooltip};
 
 #[component]
 pub fn TooltipKbd() -> Element {
     rsx! {
-        TooltipProvider {
-            Tooltip {
-                TooltipTrigger {
+        Tooltip::Provider {
+            Tooltip::Root {
+                Tooltip::Trigger {
                     child: Callback::new(move |attrs: Vec<Attribute>| {
                         rsx! {
                             Button {
@@ -23,10 +20,10 @@ pub fn TooltipKbd() -> Element {
                         }
                     }),
                 }
-                TooltipContent {
+                Tooltip::Content {
                     class: "flex items-center gap-1.5",
                     "Save Changes"
-                    Kbd { "S" }
+                    Kbd::Root { "S" }
                 }
             }
         }

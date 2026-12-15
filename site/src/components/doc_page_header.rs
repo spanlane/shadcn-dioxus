@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
-use dioxus_icons::lucide::{ArrowLeft, ArrowRight};
-use shadcn_dioxus::{ButtonSize, ButtonVariant, button_variants};
+use dioxus_icons::lucide::{ArrowLeft, ArrowRight, ArrowUpRight};
+use shadcn_dioxus::{BadgeVariant, ButtonSize, ButtonVariant, badge_variants, button_variants};
 
 use crate::components::docs_copy_page::DocsCopyPage;
 
@@ -13,6 +13,8 @@ pub fn DocPageHeader(
     description: String,
     raw_md: String,
     page_path: String,
+    #[props(default)] doc_url: Option<&'static str>,
+    #[props(default)] api_url: Option<&'static str>,
     prev: Option<(&'static str, &'static str)>,
     next: Option<(&'static str, &'static str)>,
 ) -> Element {
@@ -21,6 +23,7 @@ pub fn DocPageHeader(
         ButtonSize::Icon,
         Some("extend-touch-target size-8 rounded-md border-0 shadow-none md:size-7"),
     );
+    let link_badge_class = badge_variants(BadgeVariant::Secondary, Some("gap-1 no-underline"));
 
     rsx! {
         div {
@@ -68,6 +71,35 @@ pub fn DocPageHeader(
                     p {
                         class: "text-[1.05rem] text-muted-foreground sm:text-base sm:text-balance md:max-w-[80%]",
                         "{description}"
+                    }
+                }
+                if doc_url.is_some() || api_url.is_some() {
+                    div {
+                        class: "flex items-center space-x-2 pt-4",
+                        if let Some(href) = doc_url {
+                            a {
+                                href: "{href}",
+                                target: "_blank",
+                                rel: "noreferrer",
+                                "data-slot": "badge",
+                                "data-variant": "secondary",
+                                class: "{link_badge_class}",
+                                "Docs"
+                                ArrowUpRight { class: "size-3", "aria-hidden": "true" }
+                            }
+                        }
+                        if let Some(href) = api_url {
+                            a {
+                                href: "{href}",
+                                target: "_blank",
+                                rel: "noreferrer",
+                                "data-slot": "badge",
+                                "data-variant": "secondary",
+                                class: "{link_badge_class}",
+                                "API Reference"
+                                ArrowUpRight { class: "size-3", "aria-hidden": "true" }
+                            }
+                        }
                     }
                 }
             }

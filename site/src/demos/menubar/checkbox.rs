@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CheckedState, Menubar, MenubarCheckboxItem, MenubarContent, MenubarItem, MenubarMenu,
-    MenubarSeparator, MenubarShortcut, MenubarTrigger,
-};
+use shadcn_dioxus::{CheckedState, Menubar};
 
 #[component]
 pub fn MenubarCheckbox() -> Element {
@@ -13,45 +10,45 @@ pub fn MenubarCheckbox() -> Element {
     let mut superscript = use_signal(|| CheckedState::Unchecked);
 
     rsx! {
-        Menubar { class: "w-72",
-            MenubarMenu { value: "view",
-                MenubarTrigger { "View" }
-                MenubarContent { class: "w-64",
-                    MenubarCheckboxItem {
+        Menubar::Root { class: "w-72",
+            Menubar::Menu { value: "view",
+                Menubar::Trigger { "View" }
+                Menubar::Content { class: "w-64",
+                    Menubar::CheckboxItem {
                         checked: Some(bookmarks_bar()),
                         on_checked_change: move |next| bookmarks_bar.set(next),
                         "Always Show Bookmarks Bar"
                     }
-                    MenubarCheckboxItem {
+                    Menubar::CheckboxItem {
                         checked: Some(full_urls()),
                         on_checked_change: move |next| full_urls.set(next),
                         "Always Show Full URLs"
                     }
-                    MenubarSeparator {}
-                    MenubarItem { inset: true,
+                    Menubar::Separator {}
+                    Menubar::Item { inset: true,
                         "Reload"
-                        MenubarShortcut { "⌘R" }
+                        Menubar::Shortcut { "⌘R" }
                     }
-                    MenubarItem { disabled: true, inset: true,
+                    Menubar::Item { disabled: true, inset: true,
                         "Force Reload"
-                        MenubarShortcut { "⇧⌘R" }
+                        Menubar::Shortcut { "⇧⌘R" }
                     }
                 }
             }
-            MenubarMenu { value: "format",
-                MenubarTrigger { "Format" }
-                MenubarContent {
-                    MenubarCheckboxItem {
+            Menubar::Menu { value: "format",
+                Menubar::Trigger { "Format" }
+                Menubar::Content {
+                    Menubar::CheckboxItem {
                         checked: Some(strikethrough()),
                         on_checked_change: move |next| strikethrough.set(next),
                         "Strikethrough"
                     }
-                    MenubarCheckboxItem {
+                    Menubar::CheckboxItem {
                         checked: Some(code()),
                         on_checked_change: move |next| code.set(next),
                         "Code"
                     }
-                    MenubarCheckboxItem {
+                    Menubar::CheckboxItem {
                         checked: Some(superscript()),
                         on_checked_change: move |next| superscript.set(next),
                         "Superscript"

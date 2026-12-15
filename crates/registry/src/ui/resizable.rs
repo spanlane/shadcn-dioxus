@@ -249,6 +249,15 @@ pub fn ResizableHandle(props: ResizableHandleProps) -> Element {
     }
 }
 
+pub use self::{
+    ResizablePanelGroup as PanelGroup,
+    ResizablePanelGroupProps as PanelGroupProps,
+    ResizablePanel as Panel,
+    ResizablePanelProps as PanelProps,
+    ResizableHandle as Handle,
+    ResizableHandleProps as HandleProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

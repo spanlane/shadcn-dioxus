@@ -1,8 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    CalendarDate, CalendarDateTime, CalendarTime, DateRangeField, DateRangeFieldEndInput,
-    DateRangeFieldLabel, DateRangeFieldStartInput, DateValue, DateValueRange, Granularity,
-    HourCycle,
+    CalendarDate, CalendarDateTime, CalendarTime, DateRangeField, DateValue, DateValueRange,
+    Granularity, HourCycle,
 };
 
 #[component]
@@ -16,17 +15,17 @@ pub fn DateRangeFieldGranularity() -> Element {
     let initial = DateValueRange::new(start, end);
 
     rsx! {
-        DateRangeField {
+        DateRangeField::Root {
             default_value: Some(initial),
             default_placeholder: start,
             granularity: Some(Granularity::Minute),
             hour_cycle: Some(HourCycle::H24),
-            DateRangeFieldLabel { "Maintenance window (24h)" }
+            DateRangeField::Label { "Maintenance window (24h)" }
             div {
                 class: "flex flex-wrap items-center gap-2",
-                DateRangeFieldStartInput {}
+                DateRangeField::StartInput {}
                 span { class: "text-muted-foreground", "–" }
-                DateRangeFieldEndInput {}
+                DateRangeField::EndInput {}
             }
         }
     }

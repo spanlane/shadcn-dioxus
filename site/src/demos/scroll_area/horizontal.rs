@@ -24,7 +24,7 @@ const WORKS: &[Artwork] = &[
 #[component]
 pub fn ScrollAreaHorizontal() -> Element {
     rsx! {
-        ScrollArea {
+        ScrollArea::Root {
             orientation: ScrollAreaOrientation::Horizontal,
             class: "w-96 rounded-md border whitespace-nowrap",
             div { class: "flex w-max gap-4 p-4",
@@ -34,7 +34,7 @@ pub fn ScrollAreaHorizontal() -> Element {
                             img {
                                 src: "{artwork.art}",
                                 alt: "Photo by {artwork.artist}",
-                                class: "aspect-[3/4] h-48 w-36 object-cover",
+                                class: "aspect-[3/4] h-fit w-fit object-cover",
                             }
                         }
                         figcaption { class: "pt-2 text-xs text-muted-foreground",

@@ -53,27 +53,23 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
-};
+use shadcn_dioxus::Breadcrumb;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Breadcrumb {
-            BreadcrumbList {
-                BreadcrumbItem {
-                    BreadcrumbLink { href: "/", "Home" }
-                }
-                BreadcrumbSeparator {}
-                BreadcrumbItem {
-                    BreadcrumbLink { href: "/components", "Components" }
-                }
-                BreadcrumbSeparator {}
-                BreadcrumbItem {
-                    BreadcrumbPage { "Breadcrumb" }
-                }
+```rust showLineNumbers
+rsx! {
+    Breadcrumb::Root {
+        Breadcrumb::List {
+            Breadcrumb::Item {
+                Breadcrumb::Link { href: "/", "Home" }
+            }
+            Breadcrumb::Separator {}
+            Breadcrumb::Item {
+                Breadcrumb::Link { href: "/components", "Components" }
+            }
+            Breadcrumb::Separator {}
+            Breadcrumb::Item {
+                Breadcrumb::Page { "Breadcrumb" }
             }
         }
     }
@@ -197,7 +193,3 @@ Collapsed indicator for truncated intermediate breadcrumb items.
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `class` | `Option<String>` | `None` | Additional classes merged onto the indicator `<span>`. |
-
-## Accessibility
-
-`Breadcrumb` renders a `<nav aria-label="breadcrumb">` landmark around an ordered `<ol>` list. `BreadcrumbPage` sets `aria-current="page"` and `aria-disabled="true"` to mark the active location without making it focusable, while `BreadcrumbSeparator` is hidden from assistive technology via `aria-hidden="true"`. When wrapping `BreadcrumbEllipsis` in an interactive `DropdownMenu`, place it inside a `<button>` with a screen-reader label such as `"Toggle menu"`.

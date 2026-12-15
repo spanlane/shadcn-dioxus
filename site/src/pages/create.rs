@@ -13,7 +13,7 @@ use shadcn_dioxus_schema::{
 };
 
 use crate::components::PageHead;
-use crate::design_system::{copy_text_to_clipboard, use_design_system};
+use crate::design_system::{PresetScope, copy_text_to_clipboard, use_design_system};
 
 const INITIAL_LCG_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 
@@ -138,9 +138,12 @@ pub fn Create() -> Element {
             description: "Interactive Preset Studio for shadcn-dioxus styles, themes, fonts, and radii.".to_string(),
             canonical_path: Some("/create".to_string()),
         }
-        div {
-            "data-slot": "designer",
-            class: "min-h-0 flex-1 overflow-y-auto",
+        PresetScope {
+            portal_id: "preset-portal",
+            class: "flex min-h-0 flex-1 flex-col",
+            div {
+                "data-slot": "designer",
+                class: "min-h-0 flex-1 overflow-y-auto",
             div {
                 class: "container-wrapper py-8",
                 div {
@@ -883,6 +886,7 @@ pub fn Create() -> Element {
                     }
                 }
             }
+        }
         }
     }
 }

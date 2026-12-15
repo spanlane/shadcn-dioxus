@@ -3,6 +3,9 @@ title: Popover
 description: Displays rich content in a portal, triggered by a button.
 section: Components
 order: 235
+links:
+  doc: monoxus:popover
+  api: monoxus:popover#api-reference
 ---
 
 <ComponentPreview name="popover-demo" />
@@ -49,32 +52,27 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Popover, PopoverContent, PopoverDescription, PopoverHeader,
-    PopoverTitle, PopoverTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Popover};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Popover {
-            PopoverTrigger {
-                child: Callback::new(move |attrs: Vec<Attribute>| {
-                    rsx! {
-                        Button {
-                            variant: ButtonVariant::Outline,
-                            attributes: attrs,
-                            "Open Popover"
-                        }
+```rust showLineNumbers
+rsx! {
+    Popover::Root {
+        Popover::Trigger {
+            child: Callback::new(move |attrs: Vec<Attribute>| {
+                rsx! {
+                    Button {
+                        variant: ButtonVariant::Outline,
+                        attributes: attrs,
+                        "Open Popover"
                     }
-                }),
-            }
-            PopoverContent {
-                PopoverHeader {
-                    PopoverTitle { "Title" }
-                    PopoverDescription { "Description text here." }
                 }
+            }),
+        }
+        Popover::Content {
+            Popover::Header {
+                Popover::Title { "Title" }
+                Popover::Description { "Description text here." }
             }
         }
     }
@@ -117,17 +115,3 @@ Compose [`FieldGroup`](/docs/components/field), [`Field`](/docs/components/field
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="popover-rtl" direction="rtl" />
-
-## Accessibility
-
-`Popover` wires `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` between `PopoverTrigger` and `PopoverContent`, traps or manages focus cleanly according to `modal`, and restores focus to the trigger when dismissed via `Escape` or outside pointer interaction. Pass a `child` callback on `PopoverTrigger` when composing with `Button` so trigger attributes merge onto the button without nesting interactive elements.
-
-## API Reference
-
-| Component | Key Props |
-| --- | --- |
-| `Popover` | `open`, `default_open`, `on_open_change`, `modal` |
-| `PopoverTrigger` | `disabled`, `child`, `class` |
-| `PopoverAnchor` | `child`, `class` |
-| `PopoverContent` | `side` (`Option<PopoverSide>`), `align` (`PopoverAlign::Center`), `side_offset` (`4.0`), `align_offset`, `avoid_collisions`, `scroll_lock`, `force_mount`, `keep_mounted`, `class` |
-| `PopoverHeader` / `PopoverTitle` / `PopoverDescription` | `class` |

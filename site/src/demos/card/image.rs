@@ -1,13 +1,10 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Badge, BadgeVariant, Button, Card, CardAction, CardDescription, CardFooter, CardHeader,
-    CardTitle,
-};
+use shadcn_dioxus::{Badge, BadgeVariant, Button, Card};
 
 #[component]
 pub fn CardImage() -> Element {
     rsx! {
-        Card {
+        Card::Root {
             has_cover: true,
             has_footer: true,
             class: "relative mx-auto w-full max-w-sm pt-0",
@@ -17,18 +14,18 @@ pub fn CardImage() -> Element {
                 alt: "Event cover",
                 class: "relative z-20 aspect-video w-full object-cover brightness-60 grayscale dark:brightness-40",
             }
-            CardHeader {
+            Card::Header {
                 has_action: true,
                 has_description: true,
-                CardAction {
+                Card::Action {
                     Badge { variant: BadgeVariant::Secondary, "Featured" }
                 }
-                CardTitle { "Design systems meetup" }
-                CardDescription {
+                Card::Title { "Design systems meetup" }
+                Card::Description {
                     "A practical talk on component APIs, accessibility, and shipping faster."
                 }
             }
-            CardFooter {
+            Card::Footer {
                 Button { class: "w-full", "View Event" }
             }
         }

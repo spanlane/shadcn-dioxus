@@ -1,20 +1,18 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Card, CardContent, Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious,
-};
+use shadcn_dioxus::{Card, Carousel};
 
 #[component]
 pub fn CarouselSpacing() -> Element {
     rsx! {
-        Carousel { class: "w-full max-w-[12rem] sm:max-w-xs md:max-w-sm",
-            CarouselContent { class: "-ms-1",
+        Carousel::Root { class: "w-full max-w-[12rem] sm:max-w-xs md:max-w-sm",
+            Carousel::Content { class: "-ms-1",
                 for index in 1..=5usize {
-                    CarouselItem {
+                    Carousel::Item {
                         key: "{index}",
                         class: "basis-1/2 ps-1 lg:basis-1/3",
                         div { class: "p-1",
-                            Card {
-                                CardContent { class: "flex aspect-square items-center justify-center p-6",
+                            Card::Root {
+                                Card::Content { class: "flex aspect-square items-center justify-center p-6",
                                     span { class: "text-2xl font-semibold", "{index}" }
                                 }
                             }
@@ -22,8 +20,8 @@ pub fn CarouselSpacing() -> Element {
                     }
                 }
             }
-            CarouselPrevious {}
-            CarouselNext {}
+            Carousel::Previous {}
+            Carousel::Next {}
         }
     }
 }

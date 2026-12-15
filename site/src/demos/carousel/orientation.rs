@@ -1,24 +1,21 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Card, CardContent, Carousel, CarouselAlign, CarouselContent, CarouselItem, CarouselNext,
-    CarouselOptions, CarouselOrientation, CarouselPrevious,
-};
+use shadcn_dioxus::{Card, Carousel, CarouselAlign, CarouselOptions, CarouselOrientation};
 
 #[component]
 pub fn CarouselOrientationDemo() -> Element {
     rsx! {
-        Carousel {
+        Carousel::Root {
             opts: Some(CarouselOptions::new().with_align(CarouselAlign::Start)),
             orientation: Some(CarouselOrientation::Vertical),
             class: "w-full max-w-xs",
-            CarouselContent { class: "-mt-1 h-[270px]",
+            Carousel::Content { class: "-mt-1 h-[270px]",
                 for index in 1..=5usize {
-                    CarouselItem {
+                    Carousel::Item {
                         key: "{index}",
                         class: "basis-1/2 pt-1",
                         div { class: "p-1",
-                            Card {
-                                CardContent { class: "flex items-center justify-center p-6",
+                            Card::Root {
+                                Card::Content { class: "flex items-center justify-center p-6",
                                     span { class: "text-3xl font-semibold", "{index}" }
                                 }
                             }
@@ -26,8 +23,8 @@ pub fn CarouselOrientationDemo() -> Element {
                     }
                 }
             }
-            CarouselPrevious {}
-            CarouselNext {}
+            Carousel::Previous {}
+            Carousel::Next {}
         }
     }
 }

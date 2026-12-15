@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Accordion, AccordionContent, AccordionItem, AccordionMode, AccordionTrigger,
-};
+use shadcn_dioxus::{Accordion, AccordionMode};
 
 const ITEMS: &[(&str, &str, &str)] = &[
     (
@@ -24,14 +22,14 @@ const ITEMS: &[(&str, &str, &str)] = &[
 #[component]
 pub fn AccordionMultiple() -> Element {
     rsx! {
-        Accordion {
+        Accordion::Root {
             mode: AccordionMode::Multiple,
             default_values: Some(vec!["notifications".to_string()]),
             class: "max-w-lg",
             for (value, trigger, content) in ITEMS {
-                AccordionItem { key: "{value}", value: *value,
-                    AccordionTrigger { "{trigger}" }
-                    AccordionContent { "{content}" }
+                Accordion::Item { key: "{value}", value: *value,
+                    Accordion::Trigger { "{trigger}" }
+                    Accordion::Content { "{content}" }
                 }
             }
         }

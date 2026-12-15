@@ -904,6 +904,39 @@ pub fn ContextMenuShortcut(props: ContextMenuShortcutProps) -> Element {
     }
 }
 
+pub use self::{
+    ContextMenu as Root,
+    ContextMenuProps as RootProps,
+    ContextMenuTrigger as Trigger,
+    ContextMenuTriggerProps as TriggerProps,
+    ContextMenuGroup as Group,
+    ContextMenuGroupProps as GroupProps,
+    ContextMenuPortal as Portal,
+    ContextMenuPortalProps as PortalProps,
+    ContextMenuSub as Sub,
+    ContextMenuSubProps as SubProps,
+    ContextMenuRadioGroup as RadioGroup,
+    ContextMenuRadioGroupProps as RadioGroupProps,
+    ContextMenuContent as Content,
+    ContextMenuContentProps as ContentProps,
+    ContextMenuItem as Item,
+    ContextMenuItemProps as ItemProps,
+    ContextMenuSubTrigger as SubTrigger,
+    ContextMenuSubTriggerProps as SubTriggerProps,
+    ContextMenuSubContent as SubContent,
+    ContextMenuSubContentProps as SubContentProps,
+    ContextMenuCheckboxItem as CheckboxItem,
+    ContextMenuCheckboxItemProps as CheckboxItemProps,
+    ContextMenuRadioItem as RadioItem,
+    ContextMenuRadioItemProps as RadioItemProps,
+    ContextMenuLabel as Label,
+    ContextMenuLabelProps as LabelProps,
+    ContextMenuSeparator as Separator,
+    ContextMenuSeparatorProps as SeparatorProps,
+    ContextMenuShortcut as Shortcut,
+    ContextMenuShortcutProps as ShortcutProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

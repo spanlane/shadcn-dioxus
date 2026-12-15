@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{CalendarDate, DateField, DateFieldInput, DateFieldLabel, DateValue};
+use shadcn_dioxus::{CalendarDate, DateField, DateValue};
 
 #[component]
 pub fn DateFieldDemo() -> Element {
@@ -13,12 +13,12 @@ pub fn DateFieldDemo() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            DateField {
+            DateField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 on_value_change: move |next: Option<DateValue>| selected.set(next),
-                DateFieldLabel { "Appointment date" }
-                DateFieldInput {}
+                DateField::Label { "Appointment date" }
+                DateField::Input {}
             }
             p {
                 class: "text-xs text-muted-foreground",

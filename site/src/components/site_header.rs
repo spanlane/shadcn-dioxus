@@ -32,7 +32,7 @@ pub fn SiteHeader() -> Element {
 
     rsx! {
         header {
-            class: "sticky top-0 z-50 w-full bg-background",
+            class: "style-nova sticky top-0 z-50 w-full bg-background",
             div {
                 class: "container-wrapper px-6 group-has-data-[slot=designer]/layout:max-w-none 3xl:fixed:px-0",
                 div {

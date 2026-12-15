@@ -7,7 +7,7 @@ use crate::components::{
     ActiveTheme, Announcement, ExamplesNav, PageActions, PageHead, PageHeader,
     PageHeaderDescription, PageHeaderHeading, PageNav, ThemeSelector,
 };
-use crate::design_system::{ExtraStyleSheet, normalize_style, use_design_system};
+use crate::design_system::ExtraStyleSheet;
 use crate::examples::{find_example, render_example};
 use crate::routes::Route;
 
@@ -37,10 +37,6 @@ pub fn ExamplePage(slug: String) -> Element {
     );
     let secondary_cta_class =
         button_variants(ButtonVariant::Secondary, ButtonSize::Default, None);
-
-    let ds = use_design_system();
-    let active_style = normalize_style(&ds.current().style);
-    let portal_class = format!("style-{active_style} theme-container");
 
     rsx! {
         PageHead {
@@ -81,14 +77,14 @@ pub fn ExamplePage(slug: String) -> Element {
             }
             PageNav {
                 id: "examples",
-                class: "flex",
+                class: "style-nova flex",
                 ExamplesNav { class: "flex-1 overflow-hidden" }
                 ThemeSelector { class: "mr-4 hidden md:flex" }
             }
             div {
                 class: "container-wrapper flex flex-1 flex-col section-soft pb-6",
                 div {
-                    class: "container flex flex-1 scroll-mt-20 flex-col theme-container",
+                    class: "style-nova container flex flex-1 scroll-mt-20 flex-col theme-container",
                     div {
                         class: "flex flex-col overflow-hidden rounded-lg border bg-background bg-clip-padding has-[[data-slot=rtl-components]]:overflow-visible has-[[data-slot=rtl-components]]:border-0 has-[[data-slot=rtl-components]]:bg-transparent md:flex-1 xl:rounded-xl",
                         MonoxusConfig {
@@ -100,7 +96,7 @@ pub fn ExamplePage(slug: String) -> Element {
             }
             div {
                 id: "examples-theme-portal",
-                class: "{portal_class}",
+                class: "style-nova theme-container",
             }
         }
     }

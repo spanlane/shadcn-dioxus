@@ -1,21 +1,21 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Avatar, AvatarFallback, AvatarGroup, AvatarImage};
+use shadcn_dioxus::Avatar;
 
 #[component]
 pub fn AvatarGroupExample() -> Element {
     rsx! {
-        AvatarGroup { class: "grayscale",
-            Avatar {
-                AvatarImage { src: "https://github.com/shadcn.png", alt: "@shadcn" }
-                AvatarFallback { "CN" }
+        Avatar::Group { class: "grayscale",
+            Avatar::Root {
+                Avatar::Image { src: "https://github.com/shadcn.png", alt: "@shadcn" }
+                Avatar::Fallback { "CN" }
             }
-            Avatar {
-                AvatarImage { src: "https://github.com/maxleiter.png", alt: "@maxleiter" }
-                AvatarFallback { "LR" }
+            Avatar::Root {
+                Avatar::Image { src: "https://github.com/maxleiter.png", alt: "@maxleiter" }
+                Avatar::Fallback { "LR" }
             }
-            Avatar {
-                AvatarImage { src: "https://github.com/evilrabbit.png", alt: "@evilrabbit" }
-                AvatarFallback { "ER" }
+            Avatar::Root {
+                Avatar::Image { src: "https://github.com/evilrabbit.png", alt: "@evilrabbit" }
+                Avatar::Fallback { "ER" }
             }
         }
     }

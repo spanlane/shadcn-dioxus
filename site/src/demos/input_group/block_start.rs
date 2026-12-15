@@ -1,46 +1,43 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Copy, FileCode};
-use shadcn_dioxus::{
-    Field, FieldDescription, FieldGroup, FieldLabel, InputGroup, InputGroupAddon,
-    InputGroupAddonAlign, InputGroupButton, InputGroupButtonSize, InputGroupInput, InputGroupText,
-    InputGroupTextarea,
-};
+use shadcn_dioxus::{Field, InputGroup, InputGroupAddonAlign, InputGroupButtonSize};
 
 #[component]
 pub fn InputGroupBlockStart() -> Element {
     rsx! {
-        FieldGroup {
-            class: "w-full max-w-sm",
-            Field {
-                FieldLabel { r#for: "block-start-input", "Input" }
-                InputGroup {
+        Field::Group {
+            class: "max-w-sm",
+            Field::Root {
+                Field::Label { r#for: "block-start-input", "Input" }
+                InputGroup::Root {
+                    class: "h-auto",
                     has_block_addon: true,
-                    InputGroupInput {
+                    InputGroup::Input {
                         id: "block-start-input",
                         placeholder: "Enter your name",
                     }
-                    InputGroupAddon {
+                    InputGroup::Addon {
                         align: InputGroupAddonAlign::BlockStart,
-                        InputGroupText { "Full Name" }
+                        InputGroup::Text { "Full Name" }
                     }
                 }
-                FieldDescription { "Header positioned above the input." }
+                Field::Description { "Header positioned above the input." }
             }
-            Field {
-                FieldLabel { r#for: "block-start-textarea", "Textarea" }
-                InputGroup {
+            Field::Root {
+                Field::Label { r#for: "block-start-textarea", "Textarea" }
+                InputGroup::Root {
                     has_block_addon: true,
                     has_textarea: true,
-                    InputGroupTextarea {
+                    InputGroup::Textarea {
                         id: "block-start-textarea",
                         placeholder: "println!(\"Hello, world!\");",
                         class: "font-mono text-sm",
                     }
-                    InputGroupAddon {
+                    InputGroup::Addon {
                         align: InputGroupAddonAlign::BlockStart,
                         FileCode { class: "size-4 text-muted-foreground", "aria-hidden": "true" }
-                        InputGroupText { class: "font-mono", "main.rs" }
-                        InputGroupButton {
+                        InputGroup::Text { class: "font-mono", "main.rs" }
+                        InputGroup::Button {
                             size: InputGroupButtonSize::IconXs,
                             class: "ms-auto",
                             "aria-label": "Copy",
@@ -48,7 +45,7 @@ pub fn InputGroupBlockStart() -> Element {
                         }
                     }
                 }
-                FieldDescription { "Header positioned above the textarea." }
+                Field::Description { "Header positioned above the textarea." }
             }
         }
     }

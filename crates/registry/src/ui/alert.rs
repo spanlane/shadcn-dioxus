@@ -184,6 +184,17 @@ pub fn AlertAction(props: AlertActionProps) -> Element {
     }
 }
 
+pub use self::{
+    Alert as Root,
+    AlertProps as RootProps,
+    AlertTitle as Title,
+    AlertTitleProps as TitleProps,
+    AlertDescription as Description,
+    AlertDescriptionProps as DescriptionProps,
+    AlertAction as Action,
+    AlertActionProps as ActionProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

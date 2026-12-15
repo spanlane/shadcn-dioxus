@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Card, CardContent, CardDescription, CardHeader, CardTitle, Direction, Tabs, TabsContent,
-    TabsDirection, TabsList, TabsTrigger,
-};
+use shadcn_dioxus::{Card, Direction, Tabs, TabsDirection};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -94,68 +91,68 @@ pub fn TabsRtl() -> Element {
     };
 
     rsx! {
-        Tabs {
+        Tabs::Root {
             default_value: "overview",
             dir: Some(tabs_dir),
             class: "w-full max-w-sm",
-            TabsList {
+            Tabs::List {
                 "dir": dir_str,
-                TabsTrigger { value: "overview", "{t.overview}" }
-                TabsTrigger { value: "analytics", "{t.analytics}" }
-                TabsTrigger { value: "reports", "{t.reports}" }
-                TabsTrigger { value: "settings", "{t.settings}" }
+                Tabs::Trigger { value: "overview", "{t.overview}" }
+                Tabs::Trigger { value: "analytics", "{t.analytics}" }
+                Tabs::Trigger { value: "reports", "{t.reports}" }
+                Tabs::Trigger { value: "settings", "{t.settings}" }
             }
-            TabsContent {
+            Tabs::Content {
                 value: "overview",
-                Card {
+                Card::Root {
                     "dir": dir_str,
-                    CardHeader {
-                        CardTitle { "{t.overview_title}" }
-                        CardDescription { "{t.overview_desc}" }
+                    Card::Header {
+                        Card::Title { "{t.overview_title}" }
+                        Card::Description { "{t.overview_desc}" }
                     }
-                    CardContent {
+                    Card::Content {
                         class: "text-sm text-muted-foreground",
                         "{t.overview_content}"
                     }
                 }
             }
-            TabsContent {
+            Tabs::Content {
                 value: "analytics",
-                Card {
+                Card::Root {
                     "dir": dir_str,
-                    CardHeader {
-                        CardTitle { "{t.analytics_title}" }
-                        CardDescription { "{t.analytics_desc}" }
+                    Card::Header {
+                        Card::Title { "{t.analytics_title}" }
+                        Card::Description { "{t.analytics_desc}" }
                     }
-                    CardContent {
+                    Card::Content {
                         class: "text-sm text-muted-foreground",
                         "{t.analytics_content}"
                     }
                 }
             }
-            TabsContent {
+            Tabs::Content {
                 value: "reports",
-                Card {
+                Card::Root {
                     "dir": dir_str,
-                    CardHeader {
-                        CardTitle { "{t.reports_title}" }
-                        CardDescription { "{t.reports_desc}" }
+                    Card::Header {
+                        Card::Title { "{t.reports_title}" }
+                        Card::Description { "{t.reports_desc}" }
                     }
-                    CardContent {
+                    Card::Content {
                         class: "text-sm text-muted-foreground",
                         "{t.reports_content}"
                     }
                 }
             }
-            TabsContent {
+            Tabs::Content {
                 value: "settings",
-                Card {
+                Card::Root {
                     "dir": dir_str,
-                    CardHeader {
-                        CardTitle { "{t.settings_title}" }
-                        CardDescription { "{t.settings_desc}" }
+                    Card::Header {
+                        Card::Title { "{t.settings_title}" }
+                        Card::Description { "{t.settings_desc}" }
                     }
-                    CardContent {
+                    Card::Content {
                         class: "text-sm text-muted-foreground",
                         "{t.settings_content}"
                     }

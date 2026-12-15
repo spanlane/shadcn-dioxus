@@ -52,14 +52,12 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::{Badge, BadgeVariant};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Badge { variant: BadgeVariant::Secondary, "Badge" }
-    }
+```rust showLineNumbers
+rsx! {
+    Badge { variant: BadgeVariant::Secondary, "Badge" }
 }
 ```
 
@@ -112,7 +110,3 @@ Displays a compact label or polymorphic link styled as a badge.
 | `icon_end` | `bool` | `false` | Adjusts inline-end padding when a trailing icon or spinner is present. |
 | `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Polymorphic render callback for rendering an `<a>` or custom element. |
 | `class` | `Option<String>` | `None` | Additional classes merged onto the badge. |
-
-## Accessibility
-
-`Badge` renders a `<span>` by default for static status labels. When a badge navigates or triggers an action, pass a real `<a>` or `<button>` via the `child` callback so it receives keyboard focus, exposes the proper interactive role, and displays the built-in focus ring. Mark decorative icons inside badges with `aria-hidden="true"`.

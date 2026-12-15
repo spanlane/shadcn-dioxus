@@ -43,28 +43,23 @@ shadcn-dioxus add empty
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use dioxus_icons::lucide::FolderCode;
-use shadcn_dioxus::{
-    Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyMediaVariant,
-    EmptyTitle,
-};
+use shadcn_dioxus::{Button, Empty, EmptyMediaVariant};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Empty {
-            EmptyHeader {
-                EmptyMedia {
-                    variant: EmptyMediaVariant::Icon,
-                    FolderCode { class: "size-6", "aria-hidden": "true" }
-                }
-                EmptyTitle { "No data" }
-                EmptyDescription { "No data found" }
+```rust showLineNumbers
+rsx! {
+    Empty::Root {
+        Empty::Header {
+            Empty::Media {
+                variant: EmptyMediaVariant::Icon,
+                FolderCode { class: "size-6", "aria-hidden": "true" }
             }
-            EmptyContent {
-                Button { "Add data" }
-            }
+            Empty::Title { "No data" }
+            Empty::Description { "No data found" }
+        }
+        Empty::Content {
+            Button { "Add data" }
         }
     }
 }
@@ -118,10 +113,6 @@ You can place an `InputGroup` inside `EmptyContent` for search-oriented empty st
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="empty-rtl" direction="rtl" />
-
-## Accessibility
-
-`Empty` composes structured layout containers (`EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent`). Mark decorative icons inside `EmptyMedia` with `aria-hidden="true"` and provide clear, actionable button or link labels inside `EmptyContent`.
 
 ## API Reference
 

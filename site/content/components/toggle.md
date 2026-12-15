@@ -3,6 +3,9 @@ title: Toggle
 description: A two-state button that can be either on or off.
 section: Components
 order: 110
+links:
+  doc: monoxus:toggle
+  api: monoxus:toggle#api-reference
 ---
 
 <ComponentPreview
@@ -52,18 +55,16 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::icons::Bold;
 use shadcn_dioxus::{Toggle, ToggleVariant};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Toggle {
-            variant: ToggleVariant::Outline,
-            "aria-label": "Toggle bold",
-            Bold {}
-        }
+```rust showLineNumbers
+rsx! {
+    Toggle {
+        variant: ToggleVariant::Outline,
+        "aria-label": "Toggle bold",
+        Bold {}
     }
 }
 ```
@@ -97,22 +98,3 @@ Pass `disabled: true` to prevent interaction.
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="toggle-rtl" direction="rtl" />
-
-## API Reference
-
-### Toggle
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `variant` | `ToggleVariant` | `Default` | Visual style (`Default` or `Outline`). |
-| `size` | `ToggleSize` | `Default` | Control size (`Sm`, `Default`, or `Lg`). |
-| `pressed` | `Option<bool>` | `None` | Controlled pressed state. |
-| `default_pressed` | `bool` | `false` | Initial uncontrolled pressed state. |
-| `on_pressed_change` | `Option<EventHandler<bool>>` | `None` | Fired whenever the pressed state changes. |
-| `disabled` | `bool` | `false` | Prevents user interaction and removes the toggle from tab order. |
-| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Custom child render callback receiving merged toggle attributes. |
-| `class` | `Option<String>` | `None` | Additional CSS classes merged with `toggle_variants`. |
-
-## Accessibility
-
-`Toggle` renders a `<button>` with `aria-pressed="true" | "false"` and `data-state="on" | "off"`, toggled via `Space` or `Enter`. Always provide a descriptive `aria-label` when rendering an icon-only toggle so screen readers announce its action.

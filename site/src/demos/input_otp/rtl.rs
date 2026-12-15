@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldLabel, InputOTP, InputOTPGroup, InputOTPSlot};
+use shadcn_dioxus::{Field, InputOTP};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -26,22 +26,22 @@ pub fn InputOtpRtl() -> Element {
     let dir_str = lang.dir_str();
 
     rsx! {
-        Field {
+        Field::Root {
             class: "mx-auto max-w-xs",
             dir: dir_str,
-            FieldLabel { r#for: "input-otp-rtl", "{t.verification_code}" }
-            InputOTP {
+            Field::Label { r#for: "input-otp-rtl", "{t.verification_code}" }
+            InputOTP::Root {
                 max_length: 6,
                 default_value: "123456",
                 input_id: "input-otp-rtl",
                 dir: dir_str,
-                InputOTPGroup {
-                    InputOTPSlot { index: 0 }
-                    InputOTPSlot { index: 1 }
-                    InputOTPSlot { index: 2 }
-                    InputOTPSlot { index: 3 }
-                    InputOTPSlot { index: 4 }
-                    InputOTPSlot { index: 5 }
+                InputOTP::Group {
+                    InputOTP::Slot { index: 0 }
+                    InputOTP::Slot { index: 1 }
+                    InputOTP::Slot { index: 2 }
+                    InputOTP::Slot { index: 3 }
+                    InputOTP::Slot { index: 4 }
+                    InputOTP::Slot { index: 5 }
                 }
             }
         }

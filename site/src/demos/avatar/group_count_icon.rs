@@ -1,26 +1,24 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::Plus;
-use shadcn_dioxus::{
-    Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage, AvatarSize,
-};
+use shadcn_dioxus::{Avatar, AvatarSize};
 
 #[component]
 pub fn AvatarGroupCountIconExample() -> Element {
     rsx! {
-        AvatarGroup { class: "grayscale",
-            Avatar {
-                AvatarImage { src: "https://github.com/shadcn.png", alt: "@shadcn" }
-                AvatarFallback { "CN" }
+        Avatar::Group { class: "grayscale",
+            Avatar::Root {
+                Avatar::Image { src: "https://github.com/shadcn.png", alt: "@shadcn" }
+                Avatar::Fallback { "CN" }
             }
-            Avatar {
-                AvatarImage { src: "https://github.com/maxleiter.png", alt: "@maxleiter" }
-                AvatarFallback { "LR" }
+            Avatar::Root {
+                Avatar::Image { src: "https://github.com/maxleiter.png", alt: "@maxleiter" }
+                Avatar::Fallback { "LR" }
             }
-            Avatar {
-                AvatarImage { src: "https://github.com/evilrabbit.png", alt: "@evilrabbit" }
-                AvatarFallback { "ER" }
+            Avatar::Root {
+                Avatar::Image { src: "https://github.com/evilrabbit.png", alt: "@evilrabbit" }
+                Avatar::Fallback { "ER" }
             }
-            AvatarGroupCount { size: Some(AvatarSize::Default),
+            Avatar::GroupCount { size: Some(AvatarSize::Default),
                 Plus {}
             }
         }

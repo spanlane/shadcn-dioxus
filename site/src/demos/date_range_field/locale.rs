@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, CalendarDate, CalendarLocale, DateRangeField,
-    DateRangeFieldEndInput, DateRangeFieldLabel, DateRangeFieldStartInput, DateValue,
+    Button, ButtonSize, ButtonVariant, CalendarDate, CalendarLocale, DateRangeField, DateValue,
     DateValueRange,
 };
 
@@ -38,16 +37,16 @@ pub fn DateRangeFieldLocale() -> Element {
                     }
                 }
             }
-            DateRangeField {
+            DateRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 locale: Some(locale),
-                DateRangeFieldLabel { "Localized range" }
+                DateRangeField::Label { "Localized range" }
                 div {
                     class: "flex items-center gap-2",
-                    DateRangeFieldStartInput {}
+                    DateRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    DateRangeFieldEndInput {}
+                    DateRangeField::EndInput {}
                 }
             }
         }

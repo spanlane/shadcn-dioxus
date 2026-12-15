@@ -1,26 +1,23 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Cloud;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Empty, EmptyContent, EmptyDescription, EmptyHeader,
-    EmptyMedia, EmptyMediaVariant, EmptyTitle,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Empty, EmptyMediaVariant};
 
 #[component]
 pub fn EmptyOutline() -> Element {
     rsx! {
-        Empty {
+        Empty::Root {
             class: "border border-dashed",
-            EmptyHeader {
-                EmptyMedia {
+            Empty::Header {
+                Empty::Media {
                     variant: EmptyMediaVariant::Icon,
                     Cloud { "aria-hidden": "true" }
                 }
-                EmptyTitle { "Cloud Storage Empty" }
-                EmptyDescription {
+                Empty::Title { "Cloud Storage Empty" }
+                Empty::Description {
                     "Upload files to your cloud storage to access them anywhere."
                 }
             }
-            EmptyContent {
+            Empty::Content {
                 Button {
                     variant: ButtonVariant::Outline,
                     size: ButtonSize::Sm,

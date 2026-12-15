@@ -1,10 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Bluetooth;
-use shadcn_dioxus::{
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-    AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogSize, AlertDialogTitle,
-    AlertDialogTrigger, Button, ButtonVariant, Direction,
-};
+use shadcn_dioxus::{AlertDialog, AlertDialogSize, Button, ButtonVariant, Direction};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -71,8 +67,8 @@ pub fn AlertDialogRtl() -> Element {
 
     rsx! {
         div { class: "flex gap-4", dir: "{dir_str}",
-            AlertDialog {
-                AlertDialogTrigger {
+            AlertDialog::Root {
+                AlertDialog::Trigger {
                     child: Callback::new(move |attrs: Vec<Attribute>| {
                         rsx! {
                             Button {
@@ -83,21 +79,21 @@ pub fn AlertDialogRtl() -> Element {
                         }
                     }),
                 }
-                AlertDialogContent {
+                AlertDialog::Content {
                     dir: "{dir_str}",
                     "data-lang": data_lang,
-                    AlertDialogHeader {
-                        AlertDialogTitle { "{copy.title}" }
-                        AlertDialogDescription { "{copy.description}" }
+                    AlertDialog::Header {
+                        AlertDialog::Title { "{copy.title}" }
+                        AlertDialog::Description { "{copy.description}" }
                     }
-                    AlertDialogFooter {
-                        AlertDialogCancel { "{copy.cancel}" }
-                        AlertDialogAction { "{copy.continue_label}" }
+                    AlertDialog::Footer {
+                        AlertDialog::Cancel { "{copy.cancel}" }
+                        AlertDialog::Action { "{copy.continue_label}" }
                     }
                 }
             }
-            AlertDialog {
-                AlertDialogTrigger {
+            AlertDialog::Root {
+                AlertDialog::Trigger {
                     child: Callback::new(move |attrs: Vec<Attribute>| {
                         rsx! {
                             Button {
@@ -108,20 +104,20 @@ pub fn AlertDialogRtl() -> Element {
                         }
                     }),
                 }
-                AlertDialogContent {
+                AlertDialog::Content {
                     size: AlertDialogSize::Sm,
                     dir: "{dir_str}",
                     "data-lang": data_lang,
-                    AlertDialogHeader {
-                        AlertDialogMedia {
+                    AlertDialog::Header {
+                        AlertDialog::Media {
                             Bluetooth { class: "size-6", "aria-hidden": "true" }
                         }
-                        AlertDialogTitle { "{copy.small_title}" }
-                        AlertDialogDescription { "{copy.small_description}" }
+                        AlertDialog::Title { "{copy.small_title}" }
+                        AlertDialog::Description { "{copy.small_description}" }
                     }
-                    AlertDialogFooter {
-                        AlertDialogCancel { "{copy.dont_allow}" }
-                        AlertDialogAction { "{copy.allow}" }
+                    AlertDialog::Footer {
+                        AlertDialog::Cancel { "{copy.dont_allow}" }
+                        AlertDialog::Action { "{copy.allow}" }
                     }
                 }
             }

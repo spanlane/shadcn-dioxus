@@ -469,6 +469,29 @@ pub fn SheetDescription(props: SheetDescriptionProps) -> Element {
     }
 }
 
+pub use self::{
+    Sheet as Root,
+    SheetProps as RootProps,
+    SheetTrigger as Trigger,
+    SheetTriggerProps as TriggerProps,
+    SheetClose as Close,
+    SheetCloseProps as CloseProps,
+    SheetPortal as Portal,
+    SheetPortalProps as PortalProps,
+    SheetOverlay as Overlay,
+    SheetOverlayProps as OverlayProps,
+    SheetContent as Content,
+    SheetContentProps as ContentProps,
+    SheetHeader as Header,
+    SheetHeaderProps as HeaderProps,
+    SheetFooter as Footer,
+    SheetFooterProps as FooterProps,
+    SheetTitle as Title,
+    SheetTitleProps as TitleProps,
+    SheetDescription as Description,
+    SheetDescriptionProps as DescriptionProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

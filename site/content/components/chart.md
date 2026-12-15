@@ -347,7 +347,7 @@ let chart_config = ChartConfig::new()
 
 A chart tooltip contains a label, name, indicator and value. You can use a combination of these to customize your tooltip.
 
-<ComponentPreview name="chart-tooltip" hideCode previewClassName="h-72" />
+<ComponentPreview name="chart-tooltip" hideCode />
 
 You can turn on/off any of these using the `hide_label` and `hide_indicator` props and customize the indicator style using the `indicator` prop. Use `label_key` and `name_key` to select a custom config key for the tooltip label and series name.
 

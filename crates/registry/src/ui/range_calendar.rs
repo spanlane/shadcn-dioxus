@@ -893,6 +893,33 @@ pub fn RangeCalendarDay(props: RangeCalendarDayProps) -> Element {
     }
 }
 
+pub use self::{
+    RangeCalendar as Root,
+    RangeCalendarProps as RootProps,
+    RangeCalendarHeader as Header,
+    RangeCalendarHeaderProps as HeaderProps,
+    RangeCalendarHeading as Heading,
+    RangeCalendarHeadingProps as HeadingProps,
+    RangeCalendarPrevButton as PrevButton,
+    RangeCalendarPrevButtonProps as PrevButtonProps,
+    RangeCalendarNextButton as NextButton,
+    RangeCalendarNextButtonProps as NextButtonProps,
+    RangeCalendarGrid as Grid,
+    RangeCalendarGridProps as GridProps,
+    RangeCalendarGridHead as GridHead,
+    RangeCalendarGridHeadProps as GridHeadProps,
+    RangeCalendarGridBody as GridBody,
+    RangeCalendarGridBodyProps as GridBodyProps,
+    RangeCalendarGridRow as GridRow,
+    RangeCalendarGridRowProps as GridRowProps,
+    RangeCalendarHeadCell as HeadCell,
+    RangeCalendarHeadCellProps as HeadCellProps,
+    RangeCalendarCell as Cell,
+    RangeCalendarCellProps as CellProps,
+    RangeCalendarDay as Day,
+    RangeCalendarDayProps as DayProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

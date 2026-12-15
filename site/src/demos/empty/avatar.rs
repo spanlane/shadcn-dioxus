@@ -1,32 +1,29 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Avatar, AvatarFallback, AvatarImage, Button, ButtonSize, Empty, EmptyContent,
-    EmptyDescription, EmptyHeader, EmptyMedia, EmptyMediaVariant, EmptyTitle,
-};
+use shadcn_dioxus::{Avatar, Button, ButtonSize, Empty, EmptyMediaVariant};
 
 #[component]
 pub fn EmptyAvatar() -> Element {
     rsx! {
-        Empty {
-            EmptyHeader {
-                EmptyMedia {
+        Empty::Root {
+            Empty::Header {
+                Empty::Media {
                     variant: EmptyMediaVariant::Default,
-                    Avatar {
+                    Avatar::Root {
                         class: "size-12",
-                        AvatarImage {
+                        Avatar::Image {
                             src: "https://github.com/shadcn.png",
                             alt: "@shadcn",
                             class: "grayscale",
                         }
-                        AvatarFallback { "LR" }
+                        Avatar::Fallback { "LR" }
                     }
                 }
-                EmptyTitle { "User Offline" }
-                EmptyDescription {
+                Empty::Title { "User Offline" }
+                Empty::Description {
                     "This user is currently offline. You can leave a message to notify them or try again later."
                 }
             }
-            EmptyContent {
+            Empty::Content {
                 Button { size: ButtonSize::Sm, "Leave Message" }
             }
         }

@@ -187,6 +187,15 @@ pub fn NativeSelectOptGroup(props: NativeSelectOptGroupProps) -> Element {
     }
 }
 
+pub use self::{
+    NativeSelect as Root,
+    NativeSelectProps as RootProps,
+    NativeSelectOption as Option,
+    NativeSelectOptionProps as OptionProps,
+    NativeSelectOptGroup as OptGroup,
+    NativeSelectOptGroupProps as OptGroupProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

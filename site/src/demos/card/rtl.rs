@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonType, ButtonVariant, Card, CardAction, CardContent, CardDescription, CardFooter,
-    CardHeader, CardTitle, Input, Label,
-};
+use shadcn_dioxus::{Button, ButtonType, ButtonVariant, Card, Input, Label};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -56,20 +53,20 @@ pub fn CardRtl() -> Element {
     let t = TRANSLATIONS.get(lang);
 
     rsx! {
-        Card {
+        Card::Root {
             class: "w-full max-w-sm",
             has_footer: true,
             "dir": lang.dir_str(),
-            CardHeader {
+            Card::Header {
                 has_action: true,
                 has_description: true,
-                CardTitle { "{t.title}" }
-                CardDescription { "{t.description}" }
-                CardAction {
+                Card::Title { "{t.title}" }
+                Card::Description { "{t.description}" }
+                Card::Action {
                     Button { variant: ButtonVariant::Link, "{t.sign_up}" }
                 }
             }
-            CardContent {
+            Card::Content {
                 form {
                     div {
                         class: "flex flex-col gap-6",
@@ -103,7 +100,7 @@ pub fn CardRtl() -> Element {
                     }
                 }
             }
-            CardFooter {
+            Card::Footer {
                 class: "flex-col gap-2",
                 Button {
                     r#type: ButtonType::Submit,

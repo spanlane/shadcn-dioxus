@@ -347,6 +347,23 @@ pub fn PopoverDescription(props: PopoverDescriptionProps) -> Element {
     }
 }
 
+pub use self::{
+    Popover as Root,
+    PopoverProps as RootProps,
+    PopoverTrigger as Trigger,
+    PopoverTriggerProps as TriggerProps,
+    PopoverContent as Content,
+    PopoverContentProps as ContentProps,
+    PopoverAnchor as Anchor,
+    PopoverAnchorProps as AnchorProps,
+    PopoverHeader as Header,
+    PopoverHeaderProps as HeaderProps,
+    PopoverTitle as Title,
+    PopoverTitleProps as TitleProps,
+    PopoverDescription as Description,
+    PopoverDescriptionProps as DescriptionProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

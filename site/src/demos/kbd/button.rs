@@ -7,7 +7,7 @@ pub fn KbdButton() -> Element {
         Button {
             variant: ButtonVariant::Outline,
             "Accept"
-            Kbd {
+            Kbd::Root {
                 "data-icon": "inline-end",
                 class: "translate-x-0.5",
                 "⏎"

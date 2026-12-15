@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Input, Label, Sheet, SheetClose, SheetContent, SheetDescription,
-    SheetFooter, SheetHeader, SheetTitle, SheetTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Input, Label, Sheet};
 
 #[component]
 pub fn SheetDemo() -> Element {
@@ -10,8 +7,8 @@ pub fn SheetDemo() -> Element {
     let mut username = use_signal(|| "@peduarte".to_string());
 
     rsx! {
-        Sheet {
-            SheetTrigger {
+        Sheet::Root {
+            Sheet::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -22,10 +19,10 @@ pub fn SheetDemo() -> Element {
                     }
                 }),
             }
-            SheetContent {
-                SheetHeader {
-                    SheetTitle { "Edit profile" }
-                    SheetDescription {
+            Sheet::Content {
+                Sheet::Header {
+                    Sheet::Title { "Edit profile" }
+                    Sheet::Description {
                         "Make changes to your profile here. Click save when you're done."
                     }
                 }
@@ -50,8 +47,8 @@ pub fn SheetDemo() -> Element {
                         }
                     }
                 }
-                SheetFooter {
-                    SheetClose {
+                Sheet::Footer {
+                    Sheet::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -61,7 +58,7 @@ pub fn SheetDemo() -> Element {
                             }
                         }),
                     }
-                    SheetClose {
+                    Sheet::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

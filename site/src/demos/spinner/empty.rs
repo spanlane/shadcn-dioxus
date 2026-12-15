@@ -1,25 +1,22 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Empty, EmptyContent, EmptyDescription, EmptyHeader,
-    EmptyMedia, EmptyMediaVariant, EmptyTitle, Spinner,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Empty, EmptyMediaVariant, Spinner};
 
 #[component]
 pub fn SpinnerEmpty() -> Element {
     rsx! {
-        Empty {
+        Empty::Root {
             class: "w-full",
-            EmptyHeader {
-                EmptyMedia {
+            Empty::Header {
+                Empty::Media {
                     variant: EmptyMediaVariant::Icon,
                     Spinner {}
                 }
-                EmptyTitle { "Processing your request" }
-                EmptyDescription {
+                Empty::Title { "Processing your request" }
+                Empty::Description {
                     "Please wait while we process your request. Do not refresh the page."
                 }
             }
-            EmptyContent {
+            Empty::Content {
                 Button {
                     variant: ButtonVariant::Outline,
                     size: ButtonSize::Sm,

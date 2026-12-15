@@ -1,8 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Button, ButtonType, ButtonVariant, Checkbox, CheckedState, Field, FieldDescription, FieldGroup,
-    FieldLabel, FieldLegend, FieldOrientation, FieldSeparator, FieldSet, Input, Select,
-    SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue, Textarea,
+    Button, ButtonType, ButtonVariant, Checkbox, CheckedState, Field, FieldOrientation, Input,
+    Select, Textarea,
 };
 
 #[component]
@@ -12,13 +11,13 @@ pub fn FieldDemo() -> Element {
             class: "w-full max-w-md",
             form {
                 onsubmit: move |evt: FormEvent| evt.prevent_default(),
-                FieldGroup {
-                    FieldSet {
-                        FieldLegend { "Payment Method" }
-                        FieldDescription { "All transactions are secure and encrypted" }
-                        FieldGroup {
-                            Field {
-                                FieldLabel {
+                Field::Group {
+                    Field::Set {
+                        Field::Legend { "Payment Method" }
+                        Field::Description { "All transactions are secure and encrypted" }
+                        Field::Group {
+                            Field::Root {
+                                Field::Label {
                                     r#for: "checkout-card-name",
                                     "Name on Card"
                                 }
@@ -28,8 +27,8 @@ pub fn FieldDemo() -> Element {
                                     required: true,
                                 }
                             }
-                            Field {
-                                FieldLabel {
+                            Field::Root {
+                                Field::Label {
                                     r#for: "checkout-card-number",
                                     "Card Number"
                                 }
@@ -38,52 +37,52 @@ pub fn FieldDemo() -> Element {
                                     placeholder: "1234 5678 9012 3456",
                                     required: true,
                                 }
-                                FieldDescription { "Enter your 16-digit card number" }
+                                Field::Description { "Enter your 16-digit card number" }
                             }
                             div {
                                 class: "grid grid-cols-3 gap-4",
-                                Field {
-                                    FieldLabel {
+                                Field::Root {
+                                    Field::Label {
                                         r#for: "checkout-exp-month",
                                         "Month"
                                     }
-                                    Select {
-                                        SelectTrigger {
+                                    Select::Root {
+                                        Select::Trigger {
                                             id: "checkout-exp-month",
                                             class: "w-full",
-                                            SelectValue { placeholder: "MM" }
+                                            Select::Value { placeholder: "MM" }
                                         }
-                                        SelectContent {
-                                            SelectGroup {
+                                        Select::Content {
+                                            Select::Group {
                                                 for m in ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"] {
-                                                    SelectItem { key: "{m}", value: "{m}", "{m}" }
+                                                    Select::Item { key: "{m}", value: "{m}", "{m}" }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                                Field {
-                                    FieldLabel {
+                                Field::Root {
+                                    Field::Label {
                                         r#for: "checkout-exp-year",
                                         "Year"
                                     }
-                                    Select {
-                                        SelectTrigger {
+                                    Select::Root {
+                                        Select::Trigger {
                                             id: "checkout-exp-year",
                                             class: "w-full",
-                                            SelectValue { placeholder: "YYYY" }
+                                            Select::Value { placeholder: "YYYY" }
                                         }
-                                        SelectContent {
-                                            SelectGroup {
+                                        Select::Content {
+                                            Select::Group {
                                                 for y in ["2024", "2025", "2026", "2027", "2028", "2029"] {
-                                                    SelectItem { key: "{y}", value: "{y}", "{y}" }
+                                                    Select::Item { key: "{y}", value: "{y}", "{y}" }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                                Field {
-                                    FieldLabel {
+                                Field::Root {
+                                    Field::Label {
                                         r#for: "checkout-cvv",
                                         "CVV"
                                     }
@@ -96,20 +95,20 @@ pub fn FieldDemo() -> Element {
                             }
                         }
                     }
-                    FieldSeparator {}
-                    FieldSet {
-                        FieldLegend { "Billing Address" }
-                        FieldDescription {
+                    Field::Separator {}
+                    Field::Set {
+                        Field::Legend { "Billing Address" }
+                        Field::Description {
                             "The billing address associated with your payment method"
                         }
-                        FieldGroup {
-                            Field {
+                        Field::Group {
+                            Field::Root {
                                 orientation: FieldOrientation::Horizontal,
                                 Checkbox {
                                     id: "checkout-same-as-shipping",
                                     default_checked: CheckedState::Checked,
                                 }
-                                FieldLabel {
+                                Field::Label {
                                     r#for: "checkout-same-as-shipping",
                                     class: "font-normal",
                                     "Same as shipping address"
@@ -117,10 +116,10 @@ pub fn FieldDemo() -> Element {
                             }
                         }
                     }
-                    FieldSet {
-                        FieldGroup {
-                            Field {
-                                FieldLabel {
+                    Field::Set {
+                        Field::Group {
+                            Field::Root {
+                                Field::Label {
                                     r#for: "checkout-comments",
                                     "Comments"
                                 }
@@ -132,7 +131,7 @@ pub fn FieldDemo() -> Element {
                             }
                         }
                     }
-                    Field {
+                    Field::Root {
                         orientation: FieldOrientation::Horizontal,
                         Button { r#type: ButtonType::Submit, "Submit" }
                         Button {

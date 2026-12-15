@@ -1,24 +1,24 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::{Bold, Italic, Underline};
-use shadcn_dioxus::{ToggleGroup, ToggleGroupItem, ToggleGroupMode};
+use shadcn_dioxus::{ToggleGroup, ToggleGroupMode};
 
 #[component]
 pub fn ToggleGroupDisabled() -> Element {
     rsx! {
-        ToggleGroup {
+        ToggleGroup::Root {
             r#type: ToggleGroupMode::Multiple,
             disabled: true,
-            ToggleGroupItem {
+            ToggleGroup::Item {
                 value: "bold",
                 "aria-label": "Toggle bold",
                 Bold {}
             }
-            ToggleGroupItem {
+            ToggleGroup::Item {
                 value: "italic",
                 "aria-label": "Toggle italic",
                 Italic {}
             }
-            ToggleGroupItem {
+            ToggleGroup::Item {
                 value: "underline",
                 "aria-label": "Toggle underline",
                 Underline {}

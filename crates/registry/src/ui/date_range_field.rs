@@ -430,6 +430,21 @@ pub fn DateRangeFieldSegment(props: DateRangeFieldSegmentProps) -> Element {
     }
 }
 
+pub use self::{
+    DateRangeField as Root,
+    DateRangeFieldProps as RootProps,
+    DateRangeFieldLabel as Label,
+    DateRangeFieldLabelProps as LabelProps,
+    DateRangeFieldInput as Input,
+    DateRangeFieldInputProps as InputProps,
+    DateRangeFieldStartInput as StartInput,
+    DateRangeFieldEndpointInputProps as StartInputProps,
+    DateRangeFieldEndInput as EndInput,
+    DateRangeFieldEndpointInputProps as EndInputProps,
+    DateRangeFieldSegment as Segment,
+    DateRangeFieldSegmentProps as SegmentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

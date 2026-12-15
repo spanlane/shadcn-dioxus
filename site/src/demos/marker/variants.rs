@@ -1,18 +1,18 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Marker, MarkerContent, MarkerVariant};
+use shadcn_dioxus::{Marker, MarkerVariant};
 
 #[component]
 pub fn MarkerVariants() -> Element {
     rsx! {
         div { class: "flex w-full max-w-sm flex-col gap-8 py-12",
-            Marker {
-                MarkerContent { "A default marker for inline notes." }
+            Marker::Root {
+                Marker::Content { "A default marker for inline notes." }
             }
-            Marker { variant: MarkerVariant::Separator,
-                MarkerContent { "A separator marker" }
+            Marker::Root { variant: MarkerVariant::Separator,
+                Marker::Content { "A separator marker" }
             }
-            Marker { variant: MarkerVariant::Border,
-                MarkerContent { "A border marker for row boundaries." }
+            Marker::Root { variant: MarkerVariant::Border,
+                Marker::Content { "A border marker for row boundaries." }
             }
         }
     }

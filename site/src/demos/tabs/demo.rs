@@ -1,76 +1,73 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Card, CardContent, CardDescription, CardHeader, CardTitle, Tabs, TabsContent, TabsList,
-    TabsTrigger,
-};
+use shadcn_dioxus::{Card, Tabs};
 
 #[component]
 pub fn TabsDemo() -> Element {
     rsx! {
-        Tabs {
+        Tabs::Root {
             default_value: "overview",
             class: "w-[400px]",
-            TabsList {
-                TabsTrigger { value: "overview", "Overview" }
-                TabsTrigger { value: "analytics", "Analytics" }
-                TabsTrigger { value: "reports", "Reports" }
-                TabsTrigger { value: "settings", "Settings" }
+            Tabs::List {
+                Tabs::Trigger { value: "overview", "Overview" }
+                Tabs::Trigger { value: "analytics", "Analytics" }
+                Tabs::Trigger { value: "reports", "Reports" }
+                Tabs::Trigger { value: "settings", "Settings" }
             }
-            TabsContent {
+            Tabs::Content {
                 value: "overview",
-                Card {
-                    CardHeader {
-                        CardTitle { "Overview" }
-                        CardDescription {
+                Card::Root {
+                    Card::Header {
+                        Card::Title { "Overview" }
+                        Card::Description {
                             "View your key metrics and recent project activity. Track progress across all your active projects."
                         }
                     }
-                    CardContent {
+                    Card::Content {
                         class: "text-sm text-muted-foreground",
                         "You have 12 active projects and 3 pending tasks."
                     }
                 }
             }
-            TabsContent {
+            Tabs::Content {
                 value: "analytics",
-                Card {
-                    CardHeader {
-                        CardTitle { "Analytics" }
-                        CardDescription {
+                Card::Root {
+                    Card::Header {
+                        Card::Title { "Analytics" }
+                        Card::Description {
                             "Track performance and user engagement metrics. Monitor trends and identify growth opportunities."
                         }
                     }
-                    CardContent {
+                    Card::Content {
                         class: "text-sm text-muted-foreground",
                         "Page views are up 25% compared to last month."
                     }
                 }
             }
-            TabsContent {
+            Tabs::Content {
                 value: "reports",
-                Card {
-                    CardHeader {
-                        CardTitle { "Reports" }
-                        CardDescription {
+                Card::Root {
+                    Card::Header {
+                        Card::Title { "Reports" }
+                        Card::Description {
                             "Generate and download your detailed reports. Export data in multiple formats for analysis."
                         }
                     }
-                    CardContent {
+                    Card::Content {
                         class: "text-sm text-muted-foreground",
                         "You have 5 reports ready and available to export."
                     }
                 }
             }
-            TabsContent {
+            Tabs::Content {
                 value: "settings",
-                Card {
-                    CardHeader {
-                        CardTitle { "Settings" }
-                        CardDescription {
+                Card::Root {
+                    Card::Header {
+                        Card::Title { "Settings" }
+                        Card::Description {
                             "Manage your account preferences and options. Customize your experience to fit your needs."
                         }
                     }
-                    CardContent {
+                    Card::Content {
                         class: "text-sm text-muted-foreground",
                         "Configure notifications, security, and themes."
                     }

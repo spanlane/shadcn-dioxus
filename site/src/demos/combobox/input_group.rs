@@ -1,10 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Globe;
-use shadcn_dioxus::{
-    Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput,
-    ComboboxItem, ComboboxItemData, ComboboxLabel, ComboboxList, InputGroupAddon,
-    InputGroupAddonAlign,
-};
+use shadcn_dioxus::{Combobox, ComboboxItemData, InputGroup, InputGroupAddonAlign};
 
 const TIMEZONE_GROUPS: &[(&str, &[&str])] = &[
     (
@@ -45,21 +41,21 @@ pub fn ComboboxInputGroup() -> Element {
         .collect();
 
     rsx! {
-        Combobox { items: items,
-            ComboboxInput { placeholder: "Select a timezone",
-                InputGroupAddon { align: InputGroupAddonAlign::InlineStart,
+        Combobox::Root { items: items,
+            Combobox::Input { placeholder: "Select a timezone",
+                InputGroup::Addon { align: InputGroupAddonAlign::InlineStart,
                     Globe { class: "size-4", "aria-hidden": "true" }
                 }
             }
-            ComboboxContent { align_offset: -28.0, class: "w-60",
-                ComboboxEmpty { "No timezones found." }
-                ComboboxList {
+            Combobox::Content { align_offset: -28.0, class: "w-60",
+                Combobox::Empty { "No timezones found." }
+                Combobox::List {
                     for (region, zones) in TIMEZONE_GROUPS {
-                        ComboboxGroup { key: "{region}",
-                            ComboboxLabel { "{region}" }
-                            ComboboxCollection {
+                        Combobox::Group { key: "{region}",
+                            Combobox::Label { "{region}" }
+                            Combobox::Collection {
                                 for zone in *zones {
-                                    ComboboxItem { key: "{zone}", value: *zone, label: *zone,
+                                    Combobox::Item { key: "{zone}", value: *zone, label: *zone,
                                         "{zone}"
                                     }
                                 }

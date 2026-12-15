@@ -1,8 +1,8 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::ArrowRight;
 use shadcn_dioxus::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, CardContent, CardDescription,
-    CardFooter, CardHeader, CardTitle, Direction, DirectionProvider, use_direction,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Direction, DirectionProvider,
+    use_direction,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -66,26 +66,26 @@ fn DirectionalCard(locale: DemoLocale) -> Element {
     };
 
     rsx! {
-        Card {
+        Card::Root {
             class: "w-full",
-            CardHeader {
+            Card::Header {
                 div {
                     class: "flex items-center justify-between gap-2",
-                    CardTitle { "{title}" }
+                    Card::Title { "{title}" }
                     Badge {
                         variant: BadgeVariant::Secondary,
                         "use_direction() = {badge_label}"
                     }
                 }
-                CardDescription { "{description}" }
+                Card::Description { "{description}" }
             }
-            CardContent {
+            Card::Content {
                 p {
                     class: "border-s-2 border-primary ps-3 text-sm text-muted-foreground",
                     "{body}"
                 }
             }
-            CardFooter {
+            Card::Footer {
                 Button {
                     size: ButtonSize::Sm,
                     class: "ms-auto",

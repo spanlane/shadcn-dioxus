@@ -1,15 +1,14 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{AudioLines, Plus};
 use shadcn_dioxus::{
-    Button, ButtonGroup, ButtonSize, ButtonVariant, InputGroup, InputGroupAddon,
-    InputGroupAddonAlign, InputGroupInput, Tooltip, TooltipContent, TooltipTrigger,
+    Button, ButtonGroup, ButtonSize, ButtonVariant, InputGroup, InputGroupAddonAlign, Tooltip,
 };
 
 #[component]
 pub fn ButtonGroupNested() -> Element {
     rsx! {
-        ButtonGroup { nested: true,
-            ButtonGroup {
+        ButtonGroup::Root { nested: true,
+            ButtonGroup::Root {
                 Button {
                     variant: ButtonVariant::Outline,
                     size: ButtonSize::Icon,
@@ -17,14 +16,14 @@ pub fn ButtonGroupNested() -> Element {
                     Plus { "aria-hidden": "true" }
                 }
             }
-            ButtonGroup {
-                InputGroup {
-                    InputGroupInput { placeholder: "Send a message..." }
-                    Tooltip {
-                        TooltipTrigger {
+            ButtonGroup::Root {
+                InputGroup::Root {
+                    InputGroup::Input { placeholder: "Send a message..." }
+                    Tooltip::Root {
+                        Tooltip::Trigger {
                             child: Callback::new(|attrs: Vec<Attribute>| {
                                 rsx! {
-                                    InputGroupAddon {
+                                    InputGroup::Addon {
                                         align: InputGroupAddonAlign::InlineEnd,
                                         attributes: attrs,
                                         AudioLines { class: "size-4", "aria-hidden": "true" }
@@ -32,7 +31,7 @@ pub fn ButtonGroupNested() -> Element {
                                 }
                             }),
                         }
-                        TooltipContent { "Voice Mode" }
+                        Tooltip::Content { "Voice Mode" }
                     }
                 }
             }

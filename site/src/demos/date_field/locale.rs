@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, CalendarDate, CalendarLocale, DateField, DateFieldInput,
-    DateFieldLabel, DateValue,
+    Button, ButtonSize, ButtonVariant, CalendarDate, CalendarLocale, DateField, DateValue,
 };
 
 #[component]
@@ -35,12 +34,12 @@ pub fn DateFieldLocale() -> Element {
                     }
                 }
             }
-            DateField {
+            DateField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 locale: Some(locale),
-                DateFieldLabel { "Localized date" }
-                DateFieldInput {}
+                DateField::Label { "Localized date" }
+                DateField::Input {}
             }
         }
     }

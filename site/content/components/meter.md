@@ -3,6 +3,9 @@ title: Meter
 description: A graphical display of a numeric value that varies within a defined range.
 section: Components
 order: 300
+links:
+  doc: monoxus:meter
+  api: monoxus:meter#api-reference
 ---
 
 <ComponentPreview name="meter-demo" />
@@ -62,25 +65,23 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{Meter, MeterIndicator};
+use shadcn_dioxus::Meter;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        div { class: "flex w-full max-w-sm flex-col gap-2",
-            div { class: "flex items-center justify-between text-sm",
-                span { id: "disk-label", "Disk usage" }
-                span { class: "text-muted-foreground", "72%" }
-            }
-            Meter {
-                min: 0.0,
-                value: 72.0,
-                max: 100.0,
-                "aria-labelledby": "disk-label",
-                "aria-valuetext": "72% disk space used",
-                MeterIndicator {}
-            }
+```rust showLineNumbers
+rsx! {
+    div { class: "flex w-full max-w-sm flex-col gap-2",
+        div { class: "flex items-center justify-between text-sm",
+            span { id: "disk-label", "Disk usage" }
+            span { class: "text-muted-foreground", "72%" }
+        }
+        Meter::Root {
+            min: 0.0,
+            value: 72.0,
+            max: 100.0,
+            "aria-labelledby": "disk-label",
+            "aria-valuetext": "72% disk space used",
+            Meter::Indicator {}
         }
     }
 }
@@ -118,32 +119,3 @@ Customize the track height and background on `Meter` and the fill color on `Mete
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="meter-rtl" direction="rtl" />
-
-## Accessibility
-
-`Meter` exposes `role="meter"` along with `aria-valuemin`, `aria-valuemax`, and `aria-valuenow` from the `min`, `max`, and `value` props.
-
-- When a visible label is rendered, link its element `id` through `"aria-labelledby"` on `Meter`.
-- When no visible label is present, provide a descriptive `"aria-label"`.
-- Assistive technologies often announce `aria-valuenow` as a percentage; provide `"aria-valuetext"` (such as `"50% (6 hours) remaining"` or `"3000 / 4000 tokens"`) whenever raw numbers or percentages alone are ambiguous.
-
-## API Reference
-
-### Meter
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `min` | `f64` | `0.0` | Lower bound of the meter range (`aria-valuemin`). |
-| `value` | `f64` | `0.0` | Current scalar value (`aria-valuenow`). |
-| `max` | `f64` | `100.0` | Upper bound of the meter range (`aria-valuemax`). |
-| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Polymorphic render callback for rendering a custom root element. |
-| `class` | `Option<String>` | `None` | Additional classes merged onto the meter track. |
-| `style` | `Option<String>` | `None` | Inline styles merged onto the meter track. |
-
-### MeterIndicator
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` | Polymorphic render callback for rendering a custom indicator element. |
-| `class` | `Option<String>` | `None` | Additional classes merged onto the indicator fill bar. |
-| `style` | `Option<String>` | `None` | Additional inline styles appended to the indicator transform. |

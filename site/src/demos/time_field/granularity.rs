@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarTime, TimeField, TimeFieldInput, TimeFieldLabel, TimeGranularity, TimeValue,
-};
+use shadcn_dioxus::{CalendarTime, TimeField, TimeGranularity, TimeValue};
 
 #[component]
 pub fn TimeFieldGranularity() -> Element {
@@ -10,26 +8,26 @@ pub fn TimeFieldGranularity() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-4",
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 granularity: TimeGranularity::Hour,
-                TimeFieldLabel { "Hour granularity" }
-                TimeFieldInput {}
+                TimeField::Label { "Hour granularity" }
+                TimeField::Input {}
             }
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 granularity: TimeGranularity::Minute,
-                TimeFieldLabel { "Minute granularity (default)" }
-                TimeFieldInput {}
+                TimeField::Label { "Minute granularity (default)" }
+                TimeField::Input {}
             }
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 granularity: TimeGranularity::Second,
-                TimeFieldLabel { "Second granularity" }
-                TimeFieldInput {}
+                TimeField::Label { "Second granularity" }
+                TimeField::Input {}
             }
         }
     }

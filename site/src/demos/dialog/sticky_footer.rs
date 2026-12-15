@@ -1,14 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter,
-    DialogHeader, DialogTitle, DialogTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Dialog};
 
 #[component]
 pub fn DialogStickyFooter() -> Element {
     rsx! {
-        Dialog {
-            DialogTrigger {
+        Dialog::Root {
+            Dialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -19,10 +16,10 @@ pub fn DialogStickyFooter() -> Element {
                     }
                 }),
             }
-            DialogContent {
-                DialogHeader {
-                    DialogTitle { "Sticky Footer" }
-                    DialogDescription {
+            Dialog::Content {
+                Dialog::Header {
+                    Dialog::Title { "Sticky Footer" }
+                    Dialog::Description {
                         "This dialog has a sticky footer that stays visible while the content scrolls."
                     }
                 }
@@ -36,8 +33,8 @@ pub fn DialogStickyFooter() -> Element {
                         }
                     }
                 }
-                DialogFooter {
-                    DialogClose {
+                Dialog::Footer {
+                    Dialog::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

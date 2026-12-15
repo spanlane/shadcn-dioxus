@@ -8,7 +8,7 @@ order: 350
 <ComponentPreview
   name="message-scroller-demo"
   className="rounded-[34px] sm:rounded-4xl"
-  previewClassName="h-auto bg-surface dark:bg-background p-4 min-[480px]:p-8 sm:px-10 sm:py-12"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16"
 />
 
 ## What Makes a Great Streaming Chat Experience
@@ -66,45 +66,39 @@ cargo add shadcn-dioxus-primitives
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Bubble, BubbleContent, Message, MessageAlign, MessageContent, MessageScroller,
-    MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider,
-    MessageScrollerViewport,
-};
+use shadcn_dioxus::{Bubble, Message, MessageAlign, MessageScroller};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        div { class: "h-96 rounded-lg border",
-            MessageScrollerProvider {
-                MessageScroller {
-                    MessageScrollerViewport {
-                        MessageScrollerContent { class: "gap-4 p-4",
-                            MessageScrollerItem { message_id: "m1", scroll_anchor: true,
-                                Message { align: MessageAlign::End,
-                                    MessageContent {
-                                        Bubble {
-                                            BubbleContent { "How does turn anchoring work?" }
-                                        }
+```rust showLineNumbers
+rsx! {
+    div { class: "h-96 rounded-lg border",
+        MessageScroller::Provider {
+            MessageScroller::Root {
+                MessageScroller::Viewport {
+                    MessageScroller::Content { class: "gap-4 p-4",
+                        MessageScroller::Item { message_id: "m1", scroll_anchor: true,
+                            Message::Root { align: MessageAlign::End,
+                                Message::Content {
+                                    Bubble::Root {
+                                        Bubble::Content { "How does turn anchoring work?" }
                                     }
                                 }
                             }
-                            MessageScrollerItem { message_id: "m2",
-                                Message {
-                                    MessageContent {
-                                        Bubble {
-                                            BubbleContent {
-                                                "Anchored turns settle near the top of the viewport so replies stream into view naturally."
-                                            }
+                        }
+                        MessageScroller::Item { message_id: "m2",
+                            Message::Root {
+                                Message::Content {
+                                    Bubble::Root {
+                                        Bubble::Content {
+                                            "Anchored turns settle near the top of the viewport so replies stream into view naturally."
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                    MessageScrollerButton {}
                 }
+                MessageScroller::Button {}
             }
         }
     }
@@ -140,7 +134,8 @@ Mark the starting row of a turn with `scroll_anchor: true` on `MessageScrollerIt
 
 <ComponentPreview
   name="message-scroller-anchoring"
-  previewClassName="h-auto bg-surface dark:bg-background p-4 sm:p-8"
+  className="rounded-[34px] sm:rounded-4xl"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16"
 />
 
 ### Opening Saved Threads
@@ -149,7 +144,9 @@ Use `default_scroll_position` (`DefaultScrollPosition::Start`, `DefaultScrollPos
 
 <ComponentPreview
   name="message-scroller-default-position"
-  previewClassName="h-auto bg-surface dark:bg-background p-4 sm:p-8"
+  className="rounded-[34px] sm:rounded-4xl"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16"
+  hideCode
 />
 
 ### Following the Live Edge
@@ -176,7 +173,8 @@ Combine `auto_scroll: true`, `scroll_anchor: true`, and `aria-busy` on `MessageS
 
 <ComponentPreview
   name="message-scroller-streaming"
-  previewClassName="h-auto bg-surface dark:bg-background p-4 sm:p-8"
+  className="rounded-[34px] sm:rounded-4xl"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16"
 />
 
 ### Loading Earlier History
@@ -185,7 +183,8 @@ Keep `preserve_scroll_on_prepend: true` (enabled by default) and provide stable 
 
 <ComponentPreview
   name="message-scroller-load-history"
-  previewClassName="h-auto bg-surface dark:bg-background p-4 sm:p-8"
+  className="rounded-[34px] sm:rounded-4xl"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16"
 />
 
 ### Jumping to Messages and Visibility
@@ -194,7 +193,9 @@ Use `use_message_scroller()` (`scroll_to_message`, `scroll_to_start`, `scroll_to
 
 <ComponentPreview
   name="message-scroller-commands"
-  previewClassName="h-auto bg-surface dark:bg-background p-4 sm:p-8"
+  className="rounded-[34px] sm:rounded-4xl"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background p-4 min-[480px]:p-8 min-[560px]:p-10 sm:px-10 sm:py-16"
+  hideCode
 />
 
 ## Performance

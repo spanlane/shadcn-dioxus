@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Calculator, Calendar, CreditCard, Settings, Smile, User};
-use shadcn_dioxus::{
-    Button, ButtonVariant, Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput,
-    CommandItem, CommandList, CommandSeparator, CommandShortcut, Kbd,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Command, Kbd};
 
 #[component]
 pub fn CommandDialogDemo() -> Element {
@@ -39,10 +36,8 @@ pub fn CommandDialogDemo() -> Element {
             }) as Box<dyn FnMut(web_sys::KeyboardEvent)>);
 
             if let Some(document) = web_sys::window().and_then(|w| w.document()) {
-                let _ = document.add_event_listener_with_callback(
-                    "keydown",
-                    cb.as_ref().unchecked_ref(),
-                );
+                let _ = document
+                    .add_event_listener_with_callback("keydown", cb.as_ref().unchecked_ref());
             }
             *register_slot.borrow_mut() = Some(cb);
         });
@@ -80,62 +75,62 @@ pub fn CommandDialogDemo() -> Element {
                 variant: ButtonVariant::Outline,
                 on_click: move |_| open.set(true),
                 "Open Command Dialog"
-                Kbd { class: "ms-2", "⌘J" }
+                Kbd::Root { class: "ms-2", "⌘J" }
             }
-            CommandDialog {
+            Command::Dialog {
                 open: Some(open()),
                 on_open_change: move |next| open.set(next),
                 title: "Command Palette",
                 description: "Search for a command to run...",
-                Command {
+                Command::Root {
                     label: "Command Dialog",
-                    CommandInput { placeholder: "Type a command or search..." }
-                    CommandList {
-                        CommandEmpty { "No results found." }
-                        CommandGroup {
+                    Command::Input { placeholder: "Type a command or search..." }
+                    Command::List {
+                        Command::Empty { "No results found." }
+                        Command::Group {
                             heading: "Suggestions",
-                            CommandItem {
+                            Command::Item {
                                 value: "calendar",
                                 on_select: move |_: ()| open.set(false),
                                 Calendar { class: "size-4", "aria-hidden": "true" }
                                 span { "Calendar" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "search-emoji",
                                 on_select: move |_: ()| open.set(false),
                                 Smile { class: "size-4", "aria-hidden": "true" }
                                 span { "Search Emoji" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "calculator",
                                 on_select: move |_: ()| open.set(false),
                                 Calculator { class: "size-4", "aria-hidden": "true" }
                                 span { "Calculator" }
                             }
                         }
-                        CommandSeparator {}
-                        CommandGroup {
+                        Command::Separator {}
+                        Command::Group {
                             heading: "Settings",
-                            CommandItem {
+                            Command::Item {
                                 value: "profile",
                                 on_select: move |_: ()| open.set(false),
                                 User { class: "size-4", "aria-hidden": "true" }
                                 span { "Profile" }
-                                CommandShortcut { "⌘P" }
+                                Command::Shortcut { "⌘P" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "billing",
                                 on_select: move |_: ()| open.set(false),
                                 CreditCard { class: "size-4", "aria-hidden": "true" }
                                 span { "Billing" }
-                                CommandShortcut { "⌘B" }
+                                Command::Shortcut { "⌘B" }
                             }
-                            CommandItem {
+                            Command::Item {
                                 value: "settings",
                                 on_select: move |_: ()| open.set(false),
                                 Settings { class: "size-4", "aria-hidden": "true" }
                                 span { "Settings" }
-                                CommandShortcut { "⌘S" }
+                                Command::Shortcut { "⌘S" }
                             }
                         }
                     }

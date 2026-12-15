@@ -1,23 +1,21 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
-};
+use shadcn_dioxus::Breadcrumb;
 
 #[component]
 pub fn BreadcrumbBasic() -> Element {
     rsx! {
-        Breadcrumb {
-            BreadcrumbList {
-                BreadcrumbItem {
-                    BreadcrumbLink { href: "#home", "Home" }
+        Breadcrumb::Root {
+            Breadcrumb::List {
+                Breadcrumb::Item {
+                    Breadcrumb::Link { href: "#home", "Home" }
                 }
-                BreadcrumbSeparator {}
-                BreadcrumbItem {
-                    BreadcrumbLink { href: "#components", "Components" }
+                Breadcrumb::Separator {}
+                Breadcrumb::Item {
+                    Breadcrumb::Link { href: "#components", "Components" }
                 }
-                BreadcrumbSeparator {}
-                BreadcrumbItem {
-                    BreadcrumbPage { "Breadcrumb" }
+                Breadcrumb::Separator {}
+                Breadcrumb::Item {
+                    Breadcrumb::Page { "Breadcrumb" }
                 }
             }
         }

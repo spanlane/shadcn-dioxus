@@ -3,6 +3,9 @@ title: Range Calendar
 description: A calendar component that allows users to select a contiguous range of dates.
 section: Components
 order: 295
+links:
+  doc: monoxus:range-calendar
+  api: monoxus:range-calendar#api-reference
 ---
 
 <ComponentPreview name="range-calendar-demo" description="Interactive date-range calendar with range highlight states." />
@@ -59,27 +62,25 @@ shadcn-dioxus add button calendar
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::{CalendarDate, DateRange, RangeCalendar};
+```
 
-#[component]
-pub fn Example() -> Element {
-    let today = CalendarDate::from_ymd_clamped(2026, 4, 15);
-    let mut range = use_signal(|| {
-        DateRange::new(
-            CalendarDate::new(2026, 4, 10),
-            CalendarDate::new(2026, 4, 18),
-        )
-    });
+```rust showLineNumbers
+let today = CalendarDate::from_ymd_clamped(2026, 4, 15);
+let mut range = use_signal(|| {
+    DateRange::new(
+        CalendarDate::new(2026, 4, 10),
+        CalendarDate::new(2026, 4, 18),
+    )
+});
 
-    rsx! {
-        RangeCalendar {
-            class: "rounded-lg border shadow-sm",
-            today: Some(today),
-            default_placeholder: Some(today),
-            value: Some(range()),
-            on_value_change: move |next| range.set(next),
-        }
+rsx! {
+    RangeCalendar::Root {
+        class: "rounded-lg border shadow-sm",
+        today: Some(today),
+        default_placeholder: Some(today),
+        value: Some(range()),
+        on_value_change: move |next| range.set(next),
     }
 }
 ```
@@ -141,43 +142,3 @@ Combine `is_date_disabled`, `exclude_disabled: true`, `min_value`, and `max_valu
 To enable right-to-left support across your application, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="range-calendar-rtl" direction="rtl" />
-
-## API Reference
-
-### RangeCalendar
-
-| Prop | Type | Default | Description |
-| --- | --- | --- | --- |
-| `value` / `default_value` | `Option<DateRange>` | `None` | Controlled or initial selected date range (`start`, `end`). |
-| `on_value_change` | `Option<EventHandler<DateRange>>` | `None` | Fired whenever either endpoint of the range updates. |
-| `on_range_select` | `Option<EventHandler<DateRange>>` | `None` | Fired when both start and end dates are committed. |
-| `min_days` / `max_days` | `Option<usize>` | `None` | Minimum and maximum inclusive number of days allowed in a range. |
-| `exclude_disabled` | `bool` | `false` | Resets the range automatically if a disabled date falls between start and end. |
-| `placeholder` / `default_placeholder` | `Option<CalendarDate>` | `None` | Controlled or initial visible month. |
-| `today` | `Option<CalendarDate>` | `None` | Explicit reference date for deterministic SSR/SSG highlighting. |
-| `min_value` / `max_value` | `Option<CalendarDate>` | `None` | Inclusive lower and upper selectable date bounds. |
-| `number_of_months` | `usize` | `1` | Number of consecutive months displayed side by side. |
-| `paged_navigation` | `bool` | `false` | Advances navigation by `number_of_months` instead of a single month. |
-| `caption_layout` | `CalendarCaptionLayout` | `Label` | Header navigation style (`Label`, `Dropdown`, `DropdownMonths`, or `DropdownYears`). |
-| `locale` | `Option<CalendarLocale>` | `EnUs` | Pure-Rust localization table for months, weekdays, and announcements. |
-| `week_starts_on` | `Option<Weekday>` | Locale default | Overrides the first weekday column. |
-| `is_date_disabled` / `is_date_unavailable` | `Option<Callback<CalendarDate, bool>>` | `None` | Per-date predicates marking specific days disabled or unavailable. |
-| `disabled` / `read_only` | `bool` | `false` | Disables interaction or prevents selection changes while keeping navigation active. |
-| `dir` | `Option<Direction>` | Inherited | Overrides reading and keyboard direction (`Ltr` or `Rtl`). |
-
-### Subcomponents
-
-| Component | Key Props | Description |
-| --- | --- | --- |
-| `RangeCalendarHeader` | `class`, `child` | Header container aligning navigation buttons and caption. |
-| `RangeCalendarHeading` | `class`, `child` | Localized visible month/year heading. |
-| `RangeCalendarPrevButton` / `RangeCalendarNextButton` | `variant`, `class`, `child` | Month navigation buttons with RTL-aware chevron icons. |
-| `RangeCalendarGrid` | `month_idx`, `class` | Semantic month grid (`role="grid"`). |
-| `RangeCalendarCell` | `date`, `month`, `class` | Table cell exposing range endpoint and midpoint states. |
-| `RangeCalendarDay` | `render_children`, `class`, `child` | Interactive day button with keyboard focus and selection feedback. |
-
-## Accessibility
-
-- Implements WAI-ARIA `grid`, `row`, and `gridcell` semantics with `aria-selected`, `aria-disabled`, and live-region range selection announcements.
-- Supports full roving keyboard navigation: `ArrowLeft`, `ArrowRight`, `ArrowUp`, and `ArrowDown` move across days; `PageUp` and `PageDown` switch months (`Shift+PageUp`/`Shift+PageDown` switch years); `Home` and `End` jump to week boundaries; `Enter` and `Space` anchor or complete the range.
-- Automatically reverses horizontal arrow keys and navigation chevrons in `dir="rtl"`.

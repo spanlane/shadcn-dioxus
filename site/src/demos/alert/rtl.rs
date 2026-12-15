@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
+use shadcn_dioxus::Alert;
 use shadcn_dioxus::icons::{CircleCheck, Info};
-use shadcn_dioxus::{Alert, AlertDescription, AlertTitle};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -41,15 +41,15 @@ pub fn AlertRtl() -> Element {
         div {
             class: "grid w-full max-w-md items-start gap-4",
             dir: "{lang.dir_str()}",
-            Alert { has_icon: true,
+            Alert::Root { has_icon: true,
                 CircleCheck {}
-                AlertTitle { "{copy.payment_title}" }
-                AlertDescription { "{copy.payment_description}" }
+                Alert::Title { "{copy.payment_title}" }
+                Alert::Description { "{copy.payment_description}" }
             }
-            Alert { has_icon: true,
+            Alert::Root { has_icon: true,
                 Info {}
-                AlertTitle { "{copy.feature_title}" }
-                AlertDescription { "{copy.feature_description}" }
+                Alert::Title { "{copy.feature_title}" }
+                Alert::Description { "{copy.feature_description}" }
             }
         }
     }

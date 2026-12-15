@@ -1,43 +1,40 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldDescription, FieldLabel, FieldLegend, FieldLegendVariant, FieldOrientation,
-    FieldSet, RadioGroup, RadioGroupItem,
-};
+use shadcn_dioxus::{Field, FieldLegendVariant, FieldOrientation, RadioGroup};
 
 #[component]
 pub fn FieldRadio() -> Element {
     rsx! {
-        FieldSet {
+        Field::Set {
             class: "w-full max-w-xs",
-            FieldLegend {
+            Field::Legend {
                 variant: FieldLegendVariant::Label,
                 "Subscription Plan"
             }
-            FieldDescription { "Yearly and lifetime plans offer significant savings." }
-            RadioGroup {
+            Field::Description { "Yearly and lifetime plans offer significant savings." }
+            RadioGroup::Root {
                 default_value: "monthly",
-                Field {
+                Field::Root {
                     orientation: FieldOrientation::Horizontal,
-                    RadioGroupItem { value: "monthly", id: "plan-monthly" }
-                    FieldLabel {
+                    RadioGroup::Item { value: "monthly", id: "plan-monthly" }
+                    Field::Label {
                         r#for: "plan-monthly",
                         class: "font-normal",
                         "Monthly ($9.99/month)"
                     }
                 }
-                Field {
+                Field::Root {
                     orientation: FieldOrientation::Horizontal,
-                    RadioGroupItem { value: "yearly", id: "plan-yearly" }
-                    FieldLabel {
+                    RadioGroup::Item { value: "yearly", id: "plan-yearly" }
+                    Field::Label {
                         r#for: "plan-yearly",
                         class: "font-normal",
                         "Yearly ($99.99/year)"
                     }
                 }
-                Field {
+                Field::Root {
                     orientation: FieldOrientation::Horizontal,
-                    RadioGroupItem { value: "lifetime", id: "plan-lifetime" }
-                    FieldLabel {
+                    RadioGroup::Item { value: "lifetime", id: "plan-lifetime" }
+                    Field::Label {
                         r#for: "plan-lifetime",
                         class: "font-normal",
                         "Lifetime ($299.99)"

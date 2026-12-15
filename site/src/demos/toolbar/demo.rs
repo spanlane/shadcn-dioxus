@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::{Bold, Italic, Save, Underline};
-use shadcn_dioxus::{
-    Toolbar, ToolbarButton, ToolbarLink, ToolbarSeparator, ToolbarToggleGroup,
-    ToolbarToggleGroupMode, ToolbarToggleItem,
-};
+use shadcn_dioxus::{Toolbar, ToolbarToggleGroupMode};
 
 #[component]
 pub fn ToolbarDemo() -> Element {
@@ -25,30 +22,30 @@ pub fn ToolbarDemo() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            Toolbar {
+            Toolbar::Root {
                 "aria-label": "Text formatting",
-                ToolbarToggleGroup {
+                Toolbar::ToggleGroup {
                     r#type: ToolbarToggleGroupMode::Multiple,
                     values: Some(formats()),
                     on_values_change: move |next: Vec<String>| formats.set(next),
-                    ToolbarToggleItem {
+                    Toolbar::ToggleItem {
                         value: "bold",
                         "aria-label": "Toggle bold",
                         Bold {}
                     }
-                    ToolbarToggleItem {
+                    Toolbar::ToggleItem {
                         value: "italic",
                         "aria-label": "Toggle italic",
                         Italic {}
                     }
-                    ToolbarToggleItem {
+                    Toolbar::ToggleItem {
                         value: "underline",
                         "aria-label": "Toggle underline",
                         Underline {}
                     }
                 }
-                ToolbarSeparator {}
-                ToolbarToggleGroup {
+                Toolbar::Separator {}
+                Toolbar::ToggleGroup {
                     r#type: ToolbarToggleGroupMode::Single,
                     value: alignment(),
                     on_value_change: move |next: String| {
@@ -56,17 +53,17 @@ pub fn ToolbarDemo() -> Element {
                             alignment.set(next);
                         }
                     },
-                    ToolbarToggleItem { value: "left", "aria-label": "Align left", "Left" }
-                    ToolbarToggleItem { value: "center", "aria-label": "Align center", "Center" }
-                    ToolbarToggleItem { value: "right", "aria-label": "Align right", "Right" }
+                    Toolbar::ToggleItem { value: "left", "aria-label": "Align left", "Left" }
+                    Toolbar::ToggleItem { value: "center", "aria-label": "Align center", "Center" }
+                    Toolbar::ToggleItem { value: "right", "aria-label": "Align right", "Right" }
                 }
-                ToolbarSeparator {}
-                ToolbarButton {
+                Toolbar::Separator {}
+                Toolbar::Button {
                     on_click: move |_| last_action.set("Saved".to_string()),
                     Save {}
                     "Save"
                 }
-                ToolbarLink {
+                Toolbar::Link {
                     href: "#api-reference",
                     "API"
                 }

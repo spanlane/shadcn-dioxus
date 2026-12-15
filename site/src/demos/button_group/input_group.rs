@@ -1,9 +1,8 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{AudioLines, Plus};
 use shadcn_dioxus::{
-    Button, ButtonGroup, ButtonSize, ButtonVariant, InputGroup, InputGroupAddon,
-    InputGroupAddonAlign, InputGroupButton, InputGroupButtonSize, InputGroupInput, Tooltip,
-    TooltipContent, TooltipTrigger,
+    Button, ButtonGroup, ButtonSize, ButtonVariant, InputGroup, InputGroupAddonAlign,
+    InputGroupButtonSize, Tooltip,
 };
 
 #[component]
@@ -13,10 +12,10 @@ pub fn ButtonGroupInputGroup() -> Element {
     let active_str = if active { "true" } else { "false" };
 
     rsx! {
-        ButtonGroup {
+        ButtonGroup::Root {
             nested: true,
             class: "[--radius:9999rem]",
-            ButtonGroup {
+            ButtonGroup::Root {
                 Button {
                     variant: ButtonVariant::Outline,
                     size: ButtonSize::Icon,
@@ -24,9 +23,9 @@ pub fn ButtonGroupInputGroup() -> Element {
                     Plus { "aria-hidden": "true" }
                 }
             }
-            ButtonGroup {
-                InputGroup {
-                    InputGroupInput {
+            ButtonGroup::Root {
+                InputGroup::Root {
+                    InputGroup::Input {
                         placeholder: if active {
                             "Record and send audio..."
                         } else {
@@ -34,14 +33,14 @@ pub fn ButtonGroupInputGroup() -> Element {
                         },
                         disabled: active,
                     }
-                    InputGroupAddon {
+                    InputGroup::Addon {
                         align: InputGroupAddonAlign::InlineEnd,
                         has_button: true,
-                        Tooltip {
-                            TooltipTrigger {
+                        Tooltip::Root {
+                            Tooltip::Trigger {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
-                                        InputGroupButton {
+                                        InputGroup::Button {
                                             size: InputGroupButtonSize::IconXs,
                                             class: "data-[active=true]:bg-orange-100 data-[active=true]:text-orange-700 dark:data-[active=true]:bg-orange-800 dark:data-[active=true]:text-orange-100",
                                             on_click: move |_| voice_enabled.set(!voice_enabled()),
@@ -54,7 +53,7 @@ pub fn ButtonGroupInputGroup() -> Element {
                                     }
                                 }),
                             }
-                            TooltipContent { "Voice Mode" }
+                            Tooltip::Content { "Voice Mode" }
                         }
                     }
                 }

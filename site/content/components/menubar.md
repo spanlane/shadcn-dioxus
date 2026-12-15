@@ -3,6 +3,9 @@ title: Menubar
 description: A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.
 section: Components
 order: 225
+links:
+  doc: monoxus:menubar
+  api: monoxus:menubar#api-reference
 ---
 
 <ComponentPreview name="menubar-demo" />
@@ -49,31 +52,26 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Menubar, MenubarContent, MenubarGroup, MenubarItem, MenubarMenu, MenubarSeparator,
-    MenubarShortcut, MenubarTrigger,
-};
+use shadcn_dioxus::Menubar;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Menubar {
-            MenubarMenu { value: "file",
-                MenubarTrigger { "File" }
-                MenubarContent {
-                    MenubarGroup {
-                        MenubarItem {
-                            "New Tab"
-                            MenubarShortcut { "⌘T" }
-                        }
-                        MenubarItem { "New Window" }
+```rust showLineNumbers
+rsx! {
+    Menubar::Root {
+        Menubar::Menu { value: "file",
+            Menubar::Trigger { "File" }
+            Menubar::Content {
+                Menubar::Group {
+                    Menubar::Item {
+                        "New Tab"
+                        Menubar::Shortcut { "⌘T" }
                     }
-                    MenubarSeparator {}
-                    MenubarGroup {
-                        MenubarItem { "Share" }
-                        MenubarItem { "Print" }
-                    }
+                    Menubar::Item { "New Window" }
+                }
+                Menubar::Separator {}
+                Menubar::Group {
+                    Menubar::Item { "Share" }
+                    Menubar::Item { "Print" }
                 }
             }
         }
@@ -148,22 +146,3 @@ Use `MenubarSub`, `MenubarSubTrigger`, and `MenubarSubContent` for nested menus.
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="menubar-rtl" direction="rtl" />
-
-## Accessibility
-
-`Menubar` implements the WAI-ARIA Menubar pattern (`role="menubar"`, `role="menu"`, `role="menuitem"`, `role="menuitemcheckbox"`, and `role="menuitemradio"`). Top-level triggers support roving horizontal focus with `ArrowLeft` and `ArrowRight`, open panels support vertical navigation with `ArrowDown` and `ArrowUp`, nested submenus open and close directionally according to `dir`, and `Escape` dismisses the active menu and returns focus to its trigger.
-
-## API Reference
-
-| Component | Key Props |
-| --- | --- |
-| `Menubar` | `value`, `default_value`, `on_value_change`, `dir` (`Direction`), `loop_focus` (`true`), `class` |
-| `MenubarMenu` | `value`, `on_open_change_details`, `on_open_change_complete` |
-| `MenubarTrigger` | `disabled`, `child`, `class` |
-| `MenubarContent` | `side` (`MenubarSide`), `align` (`Start`), `side_offset` (`8.0`), `align_offset` (`-4.0`), `dir`, `class` |
-| `MenubarItem` | `inset`, `variant` (`Default` / `Destructive`), `disabled`, `close_on_select`, `on_select`, `class` |
-| `MenubarCheckboxItem` | `checked` (`CheckedState`), `default_checked`, `on_checked_change`, `inset`, `disabled`, `class` |
-| `MenubarRadioGroup` | `value`, `default_value`, `on_value_change`, `class` |
-| `MenubarRadioItem` | `value`, `inset`, `disabled`, `on_select`, `class` |
-| `MenubarSub` / `MenubarSubTrigger` / `MenubarSubContent` | `open`, `default_open`, `on_open_change`, `inset`, `disabled`, `class` |
-| `MenubarGroup` / `MenubarLabel` / `MenubarSeparator` / `MenubarShortcut` | `inset` (label), `class` |

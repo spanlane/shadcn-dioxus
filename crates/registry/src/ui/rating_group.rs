@@ -236,6 +236,13 @@ pub fn RatingGroupItem(props: RatingGroupItemProps) -> Element {
     }
 }
 
+pub use self::{
+    RatingGroup as Root,
+    RatingGroupProps as RootProps,
+    RatingGroupItem as Item,
+    RatingGroupItemProps as ItemProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

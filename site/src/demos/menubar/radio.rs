@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarRadioGroup, MenubarRadioItem,
-    MenubarSeparator, MenubarTrigger,
-};
+use shadcn_dioxus::Menubar;
 
 #[component]
 pub fn MenubarRadio() -> Element {
@@ -10,31 +7,31 @@ pub fn MenubarRadio() -> Element {
     let mut theme = use_signal(|| "system".to_string());
 
     rsx! {
-        Menubar { class: "w-72",
-            MenubarMenu { value: "profiles",
-                MenubarTrigger { "Profiles" }
-                MenubarContent {
-                    MenubarRadioGroup {
+        Menubar::Root { class: "w-72",
+            Menubar::Menu { value: "profiles",
+                Menubar::Trigger { "Profiles" }
+                Menubar::Content {
+                    Menubar::RadioGroup {
                         value: Some(user()),
                         on_value_change: move |next| user.set(next),
-                        MenubarRadioItem { value: "andy", "Andy" }
-                        MenubarRadioItem { value: "benoit", "Benoit" }
-                        MenubarRadioItem { value: "luis", "Luis" }
+                        Menubar::RadioItem { value: "andy", "Andy" }
+                        Menubar::RadioItem { value: "benoit", "Benoit" }
+                        Menubar::RadioItem { value: "luis", "Luis" }
                     }
-                    MenubarSeparator {}
-                    MenubarItem { inset: true, "Edit..." }
-                    MenubarItem { inset: true, "Add Profile..." }
+                    Menubar::Separator {}
+                    Menubar::Item { inset: true, "Edit..." }
+                    Menubar::Item { inset: true, "Add Profile..." }
                 }
             }
-            MenubarMenu { value: "theme",
-                MenubarTrigger { "Theme" }
-                MenubarContent {
-                    MenubarRadioGroup {
+            Menubar::Menu { value: "theme",
+                Menubar::Trigger { "Theme" }
+                Menubar::Content {
+                    Menubar::RadioGroup {
                         value: Some(theme()),
                         on_value_change: move |next| theme.set(next),
-                        MenubarRadioItem { value: "light", "Light" }
-                        MenubarRadioItem { value: "dark", "Dark" }
-                        MenubarRadioItem { value: "system", "System" }
+                        Menubar::RadioItem { value: "light", "Light" }
+                        Menubar::RadioItem { value: "dark", "Dark" }
+                        Menubar::RadioItem { value: "system", "System" }
                     }
                 }
             }

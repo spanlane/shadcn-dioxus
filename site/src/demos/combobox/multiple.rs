@@ -1,8 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Combobox, ComboboxAutoHighlight, ComboboxChip, ComboboxChips, ComboboxChipsInput,
-    ComboboxContent, ComboboxEmpty, ComboboxItem, ComboboxItemData, ComboboxList, ComboboxMode,
-    use_combobox_anchor,
+    Combobox, ComboboxAutoHighlight, ComboboxItemData, ComboboxMode, use_combobox_anchor,
 };
 
 const FRAMEWORKS: &[(&str, &str)] = &[
@@ -30,27 +28,27 @@ pub fn ComboboxMultiple() -> Element {
         .collect();
 
     rsx! {
-        Combobox {
+        Combobox::Root {
             mode: ComboboxMode::Multiple,
             auto_highlight: ComboboxAutoHighlight::InputChange,
             items: items,
             values: Some(selected()),
             on_values_change: move |next: Vec<String>| selected.set(next),
-            ComboboxChips {
+            Combobox::Chips {
                 anchor: Some(anchor.clone()),
                 class: "w-full max-w-xs",
                 for val in selected() {
-                    ComboboxChip { key: "{val}", value: val.clone(),
+                    Combobox::Chip { key: "{val}", value: val.clone(),
                         "{label_for(&val)}"
                     }
                 }
-                ComboboxChipsInput { placeholder: "Add framework..." }
+                Combobox::ChipsInput { placeholder: "Add framework..." }
             }
-            ComboboxContent { anchor: Some(anchor),
-                ComboboxEmpty { "No items found." }
-                ComboboxList {
+            Combobox::Content { anchor: Some(anchor),
+                Combobox::Empty { "No items found." }
+                Combobox::List {
                     for (val, label) in FRAMEWORKS {
-                        ComboboxItem { key: "{val}", value: *val, label: *label,
+                        Combobox::Item { key: "{val}", value: *val, label: *label,
                             "{label}"
                         }
                     }

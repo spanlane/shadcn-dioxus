@@ -1,14 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
-    DialogTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Dialog};
 
 #[component]
 pub fn DialogScrollableContent() -> Element {
     rsx! {
-        Dialog {
-            DialogTrigger {
+        Dialog::Root {
+            Dialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -19,10 +16,10 @@ pub fn DialogScrollableContent() -> Element {
                     }
                 }),
             }
-            DialogContent {
-                DialogHeader {
-                    DialogTitle { "Scrollable Content" }
-                    DialogDescription {
+            Dialog::Content {
+                Dialog::Header {
+                    Dialog::Title { "Scrollable Content" }
+                    Dialog::Description {
                         "This is a dialog with scrollable content."
                     }
                 }

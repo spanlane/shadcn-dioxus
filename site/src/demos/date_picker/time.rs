@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarCaptionLayout, CalendarDate, DatePicker, Field, FieldGroup, FieldLabel, Input,
-};
+use shadcn_dioxus::{CalendarCaptionLayout, CalendarDate, DatePicker, Field, Input};
 
 #[component]
 pub fn DatePickerTime() -> Element {
@@ -9,14 +7,13 @@ pub fn DatePickerTime() -> Element {
     let mut time_value = use_signal(|| "10:30:00".to_string());
 
     rsx! {
-        FieldGroup {
-            class: "mx-auto max-w-sm flex-row gap-3",
-            Field {
-                class: "flex-1",
-                FieldLabel { r#for: "date-picker-optional", "Date" }
-                DatePicker {
+        Field::Group {
+            class: "mx-auto max-w-xs flex-row",
+            Field::Root {
+                Field::Label { r#for: "date-picker-optional", "Date" }
+                DatePicker::Root {
                     id: "date-picker-optional",
-                    class: "w-full",
+                    class: "w-32 justify-between font-normal",
                     default_placeholder: CalendarDate::new(2026, 4, 15),
                     value: Some(date()),
                     on_value_change: move |next| date.set(next),
@@ -24,9 +21,9 @@ pub fn DatePickerTime() -> Element {
                     placeholder_text: "Select date",
                 }
             }
-            Field {
-                class: "w-36",
-                FieldLabel { r#for: "time-picker-optional", "Time" }
+            Field::Root {
+                class: "w-32",
+                Field::Label { r#for: "time-picker-optional", "Time" }
                 Input {
                     r#type: "time",
                     id: "time-picker-optional",

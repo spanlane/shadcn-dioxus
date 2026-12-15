@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Plus;
-use shadcn_dioxus::{
-    Avatar, AvatarFallback, AvatarImage, Button, ButtonSize, ButtonVariant, Item, ItemActions,
-    ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSize, ItemTitle, ItemVariant,
-};
+use shadcn_dioxus::{Avatar, Button, ButtonSize, ButtonVariant, Item, ItemSize, ItemVariant};
 
 #[derive(Clone, Copy)]
 struct Person {
@@ -37,29 +34,29 @@ const PEOPLE: [Person; 3] = [
 #[component]
 pub fn ItemGroupExample() -> Element {
     rsx! {
-        ItemGroup {
+        Item::Group {
             size: Some(ItemSize::Default),
             class: "max-w-sm",
             for person in PEOPLE {
-                Item {
+                Item::Root {
                     key: "{person.username}",
                     variant: ItemVariant::Outline,
-                    ItemMedia {
-                        Avatar {
-                            AvatarImage {
+                    Item::Media {
+                        Avatar::Root {
+                            Avatar::Image {
                                 src: person.avatar,
                                 alt: person.username,
                                 class: "grayscale",
                             }
-                            AvatarFallback { "{person.initials}" }
+                            Avatar::Fallback { "{person.initials}" }
                         }
                     }
-                    ItemContent {
+                    Item::Content {
                         class: "gap-1",
-                        ItemTitle { "{person.username}" }
-                        ItemDescription { "{person.email}" }
+                        Item::Title { "{person.username}" }
+                        Item::Description { "{person.email}" }
                     }
-                    ItemActions {
+                    Item::Actions {
                         Button {
                             variant: ButtonVariant::Ghost,
                             size: ButtonSize::Icon,

@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarDate, DateRangeField, DateRangeFieldEndInput, DateRangeFieldLabel,
-    DateRangeFieldStartInput, DateValue, DateValueRange,
-};
+use shadcn_dioxus::{CalendarDate, DateRangeField, DateValue, DateValueRange};
 
 #[component]
 pub fn DateRangeFieldDemo() -> Element {
@@ -21,16 +18,16 @@ pub fn DateRangeFieldDemo() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            DateRangeField {
+            DateRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 on_value_change: move |next: DateValueRange| range.set(next),
-                DateRangeFieldLabel { "Trip dates" }
+                DateRangeField::Label { "Trip dates" }
                 div {
                     class: "flex items-center gap-2",
-                    DateRangeFieldStartInput {}
+                    DateRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    DateRangeFieldEndInput {}
+                    DateRangeField::EndInput {}
                 }
             }
             p {

@@ -3,10 +3,13 @@ title: Avatar
 description: An image element with a fallback for representing the user.
 section: Components
 order: 130
+links:
+  doc: monoxus:avatar
+  api: monoxus:avatar#api-reference
 ---
 
 <ComponentPreview
-  name="avatar-demo"
+  name="avatar-demo" previewClassName="h-72"
   description="Avatars with images, fallback initials, status badges, and AvatarGroup."
 />
 
@@ -52,16 +55,14 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{Avatar, AvatarFallback, AvatarImage};
+use shadcn_dioxus::Avatar;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Avatar {
-            AvatarImage { src: "https://github.com/shadcn.png", alt: "@shadcn" }
-            AvatarFallback { "CN" }
-        }
+```rust showLineNumbers
+rsx! {
+    Avatar::Root {
+        Avatar::Image { src: "https://github.com/shadcn.png", alt: "@shadcn" }
+        Avatar::Fallback { "CN" }
     }
 }
 ```
@@ -216,7 +217,3 @@ Overflow counter or icon tile displayed at the end of an `AvatarGroup`.
 | --- | --- | --- | --- |
 | `size` | `Option<AvatarSize>` | `None` | Optional explicit size matching sibling avatars (`Sm`, `Default`, or `Lg`). |
 | `class` | `Option<String>` | `None` | Additional classes merged onto the count tile. |
-
-## Accessibility
-
-Always provide descriptive `alt` text on `AvatarImage` when the avatar conveys who is represented. `AvatarFallback` automatically renders while the image is loading or if it fails to load, ensuring users always see meaningful initials or an icon. When using an avatar as an interactive menu trigger, wrap it in a `<button>` (such as `Button` via `DropdownMenuTrigger`'s `child` callback) so it is keyboard focusable and exposes the proper button role.

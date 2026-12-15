@@ -1,10 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices,
-    QuestionnaireDescription, QuestionnaireError, QuestionnaireItem, QuestionnaireItemDefinition,
-    QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress, QuestionnaireSubmit,
-    QuestionnaireSubmitData, QuestionnaireTitle, ToastOptions,
+    Questionnaire, QuestionnaireItemDefinition, QuestionnaireSubmitData, ToastOptions,
 };
 
 fn first_choice(data: &QuestionnaireSubmitData, name: &str, fallback: &str) -> String {
@@ -28,7 +25,7 @@ pub fn QuestionnaireConditional() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             default_item: "runtime",
             items: Some(items),
@@ -47,15 +44,15 @@ pub fn QuestionnaireConditional() -> Element {
                     }),
                 );
             },
-            QuestionnaireProgress {}
+            Questionnaire::Progress {}
 
-            QuestionnaireItem { name: "runtime", required: true,
-                QuestionnaireTitle { "Where should the agent run?" }
-                QuestionnaireDescription {
+            Questionnaire::Item { name: "runtime", required: true,
+                Questionnaire::Title { "Where should the agent run?" }
+                Questionnaire::Description {
                     "Cloud runs add an environment question to this flow."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice {
+                Questionnaire::Choices {
+                    Questionnaire::Choice {
                         value: "local",
                         checked: Some(runtime() == "local"),
                         on_change: move |checked| {
@@ -65,7 +62,7 @@ pub fn QuestionnaireConditional() -> Element {
                         },
                         "Local workspace"
                     }
-                    QuestionnaireChoice {
+                    Questionnaire::Choice {
                         value: "cloud",
                         checked: Some(runtime() == "cloud"),
                         on_change: move |checked| {
@@ -76,36 +73,36 @@ pub fn QuestionnaireConditional() -> Element {
                         "Cloud workspace"
                     }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem {
+            Questionnaire::Item {
                 name: "environment",
                 disabled: env_disabled,
                 required: true,
-                QuestionnaireTitle { "Which cloud environment should it use?" }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "preview", "Preview" }
-                    QuestionnaireChoice { value: "staging", "Staging" }
-                    QuestionnaireChoice { value: "isolated", "Isolated sandbox" }
+                Questionnaire::Title { "Which cloud environment should it use?" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "preview", "Preview" }
+                    Questionnaire::Choice { value: "staging", "Staging" }
+                    Questionnaire::Choice { value: "isolated", "Isolated sandbox" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem { name: "approval", required: true,
-                QuestionnaireTitle { "When should the agent request approval?" }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "writes", "Before writing files" }
-                    QuestionnaireChoice { value: "commands", "Before running commands" }
-                    QuestionnaireChoice { value: "sensitive", "Only for sensitive actions" }
+            Questionnaire::Item { name: "approval", required: true,
+                Questionnaire::Title { "When should the agent request approval?" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "writes", "Before writing files" }
+                    Questionnaire::Choice { value: "commands", "Before running commands" }
+                    Questionnaire::Choice { value: "sensitive", "Only for sensitive actions" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireActions {
-                QuestionnairePrevious {}
-                QuestionnaireNext { "Next" }
-                QuestionnaireSubmit { "Save execution plan" }
+            Questionnaire::Actions {
+                Questionnaire::Previous {}
+                Questionnaire::Next { "Next" }
+                Questionnaire::Submit { "Save execution plan" }
             }
         }
     }

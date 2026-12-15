@@ -648,6 +648,29 @@ pub fn SelectScrollDownButton(props: SelectScrollDownButtonProps) -> Element {
     }
 }
 
+pub use self::{
+    Select as Root,
+    SelectProps as RootProps,
+    SelectGroup as Group,
+    SelectGroupProps as GroupProps,
+    SelectValue as Value,
+    SelectValueProps as ValueProps,
+    SelectTrigger as Trigger,
+    SelectTriggerProps as TriggerProps,
+    SelectContent as Content,
+    SelectContentProps as ContentProps,
+    SelectLabel as Label,
+    SelectLabelProps as LabelProps,
+    SelectItem as Item,
+    SelectItemProps as ItemProps,
+    SelectSeparator as Separator,
+    SelectSeparatorProps as SeparatorProps,
+    SelectScrollUpButton as ScrollUpButton,
+    SelectScrollUpButtonProps as ScrollUpButtonProps,
+    SelectScrollDownButton as ScrollDownButton,
+    SelectScrollDownButtonProps as ScrollDownButtonProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

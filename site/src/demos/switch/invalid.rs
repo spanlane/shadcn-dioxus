@@ -1,17 +1,17 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldContent, FieldDescription, FieldLabel, FieldOrientation, Switch};
+use shadcn_dioxus::{Field, FieldOrientation, Switch};
 
 #[component]
 pub fn SwitchInvalid() -> Element {
     rsx! {
-        Field {
+        Field::Root {
             orientation: FieldOrientation::Horizontal,
             has_content: true,
             invalid: true,
             class: "max-w-sm",
-            FieldContent {
-                FieldLabel { r#for: "switch-terms", "Accept terms and conditions" }
-                FieldDescription {
+            Field::Content {
+                Field::Label { r#for: "switch-terms", "Accept terms and conditions" }
+                Field::Description {
                     "You must accept the terms and conditions to continue."
                 }
             }

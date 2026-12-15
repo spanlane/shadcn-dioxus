@@ -53,19 +53,17 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{NativeSelect, NativeSelectOption};
+use shadcn_dioxus::NativeSelect;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        NativeSelect { "aria-label": "Select a fruit",
-            NativeSelectOption { value: "", "Select a fruit" }
-            NativeSelectOption { value: "apple", "Apple" }
-            NativeSelectOption { value: "banana", "Banana" }
-            NativeSelectOption { value: "blueberry", "Blueberry" }
-            NativeSelectOption { value: "pineapple", "Pineapple" }
-        }
+```rust showLineNumbers
+rsx! {
+    NativeSelect::Root { "aria-label": "Select a fruit",
+        NativeSelect::Option { value: "", "Select a fruit" }
+        NativeSelect::Option { value: "apple", "Apple" }
+        NativeSelect::Option { value: "banana", "Banana" }
+        NativeSelect::Option { value: "blueberry", "Blueberry" }
+        NativeSelect::Option { value: "pineapple", "Pineapple" }
     }
 }
 ```
@@ -132,10 +130,6 @@ Switch between `NativeSelectSize::Default` and `NativeSelectSize::Sm`.
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="native-select-rtl" direction="rtl" />
-
-## Accessibility
-
-`NativeSelect` renders a real HTML `<select>` element with a decorative trailing chevron (`aria-hidden="true"`). Always associate it with a visible `<Label>` / `<FieldLabel>` or provide an `"aria-label"` attribute. When placed inside a [`Field`](/docs/components/field), `id`, `aria-describedby`, `aria-invalid`, and `disabled` state synchronize automatically.
 
 ## API Reference
 

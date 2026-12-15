@@ -3,6 +3,9 @@ title: Field
 description: Combine labels, controls, and help text to compose accessible form fields and grouped inputs.
 section: Components
 order: 150
+links:
+  doc: monoxus:field
+  api: monoxus:field#api-reference
 ---
 
 <ComponentPreview name="field-demo" previewClassName="h-[800px] p-6 md:h-[850px]" />
@@ -55,35 +58,30 @@ shadcn-dioxus add separator
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldOrientation,
-    FieldSet, Input, Switch,
-};
+use shadcn_dioxus::{Field, FieldOrientation, Input, Switch};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        FieldSet {
-            FieldLegend { "Profile" }
-            FieldDescription { "This appears on invoices and emails." }
-            FieldGroup {
-                Field {
-                    FieldLabel { r#for: "name", "Full name" }
-                    Input { id: "name", autocomplete: "off", placeholder: "Evil Rabbit" }
-                    FieldDescription { "This appears on invoices and emails." }
-                }
-                Field {
-                    invalid: true,
-                    FieldLabel { r#for: "username", "Username" }
-                    Input { id: "username", autocomplete: "off", "aria-invalid": "true" }
-                    FieldError { "Choose another username." }
-                }
-                Field {
-                    orientation: FieldOrientation::Horizontal,
-                    Switch { id: "newsletter" }
-                    FieldLabel { r#for: "newsletter", "Subscribe to the newsletter" }
-                }
+```rust showLineNumbers
+rsx! {
+    Field::Set {
+        Field::Legend { "Profile" }
+        Field::Description { "This appears on invoices and emails." }
+        Field::Group {
+            Field::Root {
+                Field::Label { r#for: "name", "Full name" }
+                Input { id: "name", autocomplete: "off", placeholder: "Evil Rabbit" }
+                Field::Description { "This appears on invoices and emails." }
+            }
+            Field::Root {
+                invalid: true,
+                Field::Label { r#for: "username", "Username" }
+                Input { id: "username", autocomplete: "off", "aria-invalid": "true" }
+                Field::Error { "Choose another username." }
+            }
+            Field::Root {
+                orientation: FieldOrientation::Horizontal,
+                Switch { id: "newsletter" }
+                Field::Label { r#for: "newsletter", "Subscribe to the newsletter" }
             }
         }
     }

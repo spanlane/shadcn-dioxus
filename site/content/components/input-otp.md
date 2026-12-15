@@ -3,6 +3,9 @@ title: Input OTP
 description: Accessible one-time password component with copy-paste functionality.
 section: Components
 order: 160
+links:
+  doc: monoxus:pin-input
+  api: monoxus:pin-input#api-reference
 ---
 
 <ComponentPreview name="input-otp-demo" />
@@ -53,25 +56,23 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot};
+use shadcn_dioxus::InputOTP;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        InputOTP {
-            max_length: 6,
-            InputOTPGroup {
-                InputOTPSlot { index: 0 }
-                InputOTPSlot { index: 1 }
-                InputOTPSlot { index: 2 }
-            }
-            InputOTPSeparator {}
-            InputOTPGroup {
-                InputOTPSlot { index: 3 }
-                InputOTPSlot { index: 4 }
-                InputOTPSlot { index: 5 }
-            }
+```rust showLineNumbers
+rsx! {
+    InputOTP::Root {
+        max_length: 6,
+        InputOTP::Group {
+            InputOTP::Slot { index: 0 }
+            InputOTP::Slot { index: 1 }
+            InputOTP::Slot { index: 2 }
+        }
+        InputOTP::Separator {}
+        InputOTP::Group {
+            InputOTP::Slot { index: 3 }
+            InputOTP::Slot { index: 4 }
+            InputOTP::Slot { index: 5 }
         }
     }
 }
@@ -155,16 +156,3 @@ Use `PinInputPattern::Alphanumeric` to accept both letters and digits.
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="input-otp-rtl" direction="rtl" />
-
-## Accessibility
-
-`InputOTP` manages a single native `<input>` for screen readers, keyboard selection, clipboard paste, and autofill (`PinInputAutoComplete::OneTimeCode`). Use `input_id` when pairing with a `FieldLabel` (`r#for`), and `invalid: Some(true)` so both `InputOTPGroup` and each `InputOTPSlot` reflect `aria-invalid="true"`.
-
-## API Reference
-
-| Component | Key Props |
-| --- | --- |
-| `InputOTP` | `max_length` (`6`), `value`, `default_value`, `on_value_change`, `on_complete`, `pattern` (`PinInputPattern`), `input_mode` (`PinInputMode`), `autocomplete` (`PinInputAutoComplete`), `mask`, `mask_char`, `disabled`, `read_only`, `required`, `invalid`, `input_id`, `class` (forwarded to `<input>`), `container_class` |
-| `InputOTPGroup` | `id`, `class` |
-| `InputOTPSlot` | `index` (`usize`), `id`, `class` |
-| `InputOTPSeparator` | `id`, `class` |

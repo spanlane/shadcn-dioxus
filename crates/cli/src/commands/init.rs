@@ -18,7 +18,8 @@ use crate::config::{COMPONENTS_JSON_FILENAME, ResolvedPaths, load_config, save_c
 use crate::fetcher::RegistryClient;
 use crate::transformers::TransformContext;
 use crate::updaters::{
-    FileAction, apply_file_updates, ensure_mod_declarations, plan_file_updates,
+    FileAction, apply_file_updates, ensure_mod_declarations, ensure_mod_declarations_with_ui_dir,
+    plan_file_updates,
     resolve_env_file_path, update_cargo_dependencies, update_cargo_dependencies_with_cargo,
     update_css_file, update_env_vars, update_fonts_for_preset, update_fonts_from_items,
 };
@@ -296,7 +297,13 @@ pub fn run(args: InitArgs) -> Result<()> {
                             plan.action,
                             FileAction::Create | FileAction::Update | FileAction::SkipIdentical
                         ) {
-                            ensure_mod_declarations(&cwd, &paths.src_root, &plan.target_path, false)?;
+                            ensure_mod_declarations_with_ui_dir(
+                                &cwd,
+                                &paths.src_root,
+                                Some(&paths.ui),
+                                &plan.target_path,
+                                false,
+                            )?;
                         }
                     }
                 }

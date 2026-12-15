@@ -235,3 +235,18 @@ pub fn MessageFooter(props: MessageFooterProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    MessageGroup as Group,
+    MessageGroupProps as GroupProps,
+    Message as Root,
+    MessageProps as RootProps,
+    MessageAvatar as Avatar,
+    MessageAvatarProps as AvatarProps,
+    MessageContent as Content,
+    MessageContentProps as ContentProps,
+    MessageHeader as Header,
+    MessageHeaderProps as HeaderProps,
+    MessageFooter as Footer,
+    MessageFooterProps as FooterProps,
+};

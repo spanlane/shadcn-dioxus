@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, CalendarTime, TimeField, TimeFieldInput, TimeFieldLabel,
-    TimeValue,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, CalendarTime, TimeField, TimeValue};
 
 #[component]
 pub fn TimeFieldControlled() -> Element {
@@ -16,12 +13,12 @@ pub fn TimeFieldControlled() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            TimeField {
+            TimeField::Root {
                 value: Some(value()),
                 default_placeholder: initial,
                 on_value_change: move |next: Option<TimeValue>| value.set(next),
-                TimeFieldLabel { "Appointment time" }
-                TimeFieldInput {}
+                TimeField::Label { "Appointment time" }
+                TimeField::Input {}
             }
             div {
                 class: "flex flex-wrap items-center justify-center gap-2",

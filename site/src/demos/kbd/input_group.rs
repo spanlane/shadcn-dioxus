@@ -1,21 +1,21 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Search;
-use shadcn_dioxus::{InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupInput, Kbd};
+use shadcn_dioxus::{InputGroup, InputGroupAddonAlign, Kbd};
 
 #[component]
 pub fn KbdInputGroup() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-xs flex-col gap-6",
-            InputGroup {
-                InputGroupInput { placeholder: "Search..." }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: "Search..." }
+                InputGroup::Addon {
                     Search { class: "size-4", "aria-hidden": "true" }
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
-                    Kbd { "⌘" }
-                    Kbd { "K" }
+                    Kbd::Root { "⌘" }
+                    Kbd::Root { "K" }
                 }
             }
         }

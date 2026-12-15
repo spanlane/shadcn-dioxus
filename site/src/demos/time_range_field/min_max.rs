@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    CalendarTime, FieldInvalidEvent, FieldInvalidReason, TimeRange, TimeRangeField,
-    TimeRangeFieldEndInput, TimeRangeFieldLabel, TimeRangeFieldStartInput, TimeValue,
+    CalendarTime, FieldInvalidEvent, FieldInvalidReason, TimeRange, TimeRangeField, TimeValue,
 };
 
 #[component]
@@ -11,14 +10,13 @@ pub fn TimeRangeFieldMinMax() -> Element {
     let start = CalendarTime::new(15, 0, 0, 0).map(TimeValue::Time);
     let end = CalendarTime::new(11, 0, 0, 0).map(TimeValue::Time);
     let initial = TimeRange::new(start, end);
-    let mut error_msg = use_signal(|| {
-        Some("End time must be on or after the start time.".to_string())
-    });
+    let mut error_msg =
+        use_signal(|| Some("End time must be on or after the start time.".to_string()));
 
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 min_value: min_time,
@@ -56,12 +54,12 @@ pub fn TimeRangeFieldMinMax() -> Element {
                     };
                     error_msg.set(Some(msg));
                 },
-                TimeRangeFieldLabel { "Operating hours (8:00 AM – 6:00 PM)" }
+                TimeRangeField::Label { "Operating hours (8:00 AM – 6:00 PM)" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
             if let Some(msg) = error_msg() {

@@ -1,41 +1,39 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Info;
 use shadcn_dioxus::{
-    ButtonVariant, InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupButton,
-    InputGroupButtonSize, InputGroupInput, Label, Tooltip, TooltipContent, TooltipProvider,
-    TooltipTrigger,
+    ButtonVariant, InputGroup, InputGroupAddonAlign, InputGroupButtonSize, Label, Tooltip,
 };
 
 #[component]
 pub fn InputGroupLabel() -> Element {
     rsx! {
-        TooltipProvider {
+        Tooltip::Provider {
             div {
                 class: "grid w-full max-w-sm gap-4",
-                InputGroup {
-                    InputGroupInput { id: "input-group-handle", placeholder: "dioxus" }
-                    InputGroupAddon {
+                InputGroup::Root {
+                    InputGroup::Input { id: "input-group-handle", placeholder: "dioxus" }
+                    InputGroup::Addon {
                         Label { r#for: "input-group-handle", "@" }
                     }
                 }
-                InputGroup {
+                InputGroup::Root {
                     has_block_addon: true,
-                    InputGroupInput {
+                    InputGroup::Input {
                         id: "input-group-email",
                         placeholder: "hello@example.com",
                     }
-                    InputGroupAddon {
+                    InputGroup::Addon {
                         align: InputGroupAddonAlign::BlockStart,
                         Label {
                             r#for: "input-group-email",
                             class: "text-foreground",
                             "Email"
                         }
-                        Tooltip {
-                            TooltipTrigger {
+                        Tooltip::Root {
+                            Tooltip::Trigger {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
-                                        InputGroupButton {
+                                        InputGroup::Button {
                                             variant: ButtonVariant::Ghost,
                                             size: InputGroupButtonSize::IconXs,
                                             class: "ms-auto rounded-full",
@@ -46,7 +44,7 @@ pub fn InputGroupLabel() -> Element {
                                     }
                                 }),
                             }
-                            TooltipContent {
+                            Tooltip::Content {
                                 p { "We'll use this to send you notifications" }
                             }
                         }

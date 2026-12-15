@@ -1,17 +1,17 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{InputOTP, InputOTPGroup, InputOTPSlot, PinInputPattern};
+use shadcn_dioxus::{InputOTP, PinInputPattern};
 
 #[component]
 pub fn InputOtpFourDigits() -> Element {
     rsx! {
-        InputOTP {
+        InputOTP::Root {
             max_length: 4,
             pattern: PinInputPattern::Digits,
-            InputOTPGroup {
-                InputOTPSlot { index: 0 }
-                InputOTPSlot { index: 1 }
-                InputOTPSlot { index: 2 }
-                InputOTPSlot { index: 3 }
+            InputOTP::Group {
+                InputOTP::Slot { index: 0 }
+                InputOTP::Slot { index: 1 }
+                InputOTP::Slot { index: 2 }
+                InputOTP::Slot { index: 3 }
             }
         }
     }

@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::{Bold, Italic, Save, Underline};
-use shadcn_dioxus::{
-    Toolbar, ToolbarButton, ToolbarSeparator, ToolbarToggleGroup, ToolbarToggleGroupMode,
-    ToolbarToggleItem,
-};
+use shadcn_dioxus::{Toolbar, ToolbarToggleGroupMode};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -57,38 +54,38 @@ pub fn ToolbarRtl() -> Element {
     let t = TRANSLATIONS.get(lang);
 
     rsx! {
-        Toolbar {
+        Toolbar::Root {
             dir: Some(lang.dir()),
             "aria-label": t.toolbar_label,
-            ToolbarToggleGroup {
+            Toolbar::ToggleGroup {
                 r#type: ToolbarToggleGroupMode::Multiple,
                 default_values: Some(vec!["bold".to_string()]),
-                ToolbarToggleItem {
+                Toolbar::ToggleItem {
                     value: "bold",
                     "aria-label": t.bold,
                     Bold {}
                 }
-                ToolbarToggleItem {
+                Toolbar::ToggleItem {
                     value: "italic",
                     "aria-label": t.italic,
                     Italic {}
                 }
-                ToolbarToggleItem {
+                Toolbar::ToggleItem {
                     value: "underline",
                     "aria-label": t.underline,
                     Underline {}
                 }
             }
-            ToolbarSeparator {}
-            ToolbarToggleGroup {
+            Toolbar::Separator {}
+            Toolbar::ToggleGroup {
                 r#type: ToolbarToggleGroupMode::Single,
                 default_value: "start",
-                ToolbarToggleItem { value: "start", "aria-label": t.start, "{t.start}" }
-                ToolbarToggleItem { value: "center", "aria-label": t.center, "{t.center}" }
-                ToolbarToggleItem { value: "end", "aria-label": t.end, "{t.end}" }
+                Toolbar::ToggleItem { value: "start", "aria-label": t.start, "{t.start}" }
+                Toolbar::ToggleItem { value: "center", "aria-label": t.center, "{t.center}" }
+                Toolbar::ToggleItem { value: "end", "aria-label": t.end, "{t.end}" }
             }
-            ToolbarSeparator {}
-            ToolbarButton {
+            Toolbar::Separator {}
+            Toolbar::Button {
                 Save {}
                 "{t.save}"
             }

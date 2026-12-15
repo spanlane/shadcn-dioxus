@@ -1,25 +1,35 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Bubble, BubbleContent, BubbleVariant, Button, ButtonSize, ButtonVariant, Card, CardContent,
-    CardHeader, CardTitle, DefaultScrollPosition, Message, MessageAlign, MessageContent,
-    MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem,
-    MessageScrollerProvider, MessageScrollerViewport,
+    Bubble, BubbleVariant, Button, ButtonSize, ButtonVariant, Card, DefaultScrollPosition, Message,
+    MessageAlign, MessageScroller,
 };
 
 const SAVED_THREAD: &[(&str, bool, &str)] = &[
-    ("m-1", true, "Can we audit our bundle size before the release?"),
+    (
+        "m-1",
+        true,
+        "Can we audit our bundle size before the release?",
+    ),
     (
         "m-2",
         false,
         "Sure. The largest chunks are the syntax highlighting tables and the chart layout helpers.",
     ),
-    ("m-3", true, "Which optimization gives the biggest win with minimal risk?"),
+    (
+        "m-3",
+        true,
+        "Which optimization gives the biggest win with minimal risk?",
+    ),
     (
         "m-4",
         false,
         "Fetching static markdown documents on demand instead of embedding expanded copies removes nearly 40% of the binary payload.",
     ),
-    ("m-5", true, "Let's apply that and check the final release artifact."),
+    (
+        "m-5",
+        true,
+        "Let's apply that and check the final release artifact.",
+    ),
     (
         "m-6",
         false,
@@ -58,27 +68,27 @@ pub fn MessageScrollerDefaultPosition() -> Element {
                 }
             }
             div { key: "{current.as_str()}-{nonce}",
-                MessageScrollerProvider { default_scroll_position: Some(current),
-                    Card { class: "h-80 w-full gap-0",
-                        CardHeader { class: "border-b py-3",
-                            CardTitle { class: "text-sm", "Saved Thread ({current.as_str()})" }
+                MessageScroller::Provider { default_scroll_position: Some(current),
+                    Card::Root { class: "h-140 w-full gap-0",
+                        Card::Header { class: "border-b py-3",
+                            Card::Title { class: "text-sm", "Saved Thread ({current.as_str()})" }
                         }
-                        CardContent { class: "flex-1 overflow-hidden p-0",
-                            MessageScroller {
-                                MessageScrollerViewport {
-                                    MessageScrollerContent { class: "gap-4 p-4",
+                        Card::Content { class: "flex-1 overflow-hidden p-0",
+                            MessageScroller::Root {
+                                MessageScroller::Viewport {
+                                    MessageScroller::Content { class: "gap-4 p-4",
                                         for (id, is_user, text) in SAVED_THREAD {
-                                            MessageScrollerItem {
+                                            MessageScroller::Item {
                                                 key: "{id}",
                                                 message_id: *id,
                                                 scroll_anchor: *is_user,
-                                                Message {
+                                                Message::Root {
                                                     align: if *is_user { MessageAlign::End } else { MessageAlign::Start },
                                                     ghost_bubble: !*is_user,
-                                                    MessageContent {
-                                                        Bubble {
+                                                    Message::Content {
+                                                        Bubble::Root {
                                                             variant: if *is_user { BubbleVariant::Muted } else { BubbleVariant::Ghost },
-                                                            BubbleContent { "{text}" }
+                                                            Bubble::Content { "{text}" }
                                                         }
                                                     }
                                                 }
@@ -86,7 +96,7 @@ pub fn MessageScrollerDefaultPosition() -> Element {
                                         }
                                     }
                                 }
-                                MessageScrollerButton {}
+                                MessageScroller::Button {}
                             }
                         }
                     }

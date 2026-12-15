@@ -3,6 +3,9 @@ title: Carousel
 description: A carousel with motion and keyboard navigation built on headless primitives.
 section: Components
 order: 345
+links:
+  doc: monoxus:carousel
+  api: monoxus:carousel#api-reference
 ---
 
 <ComponentPreview name="carousel-demo" previewClassName="h-80 sm:h-[32rem]" />
@@ -53,31 +56,27 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Card, CardContent, Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious,
-};
+use shadcn_dioxus::{Card, Carousel};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Carousel { class: "w-full max-w-xs",
-            CarouselContent {
-                for index in 1..=5 {
-                    CarouselItem { key: "{index}",
-                        div { class: "p-1",
-                            Card {
-                                CardContent { class: "flex aspect-square items-center justify-center p-6",
-                                    span { class: "text-4xl font-semibold", "{index}" }
-                                }
+```rust showLineNumbers
+rsx! {
+    Carousel::Root { class: "w-full max-w-xs",
+        Carousel::Content {
+            for index in 1..=5 {
+                Carousel::Item { key: "{index}",
+                    div { class: "p-1",
+                        Card::Root {
+                            Card::Content { class: "flex aspect-square items-center justify-center p-6",
+                                span { class: "text-4xl font-semibold", "{index}" }
                             }
                         }
                     }
                 }
             }
-            CarouselPrevious {}
-            CarouselNext {}
         }
+        Carousel::Previous {}
+        Carousel::Next {}
     }
 }
 ```
@@ -161,33 +160,3 @@ Use `set_api` and `on_select` to read slide counts, observe the active slide ind
 To enable right-to-left support across your application, see the [RTL configuration guide](/docs/rtl). Pass matching `dir` and `CarouselOptions::new().with_direction(dir)` values so track movement and keyboard arrow keys mirror naturally.
 
 <ComponentPreview name="carousel-rtl" direction="rtl" previewClassName="h-80 sm:h-[32rem]" />
-
-## API Reference
-
-### Carousel
-
-| Prop | Type | Default |
-| --- | --- | --- |
-| `opts` | `Option<CarouselOptions>` | `None` |
-| `orientation` | `Option<CarouselOrientation>` (`Horizontal`, `Vertical`) | `Horizontal` |
-| `dir` | `Option<Direction>` | `None` |
-| `loop_slides` | `Option<bool>` | `None` |
-| `disabled` | `Option<bool>` | `None` |
-| `set_api` | `Option<EventHandler<CarouselApi>>` | `None` |
-| `on_select` | `Option<EventHandler<usize>>` | `None` |
-| `class` | `Option<String>` | `None` |
-
-### CarouselPrevious & CarouselNext
-
-| Prop | Type | Default |
-| --- | --- | --- |
-| `variant` | `ButtonVariant` | `ButtonVariant::Outline` |
-| `size` | `ButtonSize` | `ButtonSize::IconSm` |
-| `disabled` | `bool` | `false` |
-| `class` | `Option<String>` | `None` |
-
-## Accessibility
-
-- Renders `role="region"` and `aria-roledescription="carousel"` on `Carousel`, and `role="group"` with `aria-roledescription="slide"` and `aria-label="N of M"` on each `CarouselItem`.
-- Supports keyboard arrow navigation and automatically disables boundary navigation buttons unless looping is enabled.
-- `CarouselPrevious` and `CarouselNext` include screen-reader labels (`Previous slide` and `Next slide`).

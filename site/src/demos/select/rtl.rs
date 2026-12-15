@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Select, SelectContent, SelectGroup, SelectItem, SelectItemData, SelectLabel, SelectSeparator,
-    SelectTrigger, SelectValue,
-};
+use shadcn_dioxus::{Select, SelectItemData};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -90,26 +87,26 @@ pub fn SelectRtl() -> Element {
         .collect();
 
     rsx! {
-        Select {
+        Select::Root {
             dir: Some(dir),
             items: Some(items),
             value: selected(),
             on_value_change: move |next: Option<String>| selected.set(next),
-            SelectTrigger { class: "w-40", "dir": dir_str,
-                SelectValue { placeholder: "{t.select_fruit}" }
+            Select::Trigger { class: "w-32", "dir": dir_str,
+                Select::Value { placeholder: "{t.select_fruit}" }
             }
-            SelectContent { "dir": dir_str,
-                SelectGroup {
-                    SelectLabel { "{t.fruits}" }
+            Select::Content { "dir": dir_str,
+                Select::Group {
+                    Select::Label { "{t.fruits}" }
                     for (val, label) in fruits {
-                        SelectItem { key: "{val}", value: val, "{label}" }
+                        Select::Item { key: "{val}", value: val, "{label}" }
                     }
                 }
-                SelectSeparator {}
-                SelectGroup {
-                    SelectLabel { "{t.vegetables}" }
+                Select::Separator {}
+                Select::Group {
+                    Select::Label { "{t.vegetables}" }
                     for (val, label) in vegetables {
-                        SelectItem { key: "{val}", value: val, "{label}" }
+                        Select::Item { key: "{val}", value: val, "{label}" }
                     }
                 }
             }

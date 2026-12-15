@@ -6,7 +6,11 @@ use shadcn_dioxus::{Button, ButtonSize, ButtonVariant};
 pub fn ButtonRounded() -> Element {
     rsx! {
         div {
-            class: "flex flex-col gap-8",
+            class: "flex gap-2",
+            Button {
+                class: "rounded-full",
+                "Get Started"
+            }
             Button {
                 variant: ButtonVariant::Outline,
                 size: ButtonSize::Icon,

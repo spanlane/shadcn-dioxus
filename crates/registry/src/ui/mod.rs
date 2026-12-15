@@ -620,3 +620,6 @@ pub use tooltip::{
     Tooltip, TooltipAlign, TooltipContent, TooltipContentProps, TooltipProps, TooltipProvider,
     TooltipProviderProps, TooltipSide, TooltipTrigger, TooltipTriggerProps,
 };
+
+mod namespaces;
+pub use self::namespaces::*;

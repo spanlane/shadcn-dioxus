@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{CalendarTime, TimeField, TimeFieldInput, TimeFieldLabel, TimeValue};
+use shadcn_dioxus::{CalendarTime, TimeField, TimeValue};
 
 #[component]
 pub fn TimeFieldDemo() -> Element {
@@ -13,12 +13,12 @@ pub fn TimeFieldDemo() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 on_value_change: move |next: Option<TimeValue>| selected.set(next),
-                TimeFieldLabel { "Meeting time" }
-                TimeFieldInput {}
+                TimeField::Label { "Meeting time" }
+                TimeField::Input {}
             }
             p {
                 class: "text-xs text-muted-foreground",

@@ -1,25 +1,21 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Info;
-use shadcn_dioxus::{
-    Field, FieldLabel, InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupInput,
-    InputGroupText,
-};
+use shadcn_dioxus::{Field, InputGroup, InputGroupAddonAlign};
 
 #[component]
 pub fn InputInputGroup() -> Element {
     rsx! {
-        Field {
-            class: "w-full max-w-xs",
-            FieldLabel { r#for: "input-group-url", "Website URL" }
-            InputGroup {
-                InputGroupInput {
+        Field::Root {
+            Field::Label { r#for: "input-group-url", "Website URL" }
+            InputGroup::Root {
+                InputGroup::Input {
                     id: "input-group-url",
                     placeholder: "example.com",
                 }
-                InputGroupAddon {
-                    InputGroupText { "https://" }
+                InputGroup::Addon {
+                    InputGroup::Text { "https://" }
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     Info { class: "size-4", "aria-hidden": "true" }
                 }

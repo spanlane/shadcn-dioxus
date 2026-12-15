@@ -1,15 +1,15 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{CalendarDate, DatePicker, Field, FieldLabel};
+use shadcn_dioxus::{CalendarDate, DatePicker, Field};
 
 #[component]
 pub fn DatePickerBasic() -> Element {
     let mut date = use_signal(|| Option::<CalendarDate>::None);
 
     rsx! {
-        Field {
-            class: "mx-auto w-56",
-            FieldLabel { r#for: "date-picker-basic", "Date" }
-            DatePicker {
+        Field::Root {
+            class: "mx-auto w-44",
+            Field::Label { r#for: "date-picker-basic", "Date" }
+            DatePicker::Root {
                 id: "date-picker-basic",
                 class: "w-full",
                 default_placeholder: CalendarDate::new(2026, 4, 15),

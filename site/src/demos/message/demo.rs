@@ -1,77 +1,73 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Avatar, AvatarFallback, AvatarImage, Bubble, BubbleContent, BubbleGroup, BubbleReactions,
-    BubbleVariant, Marker, MarkerContent, Message, MessageAlign, MessageAvatar, MessageContent,
-    MessageFooter,
-};
+use shadcn_dioxus::{Avatar, Bubble, BubbleVariant, Marker, Message, MessageAlign};
 
 #[component]
 pub fn MessageDemo() -> Element {
     rsx! {
         div { class: "flex w-full max-w-sm flex-col gap-6 py-12",
-            Message { align: MessageAlign::End,
-                MessageAvatar {
-                    Avatar {
-                        AvatarImage { src: "https://github.com/shadcn.png", alt: "@me" }
-                        AvatarFallback { "ME" }
+            Message::Root { align: MessageAlign::End,
+                Message::Avatar {
+                    Avatar::Root {
+                        Avatar::Image { src: "https://github.com/shadcn.png", alt: "@me" }
+                        Avatar::Fallback { "ME" }
                     }
                 }
-                MessageContent {
-                    Bubble {
-                        BubbleContent { "Deploying to prod real quick." }
-                    }
-                }
-            }
-            Message {
-                MessageAvatar {
-                    Avatar {
-                        AvatarImage { src: "https://github.com/evilrabbit.png", alt: "@rabbit" }
-                        AvatarFallback { "ER" }
-                    }
-                }
-                MessageContent {
-                    Bubble { variant: BubbleVariant::Muted,
-                        BubbleContent { "It's 4:55 PM. On a Friday." }
+                Message::Content {
+                    Bubble::Root {
+                        Bubble::Content { "Deploying to prod real quick." }
                     }
                 }
             }
-            Message { align: MessageAlign::End, has_footer: true,
-                MessageAvatar {
-                    Avatar {
-                        AvatarImage { src: "https://github.com/shadcn.png", alt: "@me" }
-                        AvatarFallback { "ME" }
+            Message::Root {
+                Message::Avatar {
+                    Avatar::Root {
+                        Avatar::Image { src: "https://github.com/evilrabbit.png", alt: "@rabbit" }
+                        Avatar::Fallback { "ER" }
                     }
                 }
-                MessageContent {
-                    Bubble {
-                        BubbleContent { "It's a one-line change." }
+                Message::Content {
+                    Bubble::Root { variant: BubbleVariant::Muted,
+                        Bubble::Content { "It's 4:55 PM. On a Friday." }
                     }
-                    MessageFooter { "Delivered" }
                 }
             }
-            Message {
-                MessageAvatar {
-                    Avatar {
-                        AvatarImage { src: "https://github.com/evilrabbit.png", alt: "@rabbit" }
-                        AvatarFallback { "ER" }
+            Message::Root { align: MessageAlign::End, has_footer: true,
+                Message::Avatar {
+                    Avatar::Root {
+                        Avatar::Image { src: "https://github.com/shadcn.png", alt: "@me" }
+                        Avatar::Fallback { "ME" }
                     }
                 }
-                MessageContent {
-                    BubbleGroup {
-                        Bubble { variant: BubbleVariant::Muted,
-                            BubbleContent { "It's always a one-line change." }
+                Message::Content {
+                    Bubble::Root {
+                        Bubble::Content { "It's a one-line change." }
+                    }
+                    Message::Footer { "Delivered" }
+                }
+            }
+            Message::Root {
+                Message::Avatar {
+                    Avatar::Root {
+                        Avatar::Image { src: "https://github.com/evilrabbit.png", alt: "@rabbit" }
+                        Avatar::Fallback { "ER" }
+                    }
+                }
+                Message::Content {
+                    Bubble::Group {
+                        Bubble::Root { variant: BubbleVariant::Muted,
+                            Bubble::Content { "It's always a one-line change." }
                         }
-                        Bubble { variant: BubbleVariant::Muted,
-                            BubbleContent { "Alright, let me take a look." }
-                            BubbleReactions { role: "img", "aria-label": "Reaction: thumbs up",
+                        Bubble::Root { variant: BubbleVariant::Muted,
+                            Bubble::Content { "Alright, let me take a look." }
+                            Bubble::Reactions { role: "img", "aria-label": "Reaction: thumbs up",
                                 span { "👍" }
                             }
                         }
                     }
                 }
             }
-            Marker { role: "status",
-                MarkerContent { class: "shimmer",
+            Marker::Root { role: "status",
+                Marker::Content { class: "shimmer",
                     span { class: "font-medium", "Oliver" }
                     " is typing..."
                 }

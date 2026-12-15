@@ -3,6 +3,9 @@ title: Collapsible
 description: An interactive component which expands and collapses a panel.
 section: Components
 order: 145
+links:
+  doc: monoxus:collapsible
+  api: monoxus:collapsible#api-reference
 ---
 
 <ComponentPreview name="collapsible-demo" align="start" />
@@ -49,27 +52,23 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Collapsible, CollapsibleContent, CollapsibleTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Collapsible};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Collapsible {
-            CollapsibleTrigger {
-                child: Callback::new(|attrs: Vec<Attribute>| {
-                    rsx! {
-                        Button { variant: ButtonVariant::Ghost, attributes: attrs,
-                            "Can I use this in my project?"
-                        }
+```rust showLineNumbers
+rsx! {
+    Collapsible::Root {
+        Collapsible::Trigger {
+            child: Callback::new(|attrs: Vec<Attribute>| {
+                rsx! {
+                    Button { variant: ButtonVariant::Ghost, attributes: attrs,
+                        "Can I use this in my project?"
                     }
-                }),
-            }
-            CollapsibleContent {
-                "Yes. Free to use for personal and commercial projects."
-            }
+                }
+            }),
+        }
+        Collapsible::Content {
+            "Yes. Free to use for personal and commercial projects."
         }
     }
 }
@@ -131,38 +130,3 @@ Nest `Collapsible` components to build an expandable folder and file tree.
 To enable right-to-left support across your application, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="collapsible-rtl" direction="rtl" align="start" />
-
-## API Reference
-
-### Collapsible
-
-| Prop | Type | Default |
-| --- | --- | --- |
-| `open` | `Option<bool>` | `None` |
-| `default_open` | `bool` | `false` |
-| `disabled` | `bool` | `false` |
-| `on_open_change` | `Option<EventHandler<bool>>` | `None` |
-| `class` | `Option<String>` | `None` |
-
-### CollapsibleTrigger
-
-| Prop | Type | Default |
-| --- | --- | --- |
-| `disabled` | `bool` | `false` |
-| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` |
-| `class` | `Option<String>` | `None` |
-
-### CollapsibleContent
-
-| Prop | Type | Default |
-| --- | --- | --- |
-| `force_mount` | `bool` | `false` |
-| `hidden_until_found` | `bool` | `false` |
-| `child` | `Option<Callback<Vec<Attribute>, Element>>` | `None` |
-| `class` | `Option<String>` | `None` |
-
-## Accessibility
-
-- Automatically links `CollapsibleTrigger` and `CollapsibleContent` with `aria-expanded` and `aria-controls`.
-- Always compose custom `Button` triggers through the `child` callback on `CollapsibleTrigger` to avoid invalid nested `<button>` elements.
-- Supports both keyboard (`Enter` and `Space`) and pointer toggling.

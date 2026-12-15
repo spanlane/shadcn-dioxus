@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter,
-    DrawerHeader, DrawerSwipeDirection, DrawerTitle, DrawerTrigger, use_is_mobile,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Drawer, DrawerSwipeDirection, use_is_mobile};
 
 #[component]
 pub fn DrawerNested() -> Element {
@@ -14,10 +11,10 @@ pub fn DrawerNested() -> Element {
     };
 
     rsx! {
-        Drawer {
+        Drawer::Root {
             show_swipe_handle: is_mobile(),
             swipe_direction: Some(swipe_direction),
-            DrawerTrigger {
+            Drawer::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -28,10 +25,10 @@ pub fn DrawerNested() -> Element {
                     }
                 }),
             }
-            DrawerContent {
-                DrawerHeader {
-                    DrawerTitle { "Drawer" }
-                    DrawerDescription {
+            Drawer::Content {
+                Drawer::Header {
+                    Drawer::Title { "Drawer" }
+                    Drawer::Description {
                         "Open another drawer from the same direction."
                     }
                 }
@@ -41,11 +38,11 @@ pub fn DrawerNested() -> Element {
                         class: "bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full",
                     }
                 }
-                DrawerFooter {
-                    Drawer {
+                Drawer::Footer {
+                    Drawer::Root {
                         show_swipe_handle: is_mobile(),
                         swipe_direction: Some(swipe_direction),
-                        DrawerTrigger {
+                        Drawer::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
                                     Button {
@@ -56,10 +53,10 @@ pub fn DrawerNested() -> Element {
                                 }
                             }),
                         }
-                        DrawerContent {
-                            DrawerHeader {
-                                DrawerTitle { "Nested Drawer" }
-                                DrawerDescription {
+                        Drawer::Content {
+                            Drawer::Header {
+                                Drawer::Title { "Nested Drawer" }
+                                Drawer::Description {
                                     "The parent drawer stays mounted behind this one."
                                 }
                             }
@@ -69,11 +66,11 @@ pub fn DrawerNested() -> Element {
                                     class: "bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full",
                                 }
                             }
-                            DrawerFooter {
-                                Drawer {
+                            Drawer::Footer {
+                                Drawer::Root {
                                     show_swipe_handle: is_mobile(),
                                     swipe_direction: Some(swipe_direction),
-                                    DrawerTrigger {
+                                    Drawer::Trigger {
                                         child: Callback::new(move |attrs: Vec<Attribute>| {
                                             rsx! {
                                                 Button {
@@ -84,10 +81,10 @@ pub fn DrawerNested() -> Element {
                                             }
                                         }),
                                     }
-                                    DrawerContent {
-                                        DrawerHeader {
-                                            DrawerTitle { "Third Drawer" }
-                                            DrawerDescription {
+                                    Drawer::Content {
+                                        Drawer::Header {
+                                            Drawer::Title { "Third Drawer" }
+                                            Drawer::Description {
                                                 "Two drawers are stacked behind this one."
                                             }
                                         }
@@ -97,11 +94,11 @@ pub fn DrawerNested() -> Element {
                                                 class: "bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full",
                                             }
                                         }
-                                        DrawerFooter {
-                                            Drawer {
+                                        Drawer::Footer {
+                                            Drawer::Root {
                                                 show_swipe_handle: is_mobile(),
                                                 swipe_direction: Some(swipe_direction),
-                                                DrawerTrigger {
+                                                Drawer::Trigger {
                                                     child: Callback::new(move |attrs: Vec<Attribute>| {
                                                         rsx! {
                                                             Button {
@@ -112,10 +109,10 @@ pub fn DrawerNested() -> Element {
                                                         }
                                                     }),
                                                 }
-                                                DrawerContent {
-                                                    DrawerHeader {
-                                                        DrawerTitle { "Fourth Drawer" }
-                                                        DrawerDescription {
+                                                Drawer::Content {
+                                                    Drawer::Header {
+                                                        Drawer::Title { "Fourth Drawer" }
+                                                        Drawer::Description {
                                                             "This is the frontmost drawer in the stack."
                                                         }
                                                     }
@@ -125,8 +122,8 @@ pub fn DrawerNested() -> Element {
                                                             class: "bg-muted group-data-[swipe-axis=x]/drawer-popup:size-full group-data-[swipe-axis=y]/drawer-popup:aspect-video group-data-[swipe-axis=y]/drawer-popup:w-full",
                                                         }
                                                     }
-                                                    DrawerFooter {
-                                                        DrawerClose {
+                                                    Drawer::Footer {
+                                                        Drawer::Close {
                                                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                                                 rsx! {
                                                                     Button {
@@ -140,7 +137,7 @@ pub fn DrawerNested() -> Element {
                                                     }
                                                 }
                                             }
-                                            DrawerClose {
+                                            Drawer::Close {
                                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                                     rsx! {
                                                         Button {
@@ -154,7 +151,7 @@ pub fn DrawerNested() -> Element {
                                         }
                                     }
                                 }
-                                DrawerClose {
+                                Drawer::Close {
                                     child: Callback::new(move |attrs: Vec<Attribute>| {
                                         rsx! {
                                             Button {
@@ -168,7 +165,7 @@ pub fn DrawerNested() -> Element {
                             }
                         }
                     }
-                    DrawerClose {
+                    Drawer::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

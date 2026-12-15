@@ -1,8 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{CircleAlert, CircleCheck, CircleDashed};
 use shadcn_dioxus::{
-    Direction, NavigationMenu, NavigationMenuAlign, NavigationMenuContent, NavigationMenuItem,
-    NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger, navigation_menu_trigger_style,
+    Direction, NavigationMenu, NavigationMenuAlign, navigation_menu_trigger_style,
 };
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
@@ -123,7 +122,7 @@ const TRANSLATIONS: Translations<Strings> = Translations {
 fn RtlNavListItem(title: &'static str, href: &'static str, description: &'static str) -> Element {
     rsx! {
         li {
-            NavigationMenuLink { href: href,
+            NavigationMenu::Link { href: href,
                 div { class: "flex flex-col gap-1 text-sm",
                     div { class: "leading-none font-medium", "{title}" }
                     div { class: "line-clamp-2 text-muted-foreground", "{description}" }
@@ -142,12 +141,37 @@ pub fn NavigationMenuRtl() -> Element {
     let data_lang = (dir == Direction::Rtl).then_some(lang.code());
 
     let items = [
-        ("alert-dialog", t.alert_dialog, "/docs/components/alert-dialog", t.alert_dialog_desc),
-        ("hover-card", t.hover_card, "/docs/components/hover-card", t.hover_card_desc),
-        ("progress", t.progress, "/docs/components/progress", t.progress_desc),
-        ("scroll-area", t.scroll_area, "/docs/components/scroll-area", t.scroll_area_desc),
+        (
+            "alert-dialog",
+            t.alert_dialog,
+            "/docs/components/alert-dialog",
+            t.alert_dialog_desc,
+        ),
+        (
+            "hover-card",
+            t.hover_card,
+            "/docs/components/hover-card",
+            t.hover_card_desc,
+        ),
+        (
+            "progress",
+            t.progress,
+            "/docs/components/progress",
+            t.progress_desc,
+        ),
+        (
+            "scroll-area",
+            t.scroll_area,
+            "/docs/components/scroll-area",
+            t.scroll_area_desc,
+        ),
         ("tabs", t.tabs, "/docs/components/tabs", t.tabs_desc),
-        ("tooltip", t.tooltip, "/docs/components/tooltip", t.tooltip_desc),
+        (
+            "tooltip",
+            t.tooltip,
+            "/docs/components/tooltip",
+            t.tooltip_desc,
+        ),
     ];
 
     let align = if dir == Direction::Rtl {
@@ -157,11 +181,11 @@ pub fn NavigationMenuRtl() -> Element {
     };
 
     rsx! {
-        NavigationMenu { dir: Some(dir), align: align,
-            NavigationMenuList {
-                NavigationMenuItem { value: "getting-started",
-                    NavigationMenuTrigger { "{t.getting_started}" }
-                    NavigationMenuContent { "dir": dir_str, "data-lang": data_lang,
+        NavigationMenu::Root { dir: Some(dir), align: align,
+            NavigationMenu::List {
+                NavigationMenu::Item { value: "getting-started",
+                    NavigationMenu::Trigger { "{t.getting_started}" }
+                    NavigationMenu::Content { "dir": dir_str, "data-lang": data_lang,
                         ul { class: "w-96",
                             RtlNavListItem {
                                 href: "/docs",
@@ -181,9 +205,9 @@ pub fn NavigationMenuRtl() -> Element {
                         }
                     }
                 }
-                NavigationMenuItem { value: "components", class: "hidden md:flex",
-                    NavigationMenuTrigger { "{t.components}" }
-                    NavigationMenuContent { "dir": dir_str, "data-lang": data_lang,
+                NavigationMenu::Item { value: "components", class: "hidden md:flex",
+                    NavigationMenu::Trigger { "{t.components}" }
+                    NavigationMenu::Content { "dir": dir_str, "data-lang": data_lang,
                         ul { class: "grid w-[400px] gap-2 md:w-[500px] md:grid-cols-2 lg:w-[600px]",
                             for (key, title, href, desc) in items {
                                 RtlNavListItem {
@@ -196,24 +220,24 @@ pub fn NavigationMenuRtl() -> Element {
                         }
                     }
                 }
-                NavigationMenuItem { value: "with-icon",
-                    NavigationMenuTrigger { "{t.with_icon}" }
-                    NavigationMenuContent { "dir": dir_str, "data-lang": data_lang,
+                NavigationMenu::Item { value: "with-icon",
+                    NavigationMenu::Trigger { "{t.with_icon}" }
+                    NavigationMenu::Content { "dir": dir_str, "data-lang": data_lang,
                         ul { class: "grid w-[200px]",
                             li {
-                                NavigationMenuLink {
+                                NavigationMenu::Link {
                                     href: "#",
                                     class: "flex-row items-center gap-2",
                                     CircleAlert { "aria-hidden": "true" }
                                     "{t.backlog}"
                                 }
-                                NavigationMenuLink {
+                                NavigationMenu::Link {
                                     href: "#",
                                     class: "flex-row items-center gap-2",
                                     CircleDashed { "aria-hidden": "true" }
                                     "{t.to_do}"
                                 }
-                                NavigationMenuLink {
+                                NavigationMenu::Link {
                                     href: "#",
                                     class: "flex-row items-center gap-2",
                                     CircleCheck { "aria-hidden": "true" }
@@ -223,8 +247,8 @@ pub fn NavigationMenuRtl() -> Element {
                         }
                     }
                 }
-                NavigationMenuItem { value: "docs",
-                    NavigationMenuLink {
+                NavigationMenu::Item { value: "docs",
+                    NavigationMenu::Link {
                         href: "/docs",
                         class: navigation_menu_trigger_style(),
                         "data-lang": data_lang,

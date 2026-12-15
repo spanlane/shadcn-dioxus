@@ -1,37 +1,34 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::icons::{Bold, Italic, Save, Underline};
-use shadcn_dioxus::{
-    Toolbar, ToolbarButton, ToolbarSeparator, ToolbarToggleGroup, ToolbarToggleGroupMode,
-    ToolbarToggleItem,
-};
+use shadcn_dioxus::{Toolbar, ToolbarToggleGroupMode};
 
 #[component]
 pub fn ToolbarDisabled() -> Element {
     rsx! {
-        Toolbar {
+        Toolbar::Root {
             "aria-label": "Toolbar with disabled controls",
-            ToolbarToggleGroup {
+            Toolbar::ToggleGroup {
                 r#type: ToolbarToggleGroupMode::Multiple,
                 default_values: Some(vec!["bold".to_string()]),
-                ToolbarToggleItem {
+                Toolbar::ToggleItem {
                     value: "bold",
                     "aria-label": "Toggle bold",
                     Bold {}
                 }
-                ToolbarToggleItem {
+                Toolbar::ToggleItem {
                     value: "italic",
                     disabled: true,
                     "aria-label": "Toggle italic (disabled)",
                     Italic {}
                 }
-                ToolbarToggleItem {
+                Toolbar::ToggleItem {
                     value: "underline",
                     "aria-label": "Toggle underline",
                     Underline {}
                 }
             }
-            ToolbarSeparator {}
-            ToolbarButton {
+            Toolbar::Separator {}
+            Toolbar::Button {
                 disabled: true,
                 Save {}
                 "Save"

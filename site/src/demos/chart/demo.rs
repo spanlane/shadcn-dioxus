@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    BarChart, Card, CardContent, CardDescription, CardHeader, CardTitle, ChartConfig,
-    ChartContainer, ChartDatum, ChartTooltip, ChartTooltipContent, format_chart_number,
-};
+use shadcn_dioxus::{BarChart, Card, Chart, ChartConfig, ChartDatum, format_chart_number};
 
 const RAW_DATA: &[(&str, f64, f64)] = &[
     ("Apr 1", 222.0, 150.0),
@@ -68,11 +65,11 @@ pub fn ChartDemo() -> Element {
     ];
 
     rsx! {
-        Card { class: "w-full py-0 pb-4",
-            CardHeader { class: "flex flex-col items-stretch border-b p-0! sm:flex-row",
+        Card::Root { class: "w-full py-0 pb-4",
+            Card::Header { class: "flex flex-col items-stretch border-b p-0! sm:flex-row",
                 div { class: "flex flex-1 flex-col justify-center gap-1 px-6 pt-4 pb-3 sm:py-0!",
-                    CardTitle { "Bar Chart - Interactive" }
-                    CardDescription { "Showing total visitors for the last 3 months" }
+                    Card::Title { "Bar Chart - Interactive" }
+                    Card::Description { "Showing total visitors for the last 3 months" }
                 }
                 div { class: "flex",
                     for (key, label, total) in kpis {
@@ -90,8 +87,8 @@ pub fn ChartDemo() -> Element {
                     }
                 }
             }
-            CardContent { class: "px-2 sm:p-6",
-                ChartContainer {
+            Card::Content { class: "px-2 sm:p-6",
+                Chart::Container {
                     id: "bar-interactive",
                     config: config,
                     data: data.clone(),
@@ -106,8 +103,8 @@ pub fn ChartDemo() -> Element {
                         bar_radius: 0.0,
                         show_cursor: true,
                     }
-                    ChartTooltip {
-                        ChartTooltipContent {
+                    Chart::Tooltip {
+                        Chart::TooltipContent {
                             class: "w-[150px]",
                             name_key: "views",
                             label_formatter: Callback::new(|(label, _): (String, ChartDatum)| {

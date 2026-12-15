@@ -10,8 +10,6 @@ use crate::components::language_selector::{
     Language, LanguageProvider, LanguageSelector, use_language_context,
 };
 use crate::demos::{demo_source, render_demo};
-#[cfg(not(feature = "native"))]
-use crate::design_system::{DesignSystemContext, normalize_style};
 use crate::docs_data::highlighted_demo;
 
 const BASE_PREVIEW_CLASS: &str = "preview relative flex min-h-72 w-full justify-center p-10 data-[align=center]:items-center data-[align=end]:items-start data-[align=start]:items-start data-[chromeless=true]:h-auto data-[chromeless=true]:p-0 sm:data-[align=end]:items-end";
@@ -140,18 +138,15 @@ fn RtlPreviewSection(
             "data-slot": "preview",
             dir: "{active_dir_str}",
             "data-lang": data_lang,
-            div {
-                "data-align": "{align}",
-                "data-chromeless": "{chrome_less_on_mobile}",
-                class: "{merged_preview_class}",
-                DirectionProvider {
-                    dir: Some(active_dir),
-                    for _ in std::iter::once(&name) {
-                        div {
-                            key: "{name}-{current_lang.code()}",
-                            class: "contents",
-                            {render_demo(&name)}
-                        }
+            DirectionProvider {
+                dir: Some(active_dir),
+                for _ in std::iter::once(&name) {
+                    div {
+                        key: "{name}-{current_lang.code()}",
+                        "data-align": "{align}",
+                        "data-chromeless": "{chrome_less_on_mobile}",
+                        class: "{merged_preview_class}",
+                        {render_demo(&name)}
                     }
                 }
             }
@@ -197,10 +192,7 @@ pub fn ComponentPreview(
 
         #[cfg(not(feature = "native"))]
         let content = {
-            let active_style = try_consume_context::<DesignSystemContext>()
-                .map(|ds| normalize_style(&ds.current().style))
-                .unwrap_or("nova");
-            let iframe_src = format!("/view/{active_style}/{name}");
+            let iframe_src = format!("/view/nova/{name}");
             if *last_iframe_src.peek() != iframe_src {
                 last_iframe_src.set(iframe_src.clone());
                 iframe_loaded.set(false);
@@ -340,16 +332,13 @@ pub fn ComponentPreview(
                     div {
                         "data-slot": "preview",
                         dir: "ltr",
-                        div {
-                            "data-align": "{align}",
-                            "data-chromeless": "{chrome_less_on_mobile}",
-                            class: "{merged_preview_class}",
-                            for _ in std::iter::once(&name) {
-                                div {
-                                    key: "{name}",
-                                    class: "contents",
-                                    {render_demo(&name)}
-                                }
+                        for _ in std::iter::once(&name) {
+                            div {
+                                key: "{name}",
+                                "data-align": "{align}",
+                                "data-chromeless": "{chrome_less_on_mobile}",
+                                class: "{merged_preview_class}",
+                                {render_demo(&name)}
                             }
                         }
                     }

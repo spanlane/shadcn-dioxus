@@ -286,6 +286,23 @@ pub fn CardFooter(props: CardFooterProps) -> Element {
     }
 }
 
+pub use self::{
+    Card as Root,
+    CardProps as RootProps,
+    CardHeader as Header,
+    CardHeaderProps as HeaderProps,
+    CardTitle as Title,
+    CardTitleProps as TitleProps,
+    CardDescription as Description,
+    CardDescriptionProps as DescriptionProps,
+    CardAction as Action,
+    CardActionProps as ActionProps,
+    CardContent as Content,
+    CardContentProps as ContentProps,
+    CardFooter as Footer,
+    CardFooterProps as FooterProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

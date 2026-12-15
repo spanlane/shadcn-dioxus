@@ -47,24 +47,20 @@ shadcn-dioxus add alert
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::icons::Info;
-use shadcn_dioxus::{
-    Alert, AlertAction, AlertDescription, AlertTitle, Button, ButtonSize, ButtonVariant,
-};
+use shadcn_dioxus::{Alert, Button, ButtonSize, ButtonVariant};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Alert { has_icon: true, has_action: true,
-            Info {}
-            AlertTitle { "Heads up!" }
-            AlertDescription {
-                "You can add components and dependencies to your app using the CLI."
-            }
-            AlertAction {
-                Button { variant: ButtonVariant::Outline, size: ButtonSize::Xs, "Enable" }
-            }
+```rust showLineNumbers
+rsx! {
+    Alert::Root { has_icon: true, has_action: true,
+        Info {}
+        Alert::Title { "Heads up!" }
+        Alert::Description {
+            "You can add components and dependencies to your app using the CLI."
+        }
+        Alert::Action {
+            Button { variant: ButtonVariant::Outline, size: ButtonSize::Xs, "Enable" }
         }
     }
 }
@@ -152,7 +148,3 @@ Displays an action element (such as a `Button`) anchored to the trailing edge of
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `class` | `Option<String>` | `None` | Additional classes merged onto the action container. |
-
-## Accessibility
-
-`Alert` renders with `role="alert"` so assistive technologies announce status updates immediately. Avoid relying on color alone for destructive or warning alerts; pair color treatments with clear icons and descriptive text in `AlertTitle` and `AlertDescription`.

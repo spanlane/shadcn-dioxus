@@ -205,3 +205,18 @@ pub fn EmptyContent(props: EmptyContentProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    Empty as Root,
+    EmptyProps as RootProps,
+    EmptyHeader as Header,
+    EmptyHeaderProps as HeaderProps,
+    EmptyMedia as Media,
+    EmptyMediaProps as MediaProps,
+    EmptyTitle as Title,
+    EmptyTitleProps as TitleProps,
+    EmptyDescription as Description,
+    EmptyDescriptionProps as DescriptionProps,
+    EmptyContent as Content,
+    EmptyContentProps as ContentProps,
+};

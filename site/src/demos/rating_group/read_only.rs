@@ -5,7 +5,7 @@ use shadcn_dioxus::RatingGroup;
 pub fn RatingGroupReadOnly() -> Element {
     rsx! {
         div { class: "flex items-center gap-2.5",
-            RatingGroup {
+            RatingGroup::Root {
                 value: Some(4.5),
                 max: 5,
                 allow_half: true,

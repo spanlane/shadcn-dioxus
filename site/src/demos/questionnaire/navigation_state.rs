@@ -1,10 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    ButtonVariant, Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices,
-    QuestionnaireDescription, QuestionnaireError, QuestionnaireItem, QuestionnaireItemDefinition,
-    QuestionnaireItemStatus, QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress,
-    QuestionnaireSubmit, QuestionnaireSubmitData, QuestionnaireTitle, ToastOptions,
+    ButtonVariant, Questionnaire, QuestionnaireItemDefinition, QuestionnaireItemStatus,
+    QuestionnaireSubmitData, ToastOptions,
 };
 
 fn first_choice(data: &QuestionnaireSubmitData, name: &str) -> String {
@@ -33,7 +31,7 @@ pub fn QuestionnaireNavigationState() -> Element {
     let unanswered = active_status == QuestionnaireItemStatus::Unanswered;
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             item: item(),
             items: Some(items),
@@ -52,49 +50,49 @@ pub fn QuestionnaireNavigationState() -> Element {
                     }),
                 );
             },
-            QuestionnaireProgress {}
+            Questionnaire::Progress {}
 
-            QuestionnaireItem {
+            Questionnaire::Item {
                 name: "permission",
                 required: true,
                 on_status_change: move |status| permission_status.set(status),
-                QuestionnaireTitle { "What may the agent modify?" }
-                QuestionnaireDescription {
+                Questionnaire::Title { "What may the agent modify?" }
+                Questionnaire::Description {
                     "Next is intentionally disabled until an answer is selected."
                 }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "files", "Project files" }
-                    QuestionnaireChoice { value: "tests", "Project files and tests" }
-                    QuestionnaireChoice {
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "files", "Project files" }
+                    Questionnaire::Choice { value: "tests", "Project files and tests" }
+                    Questionnaire::Choice {
                         value: "config",
                         "Files, tests, and configuration"
                     }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireItem {
+            Questionnaire::Item {
                 name: "verification",
                 required: true,
                 on_status_change: move |status| verification_status.set(status),
-                QuestionnaireTitle { "What must pass before completion?" }
-                QuestionnaireChoices {
-                    QuestionnaireChoice { value: "tests", "Tests" }
-                    QuestionnaireChoice { value: "types", "Tests and types" }
-                    QuestionnaireChoice { value: "all", "Tests, types, and visual QA" }
+                Questionnaire::Title { "What must pass before completion?" }
+                Questionnaire::Choices {
+                    Questionnaire::Choice { value: "tests", "Tests" }
+                    Questionnaire::Choice { value: "types", "Tests and types" }
+                    Questionnaire::Choice { value: "all", "Tests, types, and visual QA" }
                 }
-                QuestionnaireError {}
+                Questionnaire::Error {}
             }
 
-            QuestionnaireActions {
-                QuestionnairePrevious {}
-                QuestionnaireNext {
+            Questionnaire::Actions {
+                Questionnaire::Previous {}
+                Questionnaire::Next {
                     class: "data-[status=unanswered]:opacity-50",
                     disabled: unanswered,
                     variant: ButtonVariant::Secondary,
                     "Next"
                 }
-                QuestionnaireSubmit { disabled: unanswered, "Save permissions" }
+                Questionnaire::Submit { disabled: unanswered, "Save permissions" }
             }
         }
     }

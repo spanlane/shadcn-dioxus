@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldLabel, Input};
+use shadcn_dioxus::{Field, Input};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -34,17 +34,16 @@ pub fn InputRtl() -> Element {
     let dir_str = lang.dir_str();
 
     rsx! {
-        Field {
-            class: "w-full max-w-xs",
+        Field::Root {
             dir: dir_str,
-            FieldLabel { r#for: "input-rtl-api-key", "{t.api_key}" }
+            Field::Label { r#for: "input-rtl-api-key", "{t.api_key}" }
             Input {
                 id: "input-rtl-api-key",
                 r#type: "password",
                 placeholder: t.placeholder,
                 dir: dir_str,
             }
-            FieldDescription { "{t.description}" }
+            Field::Description { "{t.description}" }
         }
     }
 }

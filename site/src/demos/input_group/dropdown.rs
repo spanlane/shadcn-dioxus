@@ -1,9 +1,8 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{ChevronDown, Ellipsis};
 use shadcn_dioxus::{
-    ButtonVariant, DropdownMenu, DropdownMenuAlign, DropdownMenuContent, DropdownMenuGroup,
-    DropdownMenuItem, DropdownMenuTrigger, InputGroup, InputGroupAddon, InputGroupAddonAlign,
-    InputGroupButton, InputGroupButtonSize, InputGroupInput,
+    ButtonVariant, DropdownMenu, DropdownMenuAlign, InputGroup, InputGroupAddonAlign,
+    InputGroupButtonSize,
 };
 
 #[component]
@@ -11,16 +10,16 @@ pub fn InputGroupDropdown() -> Element {
     rsx! {
         div {
             class: "grid w-full max-w-sm gap-4",
-            InputGroup {
-                InputGroupInput { placeholder: "Enter file name" }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: "Enter file name" }
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     has_button: true,
-                    DropdownMenu {
-                        DropdownMenuTrigger {
+                    DropdownMenu::Root {
+                        DropdownMenu::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
-                                    InputGroupButton {
+                                    InputGroup::Button {
                                         variant: ButtonVariant::Ghost,
                                         size: InputGroupButtonSize::IconXs,
                                         "aria-label": "More",
@@ -30,28 +29,28 @@ pub fn InputGroupDropdown() -> Element {
                                 }
                             }),
                         }
-                        DropdownMenuContent {
+                        DropdownMenu::Content {
                             align: DropdownMenuAlign::End,
-                            DropdownMenuGroup {
-                                DropdownMenuItem { "Settings" }
-                                DropdownMenuItem { "Copy path" }
-                                DropdownMenuItem { "Open location" }
+                            DropdownMenu::Group {
+                                DropdownMenu::Item { "Settings" }
+                                DropdownMenu::Item { "Copy path" }
+                                DropdownMenu::Item { "Open location" }
                             }
                         }
                     }
                 }
             }
-            InputGroup {
+            InputGroup::Root {
                 class: "[--radius:1rem]",
-                InputGroupInput { placeholder: "Enter search query" }
-                InputGroupAddon {
+                InputGroup::Input { placeholder: "Enter search query" }
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     has_button: true,
-                    DropdownMenu {
-                        DropdownMenuTrigger {
+                    DropdownMenu::Root {
+                        DropdownMenu::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
-                                    InputGroupButton {
+                                    InputGroup::Button {
                                         variant: ButtonVariant::Ghost,
                                         class: "pe-1.5! text-xs",
                                         attributes: attrs,
@@ -61,13 +60,13 @@ pub fn InputGroupDropdown() -> Element {
                                 }
                             }),
                         }
-                        DropdownMenuContent {
+                        DropdownMenu::Content {
                             align: DropdownMenuAlign::End,
                             class: "[--radius:0.95rem]",
-                            DropdownMenuGroup {
-                                DropdownMenuItem { "Documentation" }
-                                DropdownMenuItem { "Blog Posts" }
-                                DropdownMenuItem { "Changelog" }
+                            DropdownMenu::Group {
+                                DropdownMenu::Item { "Documentation" }
+                                DropdownMenu::Item { "Blog Posts" }
+                                DropdownMenu::Item { "Changelog" }
                             }
                         }
                     }

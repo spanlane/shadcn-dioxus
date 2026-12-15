@@ -146,6 +146,13 @@ pub fn MeterIndicator(props: MeterIndicatorProps) -> Element {
     }
 }
 
+pub use self::{
+    Meter as Root,
+    MeterProps as RootProps,
+    MeterIndicator as Indicator,
+    MeterIndicatorProps as IndicatorProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarTime, FieldInvalidEvent, FieldInvalidReason, TimeField, TimeFieldInput,
-    TimeFieldLabel, TimeValue,
-};
+use shadcn_dioxus::{CalendarTime, FieldInvalidEvent, FieldInvalidReason, TimeField, TimeValue};
 
 #[component]
 pub fn TimeFieldMinMax() -> Element {
@@ -14,7 +11,7 @@ pub fn TimeFieldMinMax() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 min_value: min_time,
@@ -38,8 +35,8 @@ pub fn TimeFieldMinMax() -> Element {
                     };
                     error_msg.set(Some(text));
                 },
-                TimeFieldLabel { "Support window (9:00 AM – 5:00 PM)" }
-                TimeFieldInput {}
+                TimeField::Label { "Support window (9:00 AM – 5:00 PM)" }
+                TimeField::Input {}
             }
             if let Some(msg) = error_msg() {
                 p {

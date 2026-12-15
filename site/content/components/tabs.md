@@ -3,6 +3,9 @@ title: Tabs
 description: A set of layered sections of content, known as tab panels, that are displayed one at a time.
 section: Components
 order: 190
+links:
+  doc: monoxus:tabs
+  api: monoxus:tabs#api-reference
 ---
 
 <ComponentPreview
@@ -53,22 +56,20 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
-use shadcn_dioxus::{Tabs, TabsContent, TabsList, TabsTrigger};
+use shadcn_dioxus::Tabs;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Tabs {
-            default_value: "account",
-            class: "w-[400px]",
-            TabsList {
-                TabsTrigger { value: "account", "Account" }
-                TabsTrigger { value: "password", "Password" }
-            }
-            TabsContent { value: "account", "Make changes to your account here." }
-            TabsContent { value: "password", "Change your password here." }
+```rust showLineNumbers
+rsx! {
+    Tabs::Root {
+        default_value: "account",
+        class: "w-[400px]",
+        Tabs::List {
+            Tabs::Trigger { value: "account", "Account" }
+            Tabs::Trigger { value: "password", "Password" }
         }
+        Tabs::Content { value: "account", "Make changes to your account here." }
+        Tabs::Content { value: "password", "Change your password here." }
     }
 }
 ```
@@ -115,16 +116,3 @@ Compose icons alongside labels inside `TabsTrigger`:
 To enable RTL support across your app, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="tabs-rtl" direction="rtl" />
-
-## API Reference
-
-| Component | Key Props | Description |
-|---|---|---|
-| `Tabs` | `value`, `default_value`, `on_value_change`, `orientation`, `dir`, `activation_mode`, `disabled` | Root state container managing active tab value, orientation (`Horizontal` / `Vertical`), and activation mode. |
-| `TabsList` | `variant`, `loop_focus`, `class` | Tab bar container supporting `TabsListVariant::Default` (pill) and `TabsListVariant::Line`. |
-| `TabsTrigger` | `value`, `disabled`, `child`, `class` | Interactive tab button that activates the matching `TabsContent`. |
-| `TabsContent` | `value`, `force_mount`, `class` | Tab panel displayed when its `value` matches the active tab. |
-
-## Accessibility
-
-`Tabs` implements the WAI-ARIA Tabs pattern with `role="tablist"`, `role="tab"`, `role="tabpanel"`, `aria-selected`, `aria-controls`, and `aria-labelledby`. Users can navigate tabs with `Arrow` keys (respecting horizontal/vertical orientation and LTR/RTL reading direction), `Home`, and `End`.

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
     Button, ButtonSize, ButtonVariant, CalendarDate, CalendarDateTime, CalendarTime, DateField,
-    DateFieldInput, DateFieldLabel, DateValue, Granularity, HourCycle,
+    DateValue, Granularity, HourCycle,
 };
 
 #[component]
@@ -51,13 +51,13 @@ pub fn DateFieldGranularity() -> Element {
                     }
                 }
             }
-            DateField {
+            DateField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 granularity: Some(granularity()),
                 hour_cycle: Some(hour_cycle()),
-                DateFieldLabel { "Scheduled timestamp" }
-                DateFieldInput {}
+                DateField::Label { "Scheduled timestamp" }
+                DateField::Input {}
             }
         }
     }

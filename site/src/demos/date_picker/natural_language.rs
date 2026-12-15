@@ -3,8 +3,7 @@ use dioxus::prelude::*;
 use shadcn_dioxus::icons::Calendar as CalendarIcon;
 use shadcn_dioxus::{
     ButtonVariant, Calendar, CalendarCaptionLayout, CalendarDate, CalendarLocale, Field,
-    FieldLabel, InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupButton,
-    InputGroupButtonSize, InputGroupInput, Popover, PopoverAlign, PopoverContent, PopoverTrigger,
+    InputGroup, InputGroupAddonAlign, InputGroupButtonSize, Popover, PopoverAlign,
 };
 
 const REFERENCE_DATE: (i32, u8, u8) = (2026, 4, 15);
@@ -60,11 +59,11 @@ pub fn DatePickerNaturalLanguage() -> Element {
     let published_label = format_long(date());
 
     rsx! {
-        Field {
+        Field::Root {
             class: "mx-auto max-w-xs",
-            FieldLabel { r#for: "date-natural-input", "Schedule Date" }
-            InputGroup {
-                InputGroupInput {
+            Field::Label { r#for: "date-natural-input", "Schedule Date" }
+            InputGroup::Root {
+                InputGroup::Input {
                     id: "date-natural-input",
                     value: "{query}",
                     placeholder: "Tomorrow, next week, or in 5 days",
@@ -82,16 +81,16 @@ pub fn DatePickerNaturalLanguage() -> Element {
                         }
                     },
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     has_button: true,
-                    Popover {
+                    Popover::Root {
                         open: Some(open()),
                         on_open_change: move |next| open.set(next),
-                        PopoverTrigger {
+                        Popover::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
-                                    InputGroupButton {
+                                    InputGroup::Button {
                                         variant: ButtonVariant::Ghost,
                                         size: InputGroupButtonSize::IconXs,
                                         "aria-label": "Select date",
@@ -102,11 +101,11 @@ pub fn DatePickerNaturalLanguage() -> Element {
                                 }
                             }),
                         }
-                        PopoverContent {
+                        Popover::Content {
                             class: "w-auto overflow-hidden p-0",
                             align: PopoverAlign::End,
                             side_offset: 8.0,
-                            Calendar {
+                            Calendar::Root {
                                 value: Some(date()),
                                 default_placeholder: Some(base),
                                 today: Some(base),

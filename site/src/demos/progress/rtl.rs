@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldLabel, Progress};
+use shadcn_dioxus::{Field, Progress};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -42,8 +42,8 @@ pub fn ProgressRtl() -> Element {
     let pct = format_percent(lang, 66);
 
     rsx! {
-        Field { class: "w-full max-w-sm", "dir": lang.dir_str(),
-            FieldLabel { r#for: "progress-upload-rtl",
+        Field::Root { class: "w-full max-w-sm", "dir": lang.dir_str(),
+            Field::Label { r#for: "progress-upload-rtl",
                 span { "{t.label}" }
                 span { class: "ms-auto", "{pct}%" }
             }

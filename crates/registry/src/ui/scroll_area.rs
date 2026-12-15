@@ -161,6 +161,13 @@ pub fn ScrollBar(props: ScrollBarProps) -> Element {
     }
 }
 
+pub use self::{
+    ScrollArea as Root,
+    ScrollAreaProps as RootProps,
+    ScrollBar as Scrollbar,
+    ScrollBarProps as ScrollbarProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

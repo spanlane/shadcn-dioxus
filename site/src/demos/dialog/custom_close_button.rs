@@ -1,14 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonType, ButtonVariant, Dialog, DialogClose, DialogContent, DialogDescription,
-    DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Input, Label,
-};
+use shadcn_dioxus::{Button, ButtonType, ButtonVariant, Dialog, Input, Label};
 
 #[component]
 pub fn DialogCustomCloseButton() -> Element {
     rsx! {
-        Dialog {
-            DialogTrigger {
+        Dialog::Root {
+            Dialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -19,11 +16,11 @@ pub fn DialogCustomCloseButton() -> Element {
                     }
                 }),
             }
-            DialogContent {
+            Dialog::Content {
                 class: "sm:max-w-md",
-                DialogHeader {
-                    DialogTitle { "Share link" }
-                    DialogDescription {
+                Dialog::Header {
+                    Dialog::Title { "Share link" }
+                    Dialog::Description {
                         "Anyone who has this link will be able to view this."
                     }
                 }
@@ -43,9 +40,9 @@ pub fn DialogCustomCloseButton() -> Element {
                         }
                     }
                 }
-                DialogFooter {
+                Dialog::Footer {
                     class: "sm:justify-start",
-                    DialogClose {
+                    Dialog::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

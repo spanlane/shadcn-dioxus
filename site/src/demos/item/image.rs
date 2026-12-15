@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemMediaVariant, ItemSize,
-    ItemTitle, ItemVariant,
-};
+use shadcn_dioxus::{Item, ItemMediaVariant, ItemSize, ItemVariant};
 
 #[derive(Clone, Copy)]
 struct Song {
@@ -38,10 +35,10 @@ pub fn ItemImage() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-md flex-col gap-6",
-            ItemGroup {
+            Item::Group {
                 size: Some(ItemSize::Default),
                 for song in SONGS {
-                    Item {
+                    Item::Root {
                         key: "{song.title}",
                         variant: ItemVariant::Outline,
                         role: "listitem",
@@ -51,7 +48,7 @@ pub fn ItemImage() -> Element {
                                 a {
                                     href: "#",
                                     ..attrs,
-                                    ItemMedia {
+                                    Item::Media {
                                         variant: ItemMediaVariant::Image,
                                         img {
                                             src: "{img_src}",
@@ -61,17 +58,17 @@ pub fn ItemImage() -> Element {
                                             class: "size-full object-cover grayscale",
                                         }
                                     }
-                                    ItemContent {
-                                        ItemTitle {
+                                    Item::Content {
+                                        Item::Title {
                                             class: "line-clamp-1",
                                             "{song.title} - "
                                             span { class: "text-muted-foreground", "{song.album}" }
                                         }
-                                        ItemDescription { "{song.artist}" }
+                                        Item::Description { "{song.artist}" }
                                     }
-                                    ItemContent {
+                                    Item::Content {
                                         class: "flex-none text-center",
-                                        ItemDescription { "{song.duration}" }
+                                        Item::Description { "{song.duration}" }
                                     }
                                 }
                             }

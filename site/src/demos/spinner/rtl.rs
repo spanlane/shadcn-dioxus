@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Item, ItemContent, ItemMedia, ItemTitle, ItemVariant, Spinner};
+use shadcn_dioxus::{Item, ItemVariant, Spinner};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -33,19 +33,19 @@ pub fn SpinnerRtl() -> Element {
         div {
             class: "flex w-full max-w-xs flex-col gap-4 [--radius:1rem]",
             dir: "{dir_str}",
-            Item {
+            Item::Root {
                 variant: ItemVariant::Muted,
                 "dir": dir_str,
-                ItemMedia {
+                Item::Media {
                     Spinner {}
                 }
-                ItemContent {
-                    ItemTitle {
+                Item::Content {
+                    Item::Title {
                         class: "line-clamp-1",
                         "{t.title}"
                     }
                 }
-                ItemContent {
+                Item::Content {
                     class: "flex-none justify-end",
                     span {
                         class: "text-sm tabular-nums",

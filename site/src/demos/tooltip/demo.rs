@@ -1,14 +1,12 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Tooltip};
 
 #[component]
 pub fn TooltipDemo() -> Element {
     rsx! {
-        TooltipProvider {
-            Tooltip {
-                TooltipTrigger {
+        Tooltip::Provider {
+            Tooltip::Root {
+                Tooltip::Trigger {
                     child: Callback::new(move |attrs: Vec<Attribute>| {
                         rsx! {
                             Button {
@@ -19,7 +17,7 @@ pub fn TooltipDemo() -> Element {
                         }
                     }),
                 }
-                TooltipContent {
+                Tooltip::Content {
                     p { "Add to library" }
                 }
             }

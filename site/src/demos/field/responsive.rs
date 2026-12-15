@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonType, ButtonVariant, Field, FieldContent, FieldDescription, FieldGroup,
-    FieldLabel, FieldLegend, FieldOrientation, FieldSet, Input,
-};
+use shadcn_dioxus::{Button, ButtonType, ButtonVariant, Field, FieldOrientation, Input};
 
 #[component]
 pub fn FieldResponsive() -> Element {
@@ -11,16 +8,16 @@ pub fn FieldResponsive() -> Element {
             class: "w-full max-w-lg",
             form {
                 onsubmit: move |evt: FormEvent| evt.prevent_default(),
-                FieldSet {
-                    FieldLegend { "Profile" }
-                    FieldDescription { "Fill in your profile information." }
-                    FieldGroup {
-                        Field {
+                Field::Set {
+                    Field::Legend { "Profile" }
+                    Field::Description { "Fill in your profile information." }
+                    Field::Group {
+                        Field::Root {
                             orientation: FieldOrientation::Responsive,
                             has_content: true,
-                            FieldContent {
-                                FieldLabel { r#for: "field-resp-name", "Name" }
-                                FieldDescription {
+                            Field::Content {
+                                Field::Label { r#for: "field-resp-name", "Name" }
+                                Field::Description {
                                     "Provide your full name for identification"
                                 }
                             }
@@ -30,7 +27,7 @@ pub fn FieldResponsive() -> Element {
                                 required: true,
                             }
                         }
-                        Field {
+                        Field::Root {
                             orientation: FieldOrientation::Responsive,
                             Button { r#type: ButtonType::Submit, "Submit" }
                             Button {

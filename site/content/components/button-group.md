@@ -47,16 +47,14 @@ shadcn-dioxus add button-group
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::{Button, ButtonGroup, ButtonVariant};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        ButtonGroup {
-            Button { variant: ButtonVariant::Outline, "Button 1" }
-            Button { variant: ButtonVariant::Outline, "Button 2" }
-        }
+```rust showLineNumbers
+rsx! {
+    ButtonGroup::Root {
+        Button { variant: ButtonVariant::Outline, "Button 1" }
+        Button { variant: ButtonVariant::Outline, "Button 2" }
     }
 }
 ```
@@ -71,6 +69,12 @@ ButtonGroup
 ├── ButtonGroupSeparator
 └── ButtonGroupText
 ```
+
+## Accessibility
+
+- `ButtonGroup` sets `role="group"` to expose grouped actions to assistive technologies.
+- Use `Tab` to move focus across controls inside the group.
+- Provide `aria-label` or `aria-labelledby` on `ButtonGroup` when the group represents a distinct toolbar or action set.
 
 ## ButtonGroup vs ToggleGroup
 
@@ -200,9 +204,3 @@ pub fn ButtonGroupTextExample() -> Element {
     }
 }
 ```
-
-## Accessibility
-
-- `ButtonGroup` sets `role="group"` to expose grouped actions to assistive technologies.
-- Use `Tab` to move focus across controls inside the group.
-- Provide `aria-label` or `aria-labelledby` on `ButtonGroup` when the group represents a distinct toolbar or action set.

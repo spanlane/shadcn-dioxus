@@ -1,29 +1,27 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Accordion, AccordionContent, AccordionItem, AccordionMode, AccordionTrigger,
-};
+use shadcn_dioxus::{Accordion, AccordionMode};
 
 #[component]
 pub fn AccordionDisabled() -> Element {
     rsx! {
-        Accordion {
+        Accordion::Root {
             mode: AccordionMode::Single { collapsible: true },
             class: "w-full",
-            AccordionItem { value: "item-1",
-                AccordionTrigger { "Can I access my account history?" }
-                AccordionContent {
+            Accordion::Item { value: "item-1",
+                Accordion::Trigger { "Can I access my account history?" }
+                Accordion::Content {
                     "Yes, you can view your complete account history including all transactions, plan changes, and support tickets in the Account History section of your dashboard."
                 }
             }
-            AccordionItem { value: "item-2", disabled: true,
-                AccordionTrigger { "Premium feature information" }
-                AccordionContent {
+            Accordion::Item { value: "item-2", disabled: true,
+                Accordion::Trigger { "Premium feature information" }
+                Accordion::Content {
                     "This section contains information about premium features. Upgrade your plan to access this content."
                 }
             }
-            AccordionItem { value: "item-3",
-                AccordionTrigger { "How do I update my email address?" }
-                AccordionContent {
+            Accordion::Item { value: "item-3",
+                Accordion::Trigger { "How do I update my email address?" }
+                Accordion::Content {
                     "You can update your email address in your account settings. You'll receive a verification email at your new address to confirm the change."
                 }
             }

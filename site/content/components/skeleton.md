@@ -46,18 +46,16 @@ shadcn-dioxus add skeleton
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::Skeleton;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        div { class: "flex items-center gap-4",
-            Skeleton { class: "size-12 rounded-full" }
-            div { class: "space-y-2",
-                Skeleton { class: "h-4 w-[250px]" }
-                Skeleton { class: "h-4 w-[200px]" }
-            }
+```rust showLineNumbers
+rsx! {
+    div { class: "flex items-center gap-4",
+        Skeleton { class: "size-12 rounded-full" }
+        div { class: "space-y-2",
+            Skeleton { class: "h-4 w-[250px]" }
+            Skeleton { class: "h-4 w-[200px]" }
         }
     }
 }
@@ -88,13 +86,3 @@ pub fn Example() -> Element {
 To enable RTL support across your app, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="skeleton-rtl" direction="rtl" />
-
-## API Reference
-
-| Component | Key Props | Description |
-|---|---|---|
-| `Skeleton` | `class`, `attributes`, `children` | Pulsing placeholder surface (`animate-pulse`) accepting sizing and shape utility classes (`h-*`, `w-*`, `size-*`, `rounded-full`). |
-
-## Accessibility
-
-`Skeleton` renders a decorative pulsing placeholder `<div>`. Mark loading regions with `aria-busy="true"` on the enclosing container so assistive technologies announce that content is loading.

@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldContent, FieldDescription, FieldLabel, FieldOrientation, Switch};
+use shadcn_dioxus::{Field, FieldOrientation, Switch};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -30,18 +30,18 @@ pub fn SwitchRtl() -> Element {
     let dir_str = lang.dir_str();
 
     rsx! {
-        Field {
+        Field::Root {
             orientation: FieldOrientation::Horizontal,
             has_content: true,
             class: "max-w-sm",
             "dir": dir_str,
-            FieldContent {
-                FieldLabel {
+            Field::Content {
+                Field::Label {
                     r#for: "switch-focus-mode-rtl",
                     "dir": dir_str,
                     "{t.label}"
                 }
-                FieldDescription {
+                Field::Description {
                     "dir": dir_str,
                     "{t.description}"
                 }

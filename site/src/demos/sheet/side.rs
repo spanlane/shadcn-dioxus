@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter,
-    SheetHeader, SheetSide, SheetTitle, SheetTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Sheet, SheetSide};
 
 const SHEET_SIDES: &[(&str, SheetSide)] = &[
     ("top", SheetSide::Top),
@@ -21,9 +18,9 @@ pub fn SheetSideDemo() -> Element {
                     let label_text = *label;
                     let target_side = *side;
                     rsx! {
-                        Sheet {
+                        Sheet::Root {
                             key: "{label_text}",
-                            SheetTrigger {
+                            Sheet::Trigger {
                                 child: Callback::new(move |attrs: Vec<Attribute>| {
                                     rsx! {
                                         Button {
@@ -35,12 +32,12 @@ pub fn SheetSideDemo() -> Element {
                                     }
                                 }),
                             }
-                            SheetContent {
+                            Sheet::Content {
                                 side: target_side,
                                 class: "data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]",
-                                SheetHeader {
-                                    SheetTitle { "Edit profile" }
-                                    SheetDescription {
+                                Sheet::Header {
+                                    Sheet::Title { "Edit profile" }
+                                    Sheet::Description {
                                         "Make changes to your profile here. Click save when you're done."
                                     }
                                 }
@@ -54,8 +51,8 @@ pub fn SheetSideDemo() -> Element {
                                         }
                                     }
                                 }
-                                SheetFooter {
-                                    SheetClose {
+                                Sheet::Footer {
+                                    Sheet::Close {
                                         child: Callback::new(move |attrs: Vec<Attribute>| {
                                             rsx! {
                                                 Button {
@@ -65,7 +62,7 @@ pub fn SheetSideDemo() -> Element {
                                             }
                                         }),
                                     }
-                                    SheetClose {
+                                    Sheet::Close {
                                         child: Callback::new(move |attrs: Vec<Attribute>| {
                                             rsx! {
                                                 Button {

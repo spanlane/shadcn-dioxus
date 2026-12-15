@@ -1,8 +1,7 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Button, ButtonVariant, Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter,
-    DrawerHeader, DrawerSwipeDirection, DrawerTitle, DrawerTrigger, OverlayPayload,
-    use_drawer_handle, use_drawer_payload,
+    Button, ButtonVariant, Drawer, DrawerSwipeDirection, OverlayPayload, use_drawer_handle,
+    use_drawer_payload,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -25,9 +24,9 @@ fn DetachedDrawerBody() -> Element {
     };
 
     rsx! {
-        DrawerHeader {
-            DrawerTitle { "{title}" }
-            DrawerDescription { "{summary}" }
+        Drawer::Header {
+            Drawer::Title { "{title}" }
+            Drawer::Description { "{summary}" }
         }
         div {
             class: "flex-1 p-4",
@@ -43,8 +42,8 @@ fn DetachedDrawerBody() -> Element {
                 }
             }
         }
-        DrawerFooter {
-            DrawerClose {
+        Drawer::Footer {
+            Drawer::Close {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -67,7 +66,7 @@ pub fn DrawerDetachedHandle() -> Element {
     rsx! {
         div {
             class: "flex flex-wrap items-center gap-2",
-            DrawerTrigger {
+            Drawer::Trigger {
                 id: "drawer-detached-trigger-a",
                 handle: handle.clone(),
                 payload: Some(OverlayPayload::new(AccountDetailPayload {
@@ -85,7 +84,7 @@ pub fn DrawerDetachedHandle() -> Element {
                     }
                 }),
             }
-            DrawerTrigger {
+            Drawer::Trigger {
                 id: "drawer-detached-trigger-b",
                 handle: handle.clone(),
                 payload: Some(OverlayPayload::new(AccountDetailPayload {
@@ -115,12 +114,12 @@ pub fn DrawerDetachedHandle() -> Element {
                 },
                 "Open Imperatively"
             }
-            Drawer {
+            Drawer::Root {
                 handle: handle.clone(),
                 modal: false,
                 disable_pointer_dismissal: true,
                 swipe_direction: Some(DrawerSwipeDirection::Right),
-                DrawerContent {
+                Drawer::Content {
                     id: "drawer-detached-popup",
                     DetachedDrawerBody {}
                 }

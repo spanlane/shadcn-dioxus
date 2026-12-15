@@ -4,9 +4,7 @@ use dioxus::prelude::*;
 use shadcn_dioxus::icons::MoreHorizontal;
 use shadcn_dioxus::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, CellRenderer, DataTable,
-    DataTableAlign, DataTableColumn, DropdownMenu, DropdownMenuAlign, DropdownMenuContent,
-    DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
-    DropdownMenuTrigger, RowIdFn,
+    DataTableAlign, DataTableColumn, DropdownMenu, DropdownMenuAlign, RowIdFn,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -168,8 +166,8 @@ pub fn DataTableDemo() -> Element {
                 let id = row.id;
                 let email = row.email;
                 rsx! {
-                    DropdownMenu {
-                        DropdownMenuTrigger {
+                    DropdownMenu::Root {
+                        DropdownMenu::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
                                     Button {
@@ -182,27 +180,27 @@ pub fn DataTableDemo() -> Element {
                                 }
                             }),
                         }
-                        DropdownMenuContent {
+                        DropdownMenu::Content {
                             align: DropdownMenuAlign::End,
                             class: "w-44",
-                            DropdownMenuGroup {
-                                DropdownMenuLabel { "Actions" }
-                                DropdownMenuItem {
+                            DropdownMenu::Group {
+                                DropdownMenu::Label { "Actions" }
+                                DropdownMenu::Item {
                                     on_select: move |_| {
                                         last_action.set(Some(format!("Copied payment ID {id}")));
                                     },
                                     "Copy payment ID"
                                 }
                             }
-                            DropdownMenuSeparator {}
-                            DropdownMenuGroup {
-                                DropdownMenuItem {
+                            DropdownMenu::Separator {}
+                            DropdownMenu::Group {
+                                DropdownMenu::Item {
                                     on_select: move |_| {
                                         last_action.set(Some(format!("Viewing customer {email}")));
                                     },
                                     "View customer"
                                 }
-                                DropdownMenuItem {
+                                DropdownMenu::Item {
                                     on_select: move |_| {
                                         last_action.set(Some(format!("Viewing details for {id}")));
                                     },
@@ -218,7 +216,7 @@ pub fn DataTableDemo() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-3xl flex-col gap-2",
-            DataTable::<Payment> {
+            DataTable::Root::<Payment> {
                 data: sample_payments(),
                 columns: columns,
                 row_id: RowIdFn(payment_id),

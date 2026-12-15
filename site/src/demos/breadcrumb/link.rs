@@ -1,15 +1,13 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
-};
+use shadcn_dioxus::Breadcrumb;
 
 #[component]
 pub fn BreadcrumbLinkDemo() -> Element {
     rsx! {
-        Breadcrumb {
-            BreadcrumbList {
-                BreadcrumbItem {
-                    BreadcrumbLink {
+        Breadcrumb::Root {
+            Breadcrumb::List {
+                Breadcrumb::Item {
+                    Breadcrumb::Link {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 a { href: "#home", ..attrs, "Home" }
@@ -17,9 +15,9 @@ pub fn BreadcrumbLinkDemo() -> Element {
                         }),
                     }
                 }
-                BreadcrumbSeparator {}
-                BreadcrumbItem {
-                    BreadcrumbLink {
+                Breadcrumb::Separator {}
+                Breadcrumb::Item {
+                    Breadcrumb::Link {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 a { href: "#components", ..attrs, "Components" }
@@ -27,9 +25,9 @@ pub fn BreadcrumbLinkDemo() -> Element {
                         }),
                     }
                 }
-                BreadcrumbSeparator {}
-                BreadcrumbItem {
-                    BreadcrumbPage { "Breadcrumb" }
+                Breadcrumb::Separator {}
+                Breadcrumb::Item {
+                    Breadcrumb::Page { "Breadcrumb" }
                 }
             }
         }

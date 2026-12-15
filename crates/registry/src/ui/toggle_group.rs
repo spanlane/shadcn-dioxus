@@ -258,6 +258,13 @@ pub fn ToggleGroupItem(props: ToggleGroupItemProps) -> Element {
     }
 }
 
+pub use self::{
+    ToggleGroup as Root,
+    ToggleGroupProps as RootProps,
+    ToggleGroupItem as Item,
+    ToggleGroupItemProps as ItemProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

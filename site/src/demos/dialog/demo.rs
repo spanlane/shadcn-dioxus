@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter,
-    DialogHeader, DialogTitle, DialogTrigger, Field, FieldGroup, Input, Label,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Dialog, Field, Input, Label};
 
 #[component]
 pub fn DialogDemo() -> Element {
@@ -10,8 +7,8 @@ pub fn DialogDemo() -> Element {
     let mut username = use_signal(|| "@peduarte".to_string());
 
     rsx! {
-        Dialog {
-            DialogTrigger {
+        Dialog::Root {
+            Dialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -22,16 +19,16 @@ pub fn DialogDemo() -> Element {
                     }
                 }),
             }
-            DialogContent {
+            Dialog::Content {
                 class: "sm:max-w-sm",
-                DialogHeader {
-                    DialogTitle { "Edit profile" }
-                    DialogDescription {
+                Dialog::Header {
+                    Dialog::Title { "Edit profile" }
+                    Dialog::Description {
                         "Make changes to your profile here. Click save when you're done."
                     }
                 }
-                FieldGroup {
-                    Field {
+                Field::Group {
+                    Field::Root {
                         Label { r#for: "dialog-demo-name", "Name" }
                         Input {
                             id: "dialog-demo-name",
@@ -39,7 +36,7 @@ pub fn DialogDemo() -> Element {
                             oninput: move |evt: FormEvent| name.set(evt.value()),
                         }
                     }
-                    Field {
+                    Field::Root {
                         Label { r#for: "dialog-demo-username", "Username" }
                         Input {
                             id: "dialog-demo-username",
@@ -48,8 +45,8 @@ pub fn DialogDemo() -> Element {
                         }
                     }
                 }
-                DialogFooter {
-                    DialogClose {
+                Dialog::Footer {
+                    Dialog::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -60,7 +57,7 @@ pub fn DialogDemo() -> Element {
                             }
                         }),
                     }
-                    DialogClose {
+                    Dialog::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

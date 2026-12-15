@@ -1,16 +1,12 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{BadgeCheck, Bell, CreditCard, LogOut};
-use shadcn_dioxus::{
-    Avatar, AvatarFallback, AvatarImage, Button, ButtonSize, ButtonVariant, DropdownMenu,
-    DropdownMenuAlign, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
-    DropdownMenuSeparator, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Avatar, Button, ButtonSize, ButtonVariant, DropdownMenu, DropdownMenuAlign};
 
 #[component]
 pub fn DropdownMenuAvatar() -> Element {
     rsx! {
-        DropdownMenu {
-            DropdownMenuTrigger {
+        DropdownMenu::Root {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -18,32 +14,32 @@ pub fn DropdownMenuAvatar() -> Element {
                             size: ButtonSize::Icon,
                             class: "rounded-full",
                             attributes: attrs,
-                            Avatar {
-                                AvatarImage { src: "https://github.com/shadcn.png", alt: "shadcn" }
-                                AvatarFallback { "LR" }
+                            Avatar::Root {
+                                Avatar::Image { src: "https://github.com/shadcn.png", alt: "shadcn" }
+                                Avatar::Fallback { "LR" }
                             }
                         }
                     }
                 }),
             }
-            DropdownMenuContent {
+            DropdownMenu::Content {
                 align: DropdownMenuAlign::End,
-                DropdownMenuGroup {
-                    DropdownMenuItem {
+                DropdownMenu::Group {
+                    DropdownMenu::Item {
                         BadgeCheck { class: "size-4", "aria-hidden": "true" }
                         "Account"
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         CreditCard { class: "size-4", "aria-hidden": "true" }
                         "Billing"
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         Bell { class: "size-4", "aria-hidden": "true" }
                         "Notifications"
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Item {
                     LogOut { class: "size-4", "aria-hidden": "true" }
                     "Sign Out"
                 }

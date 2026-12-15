@@ -1,48 +1,45 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{CircleQuestionMark, File, Folder, Save, Settings, Trash};
-use shadcn_dioxus::{
-    Menubar, MenubarContent, MenubarGroup, MenubarItem, MenubarItemVariant, MenubarMenu,
-    MenubarSeparator, MenubarShortcut, MenubarTrigger,
-};
+use shadcn_dioxus::{Menubar, MenubarItemVariant};
 
 #[component]
 pub fn MenubarIcons() -> Element {
     rsx! {
-        Menubar { class: "w-72",
-            MenubarMenu { value: "file",
-                MenubarTrigger { "File" }
-                MenubarContent {
-                    MenubarItem {
+        Menubar::Root { class: "w-72",
+            Menubar::Menu { value: "file",
+                Menubar::Trigger { "File" }
+                Menubar::Content {
+                    Menubar::Item {
                         File { class: "size-4", "aria-hidden": "true" }
                         "New File"
-                        MenubarShortcut { "⌘N" }
+                        Menubar::Shortcut { "⌘N" }
                     }
-                    MenubarItem {
+                    Menubar::Item {
                         Folder { class: "size-4", "aria-hidden": "true" }
                         "Open Folder"
                     }
-                    MenubarSeparator {}
-                    MenubarItem {
+                    Menubar::Separator {}
+                    Menubar::Item {
                         Save { class: "size-4", "aria-hidden": "true" }
                         "Save"
-                        MenubarShortcut { "⌘S" }
+                        Menubar::Shortcut { "⌘S" }
                     }
                 }
             }
-            MenubarMenu { value: "more",
-                MenubarTrigger { "More" }
-                MenubarContent {
-                    MenubarGroup {
-                        MenubarItem {
+            Menubar::Menu { value: "more",
+                Menubar::Trigger { "More" }
+                Menubar::Content {
+                    Menubar::Group {
+                        Menubar::Item {
                             Settings { class: "size-4", "aria-hidden": "true" }
                             "Settings"
                         }
-                        MenubarItem {
+                        Menubar::Item {
                             CircleQuestionMark { class: "size-4", "aria-hidden": "true" }
                             "Help"
                         }
-                        MenubarSeparator {}
-                        MenubarItem { variant: MenubarItemVariant::Destructive,
+                        Menubar::Separator {}
+                        Menubar::Item { variant: MenubarItemVariant::Destructive,
                             Trash { class: "size-4", "aria-hidden": "true" }
                             "Delete"
                         }

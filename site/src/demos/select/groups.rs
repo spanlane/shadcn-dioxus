@@ -1,29 +1,26 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger,
-    SelectValue,
-};
+use shadcn_dioxus::Select;
 
 #[component]
 pub fn SelectGroups() -> Element {
     rsx! {
-        Select {
-            SelectTrigger { class: "w-full max-w-48",
-                SelectValue { placeholder: "Select a fruit" }
+        Select::Root {
+            Select::Trigger { class: "w-full max-w-48",
+                Select::Value { placeholder: "Select a fruit" }
             }
-            SelectContent {
-                SelectGroup {
-                    SelectLabel { "Fruits" }
-                    SelectItem { value: "apple", "Apple" }
-                    SelectItem { value: "banana", "Banana" }
-                    SelectItem { value: "blueberry", "Blueberry" }
+            Select::Content {
+                Select::Group {
+                    Select::Label { "Fruits" }
+                    Select::Item { value: "apple", "Apple" }
+                    Select::Item { value: "banana", "Banana" }
+                    Select::Item { value: "blueberry", "Blueberry" }
                 }
-                SelectSeparator {}
-                SelectGroup {
-                    SelectLabel { "Vegetables" }
-                    SelectItem { value: "carrot", "Carrot" }
-                    SelectItem { value: "broccoli", "Broccoli" }
-                    SelectItem { value: "spinach", "Spinach" }
+                Select::Separator {}
+                Select::Group {
+                    Select::Label { "Vegetables" }
+                    Select::Item { value: "carrot", "Carrot" }
+                    Select::Item { value: "broccoli", "Broccoli" }
+                    Select::Item { value: "spinach", "Spinach" }
                 }
             }
         }

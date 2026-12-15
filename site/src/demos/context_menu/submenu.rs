@@ -1,45 +1,41 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuItemVariant,
-    ContextMenuSeparator, ContextMenuShortcut, ContextMenuSub, ContextMenuSubContent,
-    ContextMenuSubTrigger, ContextMenuTrigger,
-};
+use shadcn_dioxus::{ContextMenu, ContextMenuItemVariant};
 
 #[component]
 pub fn ContextMenuSubmenu() -> Element {
     rsx! {
-        ContextMenu {
-            ContextMenuTrigger {
+        ContextMenu::Root {
+            ContextMenu::Trigger {
                 class: "flex aspect-video w-full max-w-xs items-center justify-center rounded-xl border border-dashed text-sm",
                 span { class: "pointer-coarse:hidden", "Right click here" }
                 span { class: "hidden pointer-coarse:inline-block", "Long press here" }
             }
-            ContextMenuContent {
-                ContextMenuGroup {
-                    ContextMenuItem {
+            ContextMenu::Content {
+                ContextMenu::Group {
+                    ContextMenu::Item {
                         "Copy"
-                        ContextMenuShortcut { "⌘C" }
+                        ContextMenu::Shortcut { "⌘C" }
                     }
-                    ContextMenuItem {
+                    ContextMenu::Item {
                         "Cut"
-                        ContextMenuShortcut { "⌘X" }
+                        ContextMenu::Shortcut { "⌘X" }
                     }
                 }
-                ContextMenuSub {
-                    ContextMenuSubTrigger { "More Tools" }
-                    ContextMenuSubContent {
-                        ContextMenuGroup {
-                            ContextMenuItem { "Save Page..." }
-                            ContextMenuItem { "Create Shortcut..." }
-                            ContextMenuItem { "Name Window..." }
+                ContextMenu::Sub {
+                    ContextMenu::SubTrigger { "More Tools" }
+                    ContextMenu::SubContent {
+                        ContextMenu::Group {
+                            ContextMenu::Item { "Save Page..." }
+                            ContextMenu::Item { "Create Shortcut..." }
+                            ContextMenu::Item { "Name Window..." }
                         }
-                        ContextMenuSeparator {}
-                        ContextMenuGroup {
-                            ContextMenuItem { "Developer Tools" }
+                        ContextMenu::Separator {}
+                        ContextMenu::Group {
+                            ContextMenu::Item { "Developer Tools" }
                         }
-                        ContextMenuSeparator {}
-                        ContextMenuGroup {
-                            ContextMenuItem {
+                        ContextMenu::Separator {}
+                        ContextMenu::Group {
+                            ContextMenu::Item {
                                 variant: ContextMenuItemVariant::Destructive,
                                 "Delete"
                             }

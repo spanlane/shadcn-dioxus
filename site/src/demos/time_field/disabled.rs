@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarTime, EditableSegmentKind, TimeField, TimeFieldInput, TimeFieldLabel, TimeValue,
-};
+use shadcn_dioxus::{CalendarTime, EditableSegmentKind, TimeField, TimeValue};
 
 #[component]
 pub fn TimeFieldDisabled() -> Element {
@@ -10,26 +8,26 @@ pub fn TimeFieldDisabled() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-4",
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 disabled: true,
-                TimeFieldLabel { "Disabled" }
-                TimeFieldInput {}
+                TimeField::Label { "Disabled" }
+                TimeField::Input {}
             }
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 read_only: true,
-                TimeFieldLabel { "Read-only" }
-                TimeFieldInput {}
+                TimeField::Label { "Read-only" }
+                TimeField::Input {}
             }
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 read_only_segments: vec![EditableSegmentKind::Hour],
-                TimeFieldLabel { "Hour locked (minute & period editable)" }
-                TimeFieldInput {}
+                TimeField::Label { "Hour locked (minute & period editable)" }
+                TimeField::Input {}
             }
         }
     }

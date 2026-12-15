@@ -3,6 +3,9 @@ title: Switch
 description: A control that allows the user to toggle between checked and not checked.
 section: Components
 order: 185
+links:
+  doc: monoxus:switch
+  api: monoxus:switch#api-reference
 ---
 
 <ComponentPreview
@@ -52,23 +55,21 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::{Label, Switch, SwitchSize};
+```
 
-#[component]
-pub fn Example() -> Element {
-    let mut enabled = use_signal(|| false);
+```rust showLineNumbers
+let mut enabled = use_signal(|| false);
 
-    rsx! {
-        div { class: "flex items-center gap-2",
-            Switch {
-                id: "airplane-mode",
-                size: SwitchSize::Default,
-                checked: Some(enabled()),
-                on_checked_change: move |next| enabled.set(next),
-            }
-            Label { r#for: "airplane-mode", "Airplane Mode" }
+rsx! {
+    div { class: "flex items-center gap-2",
+        Switch {
+            id: "airplane-mode",
+            size: SwitchSize::Default,
+            checked: Some(enabled()),
+            on_checked_change: move |next| enabled.set(next),
         }
+        Label { r#for: "airplane-mode", "Airplane Mode" }
     }
 }
 ```
@@ -108,15 +109,3 @@ Use `SwitchSize::Sm` or `SwitchSize::Default` to adjust the track and thumb size
 To enable RTL support across your app, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="switch-rtl" direction="rtl" />
-
-## API Reference
-
-| Component | Key Props | Description |
-|---|---|---|
-| `Switch` | `checked`, `default_checked`, `on_checked_change` | Controlled or uncontrolled boolean toggle state. |
-| `Switch` | `size` | Visual size (`SwitchSize::Default` or `SwitchSize::Sm`). |
-| `Switch` | `disabled`, `required`, `read_only`, `invalid`, `name`, `value`, `form` | Form submission and validation state props. |
-
-## Accessibility
-
-`Switch` renders `role="switch"` with `aria-checked="true"` or `"false"`, supports `Space` and `Enter` keyboard activation, associates with `<label>` via `id` / `r#for`, and translates its thumb in the logical inline direction in both LTR and RTL layouts.

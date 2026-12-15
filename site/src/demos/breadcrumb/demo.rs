@@ -1,17 +1,15 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage,
-    BreadcrumbSeparator, Button, ButtonSize, ButtonVariant, DropdownMenu, DropdownMenuAlign,
-    DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger,
+    Breadcrumb, Button, ButtonSize, ButtonVariant, DropdownMenu, DropdownMenuAlign,
 };
 
 #[component]
 pub fn BreadcrumbDemo() -> Element {
     rsx! {
-        Breadcrumb {
-            BreadcrumbList {
-                BreadcrumbItem {
-                    BreadcrumbLink {
+        Breadcrumb::Root {
+            Breadcrumb::List {
+                Breadcrumb::Item {
+                    Breadcrumb::Link {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 a { href: "#home", ..attrs, "Home" }
@@ -19,34 +17,34 @@ pub fn BreadcrumbDemo() -> Element {
                         }),
                     }
                 }
-                BreadcrumbSeparator {}
-                BreadcrumbItem {
-                    DropdownMenu {
-                        DropdownMenuTrigger {
+                Breadcrumb::Separator {}
+                Breadcrumb::Item {
+                    DropdownMenu::Root {
+                        DropdownMenu::Trigger {
                             child: Callback::new(move |attrs: Vec<Attribute>| {
                                 rsx! {
                                     Button {
                                         size: ButtonSize::IconSm,
                                         variant: ButtonVariant::Ghost,
                                         attributes: attrs,
-                                        BreadcrumbEllipsis {}
+                                        Breadcrumb::Ellipsis {}
                                         span { class: "sr-only", "Toggle menu" }
                                     }
                                 }
                             }),
                         }
-                        DropdownMenuContent { align: DropdownMenuAlign::Start,
-                            DropdownMenuGroup {
-                                DropdownMenuItem { "Documentation" }
-                                DropdownMenuItem { "Themes" }
-                                DropdownMenuItem { "GitHub" }
+                        DropdownMenu::Content { align: DropdownMenuAlign::Start,
+                            DropdownMenu::Group {
+                                DropdownMenu::Item { "Documentation" }
+                                DropdownMenu::Item { "Themes" }
+                                DropdownMenu::Item { "GitHub" }
                             }
                         }
                     }
                 }
-                BreadcrumbSeparator {}
-                BreadcrumbItem {
-                    BreadcrumbLink {
+                Breadcrumb::Separator {}
+                Breadcrumb::Item {
+                    Breadcrumb::Link {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 a { href: "#components", ..attrs, "Components" }
@@ -54,9 +52,9 @@ pub fn BreadcrumbDemo() -> Element {
                         }),
                     }
                 }
-                BreadcrumbSeparator {}
-                BreadcrumbItem {
-                    BreadcrumbPage { "Breadcrumb" }
+                Breadcrumb::Separator {}
+                Breadcrumb::Item {
+                    Breadcrumb::Page { "Breadcrumb" }
                 }
             }
         }

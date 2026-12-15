@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Checkbox, CheckedState, Field, FieldGroup, FieldLabel, FieldOrientation};
+use shadcn_dioxus::{Checkbox, CheckedState, Field, FieldOrientation};
 
 const PERMISSIONS: &[(&str, &str)] = &[
     ("read", "Read repositories"),
@@ -20,8 +20,8 @@ pub fn CheckboxIndeterminate() -> Element {
     };
 
     rsx! {
-        FieldGroup { class: "mx-auto w-64 gap-3",
-            Field { orientation: FieldOrientation::Horizontal,
+        Field::Group { class: "mx-auto w-64 gap-3",
+            Field::Root { orientation: FieldOrientation::Horizontal,
                 Checkbox {
                     id: "permissions-select-all",
                     checked: Some(parent_state),
@@ -30,13 +30,13 @@ pub fn CheckboxIndeterminate() -> Element {
                         permissions.set([enable, enable, enable]);
                     },
                 }
-                FieldLabel { r#for: "permissions-select-all",
+                Field::Label { r#for: "permissions-select-all",
                     "All permissions ({checked_count}/{PERMISSIONS.len()})"
                 }
             }
             div { class: "flex flex-col gap-2.5 ps-6",
                 for (idx, (id, label)) in PERMISSIONS.iter().enumerate() {
-                    Field { key: "{id}", orientation: FieldOrientation::Horizontal,
+                    Field::Root { key: "{id}", orientation: FieldOrientation::Horizontal,
                         Checkbox {
                             id: "permission-{id}",
                             checked: Some(if flags[idx] {
@@ -50,7 +50,7 @@ pub fn CheckboxIndeterminate() -> Element {
                                 permissions.set(updated);
                             },
                         }
-                        FieldLabel { r#for: "permission-{id}", class: "font-normal",
+                        Field::Label { r#for: "permission-{id}", class: "font-normal",
                             "{label}"
                         }
                     }

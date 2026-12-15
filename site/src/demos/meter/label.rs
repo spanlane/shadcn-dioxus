@@ -13,7 +13,7 @@ pub fn MeterLabel() -> Element {
                 span { id: "meter-tokens-label", class: "font-medium", "Tokens used" }
                 span { class: "tabular-nums text-muted-foreground", "{value_label}" }
             }
-            Meter {
+            Meter::Root {
                 min: 0.0,
                 value: used,
                 max: max,

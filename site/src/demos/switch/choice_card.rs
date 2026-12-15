@@ -1,38 +1,35 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldOrientation, FieldTitle,
-    Switch,
-};
+use shadcn_dioxus::{Field, FieldOrientation, Switch};
 
 #[component]
 pub fn SwitchChoiceCard() -> Element {
     rsx! {
-        FieldGroup {
+        Field::Group {
             class: "w-full max-w-sm",
-            FieldLabel {
+            Field::Label {
                 r#for: "switch-share",
                 has_field: true,
-                Field {
+                Field::Root {
                     orientation: FieldOrientation::Horizontal,
                     has_content: true,
-                    FieldContent {
-                        FieldTitle { "Share across devices" }
-                        FieldDescription {
+                    Field::Content {
+                        Field::Title { "Share across devices" }
+                        Field::Description {
                             "Focus is shared across devices, and turns off when you leave the app."
                         }
                     }
                     Switch { id: "switch-share" }
                 }
             }
-            FieldLabel {
+            Field::Label {
                 r#for: "switch-notifications",
                 has_field: true,
-                Field {
+                Field::Root {
                     orientation: FieldOrientation::Horizontal,
                     has_content: true,
-                    FieldContent {
-                        FieldTitle { "Enable notifications" }
-                        FieldDescription {
+                    Field::Content {
+                        Field::Title { "Enable notifications" }
+                        Field::Description {
                             "Receive notifications when focus mode is enabled or disabled."
                         }
                     }

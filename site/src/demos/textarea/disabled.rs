@@ -1,12 +1,12 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldLabel, Textarea};
+use shadcn_dioxus::{Field, Textarea};
 
 #[component]
 pub fn TextareaDisabled() -> Element {
     rsx! {
-        Field {
+        Field::Root {
             disabled: true,
-            FieldLabel {
+            Field::Label {
                 r#for: "textarea-disabled",
                 "Message"
             }

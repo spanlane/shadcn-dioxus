@@ -1,25 +1,25 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{NativeSelect, NativeSelectOptGroup, NativeSelectOption};
+use shadcn_dioxus::NativeSelect;
 
 #[component]
 pub fn NativeSelectGroups() -> Element {
     rsx! {
-        NativeSelect { "aria-label": "Select department",
-            NativeSelectOption { value: "", "Select department" }
-            NativeSelectOptGroup { label: "Engineering",
-                NativeSelectOption { value: "frontend", "Frontend" }
-                NativeSelectOption { value: "backend", "Backend" }
-                NativeSelectOption { value: "devops", "DevOps" }
+        NativeSelect::Root { "aria-label": "Select department",
+            NativeSelect::Option { value: "", "Select department" }
+            NativeSelect::OptGroup { label: "Engineering",
+                NativeSelect::Option { value: "frontend", "Frontend" }
+                NativeSelect::Option { value: "backend", "Backend" }
+                NativeSelect::Option { value: "devops", "DevOps" }
             }
-            NativeSelectOptGroup { label: "Sales",
-                NativeSelectOption { value: "sales-rep", "Sales Rep" }
-                NativeSelectOption { value: "account-manager", "Account Manager" }
-                NativeSelectOption { value: "sales-director", "Sales Director" }
+            NativeSelect::OptGroup { label: "Sales",
+                NativeSelect::Option { value: "sales-rep", "Sales Rep" }
+                NativeSelect::Option { value: "account-manager", "Account Manager" }
+                NativeSelect::Option { value: "sales-director", "Sales Director" }
             }
-            NativeSelectOptGroup { label: "Operations",
-                NativeSelectOption { value: "support", "Customer Support" }
-                NativeSelectOption { value: "product-manager", "Product Manager" }
-                NativeSelectOption { value: "ops-manager", "Operations Manager" }
+            NativeSelect::OptGroup { label: "Operations",
+                NativeSelect::Option { value: "support", "Customer Support" }
+                NativeSelect::Option { value: "product-manager", "Product Manager" }
+                NativeSelect::Option { value: "ops-manager", "Operations Manager" }
             }
         }
     }

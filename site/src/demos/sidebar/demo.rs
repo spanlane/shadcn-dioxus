@@ -1,10 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Calendar, House, Inbox, Search, Settings};
-use shadcn_dioxus::{
-    Sidebar, SidebarCollapsible, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
-    SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuBadge,
-    SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
-};
+use shadcn_dioxus::{Sidebar, SidebarCollapsible};
 
 #[component]
 pub fn SidebarDemo() -> Element {
@@ -13,30 +9,30 @@ pub fn SidebarDemo() -> Element {
     let state_label = if open() { "expanded" } else { "collapsed" };
 
     rsx! {
-        SidebarProvider {
+        Sidebar::Provider {
             class: "relative min-h-[360px] w-full overflow-hidden rounded-lg border",
             open: Some(open()),
             on_open_change: move |next: bool| open.set(next),
-            Sidebar {
+            Sidebar::Root {
                 class: "absolute inset-y-0 h-full",
                 collapsible: SidebarCollapsible::Icon,
-                SidebarHeader {
-                    SidebarMenu {
-                        SidebarMenuItem {
-                            SidebarMenuButton {
+                Sidebar::Header {
+                    Sidebar::Menu {
+                        Sidebar::MenuItem {
+                            Sidebar::MenuButton {
                                 tooltip: "Acme Inc",
                                 span { class: "font-semibold", "Acme Inc" }
                             }
                         }
                     }
                 }
-                SidebarContent {
-                    SidebarGroup {
-                        SidebarGroupLabel { "Application" }
-                        SidebarGroupContent {
-                            SidebarMenu {
-                                SidebarMenuItem {
-                                    SidebarMenuButton {
+                Sidebar::Content {
+                    Sidebar::Group {
+                        Sidebar::GroupLabel { "Application" }
+                        Sidebar::GroupContent {
+                            Sidebar::Menu {
+                                Sidebar::MenuItem {
+                                    Sidebar::MenuButton {
                                         is_active: active_item() == "Home",
                                         tooltip: "Home",
                                         onclick: move |_| active_item.set("Home"),
@@ -44,18 +40,18 @@ pub fn SidebarDemo() -> Element {
                                         span { "Home" }
                                     }
                                 }
-                                SidebarMenuItem {
-                                    SidebarMenuButton {
+                                Sidebar::MenuItem {
+                                    Sidebar::MenuButton {
                                         is_active: active_item() == "Inbox",
                                         tooltip: "Inbox",
                                         onclick: move |_| active_item.set("Inbox"),
                                         Inbox { class: "size-4", "aria-hidden": "true" }
                                         span { "Inbox" }
                                     }
-                                    SidebarMenuBadge { "24" }
+                                    Sidebar::MenuBadge { "24" }
                                 }
-                                SidebarMenuItem {
-                                    SidebarMenuButton {
+                                Sidebar::MenuItem {
+                                    Sidebar::MenuButton {
                                         is_active: active_item() == "Calendar",
                                         tooltip: "Calendar",
                                         onclick: move |_| active_item.set("Calendar"),
@@ -63,8 +59,8 @@ pub fn SidebarDemo() -> Element {
                                         span { "Calendar" }
                                     }
                                 }
-                                SidebarMenuItem {
-                                    SidebarMenuButton {
+                                Sidebar::MenuItem {
+                                    Sidebar::MenuButton {
                                         is_active: active_item() == "Search",
                                         tooltip: "Search",
                                         onclick: move |_| active_item.set("Search"),
@@ -72,8 +68,8 @@ pub fn SidebarDemo() -> Element {
                                         span { "Search" }
                                     }
                                 }
-                                SidebarMenuItem {
-                                    SidebarMenuButton {
+                                Sidebar::MenuItem {
+                                    Sidebar::MenuButton {
                                         is_active: active_item() == "Settings",
                                         tooltip: "Settings",
                                         onclick: move |_| active_item.set("Settings"),
@@ -85,10 +81,10 @@ pub fn SidebarDemo() -> Element {
                         }
                     }
                 }
-                SidebarFooter {
-                    SidebarMenu {
-                        SidebarMenuItem {
-                            SidebarMenuButton {
+                Sidebar::Footer {
+                    Sidebar::Menu {
+                        Sidebar::MenuItem {
+                            Sidebar::MenuButton {
                                 tooltip: "Settings",
                                 onclick: move |_| active_item.set("Settings"),
                                 Settings { class: "size-4", "aria-hidden": "true" }
@@ -97,12 +93,12 @@ pub fn SidebarDemo() -> Element {
                         }
                     }
                 }
-                SidebarRail {}
+                Sidebar::Rail {}
             }
-            SidebarInset {
+            Sidebar::Inset {
                 header {
                     class: "flex h-12 items-center gap-2 border-b px-4",
-                    SidebarTrigger {}
+                    Sidebar::Trigger {}
                     span {
                         class: "text-sm font-medium",
                         "{active_item}"

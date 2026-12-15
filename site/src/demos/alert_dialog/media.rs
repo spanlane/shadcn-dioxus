@@ -1,16 +1,12 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::CircleFadingPlus;
-use shadcn_dioxus::{
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-    AlertDialogFooter, AlertDialogHeader, AlertDialogMedia, AlertDialogTitle, AlertDialogTrigger,
-    Button, ButtonVariant,
-};
+use shadcn_dioxus::{AlertDialog, Button, ButtonVariant};
 
 #[component]
 pub fn AlertDialogWithMedia() -> Element {
     rsx! {
-        AlertDialog {
-            AlertDialogTrigger {
+        AlertDialog::Root {
+            AlertDialog::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -21,19 +17,19 @@ pub fn AlertDialogWithMedia() -> Element {
                     }
                 }),
             }
-            AlertDialogContent {
-                AlertDialogHeader {
-                    AlertDialogMedia {
+            AlertDialog::Content {
+                AlertDialog::Header {
+                    AlertDialog::Media {
                         CircleFadingPlus { "aria-hidden": "true" }
                     }
-                    AlertDialogTitle { "Share this project?" }
-                    AlertDialogDescription {
+                    AlertDialog::Title { "Share this project?" }
+                    AlertDialog::Description {
                         "Anyone with the link will be able to view and edit this project."
                     }
                 }
-                AlertDialogFooter {
-                    AlertDialogCancel { "Cancel" }
-                    AlertDialogAction { "Share" }
+                AlertDialog::Footer {
+                    AlertDialog::Cancel { "Cancel" }
+                    AlertDialog::Action { "Share" }
                 }
             }
         }

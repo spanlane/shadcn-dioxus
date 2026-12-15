@@ -1,43 +1,39 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Dot;
 use shadcn_dioxus::icons::ChevronDown;
-use shadcn_dioxus::{
-    Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage,
-    BreadcrumbSeparator, DropdownMenu, DropdownMenuAlign, DropdownMenuContent, DropdownMenuGroup,
-    DropdownMenuItem, DropdownMenuTrigger,
-};
+use shadcn_dioxus::{Breadcrumb, DropdownMenu, DropdownMenuAlign};
 
 #[component]
 pub fn BreadcrumbDropdown() -> Element {
     rsx! {
-        Breadcrumb {
-            BreadcrumbList {
-                BreadcrumbItem {
-                    BreadcrumbLink { href: "#home", "Home" }
+        Breadcrumb::Root {
+            Breadcrumb::List {
+                Breadcrumb::Item {
+                    Breadcrumb::Link { href: "#home", "Home" }
                 }
-                BreadcrumbSeparator {
+                Breadcrumb::Separator {
                     Dot { class: "size-4", "aria-hidden": "true" }
                 }
-                BreadcrumbItem {
-                    DropdownMenu {
-                        DropdownMenuTrigger { class: "flex items-center gap-1",
+                Breadcrumb::Item {
+                    DropdownMenu::Root {
+                        DropdownMenu::Trigger { class: "flex items-center gap-1",
                             "Components"
                             ChevronDown { class: "size-3.5" }
                         }
-                        DropdownMenuContent { align: DropdownMenuAlign::Start,
-                            DropdownMenuGroup {
-                                DropdownMenuItem { "Documentation" }
-                                DropdownMenuItem { "Themes" }
-                                DropdownMenuItem { "GitHub" }
+                        DropdownMenu::Content { align: DropdownMenuAlign::Start,
+                            DropdownMenu::Group {
+                                DropdownMenu::Item { "Documentation" }
+                                DropdownMenu::Item { "Themes" }
+                                DropdownMenu::Item { "GitHub" }
                             }
                         }
                     }
                 }
-                BreadcrumbSeparator {
+                Breadcrumb::Separator {
                     Dot { class: "size-4", "aria-hidden": "true" }
                 }
-                BreadcrumbItem {
-                    BreadcrumbPage { "Breadcrumb" }
+                Breadcrumb::Item {
+                    Breadcrumb::Page { "Breadcrumb" }
                 }
             }
         }

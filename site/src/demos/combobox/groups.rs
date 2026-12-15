@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput,
-    ComboboxItem, ComboboxItemData, ComboboxLabel, ComboboxList, ComboboxSeparator,
-};
+use shadcn_dioxus::{Combobox, ComboboxItemData};
 
 const TIMEZONE_GROUPS: &[(&str, &[&str])] = &[
     (
@@ -46,21 +43,21 @@ pub fn ComboboxGroups() -> Element {
         .collect();
 
     rsx! {
-        Combobox { items: items,
-            ComboboxInput { placeholder: "Select a timezone" }
-            ComboboxContent {
-                ComboboxEmpty { "No timezones found." }
-                ComboboxList {
+        Combobox::Root { items: items,
+            Combobox::Input { placeholder: "Select a timezone" }
+            Combobox::Content {
+                Combobox::Empty { "No timezones found." }
+                Combobox::List {
                     for (idx, (region, zones)) in TIMEZONE_GROUPS.iter().enumerate() {
                         Fragment { key: "{region}",
                             if idx > 0 {
-                                ComboboxSeparator {}
+                                Combobox::Separator {}
                             }
-                            ComboboxGroup {
-                                ComboboxLabel { "{region}" }
-                                ComboboxCollection {
+                            Combobox::Group {
+                                Combobox::Label { "{region}" }
+                                Combobox::Collection {
                                     for zone in *zones {
-                                        ComboboxItem { key: "{zone}", value: *zone, label: *zone,
+                                        Combobox::Item { key: "{zone}", value: *zone, label: *zone,
                                             "{zone}"
                                         }
                                     }

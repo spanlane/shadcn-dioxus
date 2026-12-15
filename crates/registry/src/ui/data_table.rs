@@ -693,6 +693,17 @@ pub fn DataTable<T: Clone + PartialEq + 'static>(props: DataTableProps<T>) -> El
     }
 }
 
+pub use self::{
+    DataTableColumnHeader as ColumnHeader,
+    DataTableColumnHeaderProps as ColumnHeaderProps,
+    DataTableToolbar as Toolbar,
+    DataTableToolbarProps as ToolbarProps,
+    DataTablePagination as Pagination,
+    DataTablePaginationProps as PaginationProps,
+    DataTable as Root,
+    DataTableProps as RootProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

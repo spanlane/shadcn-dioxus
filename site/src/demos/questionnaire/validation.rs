@@ -1,18 +1,15 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    Card, CardAction, CardContent, CardFooter, CardHeader, Questionnaire, QuestionnaireActions,
-    QuestionnaireChoice, QuestionnaireChoices, QuestionnaireDescription, QuestionnaireError,
-    QuestionnaireItem, QuestionnaireItemDefinition, QuestionnaireNext, QuestionnairePrevious,
-    QuestionnaireProgress, QuestionnaireSubmit, QuestionnaireSubmitData, QuestionnaireTitle,
-    ToastOptions, use_questionnaire,
+    Card, Questionnaire, QuestionnaireItemDefinition, QuestionnaireSubmitData, ToastOptions,
+    use_questionnaire,
 };
 
 #[component]
 fn ValidationProgress() -> Element {
     let state = use_questionnaire().root_state();
     rsx! {
-        QuestionnaireProgress { class: "min-w-0",
+        Questionnaire::Progress { class: "min-w-0",
             "{state.current} / {state.total}"
         }
     }
@@ -29,7 +26,7 @@ pub fn QuestionnaireValidation() -> Element {
     ];
 
     rsx! {
-        Questionnaire {
+        Questionnaire::Root {
             class: "mx-auto max-w-md",
             item: item(),
             items: Some(items),
@@ -65,57 +62,57 @@ pub fn QuestionnaireValidation() -> Element {
                     }),
                 );
             },
-            Card { class: "w-full", has_footer: true,
-                QuestionnaireItem {
+            Card::Root { class: "w-full", has_footer: true,
+                Questionnaire::Item {
                     name: "detail",
                     required: true,
                     invalid: detail_error().is_some(),
-                    CardHeader { has_action: true, has_description: true,
-                        QuestionnaireTitle { "How much detail should the answer include?" }
-                        QuestionnaireDescription { "Choose the response depth." }
-                        CardAction { ValidationProgress {} }
+                    Card::Header { has_action: true, has_description: true,
+                        Questionnaire::Title { "How much detail should the answer include?" }
+                        Questionnaire::Description { "Choose the response depth." }
+                        Card::Action { ValidationProgress {} }
                     }
-                    CardContent {
-                        QuestionnaireChoices {
-                            QuestionnaireChoice {
+                    Card::Content {
+                        Questionnaire::Choices {
+                            Questionnaire::Choice {
                                 value: "summary",
                                 on_change: move |_| detail_error.set(None),
                                 "Concise summary"
                             }
-                            QuestionnaireChoice {
+                            Questionnaire::Choice {
                                 value: "complete",
                                 on_change: move |_| detail_error.set(None),
                                 "Complete answer"
                             }
                         }
-                        QuestionnaireError {
+                        Questionnaire::Error {
                             children: detail_error().map(|msg| rsx! { "{msg}" }),
                         }
                     }
                 }
 
-                QuestionnaireItem { name: "audience", required: true,
-                    CardHeader { has_action: true, has_description: true,
-                        QuestionnaireTitle { "Who will read the answer?" }
-                        QuestionnaireDescription {
+                Questionnaire::Item { name: "audience", required: true,
+                    Card::Header { has_action: true, has_description: true,
+                        Questionnaire::Title { "Who will read the answer?" }
+                        Questionnaire::Description {
                             "Public answers require complete context."
                         }
-                        CardAction { ValidationProgress {} }
+                        Card::Action { ValidationProgress {} }
                     }
-                    CardContent {
-                        QuestionnaireChoices {
-                            QuestionnaireChoice { value: "team", "My team" }
-                            QuestionnaireChoice { value: "public", "Public audience" }
+                    Card::Content {
+                        Questionnaire::Choices {
+                            Questionnaire::Choice { value: "team", "My team" }
+                            Questionnaire::Choice { value: "public", "Public audience" }
                         }
-                        QuestionnaireError {}
+                        Questionnaire::Error {}
                     }
                 }
 
-                CardFooter {
-                    QuestionnaireActions {
-                        QuestionnairePrevious {}
-                        QuestionnaireNext { "Next" }
-                        QuestionnaireSubmit { "Validate answers" }
+                Card::Footer {
+                    Questionnaire::Actions {
+                        Questionnaire::Previous {}
+                        Questionnaire::Next { "Next" }
+                        Questionnaire::Submit { "Validate answers" }
                     }
                 }
             }

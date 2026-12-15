@@ -1,12 +1,11 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Badge, BadgeVariant, Field, FieldLabel, Input};
+use shadcn_dioxus::{Badge, BadgeVariant, Field, Input};
 
 #[component]
 pub fn InputBadge() -> Element {
     rsx! {
-        Field {
-            class: "w-full max-w-xs",
-            FieldLabel {
+        Field::Root {
+            Field::Label {
                 r#for: "input-badge",
                 class: "w-full",
                 "Webhook URL"

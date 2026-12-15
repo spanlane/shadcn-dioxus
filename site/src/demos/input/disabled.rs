@@ -1,20 +1,19 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldLabel, Input};
+use shadcn_dioxus::{Field, Input};
 
 #[component]
 pub fn InputDisabled() -> Element {
     rsx! {
-        Field {
-            class: "w-full max-w-xs",
+        Field::Root {
             disabled: true,
-            FieldLabel { r#for: "input-demo-disabled", "Email" }
+            Field::Label { r#for: "input-demo-disabled", "Email" }
             Input {
                 id: "input-demo-disabled",
                 r#type: "email",
                 placeholder: "Email",
                 disabled: true,
             }
-            FieldDescription { "This field is currently disabled." }
+            Field::Description { "This field is currently disabled." }
         }
     }
 }

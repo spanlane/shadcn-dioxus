@@ -1,43 +1,41 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Loader;
-use shadcn_dioxus::{
-    InputGroup, InputGroupAddon, InputGroupAddonAlign, InputGroupInput, InputGroupText, Spinner,
-};
+use shadcn_dioxus::{InputGroup, InputGroupAddonAlign, Spinner};
 
 #[component]
 pub fn InputGroupSpinner() -> Element {
     rsx! {
         div {
             class: "grid w-full max-w-sm gap-4",
-            InputGroup {
-                InputGroupInput { placeholder: "Searching..." }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: "Searching..." }
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
                     Spinner {}
                 }
             }
-            InputGroup {
-                InputGroupInput { placeholder: "Processing..." }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: "Processing..." }
+                InputGroup::Addon {
                     Spinner {}
                 }
             }
-            InputGroup {
-                InputGroupInput { placeholder: "Saving changes..." }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: "Saving changes..." }
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
-                    InputGroupText { "Saving..." }
+                    InputGroup::Text { "Saving..." }
                     Spinner {}
                 }
             }
-            InputGroup {
-                InputGroupInput { placeholder: "Refreshing data..." }
-                InputGroupAddon {
+            InputGroup::Root {
+                InputGroup::Input { placeholder: "Refreshing data..." }
+                InputGroup::Addon {
                     Loader { class: "size-4 animate-spin", "aria-hidden": "true" }
                 }
-                InputGroupAddon {
+                InputGroup::Addon {
                     align: InputGroupAddonAlign::InlineEnd,
-                    InputGroupText {
+                    InputGroup::Text {
                         class: "text-muted-foreground",
                         "Please wait..."
                     }

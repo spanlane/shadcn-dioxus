@@ -1,11 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{CreditCard, Settings, User};
 use shadcn_dioxus::{
-    Button, ButtonVariant, CheckedState, Direction, DropdownMenu, DropdownMenuCheckboxItem,
-    DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuItemVariant,
-    DropdownMenuLabel, DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem,
-    DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuSub, DropdownMenuSubContent,
-    DropdownMenuSubTrigger, DropdownMenuTrigger,
+    Button, ButtonVariant, CheckedState, Direction, DropdownMenu, DropdownMenuItemVariant,
 };
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
@@ -140,9 +136,9 @@ pub fn DropdownMenuRtl() -> Element {
     let mut position = use_signal(|| "bottom".to_string());
 
     rsx! {
-        DropdownMenu {
+        DropdownMenu::Root {
             dir: Some(dir),
-            DropdownMenuTrigger {
+            DropdownMenu::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -153,27 +149,27 @@ pub fn DropdownMenuRtl() -> Element {
                     }
                 }),
             }
-            DropdownMenuContent {
+            DropdownMenu::Content {
                 class: "w-44",
                 dir: Some(dir),
                 "data-lang": data_lang,
-                DropdownMenuGroup {
-                    DropdownMenuSub {
-                        DropdownMenuSubTrigger { "{t.account}" }
-                        DropdownMenuPortal {
-                            DropdownMenuSubContent {
+                DropdownMenu::Group {
+                    DropdownMenu::Sub {
+                        DropdownMenu::SubTrigger { "{t.account}" }
+                        DropdownMenu::Portal {
+                            DropdownMenu::SubContent {
                                 "dir": dir_str,
                                 "data-lang": data_lang,
-                                DropdownMenuGroup {
-                                    DropdownMenuItem {
+                                DropdownMenu::Group {
+                                    DropdownMenu::Item {
                                         User { class: "size-4", "aria-hidden": "true" }
                                         "{t.profile}"
                                     }
-                                    DropdownMenuItem {
+                                    DropdownMenu::Item {
                                         CreditCard { class: "size-4", "aria-hidden": "true" }
                                         "{t.billing}"
                                     }
-                                    DropdownMenuItem {
+                                    DropdownMenu::Item {
                                         Settings { class: "size-4", "aria-hidden": "true" }
                                         "{t.settings}"
                                     }
@@ -182,75 +178,75 @@ pub fn DropdownMenuRtl() -> Element {
                         }
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "{t.team}" }
-                    DropdownMenuItem { "{t.team}" }
-                    DropdownMenuSub {
-                        DropdownMenuSubTrigger { "{t.invite_users}" }
-                        DropdownMenuPortal {
-                            DropdownMenuSubContent {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "{t.team}" }
+                    DropdownMenu::Item { "{t.team}" }
+                    DropdownMenu::Sub {
+                        DropdownMenu::SubTrigger { "{t.invite_users}" }
+                        DropdownMenu::Portal {
+                            DropdownMenu::SubContent {
                                 "dir": dir_str,
                                 "data-lang": data_lang,
-                                DropdownMenuItem { "{t.email}" }
-                                DropdownMenuItem { "{t.message}" }
-                                DropdownMenuSub {
-                                    DropdownMenuSubTrigger { "{t.more}" }
-                                    DropdownMenuPortal {
-                                        DropdownMenuSubContent {
+                                DropdownMenu::Item { "{t.email}" }
+                                DropdownMenu::Item { "{t.message}" }
+                                DropdownMenu::Sub {
+                                    DropdownMenu::SubTrigger { "{t.more}" }
+                                    DropdownMenu::Portal {
+                                        DropdownMenu::SubContent {
                                             "dir": dir_str,
                                             "data-lang": data_lang,
-                                            DropdownMenuItem { "{t.calendar}" }
-                                            DropdownMenuItem { "{t.chat}" }
-                                            DropdownMenuSeparator {}
-                                            DropdownMenuItem { "{t.webhook}" }
+                                            DropdownMenu::Item { "{t.calendar}" }
+                                            DropdownMenu::Item { "{t.chat}" }
+                                            DropdownMenu::Separator {}
+                                            DropdownMenu::Item { "{t.webhook}" }
                                         }
                                     }
                                 }
-                                DropdownMenuSeparator {}
-                                DropdownMenuItem { "{t.advanced}" }
+                                DropdownMenu::Separator {}
+                                DropdownMenu::Item { "{t.advanced}" }
                             }
                         }
                     }
-                    DropdownMenuItem {
+                    DropdownMenu::Item {
                         "{t.new_team}"
-                        DropdownMenuShortcut { "⌘+T" }
+                        DropdownMenu::Shortcut { "⌘+T" }
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "{t.view}" }
-                    DropdownMenuCheckboxItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "{t.view}" }
+                    DropdownMenu::CheckboxItem {
                         checked: Some(show_status_bar()),
                         on_checked_change: move |next: CheckedState| show_status_bar.set(next),
                         "{t.status_bar}"
                     }
-                    DropdownMenuCheckboxItem {
+                    DropdownMenu::CheckboxItem {
                         checked: Some(show_activity_bar()),
                         on_checked_change: move |next: CheckedState| show_activity_bar.set(next),
                         "{t.activity_bar}"
                     }
-                    DropdownMenuCheckboxItem {
+                    DropdownMenu::CheckboxItem {
                         checked: Some(show_panel()),
                         on_checked_change: move |next: CheckedState| show_panel.set(next),
                         "{t.panel}"
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuLabel { "{t.position}" }
-                    DropdownMenuRadioGroup {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Label { "{t.position}" }
+                    DropdownMenu::RadioGroup {
                         value: position(),
                         on_value_change: move |next: String| position.set(next),
-                        DropdownMenuRadioItem { value: "top", "{t.top}" }
-                        DropdownMenuRadioItem { value: "bottom", "{t.bottom}" }
-                        DropdownMenuRadioItem { value: "right", "{t.right}" }
-                        DropdownMenuRadioItem { value: "left", "{t.left}" }
+                        DropdownMenu::RadioItem { value: "top", "{t.top}" }
+                        DropdownMenu::RadioItem { value: "bottom", "{t.bottom}" }
+                        DropdownMenu::RadioItem { value: "right", "{t.right}" }
+                        DropdownMenu::RadioItem { value: "left", "{t.left}" }
                     }
                 }
-                DropdownMenuSeparator {}
-                DropdownMenuGroup {
-                    DropdownMenuItem {
+                DropdownMenu::Separator {}
+                DropdownMenu::Group {
+                    DropdownMenu::Item {
                         variant: DropdownMenuItemVariant::Destructive,
                         "{t.logout}"
                     }

@@ -902,6 +902,37 @@ pub fn DrawerDescription(props: DrawerDescriptionProps) -> Element {
     }
 }
 
+pub use self::{
+    Drawer as Root,
+    DrawerProps as RootProps,
+    DrawerNestedRoot as NestedRoot,
+    DrawerNestedRootProps as NestedRootProps,
+    DrawerOutlet as Outlet,
+    DrawerOutletProps as OutletProps,
+    DrawerTrigger as Trigger,
+    DrawerTriggerProps as TriggerProps,
+    DrawerPortal as Portal,
+    DrawerPortalProps as PortalProps,
+    DrawerClose as Close,
+    DrawerCloseProps as CloseProps,
+    DrawerOverlay as Overlay,
+    DrawerOverlayProps as OverlayProps,
+    DrawerSwipeArea as SwipeArea,
+    DrawerSwipeAreaProps as SwipeAreaProps,
+    DrawerSwipeHandle as SwipeHandle,
+    DrawerSwipeHandleProps as SwipeHandleProps,
+    DrawerContent as Content,
+    DrawerContentProps as ContentProps,
+    DrawerHeader as Header,
+    DrawerHeaderProps as HeaderProps,
+    DrawerFooter as Footer,
+    DrawerFooterProps as FooterProps,
+    DrawerTitle as Title,
+    DrawerTitleProps as TitleProps,
+    DrawerDescription as Description,
+    DrawerDescriptionProps as DescriptionProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

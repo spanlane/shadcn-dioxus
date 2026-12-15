@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Checkbox, CheckedState, Field, FieldContent, FieldDescription, FieldGroup, FieldLabel,
-    FieldOrientation, FieldTitle, Label,
-};
+use shadcn_dioxus::{Checkbox, CheckedState, Field, FieldOrientation, Label};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -40,39 +37,39 @@ pub fn CheckboxRtl() -> Element {
     let t = TRANSLATIONS.get(lang);
 
     rsx! {
-        FieldGroup { class: "max-w-sm", "dir": lang.dir_str(),
-            Field { orientation: FieldOrientation::Horizontal,
+        Field::Group { class: "max-w-sm", "dir": lang.dir_str(),
+            Field::Root { orientation: FieldOrientation::Horizontal,
                 Checkbox { id: "terms-checkbox-rtl", name: "terms-checkbox-rtl" }
                 Label { r#for: "terms-checkbox-rtl", "{t.accept_terms}" }
             }
-            Field { orientation: FieldOrientation::Horizontal,
+            Field::Root { orientation: FieldOrientation::Horizontal,
                 Checkbox {
                     id: "terms-checkbox-2-rtl",
                     name: "terms-checkbox-2-rtl",
                     default_checked: CheckedState::Checked,
                 }
-                FieldContent {
-                    FieldLabel { r#for: "terms-checkbox-2-rtl", "{t.accept_terms}" }
-                    FieldDescription { "{t.accept_terms_desc}" }
+                Field::Content {
+                    Field::Label { r#for: "terms-checkbox-2-rtl", "{t.accept_terms}" }
+                    Field::Description { "{t.accept_terms_desc}" }
                 }
             }
-            Field { orientation: FieldOrientation::Horizontal, disabled: true,
+            Field::Root { orientation: FieldOrientation::Horizontal, disabled: true,
                 Checkbox {
                     id: "toggle-checkbox-rtl",
                     name: "toggle-checkbox-rtl",
                     disabled: true,
                 }
-                FieldLabel { r#for: "toggle-checkbox-rtl", "{t.enable_notifications}" }
+                Field::Label { r#for: "toggle-checkbox-rtl", "{t.enable_notifications}" }
             }
-            FieldLabel { has_field: true,
-                Field { orientation: FieldOrientation::Horizontal,
+            Field::Label { has_field: true,
+                Field::Root { orientation: FieldOrientation::Horizontal,
                     Checkbox {
                         id: "toggle-checkbox-2-rtl",
                         name: "toggle-checkbox-2-rtl",
                     }
-                    FieldContent {
-                        FieldTitle { "{t.enable_notifications}" }
-                        FieldDescription { "{t.enable_notifications_desc}" }
+                    Field::Content {
+                        Field::Title { "{t.enable_notifications}" }
+                        Field::Description { "{t.enable_notifications_desc}" }
                     }
                 }
             }

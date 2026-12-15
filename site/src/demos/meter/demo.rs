@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Meter, MeterIndicator};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Meter};
 
 #[component]
 pub fn MeterDemo() -> Element {
@@ -20,13 +20,13 @@ pub fn MeterDemo() -> Element {
                 span { id: "meter-storage-label", class: "font-medium", "Storage usage" }
                 span { class: "tabular-nums text-muted-foreground", "{current:.0}%" }
             }
-            Meter {
+            Meter::Root {
                 min: 0.0,
                 value: current,
                 max: 100.0,
                 "aria-labelledby": "meter-storage-label",
                 "aria-valuetext": "{value_text}",
-                MeterIndicator { class: indicator_class }
+                Meter::Indicator { class: indicator_class }
             }
             div { class: "flex items-center gap-2",
                 Button {

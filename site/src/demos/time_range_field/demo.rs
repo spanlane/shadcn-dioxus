@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarTime, TimeRange, TimeRangeField, TimeRangeFieldEndInput, TimeRangeFieldLabel,
-    TimeRangeFieldStartInput, TimeValue,
-};
+use shadcn_dioxus::{CalendarTime, TimeRange, TimeRangeField, TimeValue};
 
 #[component]
 pub fn TimeRangeFieldDemo() -> Element {
@@ -21,16 +18,16 @@ pub fn TimeRangeFieldDemo() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-center gap-3",
-            TimeRangeField {
+            TimeRangeField::Root {
                 default_value: Some(initial),
                 default_placeholder: start,
                 on_value_change: move |next: TimeRange| range.set(next),
-                TimeRangeFieldLabel { "Office hours" }
+                TimeRangeField::Label { "Office hours" }
                 div {
                     class: "flex items-center gap-2",
-                    TimeRangeFieldStartInput {}
+                    TimeRangeField::StartInput {}
                     span { class: "text-muted-foreground", "–" }
-                    TimeRangeFieldEndInput {}
+                    TimeRangeField::EndInput {}
                 }
             }
             p {

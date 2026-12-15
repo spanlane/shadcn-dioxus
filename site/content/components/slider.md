@@ -3,6 +3,9 @@ title: Slider
 description: An input where the user selects a value or range from within a given minimum and maximum.
 section: Components
 order: 180
+links:
+  doc: monoxus:slider
+  api: monoxus:slider#api-reference
 ---
 
 <ComponentPreview
@@ -52,17 +55,15 @@ cargo add monoxus
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use shadcn_dioxus::{Slider, SliderValue};
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Slider {
-            default_value: Some(SliderValue::Single(33.0)),
-            max: 100.0,
-            step: 1.0,
-        }
+```rust showLineNumbers
+rsx! {
+    Slider {
+        default_value: Some(SliderValue::Single(33.0)),
+        max: 100.0,
+        step: 1.0,
     }
 }
 ```
@@ -102,15 +103,3 @@ Pass `disabled: true` to disable pointer and keyboard interaction.
 To enable RTL support across your app, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="slider-rtl" direction="rtl" />
-
-## API Reference
-
-| Component | Key Props | Description |
-|---|---|---|
-| `Slider` | `value`, `default_value`, `on_value_change`, `on_value_commit` | Controlled or uncontrolled slider value using `SliderValue::Single(f64)` or `SliderValue::Multiple(Vec<f64>)`. |
-| `Slider` | `min`, `max`, `step`, `steps`, `min_steps_between_thumbs`, `order_policy` | Value bounds, stepping granularity, and multi-thumb ordering constraints. |
-| `Slider` | `orientation`, `dir`, `inverted`, `disabled`, `required`, `invalid` | Orientation (`Horizontal` / `Vertical`), text direction (`Direction`), and form validation states. |
-
-## Accessibility
-
-`Slider` renders each thumb with `role="slider"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and `aria-orientation`. Users can adjust values with `Arrow` keys, `PageUp`, `PageDown`, `Home`, and `End`, and the fill direction adapts automatically when `dir` is set to `Direction::Rtl`.

@@ -1,15 +1,12 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Button, ButtonVariant, Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerDirection,
-    DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger,
-};
+use shadcn_dioxus::{Button, ButtonVariant, Drawer, DrawerDirection};
 
 #[component]
 pub fn DrawerScrollableContent() -> Element {
     rsx! {
-        Drawer {
+        Drawer::Root {
             direction: DrawerDirection::Right,
-            DrawerTrigger {
+            Drawer::Trigger {
                 child: Callback::new(move |attrs: Vec<Attribute>| {
                     rsx! {
                         Button {
@@ -20,10 +17,10 @@ pub fn DrawerScrollableContent() -> Element {
                     }
                 }),
             }
-            DrawerContent {
-                DrawerHeader {
-                    DrawerTitle { "Move Goal" }
-                    DrawerDescription { "Set your daily activity goal." }
+            Drawer::Content {
+                Drawer::Header {
+                    Drawer::Title { "Move Goal" }
+                    Drawer::Description { "Set your daily activity goal." }
                 }
                 div {
                     class: "no-scrollbar overflow-y-auto px-4",
@@ -35,9 +32,9 @@ pub fn DrawerScrollableContent() -> Element {
                         }
                     }
                 }
-                DrawerFooter {
+                Drawer::Footer {
                     Button { "Submit" }
-                    DrawerClose {
+                    Drawer::Close {
                         child: Callback::new(move |attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {

@@ -1,9 +1,8 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::Ellipsis;
 use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, DropdownMenu, DropdownMenuAlign, DropdownMenuContent,
-    DropdownMenuItem, DropdownMenuItemVariant, DropdownMenuSeparator, DropdownMenuTrigger, Table,
-    TableBody, TableCell, TableHead, TableHeader, TableRow,
+    Button, ButtonSize, ButtonVariant, DropdownMenu, DropdownMenuAlign, DropdownMenuItemVariant,
+    Table,
 };
 
 const PRODUCTS: &[(&str, &str)] = &[
@@ -15,24 +14,24 @@ const PRODUCTS: &[(&str, &str)] = &[
 #[component]
 pub fn TableActions() -> Element {
     rsx! {
-        Table {
-            TableHeader {
-                TableRow {
-                    TableHead { "Product" }
-                    TableHead { "Price" }
-                    TableHead { class: "text-end", "Actions" }
+        Table::Root {
+            Table::Header {
+                Table::Row {
+                    Table::Head { "Product" }
+                    Table::Head { "Price" }
+                    Table::Head { class: "text-end", "Actions" }
                 }
             }
-            TableBody {
+            Table::Body {
                 for (name, price) in PRODUCTS {
-                    TableRow {
+                    Table::Row {
                         key: "{name}",
-                        TableCell { class: "font-medium", "{name}" }
-                        TableCell { "{price}" }
-                        TableCell {
+                        Table::Cell { class: "font-medium", "{name}" }
+                        Table::Cell { "{price}" }
+                        Table::Cell {
                             class: "text-end",
-                            DropdownMenu {
-                                DropdownMenuTrigger {
+                            DropdownMenu::Root {
+                                DropdownMenu::Trigger {
                                     child: Callback::new(move |attrs: Vec<Attribute>| {
                                         rsx! {
                                             Button {
@@ -46,12 +45,12 @@ pub fn TableActions() -> Element {
                                         }
                                     }),
                                 }
-                                DropdownMenuContent {
+                                DropdownMenu::Content {
                                     align: DropdownMenuAlign::End,
-                                    DropdownMenuItem { "Edit" }
-                                    DropdownMenuItem { "Duplicate" }
-                                    DropdownMenuSeparator {}
-                                    DropdownMenuItem {
+                                    DropdownMenu::Item { "Edit" }
+                                    DropdownMenu::Item { "Duplicate" }
+                                    DropdownMenu::Separator {}
+                                    DropdownMenu::Item {
                                         variant: DropdownMenuItemVariant::Destructive,
                                         "Delete"
                                     }

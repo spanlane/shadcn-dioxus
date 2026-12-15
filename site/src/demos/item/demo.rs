@@ -1,22 +1,19 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{BadgeCheck, ChevronRight};
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Item, ItemActions, ItemContent, ItemDescription, ItemMedia,
-    ItemSize, ItemTitle, ItemVariant,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Item, ItemSize, ItemVariant};
 
 #[component]
 pub fn ItemDemo() -> Element {
     rsx! {
         div {
             class: "flex w-full max-w-md flex-col gap-6",
-            Item {
+            Item::Root {
                 variant: ItemVariant::Outline,
-                ItemContent {
-                    ItemTitle { "Basic Item" }
-                    ItemDescription { "A simple item with title and description." }
+                Item::Content {
+                    Item::Title { "Basic Item" }
+                    Item::Description { "A simple item with title and description." }
                 }
-                ItemActions {
+                Item::Actions {
                     Button {
                         variant: ButtonVariant::Outline,
                         size: ButtonSize::Sm,
@@ -24,7 +21,7 @@ pub fn ItemDemo() -> Element {
                     }
                 }
             }
-            Item {
+            Item::Root {
                 variant: ItemVariant::Outline,
                 size: ItemSize::Sm,
                 child: Callback::new(move |attrs: Vec<Attribute>| {
@@ -32,13 +29,13 @@ pub fn ItemDemo() -> Element {
                         a {
                             href: "#",
                             ..attrs,
-                            ItemMedia {
+                            Item::Media {
                                 BadgeCheck { class: "size-5", "aria-hidden": "true" }
                             }
-                            ItemContent {
-                                ItemTitle { "Your profile has been verified." }
+                            Item::Content {
+                                Item::Title { "Your profile has been verified." }
                             }
-                            ItemActions {
+                            Item::Actions {
                                 ChevronRight { class: "size-4 cn-rtl-flip", "aria-hidden": "true" }
                             }
                         }

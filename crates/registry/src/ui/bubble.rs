@@ -171,3 +171,14 @@ pub fn BubbleReactions(props: BubbleReactionsProps) -> Element {
         }
     }
 }
+
+pub use self::{
+    BubbleGroup as Group,
+    BubbleGroupProps as GroupProps,
+    Bubble as Root,
+    BubbleProps as RootProps,
+    BubbleContent as Content,
+    BubbleContentProps as ContentProps,
+    BubbleReactions as Reactions,
+    BubbleReactionsProps as ReactionsProps,
+};

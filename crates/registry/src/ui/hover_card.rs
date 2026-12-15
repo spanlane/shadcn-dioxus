@@ -229,6 +229,15 @@ pub fn HoverCardContent(props: HoverCardContentProps) -> Element {
     }
 }
 
+pub use self::{
+    HoverCard as Root,
+    HoverCardProps as RootProps,
+    HoverCardTrigger as Trigger,
+    HoverCardTriggerProps as TriggerProps,
+    HoverCardContent as Content,
+    HoverCardContentProps as ContentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

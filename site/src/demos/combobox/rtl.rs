@@ -1,8 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Combobox, ComboboxAutoHighlight, ComboboxChip, ComboboxChips, ComboboxChipsInput,
-    ComboboxContent, ComboboxEmpty, ComboboxItem, ComboboxItemData, ComboboxList, ComboboxMode,
-    Field, FieldLabel, use_combobox_anchor,
+    Combobox, ComboboxAutoHighlight, ComboboxItemData, ComboboxMode, Field, use_combobox_anchor,
 };
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
@@ -78,27 +76,27 @@ pub fn ComboboxRtl() -> Element {
     };
 
     rsx! {
-        Field { class: "w-full max-w-xs", "dir": lang.dir_str(),
-            FieldLabel { "{t.label}" }
-            Combobox {
+        Field::Root { class: "mx-auto w-full max-w-xs", "dir": lang.dir_str(),
+            Field::Label { "{t.label}" }
+            Combobox::Root {
                 mode: ComboboxMode::Multiple,
                 auto_highlight: ComboboxAutoHighlight::InputChange,
                 items: items,
                 values: Some(selected()),
                 on_values_change: move |next: Vec<String>| selected.set(next),
-                ComboboxChips { anchor: Some(anchor.clone()),
+                Combobox::Chips { anchor: Some(anchor.clone()),
                     for val in selected() {
-                        ComboboxChip { key: "{val}", value: val.clone(),
+                        Combobox::Chip { key: "{val}", value: val.clone(),
                             "{label_for(&val)}"
                         }
                     }
-                    ComboboxChipsInput { placeholder: "{t.placeholder}" }
+                    Combobox::ChipsInput { placeholder: "{t.placeholder}" }
                 }
-                ComboboxContent { anchor: Some(anchor), "dir": lang.dir_str(),
-                    ComboboxEmpty { "{t.empty}" }
-                    ComboboxList {
+                Combobox::Content { anchor: Some(anchor), "dir": lang.dir_str(),
+                    Combobox::Empty { "{t.empty}" }
+                    Combobox::List {
                         for (val, label) in t.items {
-                            ComboboxItem { key: "{val}", value: val, label: label,
+                            Combobox::Item { key: "{val}", value: val, label: label,
                                 "{label}"
                             }
                         }

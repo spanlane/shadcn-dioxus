@@ -1172,6 +1172,41 @@ pub fn ComboboxChipsInput(props: ComboboxChipsInputProps) -> Element {
     }
 }
 
+pub use self::{
+    Combobox as Root,
+    ComboboxProps as RootProps,
+    ComboboxValue as Value,
+    ComboboxValueProps as ValueProps,
+    ComboboxTrigger as Trigger,
+    ComboboxTriggerProps as TriggerProps,
+    ComboboxClear as Clear,
+    ComboboxClearProps as ClearProps,
+    ComboboxInput as Input,
+    ComboboxInputProps as InputProps,
+    ComboboxContent as Content,
+    ComboboxContentProps as ContentProps,
+    ComboboxList as List,
+    ComboboxListProps as ListProps,
+    ComboboxItem as Item,
+    ComboboxItemProps as ItemProps,
+    ComboboxGroup as Group,
+    ComboboxGroupProps as GroupProps,
+    ComboboxLabel as Label,
+    ComboboxLabelProps as LabelProps,
+    ComboboxCollection as Collection,
+    ComboboxCollectionProps as CollectionProps,
+    ComboboxEmpty as Empty,
+    ComboboxEmptyProps as EmptyProps,
+    ComboboxSeparator as Separator,
+    ComboboxSeparatorProps as SeparatorProps,
+    ComboboxChips as Chips,
+    ComboboxChipsProps as ChipsProps,
+    ComboboxChip as Chip,
+    ComboboxChipProps as ChipProps,
+    ComboboxChipsInput as ChipsInput,
+    ComboboxChipsInputProps as ChipsInputProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

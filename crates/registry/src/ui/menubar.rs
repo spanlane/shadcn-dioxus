@@ -926,6 +926,41 @@ pub fn MenubarSubContent(props: MenubarSubContentProps) -> Element {
     }
 }
 
+pub use self::{
+    Menubar as Root,
+    MenubarProps as RootProps,
+    MenubarMenu as Menu,
+    MenubarMenuProps as MenuProps,
+    MenubarGroup as Group,
+    MenubarGroupProps as GroupProps,
+    MenubarPortal as Portal,
+    MenubarPortalProps as PortalProps,
+    MenubarRadioGroup as RadioGroup,
+    MenubarRadioGroupProps as RadioGroupProps,
+    MenubarTrigger as Trigger,
+    MenubarTriggerProps as TriggerProps,
+    MenubarContent as Content,
+    MenubarContentProps as ContentProps,
+    MenubarItem as Item,
+    MenubarItemProps as ItemProps,
+    MenubarCheckboxItem as CheckboxItem,
+    MenubarCheckboxItemProps as CheckboxItemProps,
+    MenubarRadioItem as RadioItem,
+    MenubarRadioItemProps as RadioItemProps,
+    MenubarLabel as Label,
+    MenubarLabelProps as LabelProps,
+    MenubarSeparator as Separator,
+    MenubarSeparatorProps as SeparatorProps,
+    MenubarShortcut as Shortcut,
+    MenubarShortcutProps as ShortcutProps,
+    MenubarSub as Sub,
+    MenubarSubProps as SubProps,
+    MenubarSubTrigger as SubTrigger,
+    MenubarSubTriggerProps as SubTriggerProps,
+    MenubarSubContent as SubContent,
+    MenubarSubContentProps as SubContentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

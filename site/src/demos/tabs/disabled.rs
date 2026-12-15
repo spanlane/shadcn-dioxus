@@ -1,14 +1,14 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Tabs, TabsList, TabsTrigger};
+use shadcn_dioxus::Tabs;
 
 #[component]
 pub fn TabsDisabled() -> Element {
     rsx! {
-        Tabs {
+        Tabs::Root {
             default_value: "home",
-            TabsList {
-                TabsTrigger { value: "home", "Home" }
-                TabsTrigger { value: "settings", disabled: true, "Disabled" }
+            Tabs::List {
+                Tabs::Trigger { value: "home", "Home" }
+                Tabs::Trigger { value: "settings", disabled: true, "Disabled" }
             }
         }
     }

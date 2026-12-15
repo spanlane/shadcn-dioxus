@@ -57,30 +57,27 @@ shadcn-dioxus add separator
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use dioxus_icons::lucide::Inbox;
 use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Item, ItemActions, ItemContent, ItemDescription, ItemMedia,
-    ItemMediaVariant, ItemTitle, ItemVariant,
+    Button, ButtonSize, ButtonVariant, Item, ItemMediaVariant, ItemVariant,
 };
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Item {
-            variant: ItemVariant::Outline,
-            ItemMedia {
-                variant: ItemMediaVariant::Icon,
-                has_description: true,
-                Inbox { class: "size-4", "aria-hidden": "true" }
-            }
-            ItemContent {
-                ItemTitle { "Title" }
-                ItemDescription { "Description" }
-            }
-            ItemActions {
-                Button { variant: ButtonVariant::Outline, size: ButtonSize::Sm, "Action" }
-            }
+```rust showLineNumbers
+rsx! {
+    Item::Root {
+        variant: ItemVariant::Outline,
+        Item::Media {
+            variant: ItemMediaVariant::Icon,
+            has_description: true,
+            Inbox { class: "size-4", "aria-hidden": "true" }
+        }
+        Item::Content {
+            Item::Title { "Title" }
+            Item::Description { "Description" }
+        }
+        Item::Actions {
+            Button { variant: ButtonVariant::Outline, size: ButtonSize::Sm, "Action" }
         }
     }
 }
@@ -188,10 +185,6 @@ Item {
 To enable RTL support in shadcn-dioxus, see the [RTL configuration guide](/docs/rtl).
 
 <ComponentPreview name="item-rtl" direction="rtl" />
-
-## Accessibility
-
-`ItemGroup` renders with `role="list"`, and `ItemSeparator` renders a horizontal separator between entries. When an entire row navigates to another route or external resource, pass a `child` callback returning an `<a>` element so keyboard focus and screen-reader link semantics apply cleanly across the full row.
 
 ## API Reference
 

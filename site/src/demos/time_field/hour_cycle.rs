@@ -1,7 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    CalendarTime, HourCycle, TimeField, TimeFieldInput, TimeFieldLabel, TimeValue,
-};
+use shadcn_dioxus::{CalendarTime, HourCycle, TimeField, TimeValue};
 
 #[component]
 pub fn TimeFieldHourCycle() -> Element {
@@ -10,19 +8,19 @@ pub fn TimeFieldHourCycle() -> Element {
     rsx! {
         div {
             class: "flex flex-col items-start gap-4",
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 hour_cycle: Some(HourCycle::H12),
-                TimeFieldLabel { "12-hour clock" }
-                TimeFieldInput {}
+                TimeField::Label { "12-hour clock" }
+                TimeField::Input {}
             }
-            TimeField {
+            TimeField::Root {
                 default_value: initial,
                 default_placeholder: initial,
                 hour_cycle: Some(HourCycle::H24),
-                TimeFieldLabel { "24-hour clock" }
-                TimeFieldInput {}
+                TimeField::Label { "24-hour clock" }
+                TimeField::Input {}
             }
         }
     }

@@ -581,6 +581,33 @@ pub fn AlertDialogCancel(props: AlertDialogCancelProps) -> Element {
     }
 }
 
+pub use self::{
+    AlertDialog as Root,
+    AlertDialogProps as RootProps,
+    AlertDialogTrigger as Trigger,
+    AlertDialogTriggerProps as TriggerProps,
+    AlertDialogPortal as Portal,
+    AlertDialogPortalProps as PortalProps,
+    AlertDialogOverlay as Overlay,
+    AlertDialogOverlayProps as OverlayProps,
+    AlertDialogContent as Content,
+    AlertDialogContentProps as ContentProps,
+    AlertDialogHeader as Header,
+    AlertDialogHeaderProps as HeaderProps,
+    AlertDialogFooter as Footer,
+    AlertDialogFooterProps as FooterProps,
+    AlertDialogMedia as Media,
+    AlertDialogMediaProps as MediaProps,
+    AlertDialogTitle as Title,
+    AlertDialogTitleProps as TitleProps,
+    AlertDialogDescription as Description,
+    AlertDialogDescriptionProps as DescriptionProps,
+    AlertDialogAction as Action,
+    AlertDialogActionProps as ActionProps,
+    AlertDialogCancel as Cancel,
+    AlertDialogCancelProps as CancelProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

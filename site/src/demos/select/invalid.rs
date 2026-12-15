@@ -1,27 +1,24 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Field, FieldError, FieldLabel, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger,
-    SelectValue,
-};
+use shadcn_dioxus::{Field, Select};
 
 #[component]
 pub fn SelectInvalid() -> Element {
     rsx! {
-        Field { invalid: true, class: "w-full max-w-48",
-            FieldLabel { "Fruit" }
-            Select { invalid: Some(true),
-                SelectTrigger { invalid: Some(true),
-                    SelectValue { placeholder: "Select a fruit" }
+        Field::Root { invalid: true, class: "w-full max-w-48",
+            Field::Label { "Fruit" }
+            Select::Root { invalid: Some(true),
+                Select::Trigger { invalid: Some(true),
+                    Select::Value { placeholder: "Select a fruit" }
                 }
-                SelectContent {
-                    SelectGroup {
-                        SelectItem { value: "apple", "Apple" }
-                        SelectItem { value: "banana", "Banana" }
-                        SelectItem { value: "blueberry", "Blueberry" }
+                Select::Content {
+                    Select::Group {
+                        Select::Item { value: "apple", "Apple" }
+                        Select::Item { value: "banana", "Banana" }
+                        Select::Item { value: "blueberry", "Blueberry" }
                     }
                 }
             }
-            FieldError { "Please select a fruit." }
+            Field::Error { "Please select a fruit." }
         }
     }
 }

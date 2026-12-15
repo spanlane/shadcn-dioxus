@@ -7,7 +7,7 @@ order: 125
 
 <ComponentPreview
   name="attachment-demo"
-  previewClassName="h-auto bg-surface dark:bg-background"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background"
   description="Vertical image attachments in an AttachmentGroup alongside uploading and completed file cards."
 />
 
@@ -61,28 +61,23 @@ shadcn-dioxus add button
 ## Usage
 
 ```rust showLineNumbers
-use dioxus::prelude::*;
 use dioxus_icons::lucide::{FileText, X};
-use shadcn_dioxus::{
-    Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription,
-    AttachmentMedia, AttachmentTitle,
-};
+use shadcn_dioxus::Attachment;
+```
 
-#[component]
-pub fn Example() -> Element {
-    rsx! {
-        Attachment { has_media: true, has_content: true,
-            AttachmentMedia {
-                FileText { class: "size-4", "aria-hidden": "true" }
-            }
-            AttachmentContent {
-                AttachmentTitle { "sales-dashboard.pdf" }
-                AttachmentDescription { "PDF · 2.4 MB" }
-            }
-            AttachmentActions {
-                AttachmentAction { "aria-label": "Remove sales-dashboard.pdf",
-                    X { class: "size-3.5", "aria-hidden": "true" }
-                }
+```rust showLineNumbers
+rsx! {
+    Attachment::Root { has_media: true, has_content: true,
+        Attachment::Media {
+            FileText { class: "size-4", "aria-hidden": "true" }
+        }
+        Attachment::Content {
+            Attachment::Title { "sales-dashboard.pdf" }
+            Attachment::Description { "PDF · 2.4 MB" }
+        }
+        Attachment::Actions {
+            Attachment::Action { "aria-label": "Remove sales-dashboard.pdf",
+                X { class: "size-3.5", "aria-hidden": "true" }
             }
         }
     }
@@ -127,7 +122,7 @@ Set `variant: AttachmentMediaVariant::Image` on `AttachmentMedia` and render an 
 
 <ComponentPreview
   name="attachment-image"
-  previewClassName="h-auto bg-surface dark:bg-background"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background"
 />
 
 ## States
@@ -136,7 +131,7 @@ Set `state` to reflect the upload lifecycle across `Idle`, `Uploading`, `Process
 
 <ComponentPreview
   name="attachment-states"
-  previewClassName="h-auto bg-surface dark:bg-background"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background"
 />
 
 ## Sizes
@@ -145,7 +140,7 @@ Use `size` to switch between `AttachmentSize::Default`, `AttachmentSize::Sm`, an
 
 <ComponentPreview
   name="attachment-sizes"
-  previewClassName="h-auto bg-surface dark:bg-background"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background"
 />
 
 ## Group
@@ -154,7 +149,7 @@ Wrap attachments in `AttachmentGroup` to lay them out in a horizontally scrollab
 
 <ComponentPreview
   name="attachment-group"
-  previewClassName="h-auto bg-surface dark:bg-background"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background"
 />
 
 ## Trigger
@@ -163,7 +158,7 @@ Add an `AttachmentTrigger` to make the whole card open a link or [`Dialog`](/doc
 
 <ComponentPreview
   name="attachment-trigger"
-  previewClassName="h-auto bg-surface dark:bg-background"
+  previewClassName="h-auto theme-blue bg-surface dark:bg-background"
 />
 
 ```rust showLineNumbers

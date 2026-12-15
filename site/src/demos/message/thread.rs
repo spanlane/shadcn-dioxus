@@ -1,60 +1,56 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Avatar, AvatarFallback, AvatarImage, Bubble, BubbleContent, BubbleReactions, BubbleVariant,
-    Marker, MarkerContent, MarkerVariant, Message, MessageAlign, MessageAvatar, MessageContent,
-    MessageFooter, MessageGroup, MessageHeader,
-};
+use shadcn_dioxus::{Avatar, Bubble, BubbleVariant, Marker, MarkerVariant, Message, MessageAlign};
 
 #[component]
 pub fn MessageThread() -> Element {
     rsx! {
         div { class: "flex w-full max-w-sm flex-col gap-6 py-12",
-            Marker { variant: MarkerVariant::Separator,
-                MarkerContent { "Today" }
+            Marker::Root { variant: MarkerVariant::Separator,
+                Marker::Content { "Today" }
             }
-            MessageGroup {
-                Message {
-                    MessageAvatar {}
-                    MessageContent {
-                        MessageHeader { "Alex" }
-                        Bubble { variant: BubbleVariant::Muted,
-                            BubbleContent { "I pushed the updated token presets to staging." }
+            Message::Group {
+                Message::Root {
+                    Message::Avatar {}
+                    Message::Content {
+                        Message::Header { "Alex" }
+                        Bubble::Root { variant: BubbleVariant::Muted,
+                            Bubble::Content { "I pushed the updated token presets to staging." }
                         }
                     }
                 }
-                Message {
-                    MessageAvatar {
-                        Avatar {
-                            AvatarImage { src: "https://github.com/maxleiter.png", alt: "@alex" }
-                            AvatarFallback { "AL" }
+                Message::Root {
+                    Message::Avatar {
+                        Avatar::Root {
+                            Avatar::Image { src: "https://github.com/maxleiter.png", alt: "@alex" }
+                            Avatar::Fallback { "AL" }
                         }
                     }
-                    MessageContent {
-                        Bubble { variant: BubbleVariant::Muted,
-                            BubbleContent { "Can you verify the contrast ratios in dark mode?" }
+                    Message::Content {
+                        Bubble::Root { variant: BubbleVariant::Muted,
+                            Bubble::Content { "Can you verify the contrast ratios in dark mode?" }
                         }
                     }
                 }
             }
-            Message { align: MessageAlign::End, has_footer: true,
-                MessageAvatar {
-                    Avatar {
-                        AvatarImage { src: "https://github.com/shadcn.png", alt: "@me" }
-                        AvatarFallback { "ME" }
+            Message::Root { align: MessageAlign::End, has_footer: true,
+                Message::Avatar {
+                    Avatar::Root {
+                        Avatar::Image { src: "https://github.com/shadcn.png", alt: "@me" }
+                        Avatar::Fallback { "ME" }
                     }
                 }
-                MessageContent {
-                    Bubble {
-                        BubbleContent { "Checked both themes — contrast looks solid across cards and popovers." }
-                        BubbleReactions { role: "img", "aria-label": "Reaction: party popper",
+                Message::Content {
+                    Bubble::Root {
+                        Bubble::Content { "Checked both themes — contrast looks solid across cards and popovers." }
+                        Bubble::Reactions { role: "img", "aria-label": "Reaction: party popper",
                             span { "🎉" }
                         }
                     }
-                    MessageFooter { "Read 2m ago" }
+                    Message::Footer { "Read 2m ago" }
                 }
             }
-            Marker { role: "status",
-                MarkerContent { class: "shimmer", "Alex is typing..." }
+            Marker::Root { role: "status",
+                Marker::Content { class: "shimmer", "Alex is typing..." }
             }
         }
     }

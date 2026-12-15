@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldTitle, Slider, SliderValue};
+use shadcn_dioxus::{Field, Slider, SliderValue};
 
 #[component]
 pub fn FieldSlider() -> Element {
@@ -7,10 +7,10 @@ pub fn FieldSlider() -> Element {
     let (low, high) = range();
 
     rsx! {
-        Field {
+        Field::Root {
             class: "w-full max-w-xs",
-            FieldTitle { "Price Range" }
-            FieldDescription {
+            Field::Title { "Price Range" }
+            Field::Description {
                 "Set your budget range ($"
                 span { class: "font-medium tabular-nums", "{low as i64}" }
                 " - "

@@ -1,20 +1,20 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldGroup, FieldLabel, FieldSet, Textarea};
+use shadcn_dioxus::{Field, Textarea};
 
 #[component]
 pub fn FieldTextarea() -> Element {
     rsx! {
-        FieldSet {
+        Field::Set {
             class: "w-full max-w-xs",
-            FieldGroup {
-                Field {
-                    FieldLabel { r#for: "field-feedback", "Feedback" }
+            Field::Group {
+                Field::Root {
+                    Field::Label { r#for: "field-feedback", "Feedback" }
                     Textarea {
                         id: "field-feedback",
                         placeholder: "Your feedback helps us improve...",
                         rows: 4,
                     }
-                    FieldDescription { "Share your thoughts about our service." }
+                    Field::Description { "Share your thoughts about our service." }
                 }
             }
         }

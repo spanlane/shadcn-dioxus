@@ -6,7 +6,7 @@ pub fn CalendarDropdown() -> Element {
     let today = CalendarDate::from_ymd_clamped(2026, 4, 15);
 
     rsx! {
-        Calendar {
+        Calendar::Root {
             caption_layout: CalendarCaptionLayout::Dropdown,
             today: Some(today),
             default_placeholder: Some(today),

@@ -154,6 +154,15 @@ pub fn CollapsibleContent(props: CollapsibleContentProps) -> Element {
     }
 }
 
+pub use self::{
+    Collapsible as Root,
+    CollapsibleProps as RootProps,
+    CollapsibleTrigger as Trigger,
+    CollapsibleTriggerProps as TriggerProps,
+    CollapsibleContent as Content,
+    CollapsibleContentProps as ContentProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

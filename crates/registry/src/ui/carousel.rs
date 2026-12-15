@@ -348,6 +348,19 @@ pub fn CarouselNext(props: CarouselNextProps) -> Element {
     }
 }
 
+pub use self::{
+    Carousel as Root,
+    CarouselProps as RootProps,
+    CarouselContent as Content,
+    CarouselContentProps as ContentProps,
+    CarouselItem as Item,
+    CarouselItemProps as ItemProps,
+    CarouselPrevious as Previous,
+    CarouselPreviousProps as PreviousProps,
+    CarouselNext as Next,
+    CarouselNextProps as NextProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

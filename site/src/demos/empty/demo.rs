@@ -1,25 +1,22 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{ArrowUpRight, FolderCode};
-use shadcn_dioxus::{
-    Button, ButtonSize, ButtonVariant, Empty, EmptyContent, EmptyDescription, EmptyHeader,
-    EmptyMedia, EmptyMediaVariant, EmptyTitle,
-};
+use shadcn_dioxus::{Button, ButtonSize, ButtonVariant, Empty, EmptyMediaVariant};
 
 #[component]
 pub fn EmptyDemo() -> Element {
     rsx! {
-        Empty {
-            EmptyHeader {
-                EmptyMedia {
+        Empty::Root {
+            Empty::Header {
+                Empty::Media {
                     variant: EmptyMediaVariant::Icon,
                     FolderCode { "aria-hidden": "true" }
                 }
-                EmptyTitle { "No Projects Yet" }
-                EmptyDescription {
+                Empty::Title { "No Projects Yet" }
+                Empty::Description {
                     "You haven't created any projects yet. Get started by creating your first project."
                 }
             }
-            EmptyContent {
+            Empty::Content {
                 class: "flex-row justify-center gap-2",
                 Button { "Create Project" }
                 Button { variant: ButtonVariant::Outline, "Import Project" }

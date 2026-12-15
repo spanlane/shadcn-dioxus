@@ -1,57 +1,55 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
-};
+use shadcn_dioxus::Select;
 
 #[component]
 pub fn SelectScrollable() -> Element {
     rsx! {
-        Select {
-            SelectTrigger { class: "w-full max-w-64",
-                SelectValue { placeholder: "Select a timezone" }
+        Select::Root {
+            Select::Trigger { class: "w-full max-w-64",
+                Select::Value { placeholder: "Select a timezone" }
             }
-            SelectContent {
-                SelectGroup {
-                    SelectLabel { "North America" }
-                    SelectItem { value: "est", "Eastern Standard Time" }
-                    SelectItem { value: "cst", "Central Standard Time" }
-                    SelectItem { value: "mst", "Mountain Standard Time" }
-                    SelectItem { value: "pst", "Pacific Standard Time" }
-                    SelectItem { value: "akst", "Alaska Standard Time" }
-                    SelectItem { value: "hst", "Hawaii Standard Time" }
+            Select::Content {
+                Select::Group {
+                    Select::Label { "North America" }
+                    Select::Item { value: "est", "Eastern Standard Time" }
+                    Select::Item { value: "cst", "Central Standard Time" }
+                    Select::Item { value: "mst", "Mountain Standard Time" }
+                    Select::Item { value: "pst", "Pacific Standard Time" }
+                    Select::Item { value: "akst", "Alaska Standard Time" }
+                    Select::Item { value: "hst", "Hawaii Standard Time" }
                 }
-                SelectGroup {
-                    SelectLabel { "Europe & Africa" }
-                    SelectItem { value: "gmt", "Greenwich Mean Time" }
-                    SelectItem { value: "cet", "Central European Time" }
-                    SelectItem { value: "eet", "Eastern European Time" }
-                    SelectItem { value: "west", "Western European Summer Time" }
-                    SelectItem { value: "cat", "Central Africa Time" }
-                    SelectItem { value: "eat", "East Africa Time" }
+                Select::Group {
+                    Select::Label { "Europe & Africa" }
+                    Select::Item { value: "gmt", "Greenwich Mean Time" }
+                    Select::Item { value: "cet", "Central European Time" }
+                    Select::Item { value: "eet", "Eastern European Time" }
+                    Select::Item { value: "west", "Western European Summer Time" }
+                    Select::Item { value: "cat", "Central Africa Time" }
+                    Select::Item { value: "eat", "East Africa Time" }
                 }
-                SelectGroup {
-                    SelectLabel { "Asia" }
-                    SelectItem { value: "msk", "Moscow Time" }
-                    SelectItem { value: "ist", "India Standard Time" }
-                    SelectItem { value: "cst_china", "China Standard Time" }
-                    SelectItem { value: "jst", "Japan Standard Time" }
-                    SelectItem { value: "kst", "Korea Standard Time" }
-                    SelectItem { value: "ist_indonesia", "Indonesia Central Standard Time" }
+                Select::Group {
+                    Select::Label { "Asia" }
+                    Select::Item { value: "msk", "Moscow Time" }
+                    Select::Item { value: "ist", "India Standard Time" }
+                    Select::Item { value: "cst_china", "China Standard Time" }
+                    Select::Item { value: "jst", "Japan Standard Time" }
+                    Select::Item { value: "kst", "Korea Standard Time" }
+                    Select::Item { value: "ist_indonesia", "Indonesia Central Standard Time" }
                 }
-                SelectGroup {
-                    SelectLabel { "Australia & Pacific" }
-                    SelectItem { value: "awst", "Australian Western Standard Time" }
-                    SelectItem { value: "acst", "Australian Central Standard Time" }
-                    SelectItem { value: "aest", "Australian Eastern Standard Time" }
-                    SelectItem { value: "nzst", "New Zealand Standard Time" }
-                    SelectItem { value: "fjt", "Fiji Time" }
+                Select::Group {
+                    Select::Label { "Australia & Pacific" }
+                    Select::Item { value: "awst", "Australian Western Standard Time" }
+                    Select::Item { value: "acst", "Australian Central Standard Time" }
+                    Select::Item { value: "aest", "Australian Eastern Standard Time" }
+                    Select::Item { value: "nzst", "New Zealand Standard Time" }
+                    Select::Item { value: "fjt", "Fiji Time" }
                 }
-                SelectGroup {
-                    SelectLabel { "South America" }
-                    SelectItem { value: "art", "Argentina Time" }
-                    SelectItem { value: "bot", "Bolivia Time" }
-                    SelectItem { value: "brt", "Brasilia Time" }
-                    SelectItem { value: "clt", "Chile Standard Time" }
+                Select::Group {
+                    Select::Label { "South America" }
+                    Select::Item { value: "art", "Argentina Time" }
+                    Select::Item { value: "bot", "Bolivia Time" }
+                    Select::Item { value: "brt", "Brasilia Time" }
+                    Select::Item { value: "clt", "Chile Standard Time" }
                 }
             }
         }

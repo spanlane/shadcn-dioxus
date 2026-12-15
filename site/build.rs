@@ -85,6 +85,8 @@ struct CompiledDoc {
     description: String,
     section: String,
     order: u32,
+    doc_url: Option<String>,
+    api_url: Option<String>,
     blocks: Vec<ParsedBlock>,
     toc: Vec<TocEntryData>,
     public_md: String,
@@ -156,7 +158,7 @@ fn main() {
 
         let raw_file = fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-        let fm = parse_frontmatter(&raw_file);
+        let fm = parse_frontmatter(&raw_file, &path);
         let title = if fm.title.is_empty() {
             title_from_slug(&slug)
         } else {
@@ -171,13 +173,26 @@ fn main() {
             fm.section
         };
         let order = fm.order.unwrap_or(100);
+        let doc_url = fm.doc_url;
+        let api_url = fm.api_url;
+
+        let effective_body: std::borrow::Cow<'_, str> =
+            if let Some(ref url) = api_url && !has_manual_api_reference_heading(fm.body) {
+                let label = fm.api_label.unwrap_or("Docs");
+                std::borrow::Cow::Owned(format!(
+                    "{}\n\n## API Reference\n\nSee the [{label}]({url}) documentation for more information.\n",
+                    fm.body.trim_end()
+                ))
+            } else {
+                std::borrow::Cow::Borrowed(fm.body)
+            };
 
         let mut slug_counts: HashMap<String, usize> = HashMap::new();
         let mut toc: Vec<TocEntryData> = Vec::new();
         let mut heading_keywords: Vec<String> = Vec::new();
 
         let blocks = parse_blocks(
-            fm.body,
+            &effective_body,
             &mut slug_counts,
             &mut toc,
             &mut heading_keywords,
@@ -191,7 +206,7 @@ fn main() {
         }
 
         let expanded_body = expand_clean_markdown(
-            fm.body,
+            &effective_body,
             &demos,
             &component_sources,
             &file_sources,
@@ -204,7 +219,7 @@ fn main() {
         };
 
         let compact_body = expand_clean_markdown(
-            fm.body,
+            &effective_body,
             &demos,
             &component_sources,
             &file_sources,
@@ -223,6 +238,8 @@ fn main() {
             description,
             section,
             order,
+            doc_url,
+            api_url,
             blocks,
             toc,
             public_md,
@@ -522,6 +539,9 @@ fn scan_component_sources(manifest_dir: &Path) -> BTreeMap<String, SourceBundle>
             let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
                 continue;
             };
+            if stem == "namespaces" {
+                continue;
+            }
             let name = if stem == "mod" {
                 let parent_parts: Vec<String> = rel
                     .parent()
@@ -697,10 +717,79 @@ struct Frontmatter<'a> {
     description: String,
     section: String,
     order: Option<u32>,
+    doc_url: Option<String>,
+    api_url: Option<String>,
+    api_label: Option<&'static str>,
     body: &'a str,
 }
 
-fn parse_frontmatter(input: &str) -> Frontmatter<'_> {
+fn expand_doc_link(raw: &str, path: &Path) -> (String, &'static str) {
+    let value = unquote_yaml(raw);
+    if let Some(rest) = value.strip_prefix("monoxus:") {
+        let (slug, frag) = match rest.split_once('#') {
+            Some((s, f)) => (s, Some(f)),
+            None => (rest, None),
+        };
+        let valid_slug = !slug.is_empty()
+            && slug
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+        if !valid_slug {
+            panic!(
+                "invalid `monoxus:` link slug `{value}` in {}: expected lowercase alphanumeric/hyphen slug",
+                path.display()
+            );
+        }
+        let origin = shadcn_dioxus_schema::DEFAULT_MONOXUS_DOCS_ORIGIN;
+        let url = match frag {
+            Some(fragment) => {
+                if fragment.is_empty() || fragment.chars().any(char::is_whitespace) {
+                    panic!(
+                        "invalid `monoxus:` link fragment `{value}` in {}",
+                        path.display()
+                    );
+                }
+                format!("{origin}/docs/components/{slug}#{fragment}")
+            }
+            None => format!("{origin}/docs/components/{slug}"),
+        };
+        return (url, "Monoxus");
+    }
+    if value.starts_with("https://") || value.starts_with("http://") {
+        return (value, "Docs");
+    }
+    panic!(
+        "unsupported frontmatter link `{value}` in {}: expected `monoxus:<slug>[#<frag>]` or `https://...`",
+        path.display()
+    );
+}
+
+fn has_manual_api_reference_heading(body: &str) -> bool {
+    let mut in_fence: Option<char> = None;
+    for line in body.lines() {
+        let trimmed = line.trim_start();
+        if let Some(fence_ch) = in_fence {
+            if trimmed.starts_with(&fence_ch.to_string().repeat(3)) {
+                in_fence = None;
+            }
+            continue;
+        }
+        if trimmed.starts_with("```") {
+            in_fence = Some('`');
+            continue;
+        }
+        if trimmed.starts_with("~~~") {
+            in_fence = Some('~');
+            continue;
+        }
+        if trimmed.trim_end() == "## API Reference" {
+            return true;
+        }
+    }
+    false
+}
+
+fn parse_frontmatter<'a>(input: &'a str, path: &Path) -> Frontmatter<'a> {
     let trimmed = input.trim_start_matches('\u{feff}');
     let rest = trimmed
         .strip_prefix("---\n")
@@ -725,9 +814,31 @@ fn parse_frontmatter(input: &str) -> Frontmatter<'_> {
             let mut description = String::new();
             let mut section = String::new();
             let mut order = None;
-            for line in fm.lines() {
-                let line = line.trim();
-                if let Some(val) = line.strip_prefix("title:") {
+            let mut doc_url = None;
+            let mut api_url = None;
+            let mut api_label = None;
+            let mut in_links = false;
+            for raw_line in fm.lines() {
+                let is_indented = raw_line.starts_with(' ') || raw_line.starts_with('\t');
+                let line = raw_line.trim();
+                if line.is_empty() || line.starts_with('#') {
+                    continue;
+                }
+                if is_indented && in_links {
+                    if let Some(val) = line.strip_prefix("doc:") {
+                        let (url, _label) = expand_doc_link(val, path);
+                        doc_url = Some(url);
+                    } else if let Some(val) = line.strip_prefix("api:") {
+                        let (url, label) = expand_doc_link(val, path);
+                        api_url = Some(url);
+                        api_label = Some(label);
+                    }
+                    continue;
+                }
+                in_links = false;
+                if line == "links:" {
+                    in_links = true;
+                } else if let Some(val) = line.strip_prefix("title:") {
                     title = unquote_yaml(val);
                 } else if let Some(val) = line.strip_prefix("description:") {
                     description = unquote_yaml(val);
@@ -742,6 +853,9 @@ fn parse_frontmatter(input: &str) -> Frontmatter<'_> {
                 description,
                 section,
                 order,
+                doc_url,
+                api_url,
+                api_label,
                 body,
             };
         }
@@ -751,6 +865,9 @@ fn parse_frontmatter(input: &str) -> Frontmatter<'_> {
         description: String::new(),
         section: String::new(),
         order: None,
+        doc_url: None,
+        api_url: None,
+        api_label: None,
         body: input,
     }
 }
@@ -2290,6 +2407,8 @@ fn write_docs_gen(
         out.push_str(&format!("        title: {:?},\n", doc.title));
         out.push_str(&format!("        description: {:?},\n", doc.description));
         out.push_str(&format!("        section: {:?},\n", doc.section));
+        out.push_str(&format!("        doc_url: {:?},\n", doc.doc_url));
+        out.push_str(&format!("        api_url: {:?},\n", doc.api_url));
         out.push_str("        blocks: ");
         emit_blocks(&mut out, &doc.blocks, 8);
         out.push_str(",\n");

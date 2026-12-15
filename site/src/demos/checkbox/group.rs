@@ -1,55 +1,52 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    Checkbox, CheckedState, Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend,
-    FieldLegendVariant, FieldOrientation, FieldSet,
-};
+use shadcn_dioxus::{Checkbox, CheckedState, Field, FieldLegendVariant, FieldOrientation};
 
 #[component]
 pub fn CheckboxGroup() -> Element {
     rsx! {
-        FieldSet {
-            FieldLegend { variant: FieldLegendVariant::Label,
+        Field::Set {
+            Field::Legend { variant: FieldLegendVariant::Label,
                 "Show these items on the desktop:"
             }
-            FieldDescription {
+            Field::Description {
                 "Select the items you want to show on the desktop."
             }
-            FieldGroup { class: "gap-3",
-                Field { orientation: FieldOrientation::Horizontal,
+            Field::Group { class: "gap-3",
+                Field::Root { orientation: FieldOrientation::Horizontal,
                     Checkbox {
                         id: "finder-hard-disks",
                         name: "finder-hard-disks",
                         default_checked: CheckedState::Checked,
                     }
-                    FieldLabel { r#for: "finder-hard-disks", class: "font-normal",
+                    Field::Label { r#for: "finder-hard-disks", class: "font-normal",
                         "Hard disks"
                     }
                 }
-                Field { orientation: FieldOrientation::Horizontal,
+                Field::Root { orientation: FieldOrientation::Horizontal,
                     Checkbox {
                         id: "finder-external-disks",
                         name: "finder-external-disks",
                         default_checked: CheckedState::Checked,
                     }
-                    FieldLabel { r#for: "finder-external-disks", class: "font-normal",
+                    Field::Label { r#for: "finder-external-disks", class: "font-normal",
                         "External disks"
                     }
                 }
-                Field { orientation: FieldOrientation::Horizontal,
+                Field::Root { orientation: FieldOrientation::Horizontal,
                     Checkbox {
                         id: "finder-removable-media",
                         name: "finder-removable-media",
                     }
-                    FieldLabel { r#for: "finder-removable-media", class: "font-normal",
+                    Field::Label { r#for: "finder-removable-media", class: "font-normal",
                         "CDs, DVDs, and iPods"
                     }
                 }
-                Field { orientation: FieldOrientation::Horizontal,
+                Field::Root { orientation: FieldOrientation::Horizontal,
                     Checkbox {
                         id: "finder-connected-servers",
                         name: "finder-connected-servers",
                     }
-                    FieldLabel { r#for: "finder-connected-servers", class: "font-normal",
+                    Field::Label { r#for: "finder-connected-servers", class: "font-normal",
                         "Connected servers"
                     }
                 }

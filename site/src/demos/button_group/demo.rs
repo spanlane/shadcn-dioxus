@@ -4,9 +4,7 @@ use dioxus_icons::lucide::{
 };
 use shadcn_dioxus::{
     Button, ButtonGroup, ButtonSize, ButtonVariant, DropdownMenu, DropdownMenuAlign,
-    DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuItemVariant,
-    DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator,
-    DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+    DropdownMenuItemVariant,
 };
 
 #[component]
@@ -14,8 +12,8 @@ pub fn ButtonGroupDemo() -> Element {
     let mut label = use_signal(|| "personal".to_string());
 
     rsx! {
-        ButtonGroup { nested: true,
-            ButtonGroup { class: "hidden sm:flex",
+        ButtonGroup::Root { nested: true,
+            ButtonGroup::Root { class: "hidden sm:flex",
                 Button {
                     variant: ButtonVariant::Outline,
                     size: ButtonSize::Icon,
@@ -23,14 +21,14 @@ pub fn ButtonGroupDemo() -> Element {
                     ArrowLeft { class: "cn-rtl-flip", "aria-hidden": "true" }
                 }
             }
-            ButtonGroup {
+            ButtonGroup::Root {
                 Button { variant: ButtonVariant::Outline, "Archive" }
                 Button { variant: ButtonVariant::Outline, "Report" }
             }
-            ButtonGroup {
+            ButtonGroup::Root {
                 Button { variant: ButtonVariant::Outline, "Snooze" }
-                DropdownMenu {
-                    DropdownMenuTrigger {
+                DropdownMenu::Root {
+                    DropdownMenu::Trigger {
                         child: Callback::new(|attrs: Vec<Attribute>| {
                             rsx! {
                                 Button {
@@ -43,52 +41,52 @@ pub fn ButtonGroupDemo() -> Element {
                             }
                         }),
                     }
-                    DropdownMenuContent { align: DropdownMenuAlign::End, class: "w-44",
-                        DropdownMenuGroup {
-                            DropdownMenuItem {
+                    DropdownMenu::Content { align: DropdownMenuAlign::End, class: "w-40",
+                        DropdownMenu::Group {
+                            DropdownMenu::Item {
                                 MailCheck { "aria-hidden": "true" }
                                 "Mark as Read"
                             }
-                            DropdownMenuItem {
+                            DropdownMenu::Item {
                                 Archive { "aria-hidden": "true" }
                                 "Archive"
                             }
                         }
-                        DropdownMenuSeparator {}
-                        DropdownMenuGroup {
-                            DropdownMenuItem {
+                        DropdownMenu::Separator {}
+                        DropdownMenu::Group {
+                            DropdownMenu::Item {
                                 Clock { "aria-hidden": "true" }
                                 "Snooze"
                             }
-                            DropdownMenuItem {
+                            DropdownMenu::Item {
                                 CalendarPlus { "aria-hidden": "true" }
                                 "Add to Calendar"
                             }
-                            DropdownMenuItem {
+                            DropdownMenu::Item {
                                 ListFilter { "aria-hidden": "true" }
                                 "Add to List"
                             }
-                            DropdownMenuSub {
-                                DropdownMenuSubTrigger {
+                            DropdownMenu::Sub {
+                                DropdownMenu::SubTrigger {
                                     Tag { "aria-hidden": "true" }
                                     "Label As..."
                                 }
-                                DropdownMenuPortal {
-                                    DropdownMenuSubContent {
-                                        DropdownMenuRadioGroup {
+                                DropdownMenu::Portal {
+                                    DropdownMenu::SubContent {
+                                        DropdownMenu::RadioGroup {
                                             value: label(),
                                             on_value_change: move |next: String| label.set(next),
-                                            DropdownMenuRadioItem { value: "personal", "Personal" }
-                                            DropdownMenuRadioItem { value: "work", "Work" }
-                                            DropdownMenuRadioItem { value: "other", "Other" }
+                                            DropdownMenu::RadioItem { value: "personal", "Personal" }
+                                            DropdownMenu::RadioItem { value: "work", "Work" }
+                                            DropdownMenu::RadioItem { value: "other", "Other" }
                                         }
                                     }
                                 }
                             }
                         }
-                        DropdownMenuSeparator {}
-                        DropdownMenuGroup {
-                            DropdownMenuItem { variant: DropdownMenuItemVariant::Destructive,
+                        DropdownMenu::Separator {}
+                        DropdownMenu::Group {
+                            DropdownMenu::Item { variant: DropdownMenuItemVariant::Destructive,
                                 Trash { "aria-hidden": "true" }
                                 "Trash"
                             }

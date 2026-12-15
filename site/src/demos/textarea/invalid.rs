@@ -1,12 +1,12 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Field, FieldDescription, FieldLabel, Textarea};
+use shadcn_dioxus::{Field, Textarea};
 
 #[component]
 pub fn TextareaInvalid() -> Element {
     rsx! {
-        Field {
+        Field::Root {
             invalid: true,
-            FieldLabel {
+            Field::Label {
                 r#for: "textarea-invalid",
                 "Message"
             }
@@ -16,7 +16,7 @@ pub fn TextareaInvalid() -> Element {
                 placeholder: "Type your message here.",
                 "aria-invalid": "true",
             }
-            FieldDescription {
+            Field::Description {
                 "Please enter a valid message."
             }
         }

@@ -1,10 +1,8 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::sonner::toast;
 use shadcn_dioxus::{
-    NativeSelect, NativeSelectOption, Questionnaire, QuestionnaireActions, QuestionnaireChoice,
-    QuestionnaireChoiceDefinition, QuestionnaireChoices, QuestionnaireDescription,
-    QuestionnaireError, QuestionnaireItem, QuestionnaireItemDefinition, QuestionnaireShortcutMode,
-    QuestionnaireSubmit, QuestionnaireSubmitData, QuestionnaireTitle, ToastOptions,
+    NativeSelect, Questionnaire, QuestionnaireChoiceDefinition, QuestionnaireItemDefinition,
+    QuestionnaireShortcutMode, QuestionnaireSubmitData, ToastOptions,
 };
 
 #[component]
@@ -29,7 +27,7 @@ pub fn QuestionnaireShortcuts() -> Element {
 
     rsx! {
         div { class: "relative mx-auto flex h-full w-full max-w-md flex-col",
-            NativeSelect {
+            NativeSelect::Root {
                 "aria-label": "Shortcut style",
                 class: "absolute end-0 top-0",
                 value: mode_value,
@@ -41,12 +39,12 @@ pub fn QuestionnaireShortcuts() -> Element {
                     };
                     shortcuts.set(next);
                 },
-                NativeSelectOption { value: "none", "No shortcuts" }
-                NativeSelectOption { value: "letters", "Letters" }
-                NativeSelectOption { value: "numbers", "Numbers" }
+                NativeSelect::Option { value: "none", "No shortcuts" }
+                NativeSelect::Option { value: "letters", "Letters" }
+                NativeSelect::Option { value: "numbers", "Numbers" }
             }
 
-            Questionnaire {
+            Questionnaire::Root {
                 class: "mt-auto",
                 items: Some(items),
                 shortcuts: shortcuts(),
@@ -67,20 +65,20 @@ pub fn QuestionnaireShortcuts() -> Element {
                         }),
                     );
                 },
-                QuestionnaireItem { name: "action", required: true,
-                    QuestionnaireTitle { "What should the agent do next?" }
-                    QuestionnaireDescription {
+                Questionnaire::Item { name: "action", required: true,
+                    Questionnaire::Title { "What should the agent do next?" }
+                    Questionnaire::Description {
                         "Use the displayed shortcut or navigate with the keyboard."
                     }
-                    QuestionnaireChoices {
-                        QuestionnaireChoice { value: "inspect", "Inspect the implementation" }
-                        QuestionnaireChoice { value: "tests", "Run the relevant tests" }
-                        QuestionnaireChoice { value: "patch", "Prepare the patch" }
+                    Questionnaire::Choices {
+                        Questionnaire::Choice { value: "inspect", "Inspect the implementation" }
+                        Questionnaire::Choice { value: "tests", "Run the relevant tests" }
+                        Questionnaire::Choice { value: "patch", "Prepare the patch" }
                     }
-                    QuestionnaireError {}
+                    Questionnaire::Error {}
                 }
-                QuestionnaireActions {
-                    QuestionnaireSubmit { "Confirm action" }
+                Questionnaire::Actions {
+                    Questionnaire::Submit { "Confirm action" }
                 }
             }
         }

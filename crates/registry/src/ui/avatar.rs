@@ -283,6 +283,21 @@ pub fn AvatarGroupCount(props: AvatarGroupCountProps) -> Element {
     }
 }
 
+pub use self::{
+    Avatar as Root,
+    AvatarProps as RootProps,
+    AvatarImage as Image,
+    AvatarImageProps as ImageProps,
+    AvatarFallback as Fallback,
+    AvatarFallbackProps as FallbackProps,
+    AvatarBadge as Badge,
+    AvatarBadgeProps as BadgeProps,
+    AvatarGroup as Group,
+    AvatarGroupProps as GroupProps,
+    AvatarGroupCount as GroupCount,
+    AvatarGroupCountProps as GroupCountProps,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;
