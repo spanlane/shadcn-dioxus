@@ -81,7 +81,7 @@ dioxus-icons = "0.2.0-alpha.4"
 formoxus = { git = "https://github.com/spanlane/formoxus.git", rev = "cfc6d67" }
 futures-timer = { version = "3.0", features = ["wasm-bindgen"] }
 monoxus = "0.4.2"
-lensoxus = { git = "https://github.com/spanlane/lensoxus.git", rev = "a1d86e4", default-features = false, optional = true }
+lensoxus = { git = "https://github.com/spanlane/lensoxus.git", rev = "6dbf14c", default-features = false, optional = true }
 shadcn-dioxus = { path = "..", default-features = false }
 shadcn-dioxus-registry = { path = "../crates/registry", default-features = false }
 shadcn-dioxus-schema = { path = "../crates/schema" }
@@ -89,7 +89,7 @@ serde_json = "1.0"
 tokio = { version = "1", default-features = false, features = ["sync"], optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-blitz-host = { git = "https://github.com/spanlane/blitz-host.git", tag = "blitz-host-v0.3.16", features = ["dioxus-native"], optional = true }
+blitz-host = { git = "https://github.com/spanlane/blitz-host.git", tag = "blitz-host-v0.3.17", features = ["dioxus-native"], optional = true }
 dioxus-native = { version = "0.8.0-alpha.4", optional = true }
 oxidase = { version = "0.4.17", features = ["native"], optional = true }
 
@@ -292,9 +292,9 @@ manganis-core = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b461
 manganis-macro = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
 subsecond = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
 subsecond-types = { git = "https://github.com/GoCoder7/dioxus.git", rev = "fd8b46132" }
-blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
-blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
-dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.17" }
+blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.17" }
+dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.17" }
 taffy = { git = "https://github.com/spanlane/taffy.git", rev = "d8e6d6858a73377056cc196c1967fbd829a014a7" }
 
 [patch."https://github.com/spanlane/formoxus.git"]
