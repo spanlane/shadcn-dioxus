@@ -42,7 +42,7 @@ shadcn-dioxus = { version = "0.2.3", default-features = false, features = ["core
 
 Optional sibling crates for charts and data tables:
 
-- `chartoxus = "0.1.3"` — Charting primitives backing the `chart` component (`charts` feature).
+- `chartoxus = "0.1.4"` — Charting primitives backing the `chart` component (`charts` feature).
 - `tabloxus = "0.1.0"` — Headless table engine backing `data-table` (`data` feature).
 
 ### Cargo Features

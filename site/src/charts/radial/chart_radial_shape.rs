@@ -37,7 +37,7 @@ pub fn ChartRadialShape() -> Element {
                         track_outer_radius: Some(86.0),
                         show_track: true,
                         full_track: true,
-                        below_marks: rsx! {
+                        above_marks: rsx! {
                             CenterLabel {
                                 title: "1,260",
                                 subtitle: "Visitors",

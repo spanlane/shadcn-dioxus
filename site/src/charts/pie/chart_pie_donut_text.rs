@@ -56,7 +56,7 @@ pub fn ChartPieDonutText() -> Element {
                         start_angle: 90.0,
                         end_angle: -270.0,
                         show_labels: false,
-                        below_marks: rsx! {
+                        above_marks: rsx! {
                             CenterLabel {
                                 title: format_chart_number(total_visitors),
                                 subtitle: "Visitors",

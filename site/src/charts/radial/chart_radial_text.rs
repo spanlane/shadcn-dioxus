@@ -38,7 +38,7 @@ pub fn ChartRadialText() -> Element {
                         corner_radius: Some(10.0),
                         show_track: true,
                         full_track: true,
-                        below_marks: rsx! {
+                        above_marks: rsx! {
                             CenterLabel {
                                 title: "200",
                                 subtitle: "Visitors",

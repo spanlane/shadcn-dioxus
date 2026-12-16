@@ -118,7 +118,7 @@ pub fn ChartPieInteractive() -> Element {
                         active_outer_radius_offset: 10.0,
                         active_ring_offsets: Some((12.0, 25.0)),
                         show_labels: false,
-                        below_marks: rsx! {
+                        above_marks: rsx! {
                             CenterLabel {
                                 title: format_chart_number(active_visitors),
                                 subtitle: "Visitors",

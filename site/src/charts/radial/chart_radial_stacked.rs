@@ -35,7 +35,7 @@ pub fn ChartRadialStacked() -> Element {
                         corner_radius: Some(5.0),
                         show_track: false,
                         stacked: true,
-                        below_marks: rsx! {
+                        above_marks: rsx! {
                             CenterLabel {
                                 title: "1,830",
                                 subtitle: "Visitors",
