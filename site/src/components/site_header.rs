@@ -97,6 +97,8 @@ pub fn SiteHeader() -> Element {
                             class: "group/toggle extend-touch-target size-8",
                             title: "Toggle theme",
                             aria_label: if is_dark { "Switch to light mode" } else { "Switch to dark mode" },
+                            "data-gui-theme-toggle": "",
+                            "data-theme-mode": if is_dark { "dark" } else { "light" },
                             on_click: move |_| theme.toggle(),
                             BrightnessIcon { class: "size-4.5" }
                             span { class: "sr-only", "Toggle theme" }

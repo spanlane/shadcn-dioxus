@@ -1,4 +1,6 @@
 use std::rc::Rc;
+#[cfg(debug_assertions)]
+use std::str::FromStr;
 
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{ArrowLeft, ArrowRight};
@@ -11,13 +13,54 @@ use crate::components::site_header::SiteHeader;
 use crate::docs_data::TocEntry;
 use crate::routes::Route;
 
+#[cfg(debug_assertions)]
+#[component]
+fn GuiDiffRouteJumper() -> Element {
+    let navigator = use_navigator();
+    let mut pending = use_signal(String::new);
+
+    rsx! {
+        input {
+            r#type: "text",
+            "data-gui-route-input": "",
+            "aria-label": "GUI diff route jump",
+            class: "sr-only",
+            value: "{pending}",
+            oninput: move |evt| {
+                pending.set(evt.value());
+            },
+            onchange: move |evt| {
+                let val = evt.value();
+                pending.set(val.clone());
+                if let Ok(route) = Route::from_str(val.trim()) {
+                    navigator.push(route);
+                }
+            },
+            onkeydown: move |evt| {
+                if evt.key() == Key::Named(NamedKey::Enter) {
+                    let val = pending.read().clone();
+                    if let Ok(route) = Route::from_str(val.trim()) {
+                        navigator.push(route);
+                    }
+                }
+            },
+        }
+    }
+}
+
 /// Global application shell (`SiteHeader` + main routed outlet + `SiteFooter`).
 #[component]
 pub fn AppLayout() -> Element {
+    #[cfg(debug_assertions)]
+    let route_jumper = rsx! { GuiDiffRouteJumper {} };
+    #[cfg(not(debug_assertions))]
+    let route_jumper = rsx! {};
+
     rsx! {
         div {
             "data-slot": "layout",
             class: "group/layout relative z-10 flex min-h-svh flex-col bg-background has-data-[slot=designer]:h-svh has-data-[slot=designer]:overflow-hidden",
+            {route_jumper}
             SiteHeader {}
             main {
                 class: "flex min-h-0 flex-1 flex-col",

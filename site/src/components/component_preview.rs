@@ -136,6 +136,7 @@ fn RtlPreviewSection(
         }
         div {
             "data-slot": "preview",
+            "data-lens-component": "{name}",
             dir: "{active_dir_str}",
             "data-lang": data_lang,
             DirectionProvider {
@@ -331,6 +332,7 @@ pub fn ComponentPreview(
                     dir: Some(Direction::Ltr),
                     div {
                         "data-slot": "preview",
+                        "data-lens-component": "{name}",
                         dir: "ltr",
                         for _ in std::iter::once(&name) {
                             div {

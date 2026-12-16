@@ -5,6 +5,7 @@ mod dep_extractor;
 mod docs_parity;
 mod flat_emitter;
 mod flat_lint;
+mod gui_diff;
 mod style_compiler;
 mod themes_colors;
 
@@ -99,6 +100,42 @@ enum Command {
         /// Optional path to compiled registry directory (defaults to `<workspace>/site/public/r`).
         #[arg(long)]
         registry_output: Option<PathBuf>,
+    },
+    /// Run component-wide dual-host `gui-diff compare` sweeps using `site/gui-diff-components.json`.
+    GuiDiff {
+        /// Optional comma-separated component slugs (e.g. `alert,card,accordion`).
+        #[arg(long, value_name = "CSV")]
+        components: Option<String>,
+        /// Optional archetype filter (`static`, `inline_stateful`, `portal_overlay`, `block_or_special`, `dioxus_only`).
+        #[arg(long, value_name = "NAME")]
+        archetype: Option<String>,
+        /// Comma-separated comparison axes (`web-ref`, `native-web`).
+        #[arg(long, value_name = "CSV", default_value = "web-ref,native-web")]
+        axes: String,
+        /// Comma-separated color schemes (`light`, `dark`).
+        #[arg(long, value_name = "CSV", default_value = "light")]
+        themes: String,
+        /// Local Web SPA entry URL.
+        #[arg(long, value_name = "URL", default_value = "http://127.0.0.1:8080")]
+        spa_entry: String,
+        /// Optional explicit Blitz Native PID forwarded as `--native-pid`.
+        #[arg(long, value_name = "PID")]
+        native_pid: Option<u32>,
+        /// Optional single-segment run name (`[A-Za-z0-9._-]+`, written under `<OS_TMP>/gui-diff/<run_name>`).
+        #[arg(long, value_name = "SLUG")]
+        run_name: Option<String>,
+        /// Print planned `gui-diff compare` commands without executing.
+        #[arg(long, default_value_t = false)]
+        dry_run: bool,
+        /// Include `--filmstrip` / `--trigger` for catalog entries that define motion offsets.
+        #[arg(
+            long,
+            default_value_t = true,
+            action = clap::ArgAction::Set,
+            num_args = 0..=1,
+            default_missing_value = "true"
+        )]
+        include_filmstrip: bool,
     },
 }
 
@@ -286,6 +323,30 @@ fn main() -> Result<()> {
                 let registry_out = registry_output.unwrap_or_else(|| root.join("site/public/r"));
                 run_audit_cli_parity(&root, &registry_out)
             }
+            Command::GuiDiff {
+                components,
+                archetype,
+                axes,
+                themes,
+                spa_entry,
+                native_pid,
+                run_name,
+                dry_run,
+                include_filmstrip,
+            } => gui_diff::run_gui_diff(
+                &root,
+                &gui_diff::GuiDiffOptions {
+                    components,
+                    archetype,
+                    axes,
+                    themes,
+                    spa_entry,
+                    native_pid,
+                    run_name,
+                    dry_run,
+                    include_filmstrip,
+                },
+            ),
         };
     }
 
