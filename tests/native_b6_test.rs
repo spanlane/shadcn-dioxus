@@ -10,9 +10,9 @@ use dioxus::prelude::keyboard_types::{Code, Key, Location, Modifiers};
 use dioxus::prelude::*;
 use dioxus_native_dom::DioxusDocument;
 use shadcn_dioxus::{
-    AreaChart, BarChart, ChartConfig, ChartContainer, ChartDatum, ChartLegend, ChartLegendContent,
-    ChartTooltip, ChartTooltipContent, DataTable, DataTableAlign, DataTableColumn, LineChart,
-    PieChart, RowIdFn, SHADCN_BASE_CSS,
+    AreaChart, BarChart, Card, CardContent, ChartConfig, ChartContainer, ChartDatum, ChartLegend,
+    ChartLegendContent, ChartTooltip, ChartTooltipContent, DataTable, DataTableAlign,
+    DataTableColumn, LineChart, PieChart, RowIdFn, SHADCN_BASE_CSS,
 };
 
 const B6_TEST_UTILITY_CSS: &str = r#"
@@ -1527,6 +1527,265 @@ fn blitz_native_b6_bar_chart_tooltip_anchor_pointer_y_move_transitions_smoothly(
         assert!(
             doc.has_active_animations(anchor_node_id),
             "expected active CSS transition on [data-chart-tooltip-anchor] after pointer Y move"
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 8. Realistic-Layout Chart Aspect-Ratio Regression (Taffy flex known_dimensions)
+// ---------------------------------------------------------------------------
+
+const REALISTIC_CHART_LAYOUT_CSS: &str = r#"
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.shrink-0 { flex-shrink: 0; }
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.relative { position: relative; }
+.mx-auto { margin-inline: auto; }
+.px-6 { padding-inline: 24px; }
+.pt-3 { padding-top: 12px; }
+.pb-3 { padding-bottom: 12px; }
+.gap-4 { gap: 16px; }
+.gap-1\.5 { gap: 6px; }
+.h-2 { height: 8px; }
+.w-2 { width: 8px; }
+.text-xs { font-size: 12px; line-height: 16px; }
+.aspect-video { aspect-ratio: 16 / 9; }
+.aspect-square { aspect-ratio: 1 / 1; }
+.max-h-\[250px\] { max-height: 250px; }
+.max-h-\[300px\] { max-height: 300px; }
+[data-slot="card"] {
+    width: 388px;
+    border: 0;
+    padding: 0;
+}
+"#;
+
+fn s8_area_config_and_data() -> (ChartConfig, Vec<ChartDatum>) {
+    let config = ChartConfig::new()
+        .with_series("desktop", "Desktop", "var(--chart-1)")
+        .with_series("mobile", "Mobile", "var(--chart-2)");
+    let data = vec![
+        ChartDatum::new("January")
+            .with_value("desktop", 186.0)
+            .with_value("mobile", 80.0),
+        ChartDatum::new("February")
+            .with_value("desktop", 305.0)
+            .with_value("mobile", 200.0),
+        ChartDatum::new("March")
+            .with_value("desktop", 237.0)
+            .with_value("mobile", 120.0),
+    ];
+    (config, data)
+}
+
+fn s8_pie_config_and_data() -> (ChartConfig, Vec<ChartDatum>) {
+    let config = ChartConfig::new()
+        .with_series("chrome", "Chrome", "var(--chart-1)")
+        .with_series("safari", "Safari", "var(--chart-2)")
+        .with_series("firefox", "Firefox", "var(--chart-3)");
+    let data = vec![
+        ChartDatum::new("Chrome").with_value("chrome", 275.0),
+        ChartDatum::new("Safari").with_value("safari", 200.0),
+        ChartDatum::new("Firefox").with_value("firefox", 187.0),
+    ];
+    (config, data)
+}
+
+#[component]
+fn B6RealisticChartLayoutApp() -> Element {
+    let (area_config, area_data) = s8_area_config_and_data();
+    let (pie_config, pie_data) = s8_pie_config_and_data();
+
+    rsx! {
+        style { {SHADCN_BASE_CSS} }
+        style { {REALISTIC_CHART_LAYOUT_CSS} }
+        div {
+            style: "display: flex; flex-direction: column; gap: 24px;",
+            // Group A1: aspect-video without w-full
+            Card {
+                id: "s8-card-a1",
+                CardContent {
+                    class: "px-6",
+                    ChartContainer {
+                        id: "s8-area-default",
+                        config: area_config.clone(),
+                        data: area_data.clone(),
+                        AreaChart { data: area_data.clone() }
+                    }
+                }
+            }
+            // Group A2: aspect-video + ChartLegend without w-full
+            Card {
+                id: "s8-card-a2",
+                CardContent {
+                    class: "px-6",
+                    ChartContainer {
+                        id: "s8-area-legend",
+                        config: area_config,
+                        data: area_data.clone(),
+                        AreaChart { data: area_data }
+                        ChartLegend {
+                            ChartLegendContent {}
+                        }
+                    }
+                }
+            }
+            // Group B1: mx-auto aspect-square max-h-[250px] without w-full
+            Card {
+                id: "s8-card-b1",
+                CardContent {
+                    class: "px-6",
+                    ChartContainer {
+                        id: "s8-pie-simple",
+                        class: "mx-auto aspect-square max-h-[250px]",
+                        config: pie_config.clone(),
+                        data: pie_data.clone(),
+                        PieChart { data: pie_data.clone() }
+                    }
+                }
+            }
+            // Group B2: mx-auto aspect-square max-h-[300px] + ChartLegend without w-full
+            Card {
+                id: "s8-card-b2",
+                CardContent {
+                    class: "px-6",
+                    ChartContainer {
+                        id: "s8-pie-legend",
+                        class: "mx-auto aspect-square max-h-[300px]",
+                        config: pie_config,
+                        data: pie_data.clone(),
+                        PieChart { data: pie_data }
+                        ChartLegend {
+                            ChartLegendContent {}
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn rect_for_selector(
+    harness: &Harness<DioxusDocument>,
+    selector: &str,
+) -> (f64, f64, f64, f64) {
+    let doc = harness.doc.inner();
+    let node_id = doc
+        .query_selector(selector)
+        .expect("valid selector")
+        .unwrap_or_else(|| panic!("expected node matching `{selector}`"));
+    let br = doc
+        .bounding_client_rect(node_id)
+        .unwrap_or_else(|| panic!("expected bounding_client_rect for `{selector}`"));
+    (br.x, br.y, br.width, br.height)
+}
+
+#[test]
+fn blitz_native_b6_section8_realistic_chart_aspect_ratio_layout() {
+    let mut harness = mount_native(B6RealisticChartLayoutApp);
+    advance_frame(&mut harness, 0.016);
+    advance_frame(&mut harness, 0.016);
+
+    // Group A1: aspect-video without w-full -> ~340 x 191.25 container + mounted <svg>
+    {
+        let (_, _, cw, ch) = rect_for_selector(&harness, "[data-chart=\"chart-s8-area-default\"]");
+        assert!(
+            (cw - 340.0).abs() < 1.5 && (ch - 191.25).abs() < 1.5,
+            "Group A1 expected container ~340.0 x 191.25, got {cw:.2} x {ch:.2}"
+        );
+        let (_, _, sw, sh) =
+            rect_for_selector(&harness, "[data-chart=\"chart-s8-area-default\"] svg");
+        assert!(
+            sw > 300.0 && sh > 150.0,
+            "Group A1 expected mounted <svg> with positive bounds, got {sw:.2} x {sh:.2}"
+        );
+    }
+
+    // Group A2: aspect-video + ChartLegend without w-full -> ~340 x 191.25, legend reserved, mounted <svg>
+    {
+        let (_, _, cw, ch) = rect_for_selector(&harness, "[data-chart=\"chart-s8-area-legend\"]");
+        assert!(
+            (cw - 340.0).abs() < 1.5 && (ch - 191.25).abs() < 1.5,
+            "Group A2 expected container ~340.0 x 191.25, got {cw:.2} x {ch:.2}"
+        );
+        let (_, _, lw, lh) = rect_for_selector(
+            &harness,
+            "[data-chart=\"chart-s8-area-legend\"] [data-slot=\"chart-legend\"]",
+        );
+        assert!(
+            lw > 0.0 && lh > 0.0,
+            "Group A2 expected reserved ChartLegend height > 0, got {lw:.2} x {lh:.2}"
+        );
+        let (_, _, sw, sh) =
+            rect_for_selector(&harness, "[data-chart=\"chart-s8-area-legend\"] svg");
+        assert!(
+            sw > 300.0 && sh > 100.0 && sh < ch,
+            "Group A2 expected mounted <svg> within container minus legend (ch={ch:.2}, lh={lh:.2}), got {sw:.2} x {sh:.2}"
+        );
+    }
+
+    // Group B1: mx-auto aspect-square max-h-[250px] without w-full -> ~250 x 250, centered x ~ 45.0 inside CardContent (x ~ 69.0 inside 388px Card)
+    {
+        let (card_x, _, card_w, _) = rect_for_selector(&harness, "#s8-card-b1");
+        assert!(
+            (card_w - 388.0).abs() < 1.0,
+            "Group B1 expected 388px card wrapper, got {card_w:.2}"
+        );
+        let (cx, _, cw, ch) = rect_for_selector(&harness, "[data-chart=\"chart-s8-pie-simple\"]");
+        assert!(
+            (cw - 250.0).abs() < 1.5 && (ch - 250.0).abs() < 1.5,
+            "Group B1 expected container ~250.0 x 250.0, got {cw:.2} x {ch:.2}"
+        );
+        let rel_card_x = cx - card_x;
+        let rel_content_inner_x = rel_card_x - 24.0;
+        assert!(
+            (rel_content_inner_x - 45.0).abs() < 1.5 && (rel_card_x - 69.0).abs() < 1.5,
+            "Group B1 expected mx-auto centering (rel_content_inner_x~45.0, rel_card_x~69.0), got rel_content_inner_x={rel_content_inner_x:.2}, rel_card_x={rel_card_x:.2}"
+        );
+        let (_, _, sw, sh) =
+            rect_for_selector(&harness, "[data-chart=\"chart-s8-pie-simple\"] svg");
+        assert!(
+            sw > 200.0 && sh > 200.0,
+            "Group B1 expected mounted <svg> with positive bounds, got {sw:.2} x {sh:.2}"
+        );
+    }
+
+    // Group B2: mx-auto aspect-square max-h-[300px] + ChartLegend without w-full -> ~300 x 300, centered, legend reserved, mounted <svg>
+    {
+        let (card_x, _, card_w, _) = rect_for_selector(&harness, "#s8-card-b2");
+        assert!(
+            (card_w - 388.0).abs() < 1.0,
+            "Group B2 expected 388px card wrapper, got {card_w:.2}"
+        );
+        let (cx, _, cw, ch) = rect_for_selector(&harness, "[data-chart=\"chart-s8-pie-legend\"]");
+        assert!(
+            (cw - 300.0).abs() < 1.5 && (ch - 300.0).abs() < 1.5,
+            "Group B2 expected container ~300.0 x 300.0, got {cw:.2} x {ch:.2}"
+        );
+        let rel_card_x = cx - card_x;
+        let rel_content_inner_x = rel_card_x - 24.0;
+        assert!(
+            (rel_content_inner_x - 20.0).abs() < 1.5 && (rel_card_x - 44.0).abs() < 1.5,
+            "Group B2 expected mx-auto centering (rel_content_inner_x~20.0, rel_card_x~44.0), got rel_content_inner_x={rel_content_inner_x:.2}, rel_card_x={rel_card_x:.2}"
+        );
+        let (_, _, lw, lh) = rect_for_selector(
+            &harness,
+            "[data-chart=\"chart-s8-pie-legend\"] [data-slot=\"chart-legend\"]",
+        );
+        assert!(
+            lw > 0.0 && lh > 0.0,
+            "Group B2 expected reserved ChartLegend height > 0, got {lw:.2} x {lh:.2}"
+        );
+        let (_, _, sw, sh) =
+            rect_for_selector(&harness, "[data-chart=\"chart-s8-pie-legend\"] svg");
+        assert!(
+            sw > 200.0 && sh > 150.0 && sh < ch,
+            "Group B2 expected mounted <svg> within container minus legend (ch={ch:.2}, lh={lh:.2}), got {sw:.2} x {sh:.2}"
         );
     }
 }

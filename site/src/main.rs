@@ -43,7 +43,9 @@ fn NativeHostedApp() -> Element {
     rsx! {
         style { {include_str!("../assets/tailwind.css")} }
         oxidase::launch::HostedRootWrapper {
-            App {}
+            blitz_host::BlitzHost {
+                App {}
+            }
         }
     }
 }
@@ -77,9 +79,17 @@ fn NativeStyleShell(children: Element) -> Element {
 
 #[cfg(all(not(target_arch = "wasm32"), feature = "native"))]
 fn main() {
-    let window_attributes = dioxus_native::WindowAttributes::default()
+    blitz_host::init_if_debug("shadcn-dioxus-site", env!("CARGO_PKG_VERSION"));
+    let mut window_attributes = dioxus_native::WindowAttributes::default()
         .with_title("shadcn-dioxus Site (Blitz Native)")
         .with_surface_size(dioxus_native::winit::dpi::LogicalSize::new(1440.0, 900.0));
+    let hidden = std::env::var("BLITZ_HOST_HIDDEN").as_deref() == Ok("1")
+        || std::env::var("BLITZ_HEADLESS").as_deref() == Ok("1");
+    if hidden {
+        window_attributes = window_attributes.with_visible(false).with_active(false);
+    } else if std::env::var("BLITZ_HOST_NO_ACTIVATE").as_deref() == Ok("1") {
+        window_attributes = window_attributes.with_active(false);
+    }
     let config = dioxus_native::Config::default().with_window_attributes(window_attributes);
     dioxus_native::launch_cfg(NativeHostedApp, vec![], vec![Box::new(config)]);
 }

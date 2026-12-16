@@ -211,3 +211,4 @@ opt-level = 3
 blitz-dom = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
 blitz-traits = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
 dioxus-native = { git = "https://github.com/spanlane/blitz.git", tag = "spanlane-main-v0.3.16" }
+taffy = { git = "https://github.com/spanlane/taffy.git", rev = "d8e6d6858a73377056cc196c1967fbd829a014a7" }
