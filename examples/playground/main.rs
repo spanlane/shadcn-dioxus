@@ -7,8 +7,8 @@ use shadcn_dioxus::{
     Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertAction,
     AlertDescription, AlertTitle, Badge, BarChart, Button, ButtonDirection, ButtonGroup,
     ButtonVariant, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader,
-    CardTitle, Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious,
-    ChartConfig, ChartContainer, ChartDatum, ChartLegend, ChartLegendContent, Checkbox, DataTable,
+    CardTitle, Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, Chart,
+    Checkbox, DataTable,
     DataTableAlign, DataTableColumn, DateField, DateFieldInput, DateFieldLabel, Drawer,
     DrawerClose, DrawerContent, DrawerDescription, DrawerDirection, DrawerFooter, DrawerHeader,
     DrawerSnapPoint, DrawerTitle, DrawerTrigger, DropdownMenu, DropdownMenuContent,
@@ -480,18 +480,18 @@ const WAVE_E_PARITY_LAYOUT_CSS: &str = r#"
 fn WaveEParitySection() -> Element {
     let mut dark = use_signal(|| false);
 
-    let chart_config = ChartConfig::new()
+    let chart_config = Chart::Config::new()
         .with_series("desktop", "Desktop", "var(--chart-1)")
         .with_series("mobile", "Mobile", "var(--chart-2)");
 
     let chart_data = vec![
-        ChartDatum::new("Jan")
+        Chart::Datum::new("Jan")
             .with_value("desktop", 186.0)
             .with_value("mobile", 80.0),
-        ChartDatum::new("Feb")
+        Chart::Datum::new("Feb")
             .with_value("desktop", 305.0)
             .with_value("mobile", 200.0),
-        ChartDatum::new("Mar")
+        Chart::Datum::new("Mar")
             .with_value("desktop", 237.0)
             .with_value("mobile", 120.0),
     ];
@@ -836,13 +836,13 @@ fn WaveEParitySection() -> Element {
                     "data-parity-card": "chart",
                     "data-gui-test-id": "parity-chart",
                     style: "{card_style}",
-                    ChartContainer {
+                    Chart::Container {
                         id: "parity-bar",
                         config: chart_config,
                         data: chart_data.clone(),
                         BarChart { data: chart_data }
-                        ChartLegend {
-                            ChartLegendContent {}
+                        Chart::Legend {
+                            Chart::LegendContent {}
                         }
                     }
                 }

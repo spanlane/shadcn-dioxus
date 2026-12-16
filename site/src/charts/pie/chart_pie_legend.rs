@@ -1,9 +1,9 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Card, Chart, ChartConfig, ChartDatum, PieChart};
+use shadcn_dioxus::{Card, Chart, PieChart};
 
 #[component]
 pub fn ChartPieLegend() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_label("visitors", "Visitors")
         .with_series("chrome", "Chrome", "var(--chart-1)")
         .with_series("safari", "Safari", "var(--chart-2)")
@@ -12,23 +12,23 @@ pub fn ChartPieLegend() -> Element {
         .with_series("other", "Other", "var(--chart-5)");
 
     let data = vec![
-        ChartDatum::new("Chrome")
+        Chart::Datum::new("Chrome")
             .with_value("visitors", 275.0)
             .with_meta("browser", "chrome")
             .with_color("var(--color-chrome)"),
-        ChartDatum::new("Safari")
+        Chart::Datum::new("Safari")
             .with_value("visitors", 200.0)
             .with_meta("browser", "safari")
             .with_color("var(--color-safari)"),
-        ChartDatum::new("Firefox")
+        Chart::Datum::new("Firefox")
             .with_value("visitors", 187.0)
             .with_meta("browser", "firefox")
             .with_color("var(--color-firefox)"),
-        ChartDatum::new("Edge")
+        Chart::Datum::new("Edge")
             .with_value("visitors", 173.0)
             .with_meta("browser", "edge")
             .with_color("var(--color-edge)"),
-        ChartDatum::new("Other")
+        Chart::Datum::new("Other")
             .with_value("visitors", 90.0)
             .with_meta("browser", "other")
             .with_color("var(--color-other)"),
@@ -48,6 +48,9 @@ pub fn ChartPieLegend() -> Element {
                     PieChart {
                         data,
                         value_key: "visitors",
+                        outer_radius: 96.0,
+                        start_angle: 90.0,
+                        end_angle: -270.0,
                         show_labels: false,
                     }
                     Chart::Legend {

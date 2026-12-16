@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{AxisCategoryFormat, Card, Chart, ChartConfig, ChartDatum, CurveKind, LineChart};
+use shadcn_dioxus::{AxisCategoryFormat, Card, Chart, CurveKind, LineChart, Padding};
 
 const RAW_DATA: &[(&str, f64)] = &[
     ("January", 186.0),
@@ -13,11 +13,11 @@ const RAW_DATA: &[(&str, f64)] = &[
 
 #[component]
 pub fn ChartLineLinear() -> Element {
-    let config = ChartConfig::new().with_series("desktop", "Desktop", "var(--chart-1)");
+    let config = Chart::Config::new().with_series("desktop", "Desktop", "var(--chart-1)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
-        .map(|(month, desktop)| ChartDatum::new(*month).with_value("desktop", *desktop))
+        .map(|(month, desktop)| Chart::Datum::new(*month).with_value("desktop", *desktop))
         .collect();
 
     rsx! {
@@ -33,6 +33,7 @@ pub fn ChartLineLinear() -> Element {
                     data: data.clone(),
                     LineChart {
                         data: data,
+                        padding: Some(Padding::new(0.0, 12.0, 30.0, 12.0)),
                         curve: Some(CurveKind::Linear),
                         stroke_width: 2.0,
                         show_dots: false,

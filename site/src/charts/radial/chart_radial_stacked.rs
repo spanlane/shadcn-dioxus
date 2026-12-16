@@ -1,21 +1,16 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{Card, CenterLabel, Chart, ChartConfig, ChartDatum, RadialChart};
+use shadcn_dioxus::{Card, CenterLabel, Chart, RadialChart};
 
 #[component]
 pub fn ChartRadialStacked() -> Element {
     let data = vec![
-        ChartDatum::new("Desktop")
-            .with_value("visitors", 1260.0)
-            .with_meta("device", "desktop")
-            .with_color("var(--color-desktop)"),
-        ChartDatum::new("Mobile")
-            .with_value("visitors", 570.0)
-            .with_meta("device", "mobile")
-            .with_color("var(--color-mobile)"),
+        Chart::Datum::new("january")
+            .with_value("mobile", 570.0)
+            .with_value("desktop", 1260.0),
     ];
 
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_series("desktop", "Desktop", "var(--chart-1)")
         .with_series("mobile", "Mobile", "var(--chart-2)");
 
@@ -32,22 +27,22 @@ pub fn ChartRadialStacked() -> Element {
                     class: "mx-auto aspect-square w-full max-w-[250px]",
                     RadialChart {
                         data,
-                        value_key: "visitors",
-                        start_angle: -90.0,
-                        end_angle: 90.0,
+                        series: vec!["mobile".into(), "desktop".into()],
+                        start_angle: 90.0,
+                        end_angle: -90.0,
                         inner_radius: 80.0,
                         outer_radius: 110.0,
                         corner_radius: Some(5.0),
-                        stroke_width: Some(2.0),
-                        stroke_color: "var(--card)",
                         show_track: false,
                         stacked: true,
                         below_marks: rsx! {
                             CenterLabel {
                                 title: "1,830",
                                 subtitle: "Visitors",
-                                dy: Some(-12.0),
+                                dy: Some(-16.0),
+                                subtitle_dy: Some(20.0),
                                 title_font_size: 24.0,
+                                dominant_baseline: "alphabetic",
                             }
                         },
                     }
@@ -55,7 +50,6 @@ pub fn ChartRadialStacked() -> Element {
                         cursor: false,
                         Chart::TooltipContent {
                             hide_label: true,
-                            name_key: "device",
                         }
                     }
                 }

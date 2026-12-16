@@ -1,8 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    AreaChart, Card, Chart, ChartConfig, ChartDatum, ChartTooltipIndicator, CurveKind, Select,
-    SelectItemData,
-};
+use shadcn_dioxus::{AreaChart, Card, Chart, CurveKind, Select, SelectItemData};
 
 const RAW_DATA: &[(&str, f64, f64)] = &[
     ("2024-04-01", 222.0, 150.0),
@@ -125,18 +122,18 @@ pub fn ChartAreaInteractive() -> Element {
         _ => "2024-04-01",
     };
 
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_label("visitors", "Visitors")
         .with_series("desktop", "Desktop", "var(--chart-1)")
         .with_series("mobile", "Mobile", "var(--chart-2)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
         .filter(|(date, _, _)| *date >= min_date)
         .map(|(date, desktop, mobile)| {
-            ChartDatum::new(format_short_date(date))
-                .with_value("desktop", *desktop)
+            Chart::Datum::new(format_short_date(date))
                 .with_value("mobile", *mobile)
+                .with_value("desktop", *desktop)
         })
         .collect();
 
@@ -185,10 +182,12 @@ pub fn ChartAreaInteractive() -> Element {
                         stacked: true,
                         curve: Some(CurveKind::Natural),
                         gradient: true,
+                        gradient_fill_opacity: Some(0.6),
                         top_opacity: Some(0.8),
                         bottom_opacity: Some(0.1),
                         show_grid: true,
                         show_x_axis: true,
+                        x_tick_preserve_end: true,
                         show_y_axis: false,
                         min_tick_gap: 32.0,
                         show_cursor: false,
@@ -196,7 +195,7 @@ pub fn ChartAreaInteractive() -> Element {
                     Chart::Tooltip {
                         cursor: false,
                         Chart::TooltipContent {
-                            indicator: ChartTooltipIndicator::Dot,
+                            indicator: Chart::TooltipIndicator::Dot,
                         }
                     }
                     Chart::Legend {

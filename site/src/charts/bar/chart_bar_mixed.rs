@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
 use shadcn_dioxus::{
-    AxisCategoryFormat, BarChart, BarOrientation, Card, Chart, ChartConfig, ChartDatum,
+    AxisCategoryFormat, BarChart, BarCornerMode, BarOrientation, Card, Chart, Padding,
 };
 
 const RAW_DATA: &[(&str, f64, &str)] = &[
@@ -14,7 +14,7 @@ const RAW_DATA: &[(&str, f64, &str)] = &[
 
 #[component]
 pub fn ChartBarMixed() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_label("visitors", "Visitors")
         .with_series("chrome", "Chrome", "var(--chart-1)")
         .with_series("safari", "Safari", "var(--chart-2)")
@@ -22,10 +22,10 @@ pub fn ChartBarMixed() -> Element {
         .with_series("edge", "Edge", "var(--chart-4)")
         .with_series("other", "Other", "var(--chart-5)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
         .map(|(browser, visitors, fill)| {
-            ChartDatum::new(*browser)
+            Chart::Datum::new(*browser)
                 .with_value("visitors", *visitors)
                 .with_color(*fill)
         })
@@ -47,10 +47,13 @@ pub fn ChartBarMixed() -> Element {
                         series: vec!["visitors".to_owned()],
                         orientation: BarOrientation::Horizontal,
                         bar_radius: 5.0,
+                        corner_mode: BarCornerMode::All,
                         show_grid: false,
                         show_x_axis: false,
                         show_y_axis: true,
+                        y_tick_margin: Some(10.0),
                         y_category_format: AxisCategoryFormat::ConfigLabel,
+                        padding: Some(Padding::new(0.0, 0.0, 0.0, 60.0)),
                         show_cursor: false,
                     }
                     Chart::Tooltip {

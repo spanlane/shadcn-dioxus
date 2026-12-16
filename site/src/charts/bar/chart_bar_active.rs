@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{AxisCategoryFormat, BarChart, Card, Chart, ChartConfig, ChartDatum};
+use shadcn_dioxus::{AxisCategoryFormat, BarChart, BarCornerMode, Card, Chart};
 
 const RAW_DATA: &[(&str, f64, &str)] = &[
     ("chrome", 187.0, "var(--color-chrome)"),
@@ -14,7 +14,7 @@ const ACTIVE_INDEX: usize = 2;
 
 #[component]
 pub fn ChartBarActive() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_label("visitors", "Visitors")
         .with_series("chrome", "Chrome", "var(--chart-1)")
         .with_series("safari", "Safari", "var(--chart-2)")
@@ -22,10 +22,10 @@ pub fn ChartBarActive() -> Element {
         .with_series("edge", "Edge", "var(--chart-4)")
         .with_series("other", "Other", "var(--chart-5)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
         .map(|(browser, visitors, fill)| {
-            ChartDatum::new(*browser)
+            Chart::Datum::new(*browser)
                 .with_value("visitors", *visitors)
                 .with_color(*fill)
         })
@@ -46,6 +46,7 @@ pub fn ChartBarActive() -> Element {
                         data: data,
                         series: vec!["visitors".to_owned()],
                         bar_radius: 8.0,
+                        corner_mode: BarCornerMode::All,
                         active_index: Some(ACTIVE_INDEX),
                         active_fill_opacity: Some(0.8),
                         active_stroke_width: Some(2.0),

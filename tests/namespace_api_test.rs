@@ -8,16 +8,21 @@ use shadcn_dioxus::{
     DatePicker, DateRangeField, Dialog, Drawer, DropdownMenu, Empty, Field, HoverCard, InputGroup,
     InputOTP, Item, Kbd, Marker, Menubar, Message, MessageScroller, Meter, NativeSelect,
     NavigationMenu, Pagination, Popover, Questionnaire, RadioGroup, RangeCalendar, RatingGroup,
-    Resizable, ScrollArea, Select, Sheet, Sidebar, Table, Tabs, TimeField, TimeRangeField, Toast,
-    ToggleGroup, Toolbar, Tooltip,
+    Resizable, ScrollArea, Select, Sheet, Sidebar, Sonner, Table, Tabs, TimeField, TimeRangeField,
+    Toast, ToggleGroup, Toolbar, Tooltip,
 };
-use shadcn_dioxus::{AccordionContent, AccordionItem, AccordionTrigger, DataTableColumn, RowIdFn};
+use shadcn_dioxus::{
+    AccordionContent, AccordionItem, AccordionTrigger, ChartConfig, ChartContainer, ChartDatum,
+    ChartTooltipIndicator, DataTableColumn, FieldControl, RowIdFn, Toaster, use_carousel,
+    use_chart, use_combobox_anchor, use_drawer_handle, use_message_scroller, use_questionnaire,
+    use_sidebar,
+};
 
 fn assert_fn<T>(_: T) {}
 fn assert_type<T>() {}
 
 #[test]
-fn all_56_compound_namespaces_resolve_without_non_snake_case_warnings() {
+fn all_57_compound_namespaces_resolve_without_non_snake_case_warnings() {
     assert_fn(Accordion::Root);
     assert_fn(Accordion::Item);
     assert_fn(Accordion::Trigger);
@@ -104,6 +109,7 @@ fn all_56_compound_namespaces_resolve_without_non_snake_case_warnings() {
     assert_fn(Carousel::Item);
     assert_fn(Carousel::Previous);
     assert_fn(Carousel::Next);
+    assert_fn(Carousel::use_carousel);
 
     assert_fn(Chart::Container);
     assert_fn(Chart::Style);
@@ -111,6 +117,17 @@ fn all_56_compound_namespaces_resolve_without_non_snake_case_warnings() {
     assert_fn(Chart::TooltipContent);
     assert_fn(Chart::Legend);
     assert_fn(Chart::LegendContent);
+    assert_type::<Chart::Config>();
+    assert_type::<Chart::Datum>();
+    assert_type::<Chart::Dataset>();
+    assert_type::<Chart::Color>();
+    assert_type::<Chart::SeriesConfig>();
+    assert_type::<Chart::ThemeColors>();
+    assert_type::<Chart::Context>();
+    assert_type::<Chart::TooltipIndicator>();
+    assert_type::<Chart::LegendAlign>();
+    assert_fn(Chart::use_chart);
+    assert_fn(Chart::try_use_chart);
 
     assert_fn(Collapsible::Root);
     assert_fn(Collapsible::Trigger);
@@ -132,6 +149,7 @@ fn all_56_compound_namespaces_resolve_without_non_snake_case_warnings() {
     assert_fn(Combobox::Chips);
     assert_fn(Combobox::Chip);
     assert_fn(Combobox::ChipsInput);
+    assert_fn(Combobox::use_anchor);
 
     assert_fn(Command::Root);
     assert_fn(Command::Dialog);
@@ -434,6 +452,31 @@ fn all_56_compound_namespaces_resolve_without_non_snake_case_warnings() {
     assert_fn(Sidebar::MenuSub);
     assert_fn(Sidebar::MenuSubItem);
     assert_fn(Sidebar::MenuSubButton);
+    assert_fn(Sidebar::use_sidebar);
+    assert_fn(Sidebar::try_use_sidebar);
+
+    assert_fn(Sonner::Toaster);
+    assert_type::<Sonner::ToasterProps>();
+    let _: fn(String, Option<Sonner::Options>) -> Sonner::Id = Sonner::toast::success;
+    assert_type::<Sonner::Theme>();
+    assert_type::<Sonner::Icons>();
+    assert_type::<Sonner::ScopedToaster>();
+    assert_type::<Sonner::ActionData>();
+    assert_type::<Sonner::ActionEvent>();
+    assert_type::<Sonner::Config>();
+    assert_type::<Sonner::Direction>();
+    assert_type::<Sonner::Id>();
+    assert_type::<Sonner::Item>();
+    assert_type::<Sonner::Offset>();
+    assert_type::<Sonner::Options>();
+    assert_type::<Sonner::Phase>();
+    assert_type::<Sonner::Position>();
+    assert_type::<Sonner::Runtime>();
+    assert_type::<Sonner::Type>();
+    assert_type::<Sonner::Update>();
+    assert_type::<Sonner::PortalHost>();
+    assert_fn(Sonner::use_runtime);
+    assert_fn(Sonner::use_runtime_for);
 
     assert_fn(Table::Root);
     assert_fn(Table::Header);
@@ -475,6 +518,19 @@ fn all_56_compound_namespaces_resolve_without_non_snake_case_warnings() {
     assert_fn(Toast::Action);
     assert_fn(Toast::Close);
     assert_fn(Toast::Toaster);
+    assert_fn(Toast::toast);
+    assert_fn(Toast::create_manager);
+    assert_fn(Toast::use_manager);
+    assert_type::<Toast::Manager>();
+    assert_type::<Toast::Options>();
+    assert_type::<Toast::ActionData>();
+    assert_type::<Toast::Position>();
+    assert_type::<Toast::Priority>();
+    assert_type::<Toast::PromiseState>();
+    assert_type::<Toast::PositionerConfig>();
+    assert_type::<Toast::TransitionStatus>();
+    assert_type::<Toast::SwipeDirection>();
+    let _: &str = Toast::DEFAULT_TOAST_ID;
 
     assert_fn(ToggleGroup::Root);
     assert_fn(ToggleGroup::Item);
@@ -540,4 +596,65 @@ fn NamespaceAndFlatCoexistenceDemo() -> Element {
 #[test]
 fn namespace_flat_coexistence_and_generic_data_table_compile() {
     let _ = NamespaceAndFlatCoexistenceDemo;
+}
+
+#[test]
+fn option_b_external_engine_and_hook_namespaces_resolve_with_flat_coexistence() {
+    // Chart
+    let _namespaced_cfg: Chart::Config = ChartConfig::new();
+    let _namespaced_datum: Chart::Datum = ChartDatum::new("Jan");
+    let _namespaced_ind: Chart::TooltipIndicator = ChartTooltipIndicator::Dot;
+    assert_fn(Chart::Container);
+    assert_fn(ChartContainer);
+    assert_fn(Chart::use_chart);
+    assert_fn(use_chart);
+
+    // Field
+    assert_fn(Field::Control);
+    assert_fn(FieldControl);
+    assert_type::<Field::ControlProps>();
+    assert_type::<Field::Orientation>();
+    assert_type::<Field::LegendVariant>();
+    assert_type::<Field::ErrorLiveMode>();
+    assert_fn(Field::use_control);
+
+    // DataTable
+    let _col: DataTable::Column<SampleRow> =
+        DataTableColumn::new("label", "Label", sample_row_label);
+    let _row_id: DataTable::RowIdFn<SampleRow> = RowIdFn(sample_row_id);
+    assert_type::<DataTable::Align>();
+    assert_type::<DataTable::State>();
+    assert_type::<DataTable::ColumnVisibilityItem>();
+    assert_type::<DataTable::CellRenderer<SampleRow>>();
+    assert_type::<DataTable::SortingState>();
+    assert_type::<DataTable::SortDirection>();
+    assert_type::<DataTable::ColumnFilter>();
+    assert_type::<DataTable::ColumnVisibilityState>();
+    assert_type::<DataTable::PaginationState>();
+    assert_type::<DataTable::RowSelectionState>();
+    assert_type::<DataTable::Labels>();
+    assert_type::<DataTable::TextDirection>();
+
+    // Sonner & Toast
+    assert_fn(Sonner::Toaster);
+    assert_fn(Toaster);
+    let _: fn(String, Option<Sonner::Options>) -> Sonner::Id = Sonner::toast::success;
+    assert_fn(Toast::toast);
+
+    // Hook families
+    assert_fn(Sidebar::use_sidebar);
+    assert_fn(use_sidebar);
+    assert_fn(Carousel::use_carousel);
+    assert_fn(use_carousel);
+    assert_fn(Drawer::use_handle::<()>);
+    assert_fn(use_drawer_handle::<()>);
+    assert_fn(Drawer::use_payload::<()>);
+    assert_fn(Combobox::use_anchor);
+    assert_fn(use_combobox_anchor);
+    assert_fn(MessageScroller::use_scroller);
+    assert_fn(use_message_scroller);
+    assert_fn(MessageScroller::use_scrollable);
+    assert_fn(MessageScroller::use_visibility);
+    assert_fn(Questionnaire::use_questionnaire);
+    assert_fn(use_questionnaire);
 }

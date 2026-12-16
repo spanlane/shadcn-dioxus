@@ -1,12 +1,10 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{
-    Card, Chart, ChartConfig, ChartDatum, PieChart, PieLabelPosition, PieLabelSource,
-};
+use shadcn_dioxus::{Card, Chart, PieChart, PieLabelPosition, PieLabelSource};
 
 #[component]
 pub fn ChartPieLabelCustom() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_label("visitors", "Visitors")
         .with_series("chrome", "Chrome", "var(--chart-1)")
         .with_series("safari", "Safari", "var(--chart-2)")
@@ -15,23 +13,23 @@ pub fn ChartPieLabelCustom() -> Element {
         .with_series("other", "Other", "var(--chart-5)");
 
     let data = vec![
-        ChartDatum::new("Chrome")
+        Chart::Datum::new("Chrome")
             .with_value("visitors", 275.0)
             .with_meta("browser", "chrome")
             .with_color("var(--color-chrome)"),
-        ChartDatum::new("Safari")
+        Chart::Datum::new("Safari")
             .with_value("visitors", 200.0)
             .with_meta("browser", "safari")
             .with_color("var(--color-safari)"),
-        ChartDatum::new("Firefox")
+        Chart::Datum::new("Firefox")
             .with_value("visitors", 187.0)
             .with_meta("browser", "firefox")
             .with_color("var(--color-firefox)"),
-        ChartDatum::new("Edge")
+        Chart::Datum::new("Edge")
             .with_value("visitors", 173.0)
             .with_meta("browser", "edge")
             .with_color("var(--color-edge)"),
-        ChartDatum::new("Other")
+        Chart::Datum::new("Other")
             .with_value("visitors", 90.0)
             .with_meta("browser", "other")
             .with_color("var(--color-other)"),
@@ -51,11 +49,14 @@ pub fn ChartPieLabelCustom() -> Element {
                     PieChart {
                         data,
                         value_key: "visitors",
-                        outer_radius: 75.0,
+                        outer_radius: 96.0,
+                        start_angle: 90.0,
+                        end_angle: -270.0,
                         show_labels: true,
                         label_position: PieLabelPosition::Outside,
                         label_source: PieLabelSource::Value,
                         show_label_line: false,
+                        label_offset: Some(28.0),
                         label_color: "var(--foreground)",
                     }
                     Chart::Tooltip {

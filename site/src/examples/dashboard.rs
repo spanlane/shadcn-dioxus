@@ -6,8 +6,8 @@ use shadcn_dioxus::icons::{
 };
 use shadcn_dioxus::{
     AreaChart, Avatar, AvatarFallback, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant,
-    Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
-    ChartConfig, ChartContainer, ChartDatum, ChartTooltip, ChartTooltipIndicator, Checkbox,
+    Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Chart,
+    Checkbox,
     CheckedState, Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerDirection,
     DrawerFooter, DrawerHeader, DrawerTitle, DropdownMenu, DropdownMenuAlign,
     DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
@@ -107,61 +107,61 @@ fn seed_document_rows() -> Vec<DocumentRow> {
         .collect()
 }
 
-fn visitor_chart_config() -> ChartConfig {
-    ChartConfig::new()
+fn visitor_chart_config() -> Chart::Config {
+    Chart::Config::new()
         .with_series("mobile", "Mobile", "var(--chart-2)")
         .with_series("desktop", "Desktop", "var(--chart-1)")
 }
 
-fn visitor_chart_data(range: TimeRange) -> Vec<ChartDatum> {
+fn visitor_chart_data(range: TimeRange) -> Vec<Chart::Datum> {
     match range {
         TimeRange::Days90 => vec![
-            ChartDatum::new("Apr 1").with_value("mobile", 150.0).with_value("desktop", 222.0),
-            ChartDatum::new("Apr 8").with_value("mobile", 320.0).with_value("desktop", 409.0),
-            ChartDatum::new("Apr 15").with_value("mobile", 170.0).with_value("desktop", 120.0),
-            ChartDatum::new("Apr 22").with_value("mobile", 170.0).with_value("desktop", 224.0),
-            ChartDatum::new("Apr 30").with_value("mobile", 380.0).with_value("desktop", 454.0),
-            ChartDatum::new("May 7").with_value("mobile", 300.0).with_value("desktop", 388.0),
-            ChartDatum::new("May 15").with_value("mobile", 380.0).with_value("desktop", 473.0),
-            ChartDatum::new("May 22").with_value("mobile", 120.0).with_value("desktop", 81.0),
-            ChartDatum::new("May 30").with_value("mobile", 280.0).with_value("desktop", 340.0),
-            ChartDatum::new("Jun 7").with_value("mobile", 370.0).with_value("desktop", 323.0),
-            ChartDatum::new("Jun 15").with_value("mobile", 350.0).with_value("desktop", 307.0),
-            ChartDatum::new("Jun 22").with_value("mobile", 270.0).with_value("desktop", 317.0),
-            ChartDatum::new("Jun 30").with_value("mobile", 400.0).with_value("desktop", 446.0),
+            Chart::Datum::new("Apr 1").with_value("mobile", 150.0).with_value("desktop", 222.0),
+            Chart::Datum::new("Apr 8").with_value("mobile", 320.0).with_value("desktop", 409.0),
+            Chart::Datum::new("Apr 15").with_value("mobile", 170.0).with_value("desktop", 120.0),
+            Chart::Datum::new("Apr 22").with_value("mobile", 170.0).with_value("desktop", 224.0),
+            Chart::Datum::new("Apr 30").with_value("mobile", 380.0).with_value("desktop", 454.0),
+            Chart::Datum::new("May 7").with_value("mobile", 300.0).with_value("desktop", 388.0),
+            Chart::Datum::new("May 15").with_value("mobile", 380.0).with_value("desktop", 473.0),
+            Chart::Datum::new("May 22").with_value("mobile", 120.0).with_value("desktop", 81.0),
+            Chart::Datum::new("May 30").with_value("mobile", 280.0).with_value("desktop", 340.0),
+            Chart::Datum::new("Jun 7").with_value("mobile", 370.0).with_value("desktop", 323.0),
+            Chart::Datum::new("Jun 15").with_value("mobile", 350.0).with_value("desktop", 307.0),
+            Chart::Datum::new("Jun 22").with_value("mobile", 270.0).with_value("desktop", 317.0),
+            Chart::Datum::new("Jun 30").with_value("mobile", 400.0).with_value("desktop", 446.0),
         ],
         TimeRange::Days30 => vec![
-            ChartDatum::new("Jun 1").with_value("mobile", 200.0).with_value("desktop", 178.0),
-            ChartDatum::new("Jun 4").with_value("mobile", 380.0).with_value("desktop", 439.0),
-            ChartDatum::new("Jun 7").with_value("mobile", 370.0).with_value("desktop", 323.0),
-            ChartDatum::new("Jun 10").with_value("mobile", 200.0).with_value("desktop", 155.0),
-            ChartDatum::new("Jun 14").with_value("mobile", 380.0).with_value("desktop", 426.0),
-            ChartDatum::new("Jun 17").with_value("mobile", 520.0).with_value("desktop", 475.0),
-            ChartDatum::new("Jun 20").with_value("mobile", 450.0).with_value("desktop", 408.0),
-            ChartDatum::new("Jun 23").with_value("mobile", 530.0).with_value("desktop", 480.0),
-            ChartDatum::new("Jun 27").with_value("mobile", 490.0).with_value("desktop", 448.0),
-            ChartDatum::new("Jun 30").with_value("mobile", 400.0).with_value("desktop", 446.0),
+            Chart::Datum::new("Jun 1").with_value("mobile", 200.0).with_value("desktop", 178.0),
+            Chart::Datum::new("Jun 4").with_value("mobile", 380.0).with_value("desktop", 439.0),
+            Chart::Datum::new("Jun 7").with_value("mobile", 370.0).with_value("desktop", 323.0),
+            Chart::Datum::new("Jun 10").with_value("mobile", 200.0).with_value("desktop", 155.0),
+            Chart::Datum::new("Jun 14").with_value("mobile", 380.0).with_value("desktop", 426.0),
+            Chart::Datum::new("Jun 17").with_value("mobile", 520.0).with_value("desktop", 475.0),
+            Chart::Datum::new("Jun 20").with_value("mobile", 450.0).with_value("desktop", 408.0),
+            Chart::Datum::new("Jun 23").with_value("mobile", 530.0).with_value("desktop", 480.0),
+            Chart::Datum::new("Jun 27").with_value("mobile", 490.0).with_value("desktop", 448.0),
+            Chart::Datum::new("Jun 30").with_value("mobile", 400.0).with_value("desktop", 446.0),
         ],
         TimeRange::Days7 => vec![
-            ChartDatum::new("Jun 24").with_value("mobile", 180.0).with_value("desktop", 132.0),
-            ChartDatum::new("Jun 25").with_value("mobile", 190.0).with_value("desktop", 141.0),
-            ChartDatum::new("Jun 26").with_value("mobile", 380.0).with_value("desktop", 434.0),
-            ChartDatum::new("Jun 27").with_value("mobile", 490.0).with_value("desktop", 448.0),
-            ChartDatum::new("Jun 28").with_value("mobile", 200.0).with_value("desktop", 149.0),
-            ChartDatum::new("Jun 29").with_value("mobile", 160.0).with_value("desktop", 103.0),
-            ChartDatum::new("Jun 30").with_value("mobile", 400.0).with_value("desktop", 446.0),
+            Chart::Datum::new("Jun 24").with_value("mobile", 180.0).with_value("desktop", 132.0),
+            Chart::Datum::new("Jun 25").with_value("mobile", 190.0).with_value("desktop", 141.0),
+            Chart::Datum::new("Jun 26").with_value("mobile", 380.0).with_value("desktop", 434.0),
+            Chart::Datum::new("Jun 27").with_value("mobile", 490.0).with_value("desktop", 448.0),
+            Chart::Datum::new("Jun 28").with_value("mobile", 200.0).with_value("desktop", 149.0),
+            Chart::Datum::new("Jun 29").with_value("mobile", 160.0).with_value("desktop", 103.0),
+            Chart::Datum::new("Jun 30").with_value("mobile", 400.0).with_value("desktop", 446.0),
         ],
     }
 }
 
-fn drawer_chart_data() -> Vec<ChartDatum> {
+fn drawer_chart_data() -> Vec<Chart::Datum> {
     vec![
-        ChartDatum::new("Jan").with_value("mobile", 80.0).with_value("desktop", 186.0),
-        ChartDatum::new("Feb").with_value("mobile", 200.0).with_value("desktop", 305.0),
-        ChartDatum::new("Mar").with_value("mobile", 120.0).with_value("desktop", 237.0),
-        ChartDatum::new("Apr").with_value("mobile", 190.0).with_value("desktop", 73.0),
-        ChartDatum::new("May").with_value("mobile", 130.0).with_value("desktop", 209.0),
-        ChartDatum::new("Jun").with_value("mobile", 140.0).with_value("desktop", 214.0),
+        Chart::Datum::new("Jan").with_value("mobile", 80.0).with_value("desktop", 186.0),
+        Chart::Datum::new("Feb").with_value("mobile", 200.0).with_value("desktop", 305.0),
+        Chart::Datum::new("Mar").with_value("mobile", 120.0).with_value("desktop", 237.0),
+        Chart::Datum::new("Apr").with_value("mobile", 190.0).with_value("desktop", 73.0),
+        Chart::Datum::new("May").with_value("mobile", 130.0).with_value("desktop", 209.0),
+        Chart::Datum::new("Jun").with_value("mobile", 140.0).with_value("desktop", 214.0),
     ]
 }
 
@@ -664,7 +664,7 @@ pub fn DashboardExample() -> Element {
                                     }
                                     CardContent {
                                         class: "px-2 pt-4 sm:px-6 sm:pt-6",
-                                        ChartContainer {
+                                        Chart::Container {
                                             id: "example-dashboard-visitors",
                                             config: chart_config,
                                             data: chart_data.clone(),
@@ -677,8 +677,8 @@ pub fn DashboardExample() -> Element {
                                                 show_y_axis: false,
                                                 fill_opacity: 0.35,
                                             }
-                                            ChartTooltip {
-                                                indicator: ChartTooltipIndicator::Dot,
+                                            Chart::Tooltip {
+                                                indicator: Chart::TooltipIndicator::Dot,
                                             }
                                         }
                                     }
@@ -1232,7 +1232,7 @@ pub fn DashboardExample() -> Element {
                     }
                     div {
                         class: "flex flex-col gap-4 overflow-y-auto px-4 text-sm",
-                        ChartContainer {
+                        Chart::Container {
                             id: "example-dashboard-drawer-chart",
                             config: drawer_chart_cfg,
                             data: drawer_chart_pts.clone(),
@@ -1246,8 +1246,8 @@ pub fn DashboardExample() -> Element {
                                 show_y_axis: false,
                                 fill_opacity: 0.45,
                             }
-                            ChartTooltip {
-                                indicator: ChartTooltipIndicator::Dot,
+                            Chart::Tooltip {
+                                indicator: Chart::TooltipIndicator::Dot,
                             }
                         }
                         Separator {}

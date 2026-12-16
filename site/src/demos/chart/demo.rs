@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{BarChart, Card, Chart, ChartConfig, ChartDatum, format_chart_number};
+use shadcn_dioxus::{BarChart, Card, Chart, format_chart_number};
 
 const RAW_DATA: &[(&str, f64, f64)] = &[
     ("Apr 1", 222.0, 150.0),
@@ -42,12 +42,12 @@ pub fn ChartDemo() -> Element {
     let desktop_total: f64 = RAW_DATA.iter().map(|(_, d, _)| *d).sum();
     let mobile_total: f64 = RAW_DATA.iter().map(|(_, _, m)| *m).sum();
 
-    let config = ChartConfig::new()
-        .with_series("views", "Page Views", "var(--chart-1)")
+    let config = Chart::Config::new()
+        .with_label("views", "Page Views")
         .with_series("desktop", "Desktop", "var(--chart-2)")
         .with_series("mobile", "Mobile", "var(--chart-1)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
         .map(|(date, desktop, mobile)| {
             let value = if active_key == "desktop" {
@@ -55,7 +55,7 @@ pub fn ChartDemo() -> Element {
             } else {
                 *mobile
             };
-            ChartDatum::new(*date).with_value(active_key, value)
+            Chart::Datum::new(*date).with_value(active_key, value)
         })
         .collect();
 
@@ -107,7 +107,7 @@ pub fn ChartDemo() -> Element {
                         Chart::TooltipContent {
                             class: "w-[150px]",
                             name_key: "views",
-                            label_formatter: Callback::new(|(label, _): (String, ChartDatum)| {
+                            label_formatter: Callback::new(|(label, _): (String, Chart::Datum)| {
                                 format!("{label}, 2024")
                             }),
                         }

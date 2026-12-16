@@ -16,7 +16,8 @@ pub use chartoxus::chartcore::{
     RadialBarGeometry, StackMode, arc_outer_label_point, build_arc_path, build_area_path,
     build_chart_inline_style, build_chart_style_css, build_radial_label_arc_path,
     build_top_rounded_bar_path, chart_series_color_style, chart_series_color_var,
-    compute_cartesian_hit_bands, compute_nice_ticks, compute_pie_slices, compute_radial_bars,
+    compute_cartesian_hit_bands, compute_exact_nice_ticks, compute_nice_ticks, compute_pie_slices,
+    compute_radar_nice_radius_ticks, compute_radial_bars, compute_stacked_radial_bars,
     compute_tooltip_translation, compute_visible_x_tick_indices, format_chart_number,
     polar_deg_to_cartesian, resolve_cartesian_hover_index, resolve_pie_hit, resolve_pie_rings_hit,
     resolve_radar_spoke_hit, resolve_radial_ring_hit, sanitize_css_ident,
@@ -221,7 +222,7 @@ pub fn ChartContainer(props: ChartContainerProps) -> Element {
     }));
 
     let merged_class = cn2(
-        "cn-chart relative flex aspect-video w-full flex-col justify-center text-xs [&_[data-chart-highlight-band]]:fill-muted [&_[data-chart-highlight-line]]:stroke-border",
+        "cn-chart relative flex aspect-video flex-col justify-center text-xs [&_[data-chart-highlight-band]]:fill-muted [&_[data-chart-highlight-line]]:stroke-border",
         props.class.as_deref(),
     );
     let base_inline = build_chart_inline_style(&props.config, props.style.as_deref());
@@ -598,7 +599,7 @@ pub fn ChartTooltipContent(props: ChartTooltipContentProps) -> Element {
                                         if let Some(render_icon) = props.icon_renderer {
                                             span {
                                                 "data-slot": "chart-tooltip-icon",
-                                                class: "inline-flex shrink-0 items-center justify-center text-muted-foreground",
+                                                class: "inline-flex shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-2.5",
                                                 style: "color: var(--muted-foreground);",
                                                 {render_icon.call(icon_id)}
                                             }
@@ -796,7 +797,7 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
                                 if let Some(render_icon) = props.icon_renderer {
                                     span {
                                         "data-slot": "chart-legend-icon",
-                                        class: "inline-flex shrink-0 items-center justify-center text-muted-foreground",
+                                        class: "inline-flex shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-3",
                                         style: "color: var(--muted-foreground);",
                                         {render_icon.call(icon_id)}
                                     }
@@ -817,18 +818,27 @@ pub fn ChartLegendContent(props: ChartLegendContentProps) -> Element {
 }
 
 pub use self::{
+    ChartColor as Color,
+    ChartConfig as Config,
     ChartContainer as Container,
     ChartContainerProps as ContainerProps,
-    ChartStyle as Style,
-    ChartStyleProps as StyleProps,
-    ChartTooltip as Tooltip,
-    ChartTooltipProps as TooltipProps,
-    ChartTooltipContent as TooltipContent,
-    ChartTooltipContentProps as TooltipContentProps,
+    ChartContext as Context,
+    ChartDataset as Dataset,
+    ChartDatum as Datum,
     ChartLegend as Legend,
-    ChartLegendProps as LegendProps,
+    ChartLegendAlign as LegendAlign,
     ChartLegendContent as LegendContent,
     ChartLegendContentProps as LegendContentProps,
+    ChartLegendProps as LegendProps,
+    ChartSeriesConfig as SeriesConfig,
+    ChartStyle as Style,
+    ChartStyleProps as StyleProps,
+    ChartThemeColors as ThemeColors,
+    ChartTooltip as Tooltip,
+    ChartTooltipContent as TooltipContent,
+    ChartTooltipContentProps as TooltipContentProps,
+    ChartTooltipIndicator as TooltipIndicator,
+    ChartTooltipProps as TooltipProps,
 };
 
 #[cfg(test)]
@@ -1400,6 +1410,62 @@ mod tests {
                 .iter()
                 .any(|t| t.contains(r#".dark [data-chart="chart-with-theme"]"#) && t.contains("--color-mobile: #34d399")),
             "expected themed ChartStyle CSS text; texts={theme_texts:?}"
+        );
+    }
+
+    #[test]
+    fn chart_tooltip_and_legend_icons_emit_expected_svg_size_classes() {
+        #[component]
+        fn IconSizingApp() -> Element {
+            let cfg = sample_config();
+            let data = sample_data();
+            rsx! {
+                ChartContainer {
+                    id: "icon-sizing",
+                    config: cfg,
+                    data: data,
+                    ChartTooltipContent {
+                        default_index: Some(0),
+                        icon_renderer: Callback::new(|key: String| rsx! {
+                            svg { "data-icon": "{key}" }
+                        }),
+                    }
+                    ChartLegendContent {
+                        icon_renderer: Callback::new(|key: String| rsx! {
+                            svg { "data-icon": "{key}" }
+                        }),
+                    }
+                }
+            }
+        }
+
+        let (_texts, attrs) = collect_vdom_tokens(IconSizingApp);
+        let tooltip_icon_idx = attrs
+            .iter()
+            .position(|(k, v)| k == "data-slot" && v == "chart-tooltip-icon")
+            .expect("expected chart-tooltip-icon data-slot");
+        let tooltip_icon_class = attrs[tooltip_icon_idx..]
+            .iter()
+            .find(|(k, _)| k == "class")
+            .map(|(_, v)| v.as_str())
+            .expect("expected class on chart-tooltip-icon");
+        assert!(
+            tooltip_icon_class.split_whitespace().any(|t| t == "[&>svg]:size-2.5"),
+            "expected [&>svg]:size-2.5 on chart-tooltip-icon; class={tooltip_icon_class}"
+        );
+
+        let legend_icon_idx = attrs
+            .iter()
+            .position(|(k, v)| k == "data-slot" && v == "chart-legend-icon")
+            .expect("expected chart-legend-icon data-slot");
+        let legend_icon_class = attrs[legend_icon_idx..]
+            .iter()
+            .find(|(k, _)| k == "class")
+            .map(|(_, v)| v.as_str())
+            .expect("expected class on chart-legend-icon");
+        assert!(
+            legend_icon_class.split_whitespace().any(|t| t == "[&>svg]:size-3"),
+            "expected [&>svg]:size-3 on chart-legend-icon; class={legend_icon_class}"
         );
     }
 }

@@ -1,24 +1,24 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{BarChart, Chart, ChartConfig, ChartDatum};
+use shadcn_dioxus::{BarChart, Chart};
 
-fn monthly_data() -> Vec<ChartDatum> {
+fn monthly_data() -> Vec<Chart::Datum> {
     vec![
-        ChartDatum::new("January")
+        Chart::Datum::new("January")
             .with_value("desktop", 186.0)
             .with_value("mobile", 80.0),
-        ChartDatum::new("February")
+        Chart::Datum::new("February")
             .with_value("desktop", 305.0)
             .with_value("mobile", 200.0),
-        ChartDatum::new("March")
+        Chart::Datum::new("March")
             .with_value("desktop", 237.0)
             .with_value("mobile", 120.0),
-        ChartDatum::new("April")
+        Chart::Datum::new("April")
             .with_value("desktop", 73.0)
             .with_value("mobile", 190.0),
-        ChartDatum::new("May")
+        Chart::Datum::new("May")
             .with_value("desktop", 209.0)
             .with_value("mobile", 130.0),
-        ChartDatum::new("June")
+        Chart::Datum::new("June")
             .with_value("desktop", 214.0)
             .with_value("mobile", 140.0),
     ]
@@ -26,7 +26,7 @@ fn monthly_data() -> Vec<ChartDatum> {
 
 #[component]
 pub fn ChartExample() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_series("desktop", "Desktop", "#2563eb")
         .with_series("mobile", "Mobile", "#60a5fa");
     let data = monthly_data();

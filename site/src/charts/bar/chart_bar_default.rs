@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{AxisCategoryFormat, BarChart, Card, Chart, ChartConfig, ChartDatum};
+use shadcn_dioxus::{AxisCategoryFormat, BarChart, BarCornerMode, Card, Chart};
 
 const RAW_DATA: &[(&str, f64)] = &[
     ("January", 186.0),
@@ -13,11 +13,11 @@ const RAW_DATA: &[(&str, f64)] = &[
 
 #[component]
 pub fn ChartBarDefault() -> Element {
-    let config = ChartConfig::new().with_series("desktop", "Desktop", "var(--chart-1)");
+    let config = Chart::Config::new().with_series("desktop", "Desktop", "var(--chart-1)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
-        .map(|(month, desktop)| ChartDatum::new(*month).with_value("desktop", *desktop))
+        .map(|(month, desktop)| Chart::Datum::new(*month).with_value("desktop", *desktop))
         .collect();
 
     rsx! {
@@ -34,6 +34,7 @@ pub fn ChartBarDefault() -> Element {
                     BarChart {
                         data: data,
                         bar_radius: 8.0,
+                        corner_mode: BarCornerMode::All,
                         show_grid: true,
                         show_x_axis: true,
                         show_y_axis: false,

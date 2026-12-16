@@ -548,6 +548,8 @@ pub use self::{
     FieldProps as RootProps,
     FieldContent as Content,
     FieldContentProps as ContentProps,
+    FieldControl as Control,
+    FieldControlProps as ControlProps,
     FieldLabel as Label,
     FieldLabelProps as LabelProps,
     FieldTitle as Title,
@@ -558,6 +560,10 @@ pub use self::{
     FieldSeparatorProps as SeparatorProps,
     FieldError as Error,
     FieldErrorProps as ErrorProps,
+    FieldOrientation as Orientation,
+    FieldLegendVariant as LegendVariant,
+    FieldErrorLiveMode as ErrorLiveMode,
+    use_field_control as use_control,
 };
 
 #[cfg(test)]

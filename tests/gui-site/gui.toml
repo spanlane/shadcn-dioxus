@@ -1,0 +1,23 @@
+[app]
+package = "shadcn-dioxus-site"
+root = "../../site"
+web_url = "http://127.0.0.1:8080"
+
+[app.reference]
+base_url = "https://ui.shadcn.com"
+pierce_iframes = true
+
+[app.spa]
+entry_url = "http://127.0.0.1:8080"
+wait_for = "header"
+
+[defaults]
+viewports = ["desktop"]
+mode = "reference-parity"
+
+[defaults.settle]
+timeout_ms = 6000
+font_ready = true
+double_raf = true
+idle_frames = 2
+animation_policy = "finish"

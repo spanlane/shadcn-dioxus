@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{BarChart, Chart, ChartConfig, ChartDatum, Direction};
+use shadcn_dioxus::{BarChart, Chart, Direction};
 
 use crate::components::language_selector::{Language, Translations, use_current_language};
 
@@ -46,16 +46,16 @@ pub fn ChartRtl() -> Element {
     let t = TRANSLATIONS.get(lang);
     let is_rtl = lang.dir() == Direction::Rtl;
 
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_series("desktop", t.desktop, "var(--chart-2)")
         .with_series("mobile", t.mobile, "var(--chart-1)");
 
-    let data: Vec<ChartDatum> = t
+    let data: Vec<Chart::Datum> = t
         .months
         .iter()
         .zip(SERIES_VALUES.iter())
         .map(|(month, (desktop, mobile))| {
-            ChartDatum::new(short_label(month))
+            Chart::Datum::new(short_label(month))
                 .with_value("desktop", *desktop)
                 .with_value("mobile", *mobile)
         })
@@ -82,7 +82,7 @@ pub fn ChartRtl() -> Element {
             Chart::Tooltip {
                 Chart::TooltipContent {
                     label_class: "w-32",
-                    label_formatter: Callback::new(move |(label, _): (String, ChartDatum)| {
+                    label_formatter: Callback::new(move |(label, _): (String, Chart::Datum)| {
                         month_pairs
                             .iter()
                             .find(|(short, _)| short == &label)

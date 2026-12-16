@@ -5,6 +5,7 @@
 - **`ui-sdk` / `monoxus` (`ui/ui-sdk`, `ui/monoxus`)**: Owns `reference/base-ui` headless primitives, state/ARIA contracts, and extended Base UI feature demos (`monoxus/site`, `monoxus/examples/playground`).
 - **`shadcn-core` & Dual Consumers (`crates/core`, `crates/registry`, `../../graphics/graphics-ui-shadcn`)**: Follow `../../AGENTS.md` (`Dual-Host Core SSoT`): keep host-agnostic tokens/themes/variants/slots in `shadcn-core` and check GPU sibling parity (`graphics-ui-shadcn`, no CSS `:has()`) in Plan Ledgers before changing public Props or namespaces.
 - **`shadcn-dioxus` (`ui/shadcn-dioxus`)**: Owns 1:1 `reference/shadcn-ui` Base UI (`bases/base/ui`, `content/docs/components/base`, `examples/base`) styling, registry wrappers (`crates/registry/src/ui/*`), and site component pages (`site/src/pages/*`, `site/content/*`).
+- **Site Reference Parity Gate (`gui-diff`)**: Before claiming `site/` visual, chart, dark-mode, or motion parity with `https://ui.shadcn.com`, run `gui-diff compare` per `../../.agents/skills/gui-diff/SKILL.md` (reference suite seed in `tests/gui-site/`).
 
 ## Replace-not-Accumulate
 

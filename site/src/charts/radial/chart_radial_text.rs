@@ -1,17 +1,17 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{Card, CenterLabel, Chart, ChartConfig, ChartDatum, RadialChart};
+use shadcn_dioxus::{Card, CenterLabel, Chart, RadialChart};
 
 #[component]
 pub fn ChartRadialText() -> Element {
     let data = vec![
-        ChartDatum::new("Safari")
+        Chart::Datum::new("Safari")
             .with_value("visitors", 200.0)
             .with_meta("browser", "safari")
             .with_color("var(--color-safari)"),
     ];
 
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_label("visitors", "Visitors")
         .with_series("safari", "Safari", "var(--chart-2)");
 
@@ -29,18 +29,21 @@ pub fn ChartRadialText() -> Element {
                     RadialChart {
                         data,
                         value_key: "visitors",
-                        max_value: Some(288.0),
-                        start_angle: 0.0,
-                        end_angle: 360.0,
+                        start_angle: 90.0,
+                        end_angle: -160.0,
                         inner_radius: 80.0,
-                        outer_radius: 100.0,
+                        outer_radius: 90.0,
+                        track_inner_radius: Some(80.0),
+                        track_outer_radius: Some(90.0),
                         corner_radius: Some(10.0),
                         show_track: true,
+                        full_track: true,
                         below_marks: rsx! {
                             CenterLabel {
                                 title: "200",
                                 subtitle: "Visitors",
                                 title_font_size: 36.0,
+                                dominant_baseline: "middle",
                             }
                         },
                     }

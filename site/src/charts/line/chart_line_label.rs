@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{
-    AxisCategoryFormat, BarLabelSource, Card, Chart, ChartConfig, ChartDatum,
-    ChartTooltipIndicator, CurveKind, LineChart, Padding,
-};
+use shadcn_dioxus::{AxisCategoryFormat, BarLabelSource, Card, Chart, CurveKind, LineChart, Padding};
 
 const RAW_DATA: &[(&str, f64)] = &[
     ("January", 186.0),
@@ -16,13 +13,13 @@ const RAW_DATA: &[(&str, f64)] = &[
 
 #[component]
 pub fn ChartLineLabel() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_series("desktop", "Desktop", "var(--chart-1)")
         .with_series("mobile", "Mobile", "var(--chart-2)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
-        .map(|(month, desktop)| ChartDatum::new(*month).with_value("desktop", *desktop))
+        .map(|(month, desktop)| Chart::Datum::new(*month).with_value("desktop", *desktop))
         .collect();
 
     rsx! {
@@ -42,16 +39,13 @@ pub fn ChartLineLabel() -> Element {
                         curve: Some(CurveKind::Natural),
                         stroke_width: 2.0,
                         show_dots: true,
-                        dot_radius: 4.0,
+                        dot_radius: 3.0,
+                        dot_stroke_width: Some(2.0),
+                        active_dot_radius: Some(6.0),
                         show_labels: true,
                         label_source: BarLabelSource::Value,
                         label_offset: Some(12.0),
-                        padding: Some(Padding {
-                            top: 24.0,
-                            right: 16.0,
-                            bottom: 28.0,
-                            left: 16.0,
-                        }),
+                        padding: Some(Padding::new(20.0, 12.0, 30.0, 12.0)),
                         show_grid: true,
                         show_x_axis: true,
                         show_y_axis: false,
@@ -61,7 +55,7 @@ pub fn ChartLineLabel() -> Element {
                     Chart::Tooltip {
                         cursor: false,
                         Chart::TooltipContent {
-                            indicator: ChartTooltipIndicator::Line,
+                            indicator: Chart::TooltipIndicator::Line,
                         }
                     }
                 }

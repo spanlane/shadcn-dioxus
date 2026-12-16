@@ -1,0 +1,20 @@
+[viewports.desktop]
+width = 1440
+height = 900
+
+[[scenarios]]
+name = "charts-radial"
+description = "Radial Charts gallery reference parity against ui.shadcn.com/charts/radial"
+viewports = ["desktop"]
+reference_path = "/charts/radial"
+nav_clicks = ["Charts", "Radial Charts"]
+
+[scenarios.motion]
+offsets_ms = [250, 650, 1600]
+trigger = "mount"
+
+[[scenarios.targets]]
+id = "radial-cards"
+selector = "[data-slot='card']"
+reference_selector = "[data-slot='card']"
+match_by = "title"

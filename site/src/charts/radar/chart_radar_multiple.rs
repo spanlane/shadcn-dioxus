@@ -1,30 +1,30 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{Card, Chart, ChartConfig, ChartDatum, ChartTooltipIndicator, RadarChart};
+use shadcn_dioxus::{Card, Chart, RadarChart};
 
 #[component]
 pub fn ChartRadarMultiple() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_series("desktop", "Desktop", "var(--chart-1)")
         .with_series("mobile", "Mobile", "var(--chart-2)");
 
     let data = vec![
-        ChartDatum::new("January")
+        Chart::Datum::new("January")
             .with_value("desktop", 186.0)
             .with_value("mobile", 80.0),
-        ChartDatum::new("February")
+        Chart::Datum::new("February")
             .with_value("desktop", 305.0)
             .with_value("mobile", 200.0),
-        ChartDatum::new("March")
+        Chart::Datum::new("March")
             .with_value("desktop", 237.0)
             .with_value("mobile", 120.0),
-        ChartDatum::new("April")
+        Chart::Datum::new("April")
             .with_value("desktop", 73.0)
             .with_value("mobile", 190.0),
-        ChartDatum::new("May")
+        Chart::Datum::new("May")
             .with_value("desktop", 209.0)
             .with_value("mobile", 130.0),
-        ChartDatum::new("June")
+        Chart::Datum::new("June")
             .with_value("desktop", 214.0)
             .with_value("mobile", 140.0),
     ];
@@ -43,14 +43,11 @@ pub fn ChartRadarMultiple() -> Element {
                     RadarChart {
                         data,
                         fill_opacity: 0.6,
-                        series_fill_opacities: Some(vec![
-                            ("desktop".to_string(), 0.6),
-                            ("mobile".to_string(), 0.8),
-                        ]),
+                        series_fill_opacities: Some(vec![("mobile".into(), 1.0)]),
                     }
                     Chart::Tooltip {
                         cursor: false,
-                        Chart::TooltipContent { indicator: ChartTooltipIndicator::Line }
+                        Chart::TooltipContent { indicator: Chart::TooltipIndicator::Line }
                     }
                 }
             }

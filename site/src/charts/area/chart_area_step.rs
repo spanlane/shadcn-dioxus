@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{Activity, TrendingUp};
-use shadcn_dioxus::{
-    AreaChart, AxisCategoryFormat, Card, Chart, ChartColor, ChartConfig, ChartDatum,
-    ChartSeriesConfig, CurveKind,
-};
+use shadcn_dioxus::{AreaChart, AxisCategoryFormat, Card, Chart, CurveKind, Padding};
 
 const RAW_DATA: &[(&str, f64)] = &[
     ("January", 186.0),
@@ -16,17 +13,17 @@ const RAW_DATA: &[(&str, f64)] = &[
 
 #[component]
 pub fn ChartAreaStep() -> Element {
-    let mut config = ChartConfig::new();
+    let mut config = Chart::Config::new();
     config.insert(
         "desktop",
-        ChartSeriesConfig::new("Desktop")
-            .with_color(ChartColor::static_color("var(--chart-1)"))
+        Chart::SeriesConfig::new("Desktop")
+            .with_color(Chart::Color::static_color("var(--chart-1)"))
             .with_icon_key("activity"),
     );
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
-        .map(|(month, desktop)| ChartDatum::new(*month).with_value("desktop", *desktop))
+        .map(|(month, desktop)| Chart::Datum::new(*month).with_value("desktop", *desktop))
         .collect();
 
     rsx! {
@@ -42,6 +39,7 @@ pub fn ChartAreaStep() -> Element {
                     data: data.clone(),
                     AreaChart {
                         data: data,
+                        padding: Some(Padding::new(0.0, 12.0, 30.0, 12.0)),
                         curve: Some(CurveKind::Step),
                         gradient: false,
                         fill_opacity: 0.4,
@@ -56,7 +54,7 @@ pub fn ChartAreaStep() -> Element {
                         Chart::TooltipContent {
                             hide_label: true,
                             icon_renderer: Callback::new(|_: String| {
-                                rsx! { Activity { class: "h-3 w-3" } }
+                                rsx! { Activity {} }
                             }),
                         }
                     }

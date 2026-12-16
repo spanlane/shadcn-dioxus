@@ -401,6 +401,9 @@ pub use self::{
     MessageScrollerItemProps as ItemProps,
     MessageScrollerButton as Button,
     MessageScrollerButtonProps as ButtonProps,
+    use_message_scroller as use_scroller,
+    use_message_scroller_scrollable as use_scrollable,
+    use_message_scroller_visibility as use_visibility,
 };
 
 #[cfg(test)]

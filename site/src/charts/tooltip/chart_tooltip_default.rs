@@ -1,38 +1,36 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{
-    AxisCategoryFormat, BarChart, BarCornerMode, Card, Chart, ChartConfig, ChartDatum,
-};
+use shadcn_dioxus::{AxisCategoryFormat, BarChart, BarCornerMode, Card, Chart};
 
 #[component]
 pub fn ChartTooltipDefault() -> Element {
     let data = vec![
-        ChartDatum::new("2024-07-15")
+        Chart::Datum::new("2024-07-15")
             .with_value("running", 450.0)
             .with_value("swimming", 300.0)
             .with_meta("weekday", "Mon"),
-        ChartDatum::new("2024-07-16")
+        Chart::Datum::new("2024-07-16")
             .with_value("running", 380.0)
             .with_value("swimming", 420.0)
             .with_meta("weekday", "Tue"),
-        ChartDatum::new("2024-07-17")
+        Chart::Datum::new("2024-07-17")
             .with_value("running", 520.0)
             .with_value("swimming", 120.0)
             .with_meta("weekday", "Wed"),
-        ChartDatum::new("2024-07-18")
+        Chart::Datum::new("2024-07-18")
             .with_value("running", 140.0)
             .with_value("swimming", 550.0)
             .with_meta("weekday", "Thu"),
-        ChartDatum::new("2024-07-19")
+        Chart::Datum::new("2024-07-19")
             .with_value("running", 600.0)
             .with_value("swimming", 350.0)
             .with_meta("weekday", "Fri"),
-        ChartDatum::new("2024-07-20")
+        Chart::Datum::new("2024-07-20")
             .with_value("running", 480.0)
             .with_value("swimming", 400.0)
             .with_meta("weekday", "Sat"),
     ];
 
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_series("running", "Running", "var(--chart-1)")
         .with_series("swimming", "Swimming", "var(--chart-2)");
 

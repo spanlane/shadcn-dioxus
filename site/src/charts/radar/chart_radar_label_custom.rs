@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{Card, Chart, ChartConfig, ChartDatum, ChartTooltipIndicator, RadarChart};
+use shadcn_dioxus::{Card, Chart, RadarChart};
 
 const MONTHLY_ROWS: [(&str, f64, f64); 6] = [
     ("January", 186.0, 80.0),
@@ -13,14 +13,14 @@ const MONTHLY_ROWS: [(&str, f64, f64); 6] = [
 
 #[component]
 pub fn ChartRadarLabelCustom() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_series("desktop", "Desktop", "var(--chart-1)")
         .with_series("mobile", "Mobile", "var(--chart-2)");
 
-    let data: Vec<ChartDatum> = MONTHLY_ROWS
+    let data: Vec<Chart::Datum> = MONTHLY_ROWS
         .iter()
         .map(|(month, desktop, mobile)| {
-            ChartDatum::new(*month)
+            Chart::Datum::new(*month)
                 .with_value("desktop", *desktop)
                 .with_value("mobile", *mobile)
         })
@@ -39,11 +39,9 @@ pub fn ChartRadarLabelCustom() -> Element {
                     class: "mx-auto aspect-square max-h-[250px]",
                     RadarChart {
                         data,
+                        margin: Some((10.0, 10.0, 10.0, 10.0)),
                         fill_opacity: 0.6,
-                        series_fill_opacities: Some(vec![
-                            ("desktop".to_string(), 0.6),
-                            ("mobile".to_string(), 0.8),
-                        ]),
+                        series_fill_opacities: Some(vec![("mobile".into(), 1.0)]),
                         spoke_label_renderer: Some(Callback::new(
                             move |(idx, month, x, y, anchor): (usize, String, f64, f64, String)| {
                                 let (desktop, mobile) = MONTHLY_ROWS
@@ -69,7 +67,7 @@ pub fn ChartRadarLabelCustom() -> Element {
                                         tspan { "{mobile}" }
                                         tspan {
                                             x: "{x:.2}",
-                                            dy: "14",
+                                            dy: "16",
                                             font_size: "12",
                                             style: "color: var(--muted-foreground);",
                                             fill: "currentColor",
@@ -82,7 +80,7 @@ pub fn ChartRadarLabelCustom() -> Element {
                     }
                     Chart::Tooltip {
                         cursor: false,
-                        Chart::TooltipContent { indicator: ChartTooltipIndicator::Line }
+                        Chart::TooltipContent { indicator: Chart::TooltipIndicator::Line }
                     }
                 }
             }

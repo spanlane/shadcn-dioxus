@@ -694,6 +694,11 @@ pub fn DataTable<T: Clone + PartialEq + 'static>(props: DataTableProps<T>) -> El
 }
 
 pub use self::{
+    DataTableColumn as Column,
+    DataTableAlign as Align,
+    DataTableState as State,
+    DataTableColumnVisibilityItem as ColumnVisibilityItem,
+    TableLabels as Labels,
     DataTableColumnHeader as ColumnHeader,
     DataTableColumnHeaderProps as ColumnHeaderProps,
     DataTableToolbar as Toolbar,

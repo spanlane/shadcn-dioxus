@@ -1205,6 +1205,7 @@ pub use self::{
     ComboboxChipProps as ChipProps,
     ComboboxChipsInput as ChipsInput,
     ComboboxChipsInputProps as ChipsInputProps,
+    use_combobox_anchor as use_anchor,
 };
 
 #[cfg(test)]

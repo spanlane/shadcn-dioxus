@@ -522,6 +522,26 @@ pub fn Toaster(props: ToasterProps) -> Element {
     }
 }
 
+pub use self::{
+    SonnerTheme as Theme,
+    SonnerIcons as Icons,
+    ToastActionData as ActionData,
+    ToastActionEvent as ActionEvent,
+    ToastConfig as Config,
+    ToastDirection as Direction,
+    ToastId as Id,
+    ToastItem as Item,
+    ToastOffset as Offset,
+    ToastOptions as Options,
+    ToastPhase as Phase,
+    ToastPosition as Position,
+    ToastRuntime as Runtime,
+    ToastType as Type,
+    ToastUpdate as Update,
+    use_toast_runtime as use_runtime,
+    use_toast_runtime_for as use_runtime_for,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,12 +1,10 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{
-    Card, Chart, ChartConfig, ChartDatum, ChartTooltipIndicator, PieChart, PieSecondaryRing,
-};
+use shadcn_dioxus::{Card, Chart, PieChart, PieSecondaryRing};
 
 #[component]
 pub fn ChartPieStacked() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_label("visitors", "Visitors")
         .with_label("desktop", "Desktop")
         .with_label("mobile", "Mobile")
@@ -17,27 +15,27 @@ pub fn ChartPieStacked() -> Element {
         .with_series("may", "May", "var(--chart-5)");
 
     let data = vec![
-        ChartDatum::new("January")
+        Chart::Datum::new("January")
             .with_value("desktop", 186.0)
             .with_value("mobile", 80.0)
             .with_meta("month", "january")
             .with_color("var(--color-january)"),
-        ChartDatum::new("February")
+        Chart::Datum::new("February")
             .with_value("desktop", 305.0)
             .with_value("mobile", 200.0)
             .with_meta("month", "february")
             .with_color("var(--color-february)"),
-        ChartDatum::new("March")
+        Chart::Datum::new("March")
             .with_value("desktop", 237.0)
             .with_value("mobile", 120.0)
             .with_meta("month", "march")
             .with_color("var(--color-march)"),
-        ChartDatum::new("April")
+        Chart::Datum::new("April")
             .with_value("desktop", 173.0)
             .with_value("mobile", 190.0)
             .with_meta("month", "april")
             .with_color("var(--color-april)"),
-        ChartDatum::new("May")
+        Chart::Datum::new("May")
             .with_value("desktop", 209.0)
             .with_value("mobile", 130.0)
             .with_meta("month", "may")
@@ -61,11 +59,15 @@ pub fn ChartPieStacked() -> Element {
                         data,
                         value_key: "desktop",
                         outer_radius: 60.0,
+                        start_angle: 90.0,
+                        end_angle: -270.0,
                         show_labels: false,
                         secondary_rings: vec![PieSecondaryRing {
                             value_key: "mobile".to_string(),
                             inner_radius: 70.0,
                             outer_radius: 90.0,
+                            start_angle: 90.0,
+                            end_angle: -270.0,
                             ..Default::default()
                         }],
                     }
@@ -73,8 +75,8 @@ pub fn ChartPieStacked() -> Element {
                         Chart::TooltipContent {
                             label_key: "visitors",
                             name_key: "month",
-                            indicator: ChartTooltipIndicator::Line,
-                            label_formatter: Callback::new(move |(_lbl, scoped): (String, ChartDatum)| {
+                            indicator: Chart::TooltipIndicator::Line,
+                            label_formatter: Callback::new(move |(_lbl, scoped): (String, Chart::Datum)| {
                                 let ring_key = scoped
                                     .values
                                     .first()

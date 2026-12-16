@@ -930,6 +930,16 @@ pub use self::{
     ToastCloseProps as CloseProps,
     ToastToaster as Toaster,
     ToastToasterProps as ToasterProps,
+    create_toast_manager as create_manager,
+    use_toast_manager as use_manager,
+    ToastManager as Manager,
+    ToastOptions as Options,
+    ToastActionData as ActionData,
+    ToastPosition as Position,
+    ToastPriority as Priority,
+    ToastPromiseState as PromiseState,
+    ToastPositionerConfig as PositionerConfig,
+    ToastTransitionStatus as TransitionStatus,
 };
 
 #[cfg(test)]

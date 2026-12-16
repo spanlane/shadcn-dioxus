@@ -78,5 +78,5 @@ Pass `--force` when running `shadcn-dioxus init -t web` over an existing `dx new
 </Steps>
 
 <Callout variant="note" icon="info">
-Dioxus Web requires zero extra bootstrap, zero direct `oxidase` dependency, and zero `[patch.crates-io]` overrides. If you add the `chart` or `data-table` components, include optional `chartoxus = "0.1.2"` or `tabloxus = "0.1.0"` in `Cargo.toml`.
+Dioxus Web requires zero extra bootstrap, zero direct `oxidase` dependency, and zero `[patch.crates-io]` overrides. If you add the `chart` or `data-table` components, include optional `chartoxus = "0.1.3"` or `tabloxus = "0.1.0"` in `Cargo.toml`.
 </Callout>

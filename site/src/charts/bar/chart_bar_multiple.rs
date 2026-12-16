@@ -1,8 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{
-    AxisCategoryFormat, BarChart, Card, Chart, ChartConfig, ChartDatum, ChartTooltipIndicator,
-};
+use shadcn_dioxus::{AxisCategoryFormat, BarChart, BarCornerMode, Card, Chart};
 
 const RAW_DATA: &[(&str, f64, f64)] = &[
     ("January", 186.0, 80.0),
@@ -15,14 +13,14 @@ const RAW_DATA: &[(&str, f64, f64)] = &[
 
 #[component]
 pub fn ChartBarMultiple() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_series("desktop", "Desktop", "var(--chart-1)")
         .with_series("mobile", "Mobile", "var(--chart-2)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
         .map(|(month, desktop, mobile)| {
-            ChartDatum::new(*month)
+            Chart::Datum::new(*month)
                 .with_value("desktop", *desktop)
                 .with_value("mobile", *mobile)
         })
@@ -42,6 +40,7 @@ pub fn ChartBarMultiple() -> Element {
                     BarChart {
                         data: data,
                         bar_radius: 4.0,
+                        corner_mode: BarCornerMode::All,
                         show_grid: true,
                         show_x_axis: true,
                         show_y_axis: false,
@@ -51,7 +50,7 @@ pub fn ChartBarMultiple() -> Element {
                     Chart::Tooltip {
                         cursor: false,
                         Chart::TooltipContent {
-                            indicator: ChartTooltipIndicator::Dashed,
+                            indicator: Chart::TooltipIndicator::Dashed,
                         }
                     }
                 }

@@ -21,14 +21,14 @@ Charts are designed to look great out of the box. They work well with the other 
 
 We use [chartoxus](https://crates.io/crates/chartoxus) under the hood for pure-Rust SVG rendering across both Web (WASM) and Blitz Native hosts.
 
-We designed the `chart` component with composition in mind. **You build your charts using `chartoxus` primitives (or high-level `BarChart`..`RadialChart` shells) and only bring in styled components, such as `ChartTooltip` and `ChartLegend`, when and where you need them**.
+We designed the `chart` component with composition in mind. **You build your charts using `chartoxus` primitives (or high-level `BarChart`..`RadialChart` shells) and only bring in styled components, such as `Chart::Tooltip` and `Chart::Legend`, when and where you need them**.
 
 ```rust showLineNumbers
 use dioxus::prelude::*;
-use shadcn_dioxus::{BarChart, Chart, ChartConfig, ChartDatum};
+use shadcn_dioxus::{BarChart, Chart};
 
 #[component]
-pub fn MyChart(config: ChartConfig, data: Vec<ChartDatum>) -> Element {
+pub fn MyChart(config: Chart::Config, data: Vec<Chart::Datum>) -> Element {
     rsx! {
         Chart::Container { config: config, data: data.clone(), class: "min-h-[200px] w-full",
             BarChart { data: data }
@@ -40,7 +40,7 @@ pub fn MyChart(config: ChartConfig, data: Vec<ChartDatum>) -> Element {
 }
 ```
 
-Low-level `chartoxus` primitives (`Chart`, `Svg`, `Grid`, `Axis`, `Bars`, `Area`, `Spline`, `Points`, `Rule`, `PointerOverlay`, `Highlight`, `KeyboardHitLayer`) are also re-exported directly from `shadcn_dioxus::chart` for custom SVG composition without lock-in.
+Use `Chart::Container { ... }` for the styled shadcn chart shell (and `Chart::Config` / `Chart::Datum` for its companion data types); flat `Chart { ... }` resolves to the headless `chartoxus::Chart` primitive. Low-level `chartoxus` primitives (`Chart`, `Svg`, `Grid`, `Axis`, `Bars`, `Area`, `Spline`, `Points`, `Rule`, `PointerOverlay`, `Highlight`, `KeyboardHitLayer`) are also re-exported directly from `shadcn_dioxus::chart` for custom SVG composition without lock-in.
 
 **The components are yours**.
 
@@ -116,17 +116,19 @@ Let's build your first chart. We'll build a bar chart, add a grid, axis, tooltip
 The following data represents the number of desktop and mobile users for each month.
 
 <Callout variant="note">
-Your data can use any series keys you choose. Map each series key in `ChartDatum::with_value(key, val)` to its display label and color in `ChartConfig`.
+Your data can use any series keys you choose. Map each series key in `Chart::Datum::with_value(key, val)` to its display label and color in `Chart::Config`.
 </Callout>
 
 ```rust title="src/components/example_chart.rs" showLineNumbers
+use shadcn_dioxus::Chart;
+
 let chart_data = vec![
-    ChartDatum::new("January").with_value("desktop", 186.0).with_value("mobile", 80.0),
-    ChartDatum::new("February").with_value("desktop", 305.0).with_value("mobile", 200.0),
-    ChartDatum::new("March").with_value("desktop", 237.0).with_value("mobile", 120.0),
-    ChartDatum::new("April").with_value("desktop", 73.0).with_value("mobile", 190.0),
-    ChartDatum::new("May").with_value("desktop", 209.0).with_value("mobile", 130.0),
-    ChartDatum::new("June").with_value("desktop", 214.0).with_value("mobile", 140.0),
+    Chart::Datum::new("January").with_value("desktop", 186.0).with_value("mobile", 80.0),
+    Chart::Datum::new("February").with_value("desktop", 305.0).with_value("mobile", 200.0),
+    Chart::Datum::new("March").with_value("desktop", 237.0).with_value("mobile", 120.0),
+    Chart::Datum::new("April").with_value("desktop", 73.0).with_value("mobile", 190.0),
+    Chart::Datum::new("May").with_value("desktop", 209.0).with_value("mobile", 130.0),
+    Chart::Datum::new("June").with_value("desktop", 214.0).with_value("mobile", 140.0),
 ];
 ```
 
@@ -135,20 +137,20 @@ let chart_data = vec![
 The chart config holds configuration for the chart. This is where you place human-readable strings, such as labels, icons, and color tokens for theming.
 
 ```rust title="src/components/example_chart.rs" showLineNumbers
-use shadcn_dioxus::ChartConfig;
+use shadcn_dioxus::Chart;
 
-let chart_config = ChartConfig::new()
+let chart_config = Chart::Config::new()
     .with_series("desktop", "Desktop", "#2563eb")
     .with_series("mobile", "Mobile", "#60a5fa");
 ```
 
 <Step>Build your chart</Step>
 
-You can now build your chart using `ChartContainer` and `BarChart`.
+You can now build your chart using `Chart::Container` and `BarChart`.
 
 <Callout className="mt-4 bg-amber-50 border-amber-200 dark:bg-amber-950/50 dark:border-amber-950">
 
-**Important:** Remember to set a `min-h-[VALUE]` on the `ChartContainer` component. This is required for the chart to be responsive.
+**Important:** Remember to set a `min-h-[VALUE]` on the `Chart::Container` component. This is required for the chart to be responsive.
 
 </Callout>
 
@@ -187,13 +189,16 @@ To add an x-axis to the chart, enable `show_x_axis: true`.
 
 <Step>Enable `show_x_axis: true` with 3-character month labels.</Step>
 
-```rust showLineNumbers {5}
+```rust showLineNumbers {5,7}
+use shadcn_dioxus::{AxisCategoryFormat, BarChart, Chart};
+
 Chart::Container { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
     BarChart {
         data: chart_data,
         show_grid: true,
         show_x_axis: true,
         show_y_axis: false,
+        x_category_format: AxisCategoryFormat::Truncate(3),
     }
 }
 ```
@@ -204,11 +209,11 @@ Chart::Container { config: chart_config, data: chart_data.clone(), class: "min-h
 
 ### Add Tooltip
 
-To add a tooltip, mount `ChartTooltip` and `ChartTooltipContent` inside `ChartContainer`.
+To add a tooltip, mount `Chart::Tooltip` and `Chart::TooltipContent` inside `Chart::Container`.
 
 <Steps className="mb-0 pt-2">
 
-<Step>Import `ChartTooltip` and `ChartTooltipContent`.</Step>
+<Step>Import `Chart`.</Step>
 
 ```rust
 use shadcn_dioxus::Chart;
@@ -216,13 +221,14 @@ use shadcn_dioxus::Chart;
 
 <Step>Add the tooltip components to your chart.</Step>
 
-```rust showLineNumbers {9-11}
+```rust showLineNumbers {10-12}
 Chart::Container { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
     BarChart {
         data: chart_data,
         show_grid: true,
         show_x_axis: true,
         show_y_axis: false,
+        x_category_format: AxisCategoryFormat::Truncate(3),
     }
     Chart::Tooltip {
         Chart::TooltipContent {}
@@ -238,11 +244,11 @@ Hover or focus any category to see the tooltip.
 
 ### Add Legend
 
-We'll do the same for the legend using `ChartLegend` and `ChartLegendContent`.
+We'll do the same for the legend using `Chart::Legend` and `Chart::LegendContent`.
 
 <Steps className="mb-0 pt-2">
 
-<Step>Import `ChartLegend` and `ChartLegendContent`.</Step>
+<Step>Import `Chart`.</Step>
 
 ```rust
 use shadcn_dioxus::Chart;
@@ -250,13 +256,14 @@ use shadcn_dioxus::Chart;
 
 <Step>Add the legend components to your chart.</Step>
 
-```rust showLineNumbers {12-14}
+```rust showLineNumbers {13-15}
 Chart::Container { config: chart_config, data: chart_data.clone(), class: "min-h-[200px] w-full",
     BarChart {
         data: chart_data,
         show_grid: true,
         show_x_axis: true,
         show_y_axis: false,
+        x_category_format: AxisCategoryFormat::Truncate(3),
     }
     Chart::Tooltip {
         Chart::TooltipContent {}
@@ -282,9 +289,9 @@ Done. You've built your first chart! What's next?
 The chart config is where you define the labels, icons, and colors for a chart. It is intentionally decoupled from chart data so you can share config and color tokens between charts.
 
 ```rust showLineNumbers
-use shadcn_dioxus::ChartConfig;
+use shadcn_dioxus::Chart;
 
-let chart_config = ChartConfig::new()
+let chart_config = Chart::Config::new()
     // Single CSS color (hex, hsl, oklch, or var(--chart-*))
     .with_series("desktop", "Desktop", "#2563eb")
     // Or distinct light and dark theme colors
@@ -315,10 +322,10 @@ Charts have built-in support for theming. You can use CSS variables (recommended
 }
 ```
 
-<Step>Add the color to your `ChartConfig`.</Step>
+<Step>Add the color to your `Chart::Config`.</Step>
 
 ```rust title="src/components/example_chart.rs" showLineNumbers
-let chart_config = ChartConfig::new()
+let chart_config = Chart::Config::new()
     .with_series("desktop", "Desktop", "var(--chart-1)")
     .with_series("mobile", "Mobile", "var(--chart-2)");
 ```
@@ -327,10 +334,10 @@ let chart_config = ChartConfig::new()
 
 ### hex, hsl or oklch
 
-You can also define your colors directly in `ChartConfig` in any CSS color format.
+You can also define your colors directly in `Chart::Config` in any CSS color format.
 
 ```rust title="src/components/example_chart.rs" showLineNumbers
-let chart_config = ChartConfig::new()
+let chart_config = Chart::Config::new()
     .with_series("desktop", "Desktop", "#2563eb")
     .with_series("mobile", "Mobile", "hsl(220, 98%, 61%)")
     .with_series("tablet", "Tablet", "oklch(0.5 0.2 240)")
@@ -339,7 +346,40 @@ let chart_config = ChartConfig::new()
 
 ### Using Colors
 
-`ChartContainer` emits scoped CSS custom properties in the format `--color-{KEY}` for every series in `ChartConfig`. Reference them anywhere inside the container with `var(--color-KEY)` or Tailwind arbitrary values such as `fill-(--color-desktop)`.
+`Chart::Container` emits scoped CSS custom properties in the format `--color-{KEY}` for every series in `Chart::Config`. Reference them anywhere inside the container with `var(--color-KEY)` or Tailwind arbitrary values.
+
+#### Components
+
+```rust
+RadarChart {
+    data: chart_data,
+    grid_fill: "var(--color-desktop)",
+}
+```
+
+#### Chart Data
+
+```rust title="src/components/example_chart.rs" showLineNumbers
+let chart_data = vec![
+    Chart::Datum::new("Chrome")
+        .with_value("visitors", 275.0)
+        .with_meta("browser", "chrome")
+        .with_color("var(--color-chrome)"),
+    Chart::Datum::new("Safari")
+        .with_value("visitors", 200.0)
+        .with_meta("browser", "safari")
+        .with_color("var(--color-safari)"),
+];
+```
+
+#### Tailwind
+
+```rust title="src/components/example_chart.rs"
+BarChart {
+    data: chart_data,
+    class: "[&_[data-chart-label]]:fill-(--color-desktop)",
+}
+```
 
 ## Tooltip
 
@@ -359,48 +399,61 @@ Chart::Tooltip {
 
 ### Props
 
-Use the following props on `ChartTooltipContent` to customize the tooltip.
+Use the following props on `Chart::TooltipContent` to customize the tooltip.
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `indicator` | `ChartTooltipIndicator` (`Dot`, `Line`, `Dashed`) | `Dot` | The indicator style for the tooltip. |
+| `indicator` | `Chart::TooltipIndicator` (`Dot`, `Line`, `Dashed`) | `Dot` | The indicator style for the tooltip. |
 | `hide_label` | `bool` | `false` | Whether to hide the header label. |
 | `hide_indicator` | `bool` | `false` | Whether to hide the color indicator swatch. |
 | `label` | `Option<String>` | `None` | Explicit header label override. |
 | `label_key` | `Option<String>` | `None` | Config key to resolve the tooltip header label. |
 | `name_key` | `Option<String>` | `None` | Config key to resolve the series row label. |
 | `color` | `Option<String>` | `None` | Explicit CSS color override for indicators. |
-| `label_formatter` | `Option<Callback<(String, ChartDatum), String>>` | `None` | Custom formatter for the tooltip header label. |
-| `formatter` | `Option<Callback<(String, f64, ChartDatum), String>>` | `None` | Custom formatter for series values. |
+| `label_formatter` | `Option<Callback<(String, Chart::Datum), String>>` | `None` | Custom formatter for the tooltip header label. |
+| `formatter` | `Option<Callback<(String, f64, Chart::Datum), String>>` | `None` | Custom formatter for series values. |
 | `icon_renderer` | `Option<Callback<String, Element>>` | `None` | Custom icon renderer replacing the indicator swatch. |
 | `class` | `Option<String>` | `None` | Additional classes merged onto the tooltip card. |
 | `label_class` | `Option<String>` | `None` | Additional classes merged onto the header label. |
 
 ### Colors
 
-Colors are automatically referenced from `ChartConfig` via `var(--color-{key})`.
+Colors are automatically referenced from `Chart::Config` via `var(--color-{key})`.
 
 ### Custom
 
-Use `label_key` and `name_key` to map tooltip labels and series names to custom `ChartConfig` entries:
+Use `label_key` and `name_key` to map tooltip labels and series names to custom `Chart::Config` entries:
 
 ```rust showLineNumbers
-let chart_config = ChartConfig::new()
-    .with_series("visitors", "Total Visitors", "var(--chart-1)")
+let chart_data = vec![
+    Chart::Datum::new("Chrome")
+        .with_value("visitors", 187.0)
+        .with_meta("browser", "chrome")
+        .with_color("var(--color-chrome)"),
+    Chart::Datum::new("Safari")
+        .with_value("visitors", 200.0)
+        .with_meta("browser", "safari")
+        .with_color("var(--color-safari)"),
+];
+
+let chart_config = Chart::Config::new()
+    .with_label("visitors", "Total Visitors")
     .with_series("chrome", "Chrome", "var(--chart-1)")
     .with_series("safari", "Safari", "var(--chart-2)");
 
 Chart::Tooltip {
     Chart::TooltipContent {
         label_key: "visitors",
-        name_key: "chrome",
+        name_key: "browser",
     }
 }
 ```
 
+This uses `Total Visitors` for the tooltip label and `Chrome` / `Safari` for the tooltip row names.
+
 ## Legend
 
-Use `ChartLegend` and `ChartLegendContent` to add an interactive legend to your chart.
+Use `Chart::Legend` and `Chart::LegendContent` to add an interactive legend to your chart.
 
 ```rust title="src/components/example_chart.rs"
 use shadcn_dioxus::Chart;
@@ -412,11 +465,34 @@ Chart::Legend {
 
 ### Colors
 
-Colors are automatically referenced from `ChartConfig`.
+Colors are automatically referenced from `Chart::Config`.
 
 ### Custom
 
-Use `align` (`ChartLegendAlign::Top` / `ChartLegendAlign::Bottom`), `hide_icon`, `name_key`, or `icon_renderer` on `ChartLegend` / `ChartLegendContent` to customize legend rendering.
+Use `name_key` (along with `align: Chart::LegendAlign`, `hide_icon`, or `icon_renderer`) on `Chart::Legend` / `Chart::LegendContent` to customize legend names and rendering:
+
+```rust showLineNumbers
+let chart_data = vec![
+    Chart::Datum::new("Chrome")
+        .with_value("visitors", 187.0)
+        .with_meta("browser", "chrome")
+        .with_color("var(--color-chrome)"),
+    Chart::Datum::new("Safari")
+        .with_value("visitors", 200.0)
+        .with_meta("browser", "safari")
+        .with_color("var(--color-safari)"),
+];
+
+let chart_config = Chart::Config::new()
+    .with_series("chrome", "Chrome", "var(--chart-1)")
+    .with_series("safari", "Safari", "var(--chart-2)");
+
+Chart::Legend {
+    Chart::LegendContent { name_key: "browser" }
+}
+```
+
+This uses `Chrome` and `Safari` for the legend names.
 
 ## Accessibility
 

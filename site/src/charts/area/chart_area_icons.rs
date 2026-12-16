@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{TrendingDown, TrendingUp};
-use shadcn_dioxus::{
-    AreaChart, AxisCategoryFormat, Card, Chart, ChartColor, ChartConfig, ChartDatum,
-    ChartSeriesConfig, ChartTooltipIndicator, CurveKind,
-};
+use shadcn_dioxus::{AreaChart, AxisCategoryFormat, Card, Chart, CurveKind, Padding};
 
 const RAW_DATA: &[(&str, f64, f64)] = &[
     ("January", 186.0, 80.0),
@@ -16,32 +13,32 @@ const RAW_DATA: &[(&str, f64, f64)] = &[
 
 #[component]
 pub fn ChartAreaIcons() -> Element {
-    let mut config = ChartConfig::new();
+    let mut config = Chart::Config::new();
     config.insert(
         "desktop",
-        ChartSeriesConfig::new("Desktop")
-            .with_color(ChartColor::static_color("var(--chart-1)"))
+        Chart::SeriesConfig::new("Desktop")
+            .with_color(Chart::Color::static_color("var(--chart-1)"))
             .with_icon_key("desktop"),
     );
     config.insert(
         "mobile",
-        ChartSeriesConfig::new("Mobile")
-            .with_color(ChartColor::static_color("var(--chart-2)"))
+        Chart::SeriesConfig::new("Mobile")
+            .with_color(Chart::Color::static_color("var(--chart-2)"))
             .with_icon_key("mobile"),
     );
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
         .map(|(month, desktop, mobile)| {
-            ChartDatum::new(*month)
-                .with_value("desktop", *desktop)
+            Chart::Datum::new(*month)
                 .with_value("mobile", *mobile)
+                .with_value("desktop", *desktop)
         })
         .collect();
 
     let render_icon = Callback::new(|key: String| match key.as_str() {
-        "desktop" => rsx! { TrendingDown { class: "h-3 w-3" } },
-        _ => rsx! { TrendingUp { class: "h-3 w-3" } },
+        "desktop" => rsx! { TrendingDown {} },
+        _ => rsx! { TrendingUp {} },
     });
 
     rsx! {
@@ -59,6 +56,7 @@ pub fn ChartAreaIcons() -> Element {
                         data: data,
                         series: vec!["mobile".to_owned(), "desktop".to_owned()],
                         stacked: true,
+                        padding: Some(Padding::new(0.0, 12.0, 30.0, 12.0)),
                         curve: Some(CurveKind::Natural),
                         gradient: false,
                         fill_opacity: 0.4,
@@ -71,7 +69,7 @@ pub fn ChartAreaIcons() -> Element {
                     Chart::Tooltip {
                         cursor: false,
                         Chart::TooltipContent {
-                            indicator: ChartTooltipIndicator::Line,
+                            indicator: Chart::TooltipIndicator::Line,
                             icon_renderer: render_icon,
                         }
                     }

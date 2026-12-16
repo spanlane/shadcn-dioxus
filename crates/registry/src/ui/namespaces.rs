@@ -228,25 +228,42 @@ pub mod Carousel {
         PreviousProps,
         Next,
         NextProps,
+        use_carousel,
     };
 }
 
+/// Styled shadcn chart shell namespace (`Chart::Container`, `Chart::Tooltip`,
+/// `Chart::Legend`, `Chart::Config`, `Chart::Datum`, etc.).
+///
+/// Note: flat `Chart { ... }` resolves to the headless `chartoxus::Chart` engine
+/// component, whereas `Chart::Container { ... }` is the styled shadcn chart shell.
 #[cfg(feature = "charts")]
 #[allow(non_snake_case)]
 pub mod Chart {
     pub use crate::ui::chart::{
+        Color,
+        Config,
         Container,
         ContainerProps,
-        Style,
-        StyleProps,
-        Tooltip,
-        TooltipProps,
-        TooltipContent,
-        TooltipContentProps,
+        Context,
+        Dataset,
+        Datum,
         Legend,
-        LegendProps,
+        LegendAlign,
         LegendContent,
         LegendContentProps,
+        LegendProps,
+        SeriesConfig,
+        Style,
+        StyleProps,
+        ThemeColors,
+        Tooltip,
+        TooltipContent,
+        TooltipContentProps,
+        TooltipIndicator,
+        TooltipProps,
+        try_use_chart,
+        use_chart,
     };
 }
 
@@ -299,6 +316,7 @@ pub mod Combobox {
         ChipProps,
         ChipsInput,
         ChipsInputProps,
+        use_anchor,
     };
 }
 
@@ -368,14 +386,28 @@ pub mod ContextMenu {
 #[allow(non_snake_case)]
 pub mod DataTable {
     pub use crate::ui::data_table::{
+        Align,
+        CellRenderer,
+        Column,
+        ColumnFilter,
         ColumnHeader,
         ColumnHeaderProps,
-        Toolbar,
-        ToolbarProps,
+        ColumnVisibilityItem,
+        ColumnVisibilityState,
+        Labels,
         Pagination,
         PaginationProps,
+        PaginationState,
         Root,
         RootProps,
+        RowIdFn,
+        RowSelectionState,
+        SortDirection,
+        SortingState,
+        State,
+        TextDirection,
+        Toolbar,
+        ToolbarProps,
     };
 }
 
@@ -483,6 +515,8 @@ pub mod Drawer {
         TitleProps,
         Description,
         DescriptionProps,
+        use_handle,
+        use_payload,
     };
 }
 
@@ -556,6 +590,8 @@ pub mod Field {
         RootProps,
         Content,
         ContentProps,
+        Control,
+        ControlProps,
         Label,
         LabelProps,
         Title,
@@ -566,6 +602,10 @@ pub mod Field {
         SeparatorProps,
         Error,
         ErrorProps,
+        Orientation,
+        LegendVariant,
+        ErrorLiveMode,
+        use_control,
     };
 }
 
@@ -741,6 +781,9 @@ pub mod MessageScroller {
         ItemProps,
         Button,
         ButtonProps,
+        use_scroller,
+        use_scrollable,
+        use_visibility,
     };
 }
 
@@ -877,6 +920,7 @@ pub mod Questionnaire {
         NextProps,
         Submit,
         SubmitProps,
+        use_questionnaire,
     };
 }
 
@@ -1063,6 +1107,37 @@ pub mod Sidebar {
         MenuSubItemProps,
         MenuSubButton,
         MenuSubButtonProps,
+        try_use_sidebar,
+        use_sidebar,
+    };
+}
+
+#[cfg(feature = "overlays")]
+#[allow(non_snake_case)]
+pub mod Sonner {
+    pub use crate::ui::sonner::{
+        ActionData,
+        ActionEvent,
+        Config,
+        Direction,
+        Icons,
+        Id,
+        Item,
+        Offset,
+        Options,
+        Phase,
+        PortalHost,
+        Position,
+        Runtime,
+        ScopedToaster,
+        Theme,
+        Toaster,
+        ToasterProps,
+        Type,
+        Update,
+        toast,
+        use_runtime,
+        use_runtime_for,
     };
 }
 
@@ -1166,6 +1241,19 @@ pub mod Toast {
         CloseProps,
         Toaster,
         ToasterProps,
+        ActionData,
+        DEFAULT_TOAST_ID,
+        Manager,
+        Options,
+        Position,
+        PositionerConfig,
+        Priority,
+        PromiseState,
+        SwipeDirection,
+        TransitionStatus,
+        create_manager,
+        toast,
+        use_manager,
     };
 }
 

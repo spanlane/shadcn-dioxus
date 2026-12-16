@@ -1,16 +1,16 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{Chart, ChartDatum, ChartTooltipIndicator};
+use shadcn_dioxus::Chart;
 
 #[component]
 pub fn ChartTooltipDemo() -> Element {
-    let page_views_two = ChartDatum::new("Page Views")
+    let page_views_two = Chart::Datum::new("Page Views")
         .with_value("Desktop", 186.0)
         .with_value("Mobile", 80.0);
-    let browser_two = ChartDatum::new("Browser")
+    let browser_two = Chart::Datum::new("Browser")
         .with_value("Chrome", 1286.0)
         .with_value("Firefox", 1000.0);
-    let page_views_one = ChartDatum::new("Page Views").with_value("Desktop", 12486.0);
-    let browser_one = ChartDatum::new("Browser").with_value("Chrome", 1286.0);
+    let page_views_one = Chart::Datum::new("Page Views").with_value("Desktop", 12486.0);
+    let browser_one = Chart::Datum::new("Browser").with_value("Chrome", 1286.0);
 
     rsx! {
         div { class: "grid aspect-video w-full max-w-md justify-center text-foreground md:grid-cols-2 [&>div]:relative [&>div]:flex [&>div]:h-[137px] [&>div]:w-[224px] [&>div]:items-center [&>div]:justify-center [&>div]:p-4",
@@ -32,7 +32,7 @@ pub fn ChartTooltipDemo() -> Element {
                 }
                 Chart::TooltipContent {
                     datum: Some(page_views_two),
-                    indicator: ChartTooltipIndicator::Dot,
+                    indicator: Chart::TooltipIndicator::Dot,
                     class: "w-[8rem] transition-all ease-in-out hover:-translate-y-0.5",
                 }
             }
@@ -57,7 +57,7 @@ pub fn ChartTooltipDemo() -> Element {
                 Chart::TooltipContent {
                     datum: Some(browser_two),
                     hide_label: true,
-                    indicator: ChartTooltipIndicator::Dashed,
+                    indicator: Chart::TooltipIndicator::Dashed,
                     class: "w-[8rem] transition-all ease-in-out hover:-translate-y-0.5",
                 }
             }
@@ -66,7 +66,7 @@ pub fn ChartTooltipDemo() -> Element {
                 style: "--color-Desktop: var(--chart-3);",
                 Chart::TooltipContent {
                     datum: Some(page_views_one),
-                    indicator: ChartTooltipIndicator::Line,
+                    indicator: Chart::TooltipIndicator::Line,
                     class: "w-[9rem] transition-all ease-in-out hover:-translate-y-0.5",
                 }
             }
@@ -79,7 +79,7 @@ pub fn ChartTooltipDemo() -> Element {
                 Chart::TooltipContent {
                     datum: Some(browser_one),
                     hide_label: true,
-                    indicator: ChartTooltipIndicator::Dot,
+                    indicator: Chart::TooltipIndicator::Dot,
                     class: "w-[8rem] transition-all ease-in-out hover:-translate-y-0.5",
                 }
                 svg {

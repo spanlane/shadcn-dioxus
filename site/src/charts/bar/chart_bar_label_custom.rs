@@ -1,8 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
 use shadcn_dioxus::{
-    BarChart, BarLabelSource, BarOrientation, Card, Chart, ChartConfig, ChartDatum,
-    ChartTooltipIndicator, Padding,
+    BarChart, BarCornerMode, BarLabelSource, BarOrientation, Card, Chart, Padding,
 };
 
 const RAW_DATA: &[(&str, f64)] = &[
@@ -16,14 +15,14 @@ const RAW_DATA: &[(&str, f64)] = &[
 
 #[component]
 pub fn ChartBarLabelCustom() -> Element {
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_series("desktop", "Desktop", "var(--chart-2)")
         .with_series("mobile", "Mobile", "var(--chart-2)")
         .with_series("label", "", "var(--background)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
-        .map(|(month, desktop)| ChartDatum::new(*month).with_value("desktop", *desktop))
+        .map(|(month, desktop)| Chart::Datum::new(*month).with_value("desktop", *desktop))
         .collect();
 
     rsx! {
@@ -42,12 +41,8 @@ pub fn ChartBarLabelCustom() -> Element {
                         series: vec!["desktop".to_owned()],
                         orientation: BarOrientation::Horizontal,
                         bar_radius: 4.0,
-                        padding: Some(Padding {
-                            top: 12.0,
-                            right: 36.0,
-                            bottom: 12.0,
-                            left: 12.0,
-                        }),
+                        corner_mode: BarCornerMode::All,
+                        padding: Some(Padding::new(0.0, 16.0, 0.0, 0.0)),
                         show_grid: true,
                         show_x_axis: false,
                         show_y_axis: false,
@@ -61,7 +56,7 @@ pub fn ChartBarLabelCustom() -> Element {
                     Chart::Tooltip {
                         cursor: false,
                         Chart::TooltipContent {
-                            indicator: ChartTooltipIndicator::Line,
+                            indicator: Chart::TooltipIndicator::Line,
                         }
                     }
                 }

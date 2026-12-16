@@ -931,6 +931,8 @@ pub use self::{
     DrawerTitleProps as TitleProps,
     DrawerDescription as Description,
     DrawerDescriptionProps as DescriptionProps,
+    use_drawer_handle as use_handle,
+    use_drawer_payload as use_payload,
 };
 
 #[cfg(test)]

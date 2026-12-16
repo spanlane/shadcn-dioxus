@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use shadcn_dioxus::{BarChart, Card, Chart, ChartConfig, ChartDatum, format_chart_number};
+use shadcn_dioxus::{BarChart, Card, Chart, Padding, format_chart_number};
 
 const RAW_DATA: &[(&str, f64, f64)] = &[
     ("2024-04-01", 222.0, 150.0),
@@ -119,12 +119,12 @@ pub fn ChartBarInteractive() -> Element {
     let desktop_total: f64 = RAW_DATA.iter().map(|(_, d, _)| *d).sum();
     let mobile_total: f64 = RAW_DATA.iter().map(|(_, _, m)| *m).sum();
 
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_label("views", "Page Views")
         .with_series("desktop", "Desktop", "var(--chart-2)")
         .with_series("mobile", "Mobile", "var(--chart-1)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
         .map(|(date, desktop, mobile)| {
             let value = if active_key == "desktop" {
@@ -132,7 +132,7 @@ pub fn ChartBarInteractive() -> Element {
             } else {
                 *mobile
             };
-            ChartDatum::new(format_short_date(date)).with_value(active_key, value)
+            Chart::Datum::new(format_short_date(date)).with_value(active_key, value)
         })
         .collect();
 
@@ -173,8 +173,11 @@ pub fn ChartBarInteractive() -> Element {
                     BarChart {
                         data: data,
                         series: vec![active_key.to_owned()],
+                        padding: Some(Padding::new(0.0, 12.0, 30.0, 12.0)),
                         show_grid: true,
                         show_x_axis: true,
+                        x_tick_margin: Some(8.0),
+                        x_tick_preserve_end: true,
                         show_y_axis: false,
                         min_tick_gap: 32.0,
                         bar_radius: 0.0,
@@ -184,7 +187,7 @@ pub fn ChartBarInteractive() -> Element {
                         Chart::TooltipContent {
                             class: "w-[150px]",
                             name_key: "views",
-                            label_formatter: Callback::new(|(label, _): (String, ChartDatum)| {
+                            label_formatter: Callback::new(|(label, _): (String, Chart::Datum)| {
                                 format!("{label}, 2024")
                             }),
                         }

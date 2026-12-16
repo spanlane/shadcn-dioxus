@@ -1,18 +1,18 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{Card, Chart, ChartConfig, ChartDatum, RadarChart};
+use shadcn_dioxus::{Card, Chart, RadarChart};
 
 #[component]
 pub fn ChartRadarGridCustom() -> Element {
-    let config = ChartConfig::new().with_series("desktop", "Desktop", "var(--chart-1)");
+    let config = Chart::Config::new().with_series("desktop", "Desktop", "var(--chart-1)");
 
     let data = vec![
-        ChartDatum::new("January").with_value("desktop", 186.0),
-        ChartDatum::new("February").with_value("desktop", 305.0),
-        ChartDatum::new("March").with_value("desktop", 237.0),
-        ChartDatum::new("April").with_value("desktop", 273.0),
-        ChartDatum::new("May").with_value("desktop", 209.0),
-        ChartDatum::new("June").with_value("desktop", 214.0),
+        Chart::Datum::new("January").with_value("desktop", 186.0),
+        Chart::Datum::new("February").with_value("desktop", 305.0),
+        Chart::Datum::new("March").with_value("desktop", 237.0),
+        Chart::Datum::new("April").with_value("desktop", 273.0),
+        Chart::Datum::new("May").with_value("desktop", 209.0),
+        Chart::Datum::new("June").with_value("desktop", 214.0),
     ];
 
     rsx! {

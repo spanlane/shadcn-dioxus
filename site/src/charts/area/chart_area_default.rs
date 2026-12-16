@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{
-    AreaChart, AxisCategoryFormat, Card, Chart, ChartConfig, ChartDatum, ChartTooltipIndicator,
-    CurveKind,
-};
+use shadcn_dioxus::{AreaChart, AxisCategoryFormat, Card, Chart, CurveKind, Padding};
 
 const RAW_DATA: &[(&str, f64)] = &[
     ("January", 186.0),
@@ -16,11 +13,11 @@ const RAW_DATA: &[(&str, f64)] = &[
 
 #[component]
 pub fn ChartAreaDefault() -> Element {
-    let config = ChartConfig::new().with_series("desktop", "Desktop", "var(--chart-1)");
+    let config = Chart::Config::new().with_series("desktop", "Desktop", "var(--chart-1)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
-        .map(|(month, desktop)| ChartDatum::new(*month).with_value("desktop", *desktop))
+        .map(|(month, desktop)| Chart::Datum::new(*month).with_value("desktop", *desktop))
         .collect();
 
     rsx! {
@@ -36,6 +33,7 @@ pub fn ChartAreaDefault() -> Element {
                     data: data.clone(),
                     AreaChart {
                         data: data,
+                        padding: Some(Padding::new(0.0, 12.0, 30.0, 12.0)),
                         curve: Some(CurveKind::Natural),
                         gradient: false,
                         fill_opacity: 0.4,
@@ -48,7 +46,7 @@ pub fn ChartAreaDefault() -> Element {
                     Chart::Tooltip {
                         cursor: false,
                         Chart::TooltipContent {
-                            indicator: ChartTooltipIndicator::Line,
+                            indicator: Chart::TooltipIndicator::Line,
                         }
                     }
                 }

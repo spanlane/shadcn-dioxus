@@ -1,7 +1,6 @@
 use dioxus::prelude::*;
 use shadcn_dioxus::{
-    Card, CenterLabel, Chart, ChartConfig, ChartDatum, PieChart, Select, SelectAlign,
-    SelectItemData, format_chart_number,
+    Card, CenterLabel, Chart, PieChart, Select, SelectAlign, SelectItemData, format_chart_number,
 };
 
 const MONTHS: [(&str, &str, &str, f64); 5] = [
@@ -16,7 +15,7 @@ const MONTHS: [(&str, &str, &str, f64); 5] = [
 pub fn ChartPieInteractive() -> Element {
     let mut active_month = use_signal(|| "january".to_string());
 
-    let config = ChartConfig::new()
+    let config = Chart::Config::new()
         .with_label("visitors", "Visitors")
         .with_label("desktop", "Desktop")
         .with_label("mobile", "Mobile")
@@ -26,10 +25,10 @@ pub fn ChartPieInteractive() -> Element {
         .with_series("april", "April", "var(--chart-4)")
         .with_series("may", "May", "var(--chart-5)");
 
-    let data: Vec<ChartDatum> = MONTHS
+    let data: Vec<Chart::Datum> = MONTHS
         .iter()
         .map(|(key, label, _chart_var, desktop)| {
-            ChartDatum::new(*label)
+            Chart::Datum::new(*label)
                 .with_value("desktop", *desktop)
                 .with_meta("month", *key)
                 .with_color(format!("var(--color-{key})"))
@@ -41,7 +40,7 @@ pub fn ChartPieInteractive() -> Element {
         .iter()
         .position(|(key, _, _, _)| *key == current_month)
         .unwrap_or(0);
-    let active_visitors = MONTHS[active_index].3;
+    let (_, active_label, active_color, active_visitors) = MONTHS[active_index];
 
     rsx! {
         Card::Root {
@@ -66,9 +65,18 @@ pub fn ChartPieInteractive() -> Element {
                         }
                     },
                     Select::Trigger {
-                        class: "ml-auto h-7 w-[130px] rounded-lg pl-2.5",
+                        class: "ml-auto h-9 w-[130px] rounded-lg pl-2.5",
                         "aria-label": "Select a value",
-                        Select::Value { placeholder: "Select month" }
+                        Select::Value {
+                            placeholder: "Select month",
+                            span { class: "flex items-center gap-2 text-xs",
+                                span {
+                                    class: "flex h-3 w-3 shrink-0 rounded-xs",
+                                    style: "background-color: {active_color};",
+                                }
+                                "{active_label}"
+                            }
+                        }
                     }
                     Select::Content {
                         align: SelectAlign::End,
@@ -103,9 +111,9 @@ pub fn ChartPieInteractive() -> Element {
                         data,
                         value_key: "desktop",
                         inner_radius: 60.0,
-                        outer_radius: 90.0,
-                        stroke_width: Some(5.0),
-                        stroke_color: "var(--background)",
+                        outer_radius: 116.0,
+                        start_angle: 90.0,
+                        end_angle: -270.0,
                         active_index: Some(active_index),
                         active_outer_radius_offset: 10.0,
                         active_ring_offsets: Some((12.0, 25.0)),
@@ -115,6 +123,7 @@ pub fn ChartPieInteractive() -> Element {
                                 title: format_chart_number(active_visitors),
                                 subtitle: "Visitors",
                                 title_font_size: 30.0,
+                                dominant_baseline: "middle",
                             }
                         },
                     }

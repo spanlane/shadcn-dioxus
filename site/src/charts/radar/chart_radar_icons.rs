@@ -1,50 +1,47 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::{ArrowDownFromLine, ArrowUpFromLine, TrendingUp};
-use shadcn_dioxus::{
-    Card, Chart, ChartColor, ChartConfig, ChartDatum, ChartSeriesConfig, ChartTooltipIndicator,
-    RadarChart,
-};
+use shadcn_dioxus::{Card, Chart, RadarChart};
 
 #[component]
 pub fn ChartRadarIcons() -> Element {
-    let mut config = ChartConfig::new();
+    let mut config = Chart::Config::new();
     config.insert(
         "desktop",
-        ChartSeriesConfig::new("Desktop")
-            .with_color(ChartColor::static_color("var(--chart-1)"))
+        Chart::SeriesConfig::new("Desktop")
+            .with_color(Chart::Color::static_color("var(--chart-1)"))
             .with_icon_key("desktop"),
     );
     config.insert(
         "mobile",
-        ChartSeriesConfig::new("Mobile")
-            .with_color(ChartColor::static_color("var(--chart-2)"))
+        Chart::SeriesConfig::new("Mobile")
+            .with_color(Chart::Color::static_color("var(--chart-2)"))
             .with_icon_key("mobile"),
     );
 
     let data = vec![
-        ChartDatum::new("January")
+        Chart::Datum::new("January")
             .with_value("desktop", 186.0)
             .with_value("mobile", 80.0),
-        ChartDatum::new("February")
+        Chart::Datum::new("February")
             .with_value("desktop", 305.0)
             .with_value("mobile", 200.0),
-        ChartDatum::new("March")
+        Chart::Datum::new("March")
             .with_value("desktop", 237.0)
             .with_value("mobile", 120.0),
-        ChartDatum::new("April")
+        Chart::Datum::new("April")
             .with_value("desktop", 73.0)
             .with_value("mobile", 190.0),
-        ChartDatum::new("May")
+        Chart::Datum::new("May")
             .with_value("desktop", 209.0)
             .with_value("mobile", 130.0),
-        ChartDatum::new("June")
+        Chart::Datum::new("June")
             .with_value("desktop", 214.0)
             .with_value("mobile", 140.0),
     ];
 
     let render_icon = Callback::new(|key: String| match key.as_str() {
-        "desktop" => rsx! { ArrowDownFromLine { class: "h-3 w-3" } },
-        _ => rsx! { ArrowUpFromLine { class: "h-3 w-3" } },
+        "desktop" => rsx! { ArrowDownFromLine {} },
+        _ => rsx! { ArrowUpFromLine {} },
     });
 
     rsx! {
@@ -61,21 +58,18 @@ pub fn ChartRadarIcons() -> Element {
                     RadarChart {
                         data,
                         fill_opacity: 0.6,
-                        series_fill_opacities: Some(vec![
-                            ("desktop".to_string(), 0.6),
-                            ("mobile".to_string(), 0.8),
-                        ]),
+                        series_fill_opacities: Some(vec![("mobile".into(), 1.0)]),
                     }
                     Chart::Tooltip {
                         cursor: false,
                         Chart::TooltipContent {
-                            indicator: ChartTooltipIndicator::Line,
+                            indicator: Chart::TooltipIndicator::Line,
                             icon_renderer: Some(render_icon),
                         }
                     }
                     Chart::Legend {
                         Chart::LegendContent {
-                            class: "mt-4",
+                            class: "absolute inset-x-0 -bottom-4 pt-0",
                             icon_renderer: Some(render_icon),
                         }
                     }

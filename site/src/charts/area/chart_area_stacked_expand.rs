@@ -1,9 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{
-    AreaChart, AxisCategoryFormat, Card, Chart, ChartConfig, ChartDatum, ChartTooltipIndicator,
-    CurveKind, StackMode,
-};
+use shadcn_dioxus::{AreaChart, AxisCategoryFormat, Card, Chart, CurveKind, Padding, StackMode};
 
 const RAW_DATA: &[(&str, f64, f64, f64)] = &[
     ("January", 186.0, 80.0, 45.0),
@@ -16,18 +13,18 @@ const RAW_DATA: &[(&str, f64, f64, f64)] = &[
 
 #[component]
 pub fn ChartAreaStackedExpand() -> Element {
-    let config = ChartConfig::new()
-        .with_series("desktop", "Desktop", "var(--chart-1)")
+    let config = Chart::Config::new()
+        .with_series("other", "Other", "var(--chart-3)")
         .with_series("mobile", "Mobile", "var(--chart-2)")
-        .with_series("other", "Other", "var(--chart-3)");
+        .with_series("desktop", "Desktop", "var(--chart-1)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
         .map(|(month, desktop, mobile, other)| {
-            ChartDatum::new(*month)
-                .with_value("desktop", *desktop)
-                .with_value("mobile", *mobile)
+            Chart::Datum::new(*month)
                 .with_value("other", *other)
+                .with_value("mobile", *mobile)
+                .with_value("desktop", *desktop)
         })
         .collect();
 
@@ -46,6 +43,7 @@ pub fn ChartAreaStackedExpand() -> Element {
                         data: data,
                         series: vec!["other".to_owned(), "mobile".to_owned(), "desktop".to_owned()],
                         stack_mode: Some(StackMode::Expand),
+                        padding: Some(Padding::new(12.0, 12.0, 30.0, 12.0)),
                         curve: Some(CurveKind::Natural),
                         gradient: false,
                         fill_opacity: 0.4,
@@ -63,7 +61,7 @@ pub fn ChartAreaStackedExpand() -> Element {
                     Chart::Tooltip {
                         cursor: false,
                         Chart::TooltipContent {
-                            indicator: ChartTooltipIndicator::Line,
+                            indicator: Chart::TooltipIndicator::Line,
                         }
                     }
                 }

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
 use shadcn_dioxus::{
-    AxisCategoryFormat, BarChart, BarOrientation, Card, Chart, ChartConfig, ChartDatum, Padding,
+    AxisCategoryFormat, BarChart, BarCornerMode, BarOrientation, Card, Chart, Padding,
 };
 
 const RAW_DATA: &[(&str, f64)] = &[
@@ -15,11 +15,11 @@ const RAW_DATA: &[(&str, f64)] = &[
 
 #[component]
 pub fn ChartBarHorizontal() -> Element {
-    let config = ChartConfig::new().with_series("desktop", "Desktop", "var(--chart-1)");
+    let config = Chart::Config::new().with_series("desktop", "Desktop", "var(--chart-1)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
-        .map(|(month, desktop)| ChartDatum::new(*month).with_value("desktop", *desktop))
+        .map(|(month, desktop)| Chart::Datum::new(*month).with_value("desktop", *desktop))
         .collect();
 
     rsx! {
@@ -37,16 +37,13 @@ pub fn ChartBarHorizontal() -> Element {
                         data: data,
                         orientation: BarOrientation::Horizontal,
                         bar_radius: 5.0,
+                        corner_mode: BarCornerMode::All,
                         show_grid: false,
                         show_x_axis: false,
                         show_y_axis: true,
+                        y_tick_margin: Some(10.0),
                         y_category_format: AxisCategoryFormat::Truncate(3),
-                        padding: Some(Padding {
-                            top: 12.0,
-                            right: 12.0,
-                            bottom: 10.0,
-                            left: 40.0,
-                        }),
+                        padding: Some(Padding::new(0.0, 0.0, 0.0, 40.0)),
                         show_cursor: false,
                     }
                     Chart::Tooltip {

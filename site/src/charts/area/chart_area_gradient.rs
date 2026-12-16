@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 use dioxus_icons::lucide::TrendingUp;
-use shadcn_dioxus::{AreaChart, AxisCategoryFormat, Card, Chart, ChartConfig, ChartDatum, CurveKind};
+use shadcn_dioxus::{AreaChart, AxisCategoryFormat, Card, Chart, CurveKind, Padding};
 
 const RAW_DATA: &[(&str, f64, f64)] = &[
     ("January", 186.0, 80.0),
@@ -13,16 +13,16 @@ const RAW_DATA: &[(&str, f64, f64)] = &[
 
 #[component]
 pub fn ChartAreaGradient() -> Element {
-    let config = ChartConfig::new()
-        .with_series("desktop", "Desktop", "var(--chart-1)")
-        .with_series("mobile", "Mobile", "var(--chart-2)");
+    let config = Chart::Config::new()
+        .with_series("mobile", "Mobile", "var(--chart-2)")
+        .with_series("desktop", "Desktop", "var(--chart-1)");
 
-    let data: Vec<ChartDatum> = RAW_DATA
+    let data: Vec<Chart::Datum> = RAW_DATA
         .iter()
         .map(|(month, desktop, mobile)| {
-            ChartDatum::new(*month)
-                .with_value("desktop", *desktop)
+            Chart::Datum::new(*month)
                 .with_value("mobile", *mobile)
+                .with_value("desktop", *desktop)
         })
         .collect();
 
@@ -41,6 +41,7 @@ pub fn ChartAreaGradient() -> Element {
                         data: data,
                         series: vec!["mobile".to_owned(), "desktop".to_owned()],
                         stacked: true,
+                        padding: Some(Padding::new(0.0, 12.0, 30.0, 12.0)),
                         curve: Some(CurveKind::Natural),
                         gradient: true,
                         gradient_fill_opacity: Some(0.4),
